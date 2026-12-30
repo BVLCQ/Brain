@@ -3,14 +3,18 @@
 # a command it does not know fails the test.
 class FakeBrain2Machine
   PREFIX = "com.segundo-cerebro"
+  # The hidden draft of a file that a kill left beside it (Harness::Home): nothing reads it.
+  DRAFT = %r{/\.[^/]+\.\h{12}\.tmp\z}
 
-  attr_reader :calls, :loaded, :processes
+  attr_reader :calls, :loaded, :processes, :desktop, :windows_apps
   attr_accessor :crontab, :refuse, :deaf, :stubborn, :heir, :before, :code
 
   def initialize(home:, brain2:)
     @home, @brain2 = Pathname(home), Pathname(brain2)
     @calls, @loaded, @processes, @refuse, @deaf = [], Set.new, {}, [], []
     @crontab = nil
+    # Under WSL2, what the Windows desktop has, each shortcut with what it says of itself, and the names of the windows that a browser installed.
+    @desktop, @windows_apps = {}, []
   end
 
   def agents = @home.join("Library/LaunchAgents")
@@ -57,9 +61,17 @@ class FakeBrain2Machine
     contents.dirname
   end
 
+  # The window of this Brain that a browser installed: Chrome's app says its address, and Safari's only its own mark and the name.
+  def install_window(browser = :chrome, name: "Brain 3")
+    into = @home.join("Applications").then { browser == :chrome ? it.join("Chrome Apps.localized") : it }
+    says = browser == :chrome ? { "CrAppModeShortcutURL" => "#{instance.base_url}/" } : { "CFBundleIdentifier" => "com.apple.Safari.WebApp.1234", "CFBundleName" => name }
+    into.join("#{name}.app/Contents").tap(&:mkpath).join("Info.plist").write("<plist><dict>#{says.map { |key, value| "<key>#{key}</key><string>#{value}</string>" }.join}</dict></plist>")
+    into.join("#{name}.app")
+  end
+
   # What he sees of either Brain: each file of the apps and of the commands, with its mode, or where it leads.
   def names
-    [ apps, @home.join("Applications"), @home.join(".local/bin") ].flat_map { |place| place.glob("**/*", File::FNM_DOTMATCH) }.reject { it.directory? && !it.symlink? }
+    [ apps, @home.join("Applications"), @home.join(".local/bin") ].flat_map { |place| place.glob("**/*", File::FNM_DOTMATCH) }.reject { (it.directory? && !it.symlink?) || DRAFT.match?(it.to_s) }
       .to_h { [ it.relative_path_from(@home).to_s, it.symlink? ? it.readlink.to_s : [ it.binread, it.stat.mode ] ] }
   end
 
@@ -80,8 +92,9 @@ class FakeBrain2Machine
   def picture = { files: agents.glob("*").to_h { [ it.basename.to_s, [ it.binread, it.stat.mode ] ] }, loaded: loaded.to_set.dup, crontab:, names: }
 
   # `before` is called before each command, as a power cut would come.
-  def run(*argv, stdin: nil, **)
+  def run(*argv, stdin: nil, env: {}, **)
     argv = argv.map(&:to_s)
+    @env = env
     @calls << argv
     before&.call
     serve(argv, stdin)
@@ -100,13 +113,28 @@ class FakeBrain2Machine
       in [ "launchctl", "print", %r{\Agui/\d+/(.+)\z} ] then answer(loaded.include?($1))
       in [ "launchctl", "bootout", %r{\Agui/\d+/(.+)\z} ] then answer(loaded.delete?($1).present?)
       in [ "launchctl", "bootstrap", %r{\Agui/\d+\z}, path ] then answer(File.file?(path) && loaded.add?(label_in(Pathname(path))).present?)
-      in [ "plutil", "-extract", "CFBundleIdentifier", "raw", "-o", "-", path ] then File.file?(path) ? answer(true, File.read(path)[%r{CFBundleIdentifier</key>\s*<string>(.*?)<}, 1].to_s) : answer(false)
+      in [ "plutil", "-extract", key, "raw", "-o", "-", path ] then (File.read(path)[%r{<key>#{key}</key>\s*<string>(.*?)<}, 1] if File.file?(path)).then { answer(!it.nil?, it.to_s) }
       in [ "lsregister", "-f" | "-u", _ ] then answer(true)
-      in [ "powershell.exe", *_ ] then answer(true)
+      in [ "powershell.exe", *_ ] then powershell(stdin)
+      in [ "wslpath", "-w", "/" ] then answer(true, "\\\\wsl.localhost\\Ubuntu\\\n")
+      in [ "wslpath", "-u", _ ] then answer(true, @home.join("windows").to_s)
       in [ "crontab", "-l" ] then crontab ? answer(true, crontab) : answer(false, "", 1)
       in [ "crontab", "-" ] then @crontab = stdin; answer(true)
       in [ "ps", "xww", "-o", "pid=,command=" ] then answer(true, processes.map { |pid, command| "#{pid.to_s.rjust(5)} #{command}\n" }.join)
       in [ "kill", "-TERM", pid ] then (heir ? processes[pid.to_i] = heir : processes.delete(pid.to_i)) unless stubborn; answer(true)
+      end
+    end
+
+    def powershell(script)
+      if script.include?("BRAIN3_NAMES")
+        shortcuts = @env["BRAIN3_NAMES"].split("|").filter_map { |name| desktop[name] && (desktop[name] == "Abre o #{name}" ? name : "!#{name}") }
+        answer(true, [ *shortcuts, *windows_apps.map { "~#{it}" } ].join("\r\n"))
+      elsif script.include?("Remove-Item") then desktop.delete(@env["BRAIN3_NAME"]) if desktop[@env["BRAIN3_NAME"]] == @env["BRAIN3_MARK"]; answer(true)
+      elsif script.include?("LOCALAPPDATA") then answer(true, "C:\\D\r\nC:\\L\r\n")
+      elsif script.include?("BRAIN3_LNK")
+        name = @env["BRAIN3_LNK"][/([^\\]+)\.lnk\z/, 1]
+        desktop[name].nil? || desktop[name] == @env["BRAIN3_MARK"] ? answer(true).tap { desktop[name] = @env["BRAIN3_MARK"] } : answer(false, "", 3)
+      else answer(true)
       end
     end
 

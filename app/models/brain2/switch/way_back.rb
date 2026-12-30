@@ -27,7 +27,7 @@ class Brain2::Switch::WayBack
     end
 
     def names
-      [ (say(:app_name) if @names.app), *named(:icons_give, @names.names), (say("command.#{@names.command}") if @names.command),
+      [ (say(:app_name) if @names.app), *named(:icons_give, @names.names), (say("icon.#{@names.icon}") if @names.icon), (say("command.#{@names.command}") if @names.command),
         *@names.left.map { |reason, name| Gate::Line.say("brain2_switch.names.left.#{reason}", **{ name: }.compact) } ].compact
     end
 

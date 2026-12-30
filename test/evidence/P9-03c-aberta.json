@@ -1,0 +1,54 @@
+{
+  "name": "P9-03c-aberta",
+  "description": "The same folder open again, then closed on the way back (P9-03c): the icon takes the name, and what is this Brain's own is said as that.",
+  "seed": "After P9-03c-fechada.json: System/Applications with mode 0755, `Completar a troca` pressed and done, the folder with mode 0555 again, and the text evidencia-p9-03c-aberta in launch-code.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03c-aberta"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "click": "[data-command=brain2-back]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "o sistema não deixou o Brain mudar o nome dele"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-switch-names-left=icon_closed_back]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "body:not(:has(dialog[open]))"
+    },
+    {
+      "wait_for": "[data-switch-back] button:not([disabled])",
+      "timeout": 30000
+    },
+    {
+      "screenshot": "p9-03c-22-fechada-volta"
+    }
+  ]
+}

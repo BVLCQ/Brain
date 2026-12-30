@@ -206,12 +206,19 @@ class Brain2::Switch
     end
   end
 
-  # The name last, once nobody else answers by it: Brain 2's icon and command aside, then the app, its icon and `brain`.
+  # The name last, once nobody else answers by it: Brain 2's icon and command aside, then the app, its icon and `brain`. Answers what is so of its icon when
+  # it is not that it took the name.
   def pass_names
+    said = nil
     in_words do
-      left = Brain2::Names.new(journal.folder, computer: @computer).pass(journal, read_of: @run.arguments["names"].to_h)
-      raise Run::Warning, names_told(left) if left.any?
+      aside = journal
+      names = Brain2::Names.new(aside.folder, computer: @computer)
+      made = aside.own_icon == "made"
+      left = names.pass(aside, read_of: @run.arguments["names"].to_h)
+      said = aside.own_icon == "made" && !made ? I18n.t("brain2_switch.names.icon.made") : (Brain2::Names.note(names.outward) unless left.include?([ :icon_clicks, nil ]))
+      raise Run::Warning, [ names_told(left), said ].compact.join(" ") if left.any?
     end
+    said
   end
 
   # As the agents' step, it may be taken up days later, so Auto-sync goes off here too. Nothing of a name holds the way back: what did not go back stays kept.
@@ -232,7 +239,7 @@ class Brain2::Switch
       aside = journal
       out = Brain2::Agents.new(aside.folder, computer: @computer).out(aside).map { it.place.path }
       services, lines = aside.open? ? [ aside.services.size, aside.lines.size ] : [ 0, 0 ]
-      short = out.any? || aside.names_kept.any?
+      short = out.any? || aside.names_kept.any? || !aside.own_icon.nil? || aside.made_command?
       outcome = if aside.open? then ("short" if short) else short ? "rest_short" : "rest" end
       @run.record_brain2_put_back(services:, lines:, agents: aside.agents.size - out.size, **{ outcome: }.compact)
       aside.returned(out)

@@ -19,7 +19,7 @@ class Brain2::Switch::Plan
 
   # The files of the agents he is told will change.
   def agent_files = @agents.select(&:act).map { it.place.path }
-  def names_found = { "icons" => @names.icons, "app" => @names.app, "command" => @names.command&.to_s }
+  def names_found = { "icons" => @names.icons, "app" => @names.app, "icon" => @names.icon&.to_s, "command" => @names.command&.to_s }
 
   def lines
     [ (say(:wrote) if wrote?), say(:copy), *stops, *stays, say(auto_sync? ? :auto_sync_on : :auto_sync_off), *agents, *names, say(:memory), say(:intact), say(:way_back) ].compact
@@ -51,8 +51,17 @@ class Brain2::Switch::Plan
 
     def names
       told = @names.left.any? { |reason, _| reason.in?(%i[ icon_held not_ours ]) }
-      [ (say(@names.app ? :app_name : :app_name_stays) unless told), *named(:icons_take, @names.names), (say("command.#{@names.command}") if @names.command),
+      [ (say(@names.app ? :app_name : :app_name_stays) unless told), *named(:icons_take, @names.names), own_icon, (say("command.#{@names.command}") if @names.command),
         *@names.left.map { |reason, name| Gate::Line.say("brain2_switch.names.left.#{reason}", **{ name: }.compact) }, *([ say(:app_window), say(:app_pinned) ] if @names.app) ].compact
+    end
+
+    # This Brain's own, as it is there: what becomes of it, or how he opens this Brain without it.
+    def own_icon
+      case @names.icon
+      when :rename, :make then say("icon.#{@names.icon}", name: @names.called)
+      when nil then nil
+      else Gate::Line.say("brain2_switch.names.icon.#{@names.icon}", **{ name: @names.called }.compact) if @names.app || @names.icons.any?
+      end
     end
 
     def names_of(findings) = findings.map { it.place.name }

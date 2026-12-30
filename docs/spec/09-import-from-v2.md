@@ -218,11 +218,15 @@ connects it, and which stays as it is and why. A `brain` that is not this Brain 
 it says, over everything else, that what he allowed inside an agent goes by the name: Brain 2's server only read, and this one writes too. An agent whose config file he closed to writing is left. One that changed after his yes waits for the next. Of an agent's file, only Brain 2's entry is kept. Conectar, Testar agora and Desconectar wait for the switch, and it for them.
 Who switched before this part has "Completar a troca" on the same page, the same job with a gate that says so, whenever an agent can still go. The page says, read then, which wait and which were left.
 
-**The names** ([ADR-0036](../adr/0036-the-switch-from-brain-2.md) items 17 to 23). Only what a person reads or types changes; the service, the bundle IDs, the marks, the port, the data folder and the
-command `brain3` stay. Brain 2's icon is its own by the mark it writes and by the folder it opens, whatever it is called: on a Mac in the system's Applications and in his, on Linux in the menu and on his Desktop. It is renamed into the journal's folder, whole. While
+**The names** ([ADR-0036](../adr/0036-the-switch-from-brain-2.md) items 17 to 25). Only what a person reads or types changes; the service, the bundle IDs, the marks, the port, the data folder and the
+command `brain3` stay. Brain 2's icon is its own by the mark it writes and by the folder it opens, whatever it is called: on a Mac in the system's Applications and in his, on Linux in the menu and on his desktop, whatever its folder is called. It is renamed into the journal's folder, whole. While
 an app called "Brain" that is of neither is there, or the system does not let Brain 2's go, this one goes on as "Brain 3" and the page says what to do. `~/.local/bin/brain` becomes this Brain's when it is a link to this
-Brain 2's program, whose address is kept, or when no program on the PATH has the name; any other stays, and `brain3` answers. An icon he deleted is not made again, nor a command he took away. The phone's address is the computer's
-name in Tailscale and has none of Brain's: it does not change, and no phone loses access. Under WSL2 the service may not reach Windows; the shortcut then takes the name at its next click.
+Brain 2's program, whose address is kept, or when no program on the PATH has the name; any other stays, and `brain3` answers. An icon he deleted is not made again, nor a command he took away.
+This Brain's own icon takes the name where it is, and the gate, the step and the page say what is true of the one that is there: that it is renamed; that he has none and, as Brain 2's leaves, the switch makes one, which the way back
+takes; that none is made because the browser's installed window opens this Brain; that it has a name he gave it; or that it stays "Brain 3", in a folder closed to this Brain or beside somebody else's "Brain", and then the switch is not
+complete. If it is gone since his yes, Brain 2's stays in its place. The phone's address is the computer's
+name in Tailscale and has none of Brain's: it does not change, and no phone loses access. Under WSL2 the service may not reach Windows; the shortcut then takes the name at its next click. A page
+does not ask Windows: it goes by what Windows last said, to the switch, an install or a click.
 
 **Going back** is possible at any moment, after any step, a cut or a restart, with the importer's extension off and on a restored database: "Voltar para o
 Brain 2", on the same page and from a card on Configurações › Instância while something is kept. It is a live job too: this Brain's Auto-sync goes off first, so there are never two, and off again if he turned it on before the job was taken up; then
@@ -232,7 +236,8 @@ backup has the history as JSONL.
 
 **An entry of Brain 2's is kept exactly while it is not back in its agent.** The last step of the way back reads each file again: what is there leaves the journal, what is not stays, and the step and the page say which agent, why and what to
 do. While one is kept, "Voltar para o Brain 2" and the card on Instância stay, for that alone: no routine, line or Auto-sync is touched again. A new switch keeps it too. This Brain's own entry is known by the token file it reads, so an older
-database that forgot the agent changes nothing. The same goes for an icon and for the command of Brain 2's: kept exactly while another is in their place, or the system does not let them back.
+database that forgot the agent changes nothing. The same goes for an icon and for the command of Brain 2's: kept exactly while another is in their place, or the system does not let them back. What is this
+Brain's own and could not be undone (the `brain` or the icon that the switch made, or its icon's name) keeps the way back too, and is said as this Brain's.
 
 **Which one is on** is what the page says first, read from the disk and from this computer and not from what a job came to: Brain 2 turned on again by itself, or a switch that
 stopped halfway, is seen there, and after the way back so are routines that are gone or off, and an entry that is still kept. Nothing of this computer is read before the first press, nor ever by a Brain that is not installed.

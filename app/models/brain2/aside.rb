@@ -69,7 +69,9 @@ class Brain2::Aside
   def names? = open? && !unread? && @data["names_at"].present?
 
   # Whether the way back ended with something still here, and whether a way back has anything to do.
-  def owes? = !open? && (registrations.positive? || names_kept.any?)
+  def owes? = !open? && (registrations.positive? || names_kept.any? || owes_own?)
+  # The same of what is this Brain's and the way back takes: the command and the icon that the switch made, and the name of the one he had.
+  def owes_own? = !open? && (made_command? || !own_icon.nil?)
   def way_back? = open? || owes?
 
   # Whether something of Brain 2's is here, and maybe nowhere else, and how much.
@@ -117,12 +119,13 @@ class Brain2::Aside
     save
   end
 
-  # The icon itself comes here, once the journal says where from. Answers whether it did; one the system does not let go is not said to be here.
+  # The icon itself comes here, once the journal says where from, and while the block still says that it is Brain 2's: another may have taken its place since.
+  # Answers whether it did; one the system does not let go is not said to be here.
   def take_icon(path, computer)
     number = @place.glob("[0-9]*").map { it.basename.to_s.to_i }.max.to_i + 1
     before, kept = icons, "#{number}-#{File.basename(path)}.kept"
     keep_icons(before.merge(path => kept))
-    computer.move(path, @place.join(kept).to_s).tap { |went| keep_icons(before.reject { |place, name| place == path && !@place.join(name).exist? }) unless went }
+    (yield && computer.move(path, @place.join(kept).to_s)).tap { |went| keep_icons(before.reject { |place, name| place == path && !@place.join(name).exist? }) unless went }
   end
 
   def give_icon(path, computer) = computer.move(@place.join(icons[path]).to_s, path) && forget_icon(path)
@@ -137,10 +140,19 @@ class Brain2::Aside
 
   def made_command? = command.to_h["made"] == true
 
+  # This Brain's own icon, when the switch makes it (`promised`, until it is there, and `made`) or the way back could not give it its name (`waits`).
+  def own_icon = @data["own_icon"]
+
+  def keep_own_icon(what)
+    @data["own_icon"] = what
+    @data.compact!
+    save
+  end
+
   # Another switch, in this same journal: the routines are back since the last one, and what still waits to go back stays.
   def begin_again(folder)
     @data = { "folder" => folder, "began_at" => Time.current.iso8601, "services" => {}, "agents" => agents.transform_values { it.merge("owed" => true) },
-      "icons" => icons, "command" => (command if command&.key?("link")) }.compact
+      "icons" => icons, "command" => (command if command&.key?("link") || made_command?), "own_icon" => (own_icon if own_icon == "made") }.compact
     tap(&:save)
   end
 

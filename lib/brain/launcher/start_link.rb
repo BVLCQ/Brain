@@ -163,6 +163,7 @@ module Brain
             </array>
           PLIST
           plist = bundle_plist({ "CFBundleIdentifier" => "#{BUNDLE_ID}.#{own_name.delete_prefix("brain-")}", "CFBundleExecutable" => "start" }, extra: types)
+          bundles.each { sweep_bundle(it) }
           write_bundle(bundle, plist:, executable: "start", script:, icns: Icon.icns(Icon::ICON_PNG.binread))
           taken = lsregister("-f", bundle).ok?
           # One name at a time, and the one that the system knows stays when it refused the other.

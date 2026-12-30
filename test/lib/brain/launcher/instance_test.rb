@@ -17,6 +17,27 @@ class Brain::Launcher::InstanceTest < ActiveSupport::TestCase
     assert_equal :wsl, instance(kernel_release: "6.6.87-microsoft-standard-WSL2").os
   end
 
+  test "looks for its icon in the system's apps too, only for who has this home, and a folder and a link to it are one" do
+    assert_equal [ @home.join("Applications"), @home.join("System/Applications") ], instance(host_os: "darwin24").app_folders
+    his = Brain::Launcher::Instance.new(env: {}, home: Etc.getpwuid.dir, host_os: "darwin24", kernel_release: "")
+    assert_equal Pathname("/Applications"), his.system_apps
+
+    @home.join("System/Applications").mkpath
+    @home.join("Applications").make_symlink(@home.join("System/Applications"))
+    assert_equal [ @home.join("Applications") ], instance(host_os: "darwin24").app_folders
+  end
+
+  test "his desktop on Linux is where the system says, and where it is when nothing says" do
+    assert_equal [ @home.join("Desktop") ], instance.desktop_folders
+    said = @home.join(".config").tap(&:mkpath).join("user-dirs.dirs")
+    said.write(%(#XDG_DESKTOP_DIR="$HOME/Antiga"\nXDG_DESKTOP_DIR="$HOME/Área de Trabalho"\n))
+    assert_equal [ @home.join("Área de Trabalho"), @home.join("Desktop") ], instance.desktop_folders
+    said.write(%(XDG_DESKTOP_DIR="/mnt/mesa"\n))
+    assert_equal Pathname("/mnt/mesa"), instance.desktop_folders.first
+    said.write(%(XDG_DESKTOP_DIR="$HOME/Desktop"\n))
+    assert_equal [ @home.join("Desktop") ], instance.desktop_folders
+  end
+
   test "follows BRAIN_DATA_DIR and BRAIN_APP_DIR, as the command the installer writes sets them" do
     moved = instance(env: { "BRAIN_DATA_DIR" => "/dados", "BRAIN_APP_DIR" => "/app" })
 

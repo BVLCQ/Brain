@@ -124,6 +124,18 @@ class BrainOpenTest < ActiveSupport::TestCase
     assert_not address_file.exist?
   end
 
+  test "icon install in a folder that is closed to it leaves the icon as it is, says so, and is no failure" do
+    stub "plutil", "echo #{Brain::Launcher::Icon::BUNDLE_ID}"
+    assert icon_install.last.success?
+    entry = [ @home.join("Applications/Brain 3.app"), @home.join(".local/share/applications/brain3.desktop") ].find(&:exist?)
+    entry.dirname.chmod(0o555)
+    _out, err, status = icon_install
+    assert status.success?, err
+    assert_includes err, "o sistema não deixou mudar o ícone #{entry.basename}, que ficou como estava e continua abrindo o Brain."
+  ensure
+    entry&.dirname&.chmod(0o755)
+  end
+
   test "under WSL2 the icon gives Windows the window's address when it has none, and asks nothing of it again" do
     @data.join("service.env").tap { it.write("PORT=1\n") }.chmod(0o600)
 

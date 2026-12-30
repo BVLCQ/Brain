@@ -60,7 +60,7 @@
     <%# A button that does nothing yet has no key. %>
     <% back = @standing.way_back? %>
     <% works = back && !@busy %>
-    <p class="text-sm"><%= if !back then t(".back_before") elsif @busy then t(".back_busy") elsif @standing.open? then t(".back_open") else t(".back_owed") end %></p>
+    <p class="text-sm"><%= if !back then t(".back_before") elsif @busy then t(".back_busy") elsif @standing.open? then t(".back_open") elsif @standing.aside.keeps? then t(".back_owed") else t(".back_owed_own") end %></p>
     <p class="text-sm text-muted"><%= t(".back_keeps") %></p>
     <div class="flex flex-wrap items-center gap-2">
       <%= hotkey_button_to t(".back_submit"), settings_instance_import_switch_path, method: :delete, key: ("v" if works), class: "btn", disabled: !works, form: { class: "contents" }, data: { command: ("brain2-back" if works) } %>

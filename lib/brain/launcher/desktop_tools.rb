@@ -14,10 +14,16 @@ module Brain
       # A login's PATH has Windows' folders under WSL2, and the service's own has not.
       WINDOWS_TOOLS = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0"
 
+      # The endings of what is out of the way for a moment, under a hidden name of this program's own.
+      OLD, GONE = ".old", ".gone"
+      HIDDEN = /\.app\.\h{8}(?:\.old|\.gone)?\z/
+      PARTIAL = /\.\h{8}\.partial\z/
+
       private
-        # Written beside the target and put in its place whole, so a click never meets half an app.
+        # Written beside the target and put in its place whole, so a click never meets half an app. The one that was there waits beside it until then, hidden.
         def write_bundle(target, plist:, executable:, script:, icns:)
-          draft = target.dirname.join(".#{target.basename}.#{SecureRandom.hex(4)}")
+          draft = hidden(target)
+          old = hidden(target, OLD)
           contents = draft.join("Contents")
           contents.join("MacOS").mkpath
           contents.join("Resources").mkpath
@@ -25,12 +31,35 @@ module Brain
           contents.join("MacOS", executable).write(script)
           contents.join("MacOS", executable).chmod(0o755)
           contents.join("Resources/brain3.icns").binwrite(icns)
-          FileUtils.rm_rf(target)
+          File.rename(target, old) if target.exist?
           File.rename(draft, target)
+          retire(old, of: target) if old.exist?
           # Finder reads the icon again when the bundle's date changes.
           FileUtils.touch(target)
         ensure
+          File.rename(old, target) if old&.exist? && !target.exist?
           FileUtils.rm_rf(draft) if draft&.exist?
+        end
+
+        # Out of sight whole and only then deleted: a kill inside a delete leaves half an app that says nothing of whose it is.
+        def retire(bundle, of: bundle)
+          gone = hidden(of, GONE)
+          File.rename(bundle, gone)
+          FileUtils.rm_rf(gone)
+        end
+
+        def hidden(target, ending = "") = target.dirname.join(".#{target.basename}.#{SecureRandom.hex(4)}#{ending}")
+
+        def sweep_bundle(target)
+          target.dirname.glob(".#{target.basename}.*", File::FNM_DOTMATCH).select { HIDDEN.match?(it.basename.to_s) && it.directory? && !it.symlink? }.each do |left|
+            left.basename.to_s.end_with?(OLD) && !target.exist? && !target.symlink? ? File.rename(left, target) : FileUtils.rm_rf(left)
+          end
+        rescue SystemCallError
+          nil
+        end
+
+        def sweep_entry(target)
+          target.dirname.glob("#{target.basename(".*")}.*.partial").select { PARTIAL.match?(it.basename.to_s) }.each { FileUtils.rm_f(it) }
         end
 
         # `extra` is a plist fragment of its own, for a key whose value is no string.
@@ -57,7 +86,8 @@ module Brain
           target.dirname.mkpath
           draft = target.sub_ext(".#{SecureRandom.hex(4)}.partial")
           draft.write(text)
-          draft.chmod(0o644)
+          # One on his desktop runs only while it may be run.
+          draft.chmod(target.file? ? target.stat.mode & 0o777 : 0o644)
           File.rename(draft, target)
         end
 

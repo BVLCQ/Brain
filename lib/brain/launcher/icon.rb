@@ -33,9 +33,17 @@ module Brain
       # The .icns types that hold a PNG, by size (Brain 2's `build_icns`): 512 px covers the Dock on a Retina screen.
       ICNS_PNG_TYPE = { 512 => "ic09" }.freeze
 
-      # `occupied` is the place of the name of now, when it has somebody else's icon.
+      # `occupied` is the place of the name of now, when it has somebody else's icon. With neither, the system kept the one that is there as it was.
       Outcome = Data.define(:path, :installed, :occupied) do
         def installed? = installed
+      end
+
+      # What Windows has by these names: this Brain's shortcuts, somebody else's, and whether the browser's installed window is among them.
+      Windows = Data.define(:ours, :others, :window) do
+        def self.read(lines)
+          lines = lines.map(&:strip)
+          new(ours: lines & AppName::NAMES, others: AppName::NAMES.select { lines.include?("!#{it}") }, window: AppName::NAMES.any? { lines.include?("~#{it}") })
+        end
       end
 
       # What a shortcut of a name says of itself, which is how it is known to be Brain's.
@@ -46,42 +54,84 @@ module Brain
         @runner = runner
       end
 
+      # Written where it is already, which on a Mac may be the system's folder, to which he dragged it; in his own where there is none.
       def install
-        occupied = nil
-        [ @instance.name, AppName::FIRST ].uniq.each do |name|
-          path, taken = write(name)
-          if taken
-            remove(AppName::NAMES - [ name ]) unless one_file?
-            return Outcome.new(path:, installed: true, occupied:)
-          end
-          occupied ||= path
-        end
-        Outcome.new(path: occupied, installed: false, occupied:)
+        sweep
+        outcomes = rooms.map { install_in(it) }
+        look_again if @instance.wsl?
+        outcomes.find { !it.installed? } || outcomes.first
       end
 
-      # The names this Brain's own icon is there by: none when he took it away, and two after a cut or an older version's install.
+      # The names this Brain's own icon is there by: none when he took it away or gave it one of his, and two after a cut or an older version's install.
       def there
         case @instance.os
-        when :macos then AppName::NAMES.select { ours_on_macos?(app_bundle(it)) }
-        when :wsl then shortcuts
-        else ours_on_linux? ? [ desktop_entry.read[/^Name=(.*)$/, 1].to_s ] : []
+        when :macos then AppName::NAMES & places.map { it.basename(".app").to_s }
+        when :wsl then windows.ours
+        else places.map { it.binread.force_encoding(Encoding::UTF_8).scrub[/^Name=(.*)$/, 1].to_s }.uniq
+        end
+      end
+
+      # Where it is, on a Mac and on Linux.
+      def places
+        case @instance.os
+        when :macos then @instance.app_folders.product(AppName::NAMES).map { |folder, name| folder.join("#{name}.app") }.select { ours_on_macos?(it) }
+        when :wsl then []
+        else [ desktop_entry, *@instance.desktop_folders.flat_map { it.glob("*.desktop").sort }.reject(&:symlink?) ].uniq.select { ours_on_linux?(it) }
         end
       end
 
       # The name of now, for an icon that is there: one he took away is not made again (B-19).
-      def follow = (install unless settled?)
-      def settled? = there.then { it.empty? || it == [ @instance.name ] }
+      def follow
+        sweep
+        install unless settled?
+      end
 
-      # Takes away what is this Brain's own by those names, and answers whether anything went.
-      def remove(names = AppName::NAMES)
-        case @instance.os
-        when :macos then names.map { app_bundle(it) }.select { ours_on_macos?(it) }.each { FileUtils.rm_rf(it) }.any?
-        when :wsl then names.map { remove_shortcut(it) }.any?
-        else ours_on_linux? && desktop_entry.delete.positive?
+      def settled?(name = @instance.name) = there.then { it.empty? || it == [ name ] }
+
+      # Those that cannot take a name where they are, each with why: the folder is closed to this Brain, or somebody else's has the name there. The one
+      # at a path of `leaving` is on its way out.
+      def stuck(name, leaving: [])
+        places.filter_map do |place|
+          target = @instance.macos? ? place.dirname.join("#{name}.app") : place
+          if target != place || !@instance.macos?
+            if !place.dirname.writable? then [ place, :closed ]
+            elsif target != place && there?(target) && !ours_on_macos?(target) && !leaving.include?(target.to_s) then [ place, :taken ]
+            end
+          end
         end
       end
 
-      def app_bundle(name = @instance.name) = @instance.home.join("Applications", "#{name}.app")
+      # Takes away what is this Brain's own, and answers whether anything went.
+      def remove
+        sweep
+        gone = @instance.wsl? ? AppName::NAMES.map { remove_shortcut(it) } : places.map { took_away?(it) }
+        look_again if @instance.wsl?
+        gone.any?
+      end
+
+      # What a kill left halfway, by the hidden names that only this program gives (DesktopTools): an app that was on its way out goes, and one that
+      # had left its place to a new one that never came is back in it.
+      def sweep
+        @instance.macos? ? @instance.app_folders.each { |folder| AppName::NAMES.each { sweep_bundle(folder.join("#{it}.app")) } } : sweep_entry(desktop_entry)
+      end
+
+      def app_bundle(name = @instance.name) = @instance.app_folders.first.join("#{name}.app")
+
+      # Asked of Windows now, and kept for a page, which does not wait for it. Only a Brain that switched has where to keep it, and only its page asks.
+      def windows
+        result = powershell(LIST_SCRIPT, env: { "BRAIN3_NAMES" => AppName::NAMES.join("|") })
+        raise Error, "não consegui ver a área de trabalho do Windows" unless result.ok?
+
+        seen_path.write(result.out) if seen_path.dirname.directory?
+        Windows.read(result.out.lines)
+      end
+
+      # The last answer, or nil.
+      def windows_seen
+        Windows.read(seen_path.readlines)
+      rescue SystemCallError
+        nil
+      end
 
       # An .icns that holds the 512 px PNG as it is, built by hand as Brain 2's launcher did when sips and iconutil were
       # missing, so the install needs neither and the release carries no opaque icon file.
@@ -96,22 +146,62 @@ module Brain
       end
 
       private
-        # The icon of a name, in its place, and whether it was written: never over one that is not this Brain's.
-        def write(name)
+        # The folders of a Mac, the files of a Linux, and the one desktop of Windows.
+        def rooms
           case @instance.os
-          when :macos then write_app_bundle(name)
-          when :wsl then write_windows_shortcut(name)
-          else install_desktop_entry(name)
+          when :macos then places.map(&:dirname).uniq.then { it.empty? ? [ app_bundle.dirname ] : it }
+          when :wsl then [ nil ]
+          else places.then { it.empty? ? [ desktop_entry ] : it }
           end
         end
 
-        def one_file? = !@instance.macos? && !@instance.wsl?
+        def install_in(room)
+          occupied = nil
+          [ @instance.name, AppName::FIRST ].uniq.each do |name|
+            path, taken = write(name, room)
+            if taken
+              drop_others(name, room)
+              return Outcome.new(path:, installed: true, occupied:)
+            end
+            occupied ||= path
+          end
+          Outcome.new(path: occupied, installed: false, occupied:)
+        rescue SystemCallError
+          kept = places.find { it == room || it.dirname == room }
+          kept ? Outcome.new(path: kept, installed: false, occupied: nil) : raise
+        end
+
+        # The icon of a name, in its place, and whether it was written: never over one that is not this Brain's.
+        def write(name, room)
+          case @instance.os
+          when :macos then write_app_bundle(room.join("#{name}.app"), name)
+          when :wsl then write_windows_shortcut(name)
+          else install_desktop_entry(room, name)
+          end
+        end
+
+        # On Linux one file has whatever name.
+        def drop_others(name, room)
+          others = AppName::NAMES - [ name ]
+          case @instance.os
+          when :macos then others.map { room.join("#{it}.app") }.select { ours_on_macos?(it) }.each { retire(it) }
+          when :wsl then others.each { remove_shortcut(it) }
+          end
+        end
+
+        def took_away?(place)
+          @instance.macos? ? retire(place) : place.delete
+          true
+        rescue SystemCallError
+          false
+        end
+
+        def there?(place) = place.symlink? || place.exist?
 
         # --- macOS -----------------------------------------------------------------------------------------------------
 
-        def write_app_bundle(name)
-          target = app_bundle(name)
-          free = ours_on_macos?(target) || !(target.exist? || target.symlink?)
+        def write_app_bundle(target, name)
+          free = ours_on_macos?(target) || !there?(target)
           write_bundle(target, plist: info_plist(name), executable: Instance::COMMAND, script: mac_launcher(name), icns: self.class.icns(ICON_PNG.binread)) if free
           [ target, free ]
         end
@@ -155,13 +245,17 @@ module Brain
 
         # --- Linux -----------------------------------------------------------------------------------------------------
 
-        def install_desktop_entry(name)
-          free = ours_on_linux? || !desktop_entry.exist?
-          write_desktop_entry(desktop_entry, desktop_file(name)) if free
-          [ desktop_entry, free ]
+        def install_desktop_entry(entry, name)
+          free = ours_on_linux?(entry) || !entry.exist?
+          write_desktop_entry(entry, desktop_file(name)) if free
+          [ entry, free ]
         end
 
-        def ours_on_linux? = desktop_entry.file? && desktop_entry.read.include?(DESKTOP_MARK)
+        def ours_on_linux?(entry)
+          entry.file? && entry.binread.include?(DESKTOP_MARK)
+        rescue SystemCallError
+          false
+        end
 
         def desktop_file(name)
           <<~DESKTOP
@@ -199,11 +293,14 @@ module Brain
 
         FOLDERS_SCRIPT = "[Environment]::GetFolderPath('Desktop'); $env:LOCALAPPDATA"
 
-        # Each on a line of its own, since PowerShell reads its stdin a line at a time.
+        # Each on a line of its own, since PowerShell reads its stdin a line at a time: the name of a shortcut of this Brain's, `!` and the name of somebody
+        # else's, and `~` and the name of the window that a browser installed, which it starts by the app's id.
         LIST_SCRIPT = [
-          "$shell = New-Object -ComObject WScript.Shell; $desktop = [Environment]::GetFolderPath('Desktop');",
-          "foreach ($name in $env:BRAIN3_NAMES.Split('|')) { $path = Join-Path $desktop ($name + '.lnk');",
-          "if ((Test-Path -LiteralPath $path) -and ($shell.CreateShortcut($path).Description -eq ('Abre o ' + $name))) { $name } }\n"
+          "$shell = New-Object -ComObject WScript.Shell; $desktop = [Environment]::GetFolderPath('Desktop'); $names = $env:BRAIN3_NAMES.Split('|');",
+          "foreach ($name in $names) { $path = Join-Path $desktop ($name + '.lnk'); if (Test-Path -LiteralPath $path) {",
+          "if ($shell.CreateShortcut($path).Description -eq ('Abre o ' + $name)) { $name } else { '!' + $name } } };",
+          "Get-ChildItem -LiteralPath $desktop, ([Environment]::GetFolderPath('Programs')) -Filter 'Brain*.lnk' -Recurse -ErrorAction SilentlyContinue |",
+          "Where-Object { ($names -contains $_.BaseName) -and ($shell.CreateShortcut($_.FullName).Arguments -match '--app-id=') } | ForEach-Object { '~' + $_.BaseName }\n"
         ].join(" ").freeze
 
         # The shortcut goes only when it is this Brain's (its description is the mark it was given).
@@ -217,11 +314,12 @@ module Brain
           }
         PS1
 
-        def shortcuts
-          result = powershell(LIST_SCRIPT, env: { "BRAIN3_NAMES" => AppName::NAMES.join("|") })
-          raise Error, "não consegui ver a área de trabalho do Windows" unless result.ok?
+        def seen_path = @instance.data_dir.join("brain2-switch/windows-icon")
 
-          result.out.lines.map(&:strip) & AppName::NAMES
+        def look_again
+          windows if seen_path.dirname.directory?
+        rescue Error
+          nil
         end
 
         def remove_shortcut(name) = powershell(REMOVE_SCRIPT, env: { "BRAIN3_NAME" => name, "BRAIN3_MARK" => self.class.description(name) }).ok?

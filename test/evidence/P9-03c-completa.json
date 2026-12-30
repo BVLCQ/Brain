@@ -1,0 +1,47 @@
+{
+  "name": "P9-03c-completa",
+  "description": "Completar a troca with the folder open (P9-03c).",
+  "seed": "After P9-03c-fechada.json: System/Applications with mode 0755, and the text evidencia-p9-03c-completa in launch-code.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03c-completa"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "click": "[data-command=brain2-switch]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "O ícone deste Brain, hoje “Brain 3”, passa a se chamar “Brain”."
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "body:not(:has([data-switch-names-waiting])):not(:has(dialog[open]))",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "body:not(:has(dialog[open]))"
+    }
+  ]
+}

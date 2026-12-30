@@ -47,7 +47,7 @@
     <div class="card-body flex-row flex-wrap items-center gap-3">
       <div class="min-w-0 flex-1 basis-64">
         <h2 id="instance-switch" class="card-title text-base"><%= t(stopped ? "title" : "title_other", scope: "configurations.import_switches.card") %></h2>
-        <p class="text-sm text-muted"><%= if stopped then t("configurations.import_switches.card.note") elsif @brain2.open? then t(@brain2.state, scope: "configurations.import_switches.standing") else t("configurations.import_switches.card.owed") end %></p>
+        <p class="text-sm text-muted"><%= if stopped then t("configurations.import_switches.card.note") elsif @brain2.open? then t(@brain2.state, scope: "configurations.import_switches.standing") else t(@brain2.aside.keeps? ? "owed" : "owed_own", scope: "configurations.import_switches.card") end %></p>
       </div>
       <%= hotkey_link_to t("configurations.import_switches.card.open"), settings_instance_import_switch_path, key: "v", class: "btn btn-sm" %>
     </div>

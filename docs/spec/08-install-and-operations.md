@@ -169,7 +169,10 @@ switch:
 Each icon carries a mark of Brain 3's (the bundle ID `app.brain3.launcher`, `X-Brain3-Launcher=true`, the shortcut's
 description). The installer rewrites its own icon on every run and leaves one of the same name without the mark, with a
 warning; after the switch the icon is then "Brain 3", so one of ours always opens. There is one at a time: once the icon
-of the name of now is in its place, ours of the other name goes. The marks, the file `brain3.desktop`, the folder in
+of the name of now is in its place, ours of the other name goes. It is written where he keeps it: in the system's
+Applications if he dragged it there, or on his Linux desktop (the XDG folder, whatever its language), and in its usual
+place when there is none. A folder closed to Brain keeps the icon as it is, and an install warns. One that leaves is
+renamed out of sight first and deleted after, so a kill never leaves half an app that nobody knows. The marks, the file `brain3.desktop`, the folder in
 `%LOCALAPPDATA%`, the service's label, the bundle IDs and the command `brain3` are no names, and never change. The art is
 the release's `public/icon.png` (the `.icns` is built from it at install), plus a prebuilt `.ico` for Windows in
 `lib/brain/launcher/icons/`.

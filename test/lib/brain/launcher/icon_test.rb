@@ -198,6 +198,41 @@ class Brain::Launcher::IconTest < ActiveSupport::TestCase
     assert_equal [ "Brain.app" ], @home.join("Applications").children.map { it.basename.to_s }
   end
 
+  test "an install writes the icon where he dragged it, and leaves it as it is when that folder is closed" do
+    runner = FakeLauncherRunner.new { |argv| argv.first == "plutil" && File.read(argv.last)[/app\.brain3\.launcher/].to_s }
+    icon(:macos, runner).install
+    system = @home.join("System/Applications").tap(&:mkpath)
+    @home.join("Applications/Brain 3.app").rename(system.join("Brain 3.app"))
+
+    switched do
+      assert_equal [ true, system.join("Brain.app") ], icon(:macos, runner).install.then { [ it.installed?, it.path ] }
+      assert_equal [ [], [ "Brain.app" ] ], [ @home.join("Applications"), system ].map { |folder| folder.children.map { it.basename.to_s } }
+    end
+    system.chmod(0o555)
+    outcome = icon(:macos, runner).install
+    assert_equal [ false, system.join("Brain.app"), nil ], [ outcome.installed?, outcome.path, outcome.occupied ]
+    assert_equal [ [ system.join("Brain.app"), :closed ] ], icon(:macos, runner).stuck("Brain 3")
+    assert_not icon(:macos, runner).remove
+    system.chmod(0o755)
+    assert icon(:macos, runner).remove
+    assert_empty system.children
+  end
+
+  test "what a kill left halfway is taken out, and an app whose new one never came is back" do
+    runner = FakeLauncherRunner.new { |argv| argv.first == "plutil" && File.read(argv.last)[/app\.brain3\.launcher/].to_s }
+    icon(:macos, runner).install
+    apps = @home.join("Applications")
+    whole = apps.join("Brain 3.app").glob("**/*").count
+    { ".Brain 3.app.0a1b2c3d" => "draft", ".Brain.app.0a1b2c3d.gone" => "half", ".Brain 3.app.0a1b2c3e.old" => "old" }.each_key { apps.join(it, "Contents").mkpath }
+    [ ".Outro.app.0a1b2c3d.gone", ".Brain 3.app.copia" ].each { apps.join(it).mkpath }
+    icon(:macos, runner).follow
+    assert_equal [ ".Brain 3.app.copia", ".Outro.app.0a1b2c3d.gone", "Brain 3.app" ], apps.children.map { it.basename.to_s }.sort
+
+    apps.join("Brain 3.app").rename(apps.join(".Brain 3.app.0a1b2c3d.old"))
+    icon(:macos, runner).follow
+    assert_equal whole, apps.join("Brain 3.app").glob("**/*").count
+  end
+
   test "a link in the place is nobody's of ours" do
     place = @home.join("Applications/Brain 3.app").tap { it.dirname.mkpath }
     [ "/lugar/nenhum", @home.join("fora").tap(&:mkpath) ].each do |target|

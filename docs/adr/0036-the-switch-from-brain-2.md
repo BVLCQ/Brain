@@ -74,10 +74,18 @@ the maps of Brain 2 ([`../reference/v2/`](../reference/v2/README.md)) do not set
     - *Fallback:* "Brain" beside the other one.
 21. **`brain` is taken only from a link to this Brain 2's program, or from nobody**, with the link's address kept. `brain3` always answers.
     - *Fallback:* `brain3` alone, for ever.
-22. **What he took away is not made again**: an icon he deleted (B-19) or, after the switch, the command.
+22. **What he took away is not made again**: an icon he deleted (B-19) or, after the switch, the command. The one exception is item 24.
     - *Fallback:* made at each switch, as the installer does.
 23. **On the way back the name goes first and Brain 2's things after**, each leaving the journal only once it is in its place. Another in the place, or a system that refuses, holds nothing: it stays kept, is said, and "Voltar para o Brain 2" stays for it, as an agent's entry (item 14).
+    What the switch made or renamed of this Brain's own and the system does not let go is owed too, in words of its own, and never counted as Brain 2's.
     - *Fallback:* the whole way back open until each is back.
+24. **Brain 2's icon never leaves him with none in silence.** When this Brain has no icon and Brain 2's is about to leave, the switch makes one ("Brain", or "Brain 3" while the name is somebody else's), the gate says so before his yes, the
+    journal knows it, and the way back takes it once Brain 2's is there again. With the window that a browser installed there (spec/08 §3, one icon is enough) none is made, and he reads that the window opens this Brain. If his icon goes
+    between his yes and the job, Brain 2's stays.
+    - *Fallback:* Brain 2's icon left, with this app going on as "Brain 3".
+25. **The gate looks at the icon before it promises.** Ours is looked for in the system's Applications as in his, and in each place of a Linux desktop, and takes the name where it is. In a folder that is closed to this Brain it stays
+    "Brain 3": the gate, the step and the page say so and why, and the switch is not complete. One he gave a name of his own keeps it.
+    - *Fallback:* a second icon in his own folder, beside the one that stays.
 
 ## Consequences
 

@@ -1,0 +1,59 @@
+{
+  "name": "P9-03c-fechada",
+  "description": "This Brain's icon in a folder of apps that is closed to it (P9-03c): the gate, the step and the page say that it stays Brain 3, and why.",
+  "seed": "After P9-03c-janela.json: that app deleted, Applications/Brain 3.app made again by `brain3 icon install` and moved to System/Applications, that folder with mode 0555, and the text evidencia-p9-03c-fechada in launch-code.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03c-fechada"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "click": "[data-command=brain2-switch]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "O ícone deste Brain continua “Brain 3”, e abre este Brain: o sistema não deixa"
+    },
+    {
+      "click": "dialog[open] [data-gate-preview] :text('O ícone deste Brain continua') >> nth=-1"
+    },
+    {
+      "screenshot": "p9-03c-20-fechada-portao"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-switch-names-left=icon_closed]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "body:not(:has(dialog[open]))"
+    },
+    {
+      "wait_for": "[data-switch-use]"
+    },
+    {
+      "screenshot": "p9-03c-21-fechada"
+    }
+  ]
+}

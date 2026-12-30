@@ -67,10 +67,11 @@ module Switching
       fresh.call
       run = start.call.tap { skip_the_copy(it) if it.arguments["backup"].nil? }
       count = -1
-      cut = ->(*paths) { raise Switching::Cut if (only.nil? || only.call(*paths)) && (count += 1) == at }
+      # From there on nothing more happens: a kill runs no `ensure`.
+      cut = ->(*paths) { raise Switching::Cut if (only.nil? || only.call(*paths)) && (count += 1) >= at }
       # A cut before a mere look at an icon is the one before the next move.
       @machine.before = -> { cut.call unless @machine.calls.last.first == "plutil" } unless only
-      %i[ rename delete ].each { arm it, cut }
+      { File => %i[ rename delete unlink ], Dir => %i[ rmdir ] }.each { |on, moves_of| moves_of.each { arm on, it, cut } }
       begin
         switch!(run)
         moves = at
@@ -89,7 +90,7 @@ module Switching
   end
 
   # The seam answers one call; this one arms itself again.
-  def arm(move, cut) = just_before(File, move) { |*paths| arm(move, cut); cut.call(*paths) }
+  def arm(on, move, cut) = just_before(on, move) { |*paths| arm(on, move, cut); cut.call(*paths) }
 
   def skip_the_copy(run)
     made = Run.create!(kind: Backup::KIND, status: Run::STATUSES[:succeeded], presence: "owner", actor_kind: "owner", arguments: {})

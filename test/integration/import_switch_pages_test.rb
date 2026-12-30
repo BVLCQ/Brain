@@ -287,6 +287,97 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-switch-standing=returned]"
   end
 
+  test "the gate, the step and the page say what is true of this Brain's icon" do
+    import_brain2
+    apps, system = %w[ Applications System/Applications ].map { Pathname(@harness_machine.root).join(it) }
+    # None: the switch makes one, and the way back takes it.
+    FileUtils.rm_rf(apps.join("Brain 3.app"))
+    visit
+    press :post
+    assert_select "[data-gate-act]"
+    assert_includes shown, "a troca faz um para este Brain, chamado “Brain”"
+    confirm :post
+    switch!(jobs.last)
+    visit
+    assert_select "#run_#{jobs.last.id}", text: /Este Brain estava sem ícone, e a troca fez um para ele/
+    assert_select "[data-switch-icon], [data-switch-names-waiting]", 0
+    press :delete
+    assert_includes shown, "Sai o ícone que a troca fez para este Brain"
+    go_back!
+
+    # The window he installed opens it.
+    window = @machine.install_window
+    visit
+    press :post
+    assert_includes shown, "quem o abre é a janela que você instalou pelo navegador"
+    run = switch!
+    visit
+    assert_select "#run_#{run.id}", text: /quem o abre é a janela/
+    assert_select "[data-switch-icon=window]", text: /Este Brain não tem ícone próprio neste computador/
+    assert_select "[data-switch-use]", 0
+    go_back!
+    FileUtils.rm_rf(window)
+
+    # In the system's folder, closed to this Brain.
+    system.join("Brain.app").rename(apps.join("Brain.app"))
+    @machine.install_icon("Brain 3", id: Brain::Launcher::Icon::BUNDLE_ID)
+    system.chmod(0o555)
+    visit
+    press :post
+    assert_includes shown, "O ícone deste Brain continua “Brain 3”, e abre este Brain: o sistema não deixa o Brain mudar o nome dele"
+    run = switch!
+    visit
+    assert_select "#run_#{run.id}", text: /O ícone deste Brain continua “Brain 3”/
+    assert_select "[data-switch-names-left=icon_closed]", text: /Dê a ele o nome “Brain” você mesmo/
+    assert_select "[data-switch-use] h2", text: "Completar a troca"
+    system.chmod(0o755)
+    switch!
+    system.chmod(0o555)
+    go_back!
+    visit
+    assert_select "[data-switch-standing=returned_short]", text: /Falta só acertar algo deste Brain/
+    assert_select "[data-switch-names-left=icon_closed_back]", text: /O ícone deste Brain continua “Brain”, e abre este Brain, não o Brain 2/
+    assert_select "[data-switch-lost], [data-switch-names-ready]", 0
+    assert_select "[data-switch-back]", text: /Falta só o que a troca mudou neste Brain/
+    on_a_mac { get "/configuracoes/instancia" }
+    assert_select "[data-instance-switch]", text: /Falta só acertar algo que a troca mudou neste Brain/
+    system.chmod(0o755)
+    go_back!
+    visit
+    assert_select "[data-switch-standing=returned]"
+  ensure
+    system&.chmod(0o755)
+  end
+
+  test "the page says when the icon that the switch makes is still missing" do
+    import_brain2
+    apps = Pathname(@harness_machine.root).join("Applications")
+    FileUtils.rm_rf(apps.join("Brain 3.app"))
+    apps.chmod(0o555)
+    switch!
+    visit
+    assert_select "[data-switch-icon=make]", text: "Este Brain está sem ícone, e falta fazer o dele."
+    assert_select "[data-switch-use] h2", text: "Completar a troca"
+  ensure
+    apps&.chmod(0o755)
+  end
+
+  test "a command that the switch made and could not take out is said to be this Brain's" do
+    import_brain2
+    command = Pathname(@harness_machine.root).join(".local/bin/brain").tap(&:delete)
+    switch!
+    command.dirname.chmod(0o555)
+    go_back!
+    visit
+    assert_select "[data-switch-names-left=command_undone]", text: /O comando “brain”, que a troca fez para este Brain, continua neste computador/
+    assert_select "[data-switch-lost], [data-switch-names-ready]", 0
+    assert_select "[data-switch-back] button[aria-keyshortcuts=v]:not([disabled])"
+    get "/configuracoes/instancia/desinstalar"
+    assert_select "[data-uninstall-brain2]", 0
+  ensure
+    command&.dirname&.chmod(0o755)
+  end
+
   test "Instância says that Brain 2 is stopped only while it is" do
     import_brain2
     card = -> { on_a_mac { get "/configuracoes/instancia" }; css_select("[data-instance-switch]").text.squish }

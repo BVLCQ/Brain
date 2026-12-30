@@ -1,0 +1,120 @@
+{
+  "name": "P9-03c-icone-mobile",
+  "description": "No icon of this Brain's (P9-03c): the gate says that the switch makes one, the step that it did, and the way back takes it.",
+  "seed": "Made anew as for P9-03c.json, with this Brain's icon Applications/Brain 3.app deleted, and the text evidencia-p9-03c-icone in launch-code.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03c-icone"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar"
+    },
+    {
+      "fill": "#import-folder",
+      "value": "/tmp/brain-P9-03c/drill/padaria"
+    },
+    {
+      "click": "[data-command=brain2-import]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-import-verdict]",
+      "timeout": 60000
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "click": "[data-command=brain2-switch]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "Este Brain está sem ícone neste computador"
+    },
+    {
+      "expect_text": "a troca faz um para este Brain, chamado “Brain”"
+    },
+    {
+      "click": "dialog[open] [data-gate-preview] :text('Este Brain está sem ícone') >> nth=-1"
+    },
+    {
+      "screenshot": "p9-03c-15-sem-icone-portao"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-switch-standing=alone]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "body:not(:has(dialog[open]))"
+    },
+    {
+      "expect_text": "Este Brain estava sem ícone, e a troca fez um para ele."
+    },
+    {
+      "screenshot": "p9-03c-16-sem-icone-feito"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "click": "[data-command=brain2-back]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "Sai o ícone que a troca fez para este Brain"
+    },
+    {
+      "click": "dialog[open] [data-gate-preview] :text('Sai o ícone que a troca fez') >> nth=-1"
+    },
+    {
+      "screenshot": "p9-03c-17-sem-icone-volta"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-switch-standing=returned]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "body:not(:has(dialog[open]))"
+    }
+  ]
+}

@@ -12,7 +12,7 @@ class Brain2::Switch::Standing
   def open? = aside.present? && aside.open?
   def switched? = open? && aside.switched?
   # Whether "Voltar para o Brain 2" has something to do that can be read.
-  def way_back? = aside.present? && !aside.unread? && aside.way_back?
+  def way_back? = aside.present? && !aside.unread? && (aside.open? || aside.keeps? || own_owed.any?)
 
   # nil while no switch began. `alone`: only this Brain works by itself. `again`: Brain 2 has something on after the switch. `halfway`: a
   # switch that did not end. `returned_short`: something that went back is gone or off since. `unseen`: nobody can tell now, as in a checkout,
@@ -21,7 +21,7 @@ class Brain2::Switch::Standing
     return if aside.nil?
 
     @state ||= if aside.unread? then "unread"
-    elsif !aside.open? then { nil => "unseen", true => "returned" }.fetch(lost&.empty?, "returned_short")
+    elsif !aside.open? then { nil => "unseen", true => "returned" }.fetch(lost && lost.empty? && own_owed.empty?, "returned_short")
     elsif on.nil? then "unseen"
     elsif !aside.switched? then "halfway"
     else on.any? ? "again" : "alone"
@@ -56,8 +56,23 @@ class Brain2::Switch::Standing
   def left = agents.select(&:left)
 
   # The app's name, its icon and the command, in the same way (P9-03c); and after a way back, what of them is still kept, and why.
-  def names = @names ||= (look { Brain2::Names.new(aside.folder, computer: @computer).outward if Brain2::Import.importer } if switched?) || Brain2::Names::Found.new
-  def names_owed = (look { Brain2::Names.new(aside.folder, computer: @computer).homeward(aside) } if aside&.owes?) || Brain2::Names::Found.new
+  def names = @names ||= (look { Brain2::Names.new(aside.folder, computer: @computer, live: false).outward if Brain2::Import.importer } if switched?) || Brain2::Names::Found.new
+  def names_owed = @names_owed ||= (look { Brain2::Names.new(aside.folder, computer: @computer, live: false).homeward(aside) } if aside&.owes?) || Brain2::Names::Found.new
+
+  # What is so of this Brain's icon, once the app has the name: how he opens it, or what of it is still missing.
+  def icon_words
+    if names.icon.in?(%i[ rename make ]) then I18n.t(names.icon, scope: "configurations.import_switches.standing.icon")
+    else Brain2::Names.note(names)
+    end if aside&.names?
+  end
+
+  # Of this Brain's own things, those that a way back that ended could not take or rename, by why (`brain2_switch.names.left`): nothing of Brain 2's.
+  def own_owed
+    return [] unless aside&.owes_own?
+
+    [ ({ rename: :icon_closed_back, drop: :icon_undropped, keep: :icon_keeps }[names_owed.icon]), (:command_undone if names_owed.command == :drop),
+      *names_owed.left.map(&:first).select { it.in?(%i[ icon_closed_back icon_blocked_back ]) } ].compact.uniq
+  end
 
   # Whether a part of the switch that came later, or one of his agents, still waits for his yes.
   def incomplete? = switched? && (!aside.agents? || waiting.any? || names.any?)

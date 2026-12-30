@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "etc"
 require "pathname"
 require "rbconfig"
 require_relative "../constants"
@@ -141,6 +142,18 @@ module Brain
       def systemd_unit(name = label) = config_home.join("systemd/user/#{name}.service")
       def config_home = Pathname(present(env["XDG_CONFIG_HOME"]) || home.join(".config"))
 
+      # The folders of apps of a Mac, his own first: he may drag an icon to the system's. Of any home but his, a stand-in inside it.
+      def app_folders = distinct(home.join("Applications"), system_apps)
+      def system_apps = own_home? ? Pathname("/Applications") : home.join("System/Applications")
+
+      # His desktop on Linux, whose folder has a name in his own language (the XDG user directories), and the one it has where nothing says.
+      def desktop_folders
+        named = config_home.join("user-dirs.dirs").then { it.file? ? it.binread.force_encoding(Encoding::UTF_8).scrub : "" }[/^\s*XDG_DESKTOP_DIR="(.+)"/, 1]
+        distinct(*(Pathname(named.sub(/\A\$HOME(?=\/|\z)/) { home.to_s }) if named), home.join("Desktop"))
+      rescue SystemCallError
+        [ home.join("Desktop") ]
+      end
+
       def log_file = data_dir.join("log/brain.log")
 
       # What the icon runs: the wrapper the installer writes, which starts bin/brain with the service's Ruby.
@@ -151,6 +164,17 @@ module Brain
       def typed_command = name == AppName::SWITCHED && command_owner(short_command_path) == :ours ? SHORT : COMMAND
 
       private
+        # Two names of one folder, one a link to the other, are one.
+        def distinct(*folders) = folders.uniq { it.exist? ? it.realpath : it }
+
+        # The home of who runs this, as the system has it: a test's or a drill's is another, whatever HOME says.
+        def own_home?
+          account = Etc.getpwuid
+          !account.nil? && same_folder?(account.dir, home.to_s)
+        rescue ArgumentError
+          false
+        end
+
         def recorded_label
           service_env_path.binread[RECORDED_LABEL, 1]
         rescue SystemCallError

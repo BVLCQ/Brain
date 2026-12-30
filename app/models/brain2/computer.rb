@@ -107,12 +107,22 @@ class Brain2::Computer
   end
 
   # The icons of the programs he has, where Brain 2 and this Brain put theirs, each with the text that says what it opens (none for a link, or one that does not
-  # read) and whether it is this Brain's own.
+  # read) and whether it is this Brain's own, or a window that a browser installed. One that no menu shows is no icon: the window's address has one.
   def icons
-    icon_folders.flat_map { |folder| children(folder).map { File.join(folder, it) } }.map do |path|
+    icon_folders.flat_map { |folder| children(folder).map { File.join(folder, it) } }.filter_map do |path|
       text = icon_text(path)
       name = macos? ? File.basename(path, ".app") : text.to_s[/^Name=(.*)$/, 1].to_s.strip
-      { "path" => path, "name" => name, "text" => text, "ours" => text.to_s.include?(macos? ? Brain::Launcher::Icon::BUNDLE_ID : Brain::Launcher::Icon::DESKTOP_MARK) }
+      { "path" => path, "name" => name, "text" => text, "ours" => text.to_s.include?(macos? ? Brain::Launcher::Icon::BUNDLE_ID : Brain::Launcher::Icon::DESKTOP_MARK),
+        "window" => text.to_s.match?(macos? ? /#{Regexp.escape(Brain::Launcher::MacBrowsers::SAFARI_WEB_APP)}/ : /^Exec=.* --app-id=/) } unless !macos? && text.to_s.match?(/^NoDisplay=true/)
+    end
+  end
+
+  # Whether a browser has this Brain's window installed, which opens it by itself (spec/08 §3: one icon is enough). `windows` is what Windows said, if it did.
+  def window?(windows)
+    names = Brain::AppName::NAMES
+    if macos? then Brain::Launcher::MacBrowsers.new(runner:, home: home.root).installed_app(origin: instance.base_url, names:).present?
+    elsif instance.wsl? then windows.present? && windows.window
+    else icons.any? { it["window"] && names.include?(it["name"]) }
     end
   end
 
@@ -128,7 +138,8 @@ class Brain2::Computer
     [ from, to ].each { Brain2::Aside.disk.dir(File.dirname(it)) }
     true
   rescue SystemCallError
-    false
+    # A flush that failed after the move did not undo it.
+    !there?(from) && there?(to)
   end
 
   # Whether another folder of his PATH has a program of that name: one in `~/.local/bin` could shadow it, as the installer says.
@@ -148,7 +159,13 @@ class Brain2::Computer
     end
   end
 
-  def put_link(path, target) = in_place_of(path) { |draft| File.symlink(target, draft) }
+  # The same of a link, over the script that was read (`was`), or nothing.
+  def put_link(path, target, was:)
+    in_place_of(path) do |draft|
+      File.symlink(target, draft)
+      raise Refused.new(:command_stays) unless was ? !File.symlink?(path) && File.binread(path) == was : !there?(path)
+    end
+  end
 
   # Asks a program to end, and never forces it: the one of this number and this command, looked at again, as the system gives a number that
   # is free to another program.
@@ -170,11 +187,9 @@ class Brain2::Computer
       bytes.force_encoding(Encoding::UTF_8).valid_encoding? ? bytes : line
     end
 
-    # The system's own folder of apps only for an installed Brain: anywhere else a stand-in inside the scratch home.
     def icon_folders
-      if macos? then [ Harness.machine.own_home? ? "/Applications" : home.join("System", "Applications"), home.join("Applications") ]
-      else [ Brain::Launcher::Icon.new(instance, runner:).desktop_entry.dirname.to_s, home.join("Desktop") ]
-      end
+      here = instance
+      (macos? ? here.app_folders : [ Brain::Launcher::Icon.new(here, runner:).desktop_entry.dirname, *here.desktop_folders ]).map(&:to_s).uniq
     end
 
     def children(folder)

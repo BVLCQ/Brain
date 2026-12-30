@@ -353,7 +353,7 @@ class Brain2::AgentsTest < ActiveSupport::TestCase
   test "says before his yes what goes, who is left with no Brain, and that an open agent has to be closed" do
     said = plan.lines.map(&:to_s)
     [ "Em 3 agentes, este Brain passa a se chamar “brain”, em vez de “brain3”.", "“Claude Code”, “Codex”, “Hermes”", "Sai de 4 agentes o registro do Brain 2, guardado à parte.",
-      "1 deles não está conectado a este Brain, e fica sem nenhum até você conectá-lo em Agentes.", "“Cursor”", "O app passa a se chamar “Brain”, em vez de “Brain 3”: no ícone e nas mensagens dele. É o mesmo app, com os mesmos dados." ].each { |line| assert_includes said.map(&:strip), line }
+      "1 deles não está conectado a este Brain, e fica sem nenhum até você conectá-lo em Agentes.", "“Cursor”", "O app passa a se chamar “Brain”, em vez de “Brain 3”, nas mensagens dele. É o mesmo app, com os mesmos dados." ].each { |line| assert_includes said.map(&:strip), line }
     assert said.any? { it.start_with?("Feche esses agentes") }
     assert_equal @as_before, home, "and nothing is written"
     assert_match(/O deste Brain também escreve/, plan.warning.to_s)

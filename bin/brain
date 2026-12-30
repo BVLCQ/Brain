@@ -415,6 +415,7 @@ module BrainCli
       warn "aviso: já existe um #{file_name(outcome.occupied)} que não é deste Brain; deixei-o como está, e este Brain abre " +
         (outcome.installed? ? "pelo ícone #{file_name(outcome.path).delete_suffix(File.extname(outcome.path.to_s))}." : "pelo comando #{Brain::Launcher::Instance::COMMAND} open.")
     end
+    warn "aviso: o sistema não deixou mudar o ícone #{file_name(outcome.path)}, que ficou como estava e continua abrindo o Brain." unless outcome.installed? || outcome.occupied
     register_start_link
     0
   rescue Brain::Launcher::Icon::Error, SystemCallError => e
