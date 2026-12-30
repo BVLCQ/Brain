@@ -4,7 +4,7 @@ require "support/phone_door"
 # The address the phone reaches this Brain by (ADR-0035 items 1 and 11): one at a time, his alone to turn on, and closed first
 # whatever the extension does.
 class Phone::WayTest < ActiveSupport::TestCase
-  include DiskFixtures, PhoneDoor
+  include DiskFixtures, NativeFixtures, PhoneDoor
 
   test "asks the extension for the address, with the phone's port, and keeps it in a file of his alone" do
     way = open_way
@@ -102,6 +102,61 @@ class Phone::WayTest < ActiveSupport::TestCase
       assert_nil Phone::Way.kept, what
       assert_equal [ :off, true ], Batches::PhoneWay.calls.last, what
     end
+  end
+
+  # The roads of the row above as Brain walks them, with a phone that is in.
+  test "a start that finds a crash mark closes the door before anything else runs, and the address goes once the code is back" do
+    native_way_open
+    secret, = authorized
+    native_state.update { it["loading"] = "batches" }
+
+    # The start after the crash: the code is left out, and its row is still on until the job that follows.
+    Brain::NativeExtensions.boot
+    all = Brain::Extensions.registry
+    Brain::Extensions.registry = all.without("batches")
+    assert Extension.find_by!(name: "batches").enabled
+    assert_nothing door("GET", "/tarefas", cookie: secret)
+
+    Extension::NativesJob.perform_now
+    assert_equal [ false, I18n.t("native_extensions.reasons.crashed_loading") ], Extension.find_by!(name: "batches").then { [ it.enabled, it.last_error ] }
+    assert_equal [ nil, %w[ batches ] ], [ Phone::Way.kept, Phone::Way.leaving ], "nobody to ask for the address yet"
+    assert_equal "extension_phone_way_closed", Event.last.action
+
+    Brain::Extensions.registry = all
+    Phone::Way.settle
+    assert_equal [ nil, [], [ :off, true ] ], [ Phone::Way.kept, Phone::Way.leaving, Batches::PhoneWay.calls.last ]
+    assert_nothing door("GET", "/tarefas", cookie: secret)
+  end
+
+  test "developer mode off, from any presence, closes the door of a native and takes its address back before its code goes" do
+    native_way_open
+    secret, = authorized
+
+    acting_as(:unattended) { Preference.current.turn_off_developer_mode(prov: "observado", source: "SRC-0001") }
+
+    assert_not Extension.find_by!(name: "batches").enabled
+    assert_nil Brain::Extensions.registry.manifest("batches")
+    assert_equal [ nil, [], [ :off, true ] ], [ Phone::Way.kept, Phone::Way.leaving, Batches::PhoneWay.calls.last ]
+    assert_nothing door("GET", "/tarefas", cookie: secret)
+  end
+
+  # No package of today's has code to give a way with: this one is made one, so that the switch is held to it before any does.
+  test "the catalog's kill switch closes the door at its next look, with nobody there, and nothing opens it while the list names it" do
+    Brain::Extensions.registry.packages["batches"] = Object.new
+    @test_extension.update_columns(kind: "declarative")
+    open_way
+    secret, = authorized
+    assert_equal 200, door("GET", "/tarefas", cookie: secret).status
+    lists = "https://raw.githubusercontent.com/BVLCQ/brain-extensions"
+    stub_request(:get, "#{lists}/main/removed.yaml").to_return(body: { "format" => 1, "removed" => [ { "name" => "batches", "reason" => "abria a porta a outros" } ] }.to_yaml)
+    stub_request(:get, "#{lists}/index/index.json").to_return(body: { "format" => 1, "entries" => [] }.to_json)
+
+    Extension::CatalogJob.perform_now
+
+    assert_equal [ nil, [], [ :off, true ] ], [ Phone::Way.kept, Phone::Way.leaving, Batches::PhoneWay.calls.last ]
+    assert_nothing door("GET", "/tarefas", cookie: secret)
+    assert_raises(Brain::Extensions::Refused) { in_person { @test_extension.reload.turn_on } }
+    assert_raises(Brain::Error::Validation) { open_way }
   end
 
   test "a request that finds its extension gone, once the door was found open, does not come in" do
@@ -477,6 +532,14 @@ class Phone::WayTest < ActiveSupport::TestCase
   end
 
   private
+    # The test's extension as a native of his that a start loaded, with its way on.
+    def native_way_open
+      developer_mode_on
+      @test_extension.update!(kind: Extension::Native::KIND)
+      native_state.update { it["on"] = %w[ batches ] }
+      open_way
+    end
+
     def open_and_rest
       open_way
       Phone::Way.rest
