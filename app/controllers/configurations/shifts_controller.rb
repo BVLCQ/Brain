@@ -6,8 +6,8 @@ class Configurations::ShiftsController < Configurations::BaseController
   command "settings.shift_add", on: :create, kind: :owner_act, scope: :shift, ui: true, inverse: "events.undo",
     params: {
       days: { type: :string, enum: Shift::DAYS.keys, required: true },
-      start_time: { type: :string, required: true, max: 5 },
-      end_time: { type: :string, required: true, max: 5 }
+      start_time: { type: :string, code: true, required: true, max: 5 },
+      end_time: { type: :string, code: true, required: true, max: 5 }
     },
     example: { days: "seg-sex", start_time: "13:00", end_time: "17:00" }
   command "settings.shift_remove", on: :destroy, kind: :owner_act, ui: true, inverse: "events.undo", example: {}

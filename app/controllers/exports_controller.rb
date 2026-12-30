@@ -11,7 +11,7 @@ class ExportsController < ApplicationController
   include ReviewWrites
 
   command "doors.export", on: :create, kind: :owner_act, scope: :export, ui: true, inverse: "events.undo",
-    params: { kind: { type: :string, required: true, max: 81 }, subject: { type: :string, max: 40 }, local: { type: :boolean }, drive: { type: :string, max: 500 } },
+    params: { kind: { type: :string, required: true, max: 81 }, subject: { type: :string, code: true, max: 40 }, local: { type: :boolean }, drive: { type: :string, max: 500 } },
     example: { kind: "goal", subject: "GOAL-91", local: true }
   command "doors.export_show", on: :show, kind: :read, ui: true, example: {}
 

@@ -7,7 +7,7 @@ class Exports::SendingsController < ApplicationController
 
   command "doors.export_send", on: :create, kind: :door, gate: :exact_payload, ui: true,
     irreversible: true,
-    params: { digest: { type: :string, max: 64 } }.merge(Brain::Commands::Declaration::PROVENANCE), example: {}
+    params: { digest: { type: :string, code: true, max: 64 } }.merge(Brain::Commands::Declaration::PROVENANCE), example: {}
   command "doors.export_drop", on: :destroy, kind: :owner_act, inverse: "events.undo", ui: true,
     params: Brain::Commands::Declaration::PROVENANCE, example: {}
 

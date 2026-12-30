@@ -6,7 +6,7 @@ class Tasks::DueConfirmationsController < ApplicationController
   include TaskScoped
 
   command "actions.confirm_due", on: :create, kind: :owner_act, inverse: "events.undo", scope: :task, ui: true,
-    params: { due: { type: :string, required: true, max: 100, input: :none } }.merge(Brain::Commands::Declaration::PROVENANCE),
+    params: { due: { type: :string, code: true, required: true, max: 100, input: :none } }.merge(Brain::Commands::Declaration::PROVENANCE),
     example: { due: "2026-12-16" }
 
   def create

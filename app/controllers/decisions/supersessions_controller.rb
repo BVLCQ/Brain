@@ -14,7 +14,7 @@ class Decisions::SupersessionsController < ApplicationController
     params: {
       title: { type: :string, max: 300 },
       rationale: { type: :string, max: 2_000, input: :textarea },
-      by: { type: :string, max: 100, input: :none },
+      by: { type: :string, code: true, max: 100, input: :none },
       reason: { type: :string, max: 2_000, input: :none }
     }.merge(Brain::Commands::Declaration::PROVENANCE),
     example: { reason: "a véspera de Natal passou a fechar às 13h", source: "reunião de 14/12" }

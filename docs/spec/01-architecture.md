@@ -337,6 +337,13 @@ and the usage fold do:
   fresh token per run, with presence `unattended`.
 - Agent-written text (briefs, summaries, notes, question threads) is untrusted. It is always escaped and never
   rendered as HTML. Entity titles and statuses come from the data.
+- **The log has none of his words.** At production's level it keeps the codes, the dates, the numbers and the closed
+  choices, which is what it is read for. A command's param is a text, and filtered, unless its declaration says otherwise:
+  another type, an `enum:`, or `code: true` for a record's code, a digest or an hour; and even then only what is shaped as
+  one stays (`Brain::Commands::Logged`), so a new command cannot leak by default (`test/static/log_words_test.rb`). The same
+  rule reads a page's query, what a job is given and a file's key, of which the folder stays
+  (`config/initializers/words_out_of_the_log.rb`). A refusal is logged by its class. A record's own address stays, and a
+  person's has the code made of their name.
 
 ## 9. Configuration
 

@@ -17,7 +17,7 @@ class Configurations::MemoryRebuildsController < Configurations::BaseController
   # fixtures); CatalogParityTest's guard test holds it true — the demo is fixed, and a corpus that ever changes
   # names the re-pin.
   command "memory.rebuild", on: :create, kind: :owner_act, ui: true, inverse: "events.undo", gate: :confirm,
-    params: { digest: { type: :string, required: true, max: 64 } },
+    params: { digest: { type: :string, code: true, required: true, max: 64 } },
     example: { digest: "a5ee2e54cdf79cdcc0ee71fd6af5f4ee0d5b900a4347b89e3ad7fa8deb339e7d" }
 
   def show

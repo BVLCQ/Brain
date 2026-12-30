@@ -7,24 +7,24 @@ module Focus
 
     # A block of the plan on the owner's screen: `seal` is the digest of the plan he was looking at.
     BLOCK = {
-      plan: { type: :string, max: 20, required: true, input: :hidden },
+      plan: { type: :string, code: true, max: 20, required: true, input: :hidden },
       block: { type: :integer, min: 1, max: 500, required: true, input: :hidden },
-      seal: { type: :string, max: 64, required: true, input: :hidden }
+      seal: { type: :string, code: true, max: 64, required: true, input: :hidden }
     }.freeze
     MOVE = {
-      day: { type: :string, max: 10, input: :select, choices: ->(values) { MoveBlock.days(values) } },
-      start: { type: :string, max: 5 },
-      end: { type: :string, max: 5 }
+      day: { type: :string, code: true, max: 10, input: :select, choices: ->(values) { MoveBlock.days(values) } },
+      start: { type: :string, code: true, max: 5 },
+      end: { type: :string, code: true, max: 5 }
     }.freeze
     # What a send takes: the plan, and the digest of what an agent that relays him showed him.
-    SENT = { code: BLOCK[:plan], digest: { type: :string, max: 64, input: :none } }.freeze
+    SENT = { code: BLOCK[:plan], digest: { type: :string, code: true, max: 64, input: :none } }.freeze
     SAMPLE = { plan: "FOCUS-0001", block: 1, seal: "4b7a0d12" }.freeze
 
     def self.register_points(ext)
       ext.record_type :plan, model: "Focus::Plan", prefix: "FOCUS"
 
       ext.command "focus.show", summary: "focus.commands.show", kind: "read", with: "Focus::ShowPlan", path: "/focus/show",
-        params: { plan: { type: :string, max: 20 } }, example: { plan: "FOCUS-0001" }, ui: "focus.commands.show_no_ui"
+        params: { plan: { type: :string, code: true, max: 20 } }, example: { plan: "FOCUS-0001" }, ui: "focus.commands.show_no_ui"
       ext.command "focus.plan", summary: "focus.commands.plan", kind: "fact", inverse: "events.undo", owner_word: :guarded, attended: true,
         with: "Focus::MakePlan", path: "/focus/plan", params: {}, example: {}, ui: true
       ext.command "focus.move", summary: "focus.commands.move", kind: "owner_act", inverse: "events.undo",
@@ -32,7 +32,7 @@ module Focus
       ext.command "focus.take_out", summary: "focus.commands.take_out", kind: "owner_act", inverse: "events.undo",
         with: "Focus::TakeOutBlock", path: "/focus/take_out", params: BLOCK, example: SAMPLE, ui: true
       ext.command "focus.file", summary: "focus.commands.file", kind: "read", with: "Focus::ShowFile", path: "/focus/file",
-        params: { plan: { type: :string, max: 20 } }, example: { plan: "FOCUS-0001" }, ui: true
+        params: { plan: { type: :string, code: true, max: 20 } }, example: { plan: "FOCUS-0001" }, ui: true
       ext.command "focus.apply", summary: "focus.commands.apply", kind: "door", gate: "exact_payload", inverse: "focus.remove",
         with: "Focus::PutOnCalendar", path: "/focus/apply", params: SENT.merge(seal: BLOCK[:seal]), example: { code: SAMPLE[:plan], seal: SAMPLE[:seal] }, ui: true
       ext.command "focus.remove", summary: "focus.commands.remove", kind: "door", gate: "exact_payload", inverse: "focus.apply",

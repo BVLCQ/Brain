@@ -8,7 +8,7 @@ module Opportunities
     # never a field of a form.
     PROVENANCE = {
       prov: { type: :string, enum: %w[ doc observado declarado sem-fonte sistema ], input: :none },
-      source: { type: :string, max: 500, input: :none }
+      source: { type: :string, code: true, max: 500, input: :none }
     }.freeze
 
     ADD = {
@@ -19,9 +19,9 @@ module Opportunities
       suggestion: { type: :string, max: 2_000, input: :textarea },
       gain: { type: :string, max: 2_000, input: :textarea },
       hours_saved: { type: :number, min: 0, step: 0.5 },
-      goal: { type: :string, input: :combobox, source: :goals },
+      goal: { type: :string, code: true, input: :combobox, source: :goals },
       people: { type: :strings, input: :combobox, source: :people },
-      process: { type: :string, input: :combobox, source: :processes },
+      process: { type: :string, code: true, input: :combobox, source: :processes },
       # The stage the owner's voice may open in, and a lateral's reason: an agent's params, never fields of a form
       # (the form records in ideia; the mover is the status command's).
       status: { type: :string, enum: Opportunity::STATUSES, input: :none },
@@ -31,10 +31,10 @@ module Opportunities
     # The edit sends only what changed (U11), so nothing is required but the code it carries hidden; the title is
     # rename's fact, never a field here.
     UPDATE = ADD.except(:status, :reason, :title).transform_values { it.except(:required) }
-      .merge(code: { type: :string, required: true, input: :hidden }).freeze
+      .merge(code: { type: :string, code: true, required: true, input: :hidden }).freeze
 
     RENAME = {
-      code: { type: :string, required: true, input: :hidden },
+      code: { type: :string, code: true, required: true, input: :hidden },
       title: { type: :string, required: true, max: 300 }
     }.freeze
 
@@ -42,7 +42,7 @@ module Opportunities
     # control does not offer what the model refuses); the laterals' reason is a field of the form, which the model
     # asks for whoever calls.
     STATUS = {
-      code: { type: :string, required: true, input: :hidden },
+      code: { type: :string, code: true, required: true, input: :hidden },
       status: { type: :string, required: true, enum: Opportunity::STATUSES, input: :select,
         choices: ->(values) { Status.choices_for(values["code"]) } },
       reason: { type: :string, max: 500 }
@@ -51,7 +51,7 @@ module Opportunities
     # The three axes against the rubric, whose options are the rubric's words; `confirm` takes a suggestion as the
     # owner's, and `reason` is the suggestion's, an agent's param. A `score` param does not exist.
     SCORE = {
-      code: { type: :string, required: true, input: :hidden },
+      code: { type: :string, code: true, required: true, input: :hidden },
       impact: { type: :integer, min: 1, max: 5, input: :select, choices: -> { Opportunity::Rubric::RANGE.to_a.reverse } },
       confidence: { type: :integer, min: 1, max: 5, input: :select, choices: -> { Opportunity::Rubric::RANGE.to_a.reverse } },
       ease: { type: :integer, min: 1, max: 5, input: :select, choices: -> { Opportunity::Rubric::RANGE.to_a.reverse } },
@@ -60,18 +60,18 @@ module Opportunities
     }.merge(PROVENANCE.slice(:prov, :source)).freeze
 
     EVIDENCE = {
-      code: { type: :string, required: true, input: :hidden },
-      source: { type: :string, required: true, max: 500 }
+      code: { type: :string, code: true, required: true, input: :hidden },
+      source: { type: :string, code: true, required: true, max: 500 }
     }.merge(PROVENANCE.slice(:prov)).freeze
 
     # The promotion: the level and, for a project or a deliverable, where it goes under; the node's title, when it is
     # not the opportunity's own. The reason and the evidence are the structural gate's (asked in its dialog), never
     # fields of the form.
     PROMOTE = {
-      code: { type: :string, required: true, input: :hidden },
+      code: { type: :string, code: true, required: true, input: :hidden },
       level: { type: :string, enum: Brain::Extensions::Planning::LEVELS, input: :select },
-      goal: { type: :string, input: :combobox, source: :goals },
-      project: { type: :string, input: :combobox, source: :projects },
+      goal: { type: :string, code: true, input: :combobox, source: :goals },
+      project: { type: :string, code: true, input: :combobox, source: :projects },
       title: { type: :string, max: 300 },
       reason: { type: :string, max: 1_000, input: :none },
       evidence: { type: :string, max: 500, input: :none }

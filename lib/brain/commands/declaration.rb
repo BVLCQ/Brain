@@ -13,6 +13,7 @@ module Brain
     # A text param takes `max:` to change its default length, and a list (`strings`) `max_items:` to cap how many it holds
     # and `max:` to cap each item's length. An integer takes `min:` and `max:`, its bounds. A `secret` is a text param that is written and never read back (M-05).
     # A list of objects (`objects`) takes `max_items:` and declares each item's `fields:`, in this same type map.
+    # A text param is his words, which the log never has (Logged), unless it says `code: true`: a code, an hour or a day.
     #
     # An extension's command (P3-02) is `owner:` its extension and words itself from the extension's own locale: the
     # keys of its summary, its irreversible reason and its no-control reason are `summary_key`, `irreversible_key` and
@@ -47,7 +48,7 @@ module Brain
       # never says (the server sets it), so a command that writes facts takes it with `**PROVENANCE` in its params.
       PROVENANCE = {
         prov: { type: :string, enum: %w[ doc observado declarado sem-fonte sistema ], input: :none },
-        source: { type: :string, max: 500, input: :none }
+        source: { type: :string, code: true, max: 500, input: :none }
       }.freeze
       TYPES = {
         string: { "type" => "string", "maxLength" => MAX_LENGTH }, integer: { "type" => "integer" }, number: { "type" => "number" },
@@ -87,7 +88,7 @@ module Brain
           params:, scope: scope&.to_s, example: example.deep_stringify_keys.freeze, ui:, owner: owner.to_s,
           summary_key: summary_key&.to_s, irreversible_key: irreversible_key&.to_s, no_ui_key: no_ui_key&.to_s, attended: attended == true,
           agent_only: agent_only == true, in_person: in_person == true, decided: decided == true, owner_word:,
-          phone: phone.is_a?(Array) ? phone.map(&:to_s).freeze : phone)
+          phone: phone.is_a?(Array) ? phone.map(&:to_s).freeze : phone).tap { Logged.learn(it) }
       end
 
       def self.normalize(name, params)

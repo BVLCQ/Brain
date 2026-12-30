@@ -15,11 +15,11 @@ class Evidence < ApplicationRecord
   # from, the owner's words, and the card, PR or commit it names. An agent's, never a field of the owner's forms.
   PARAMS = {
     signal: { type: :string, enum: KINDS, input: :none },
-    signal_original: { type: :string, max: 100, input: :none },
+    signal_original: { type: :string, code: true, max: 100, input: :none },
     signal_quote: { type: :string, max: 2_000, input: :none },
-    signal_card: { type: :string, max: 200, input: :none },
+    signal_card: { type: :string, code: true, max: 200, input: :none },
     signal_pr: { type: :string, max: 200, input: :none },
-    signal_commit: { type: :string, max: 200, input: :none }
+    signal_commit: { type: :string, code: true, max: 200, input: :none }
   }.freeze
   # What each of those details is called in the signal's details.
   DETAIL_PARAMS = { "signal_card" => "card", "signal_pr" => "pr", "signal_commit" => "commit" }.freeze

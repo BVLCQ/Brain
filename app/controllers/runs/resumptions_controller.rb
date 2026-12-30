@@ -5,7 +5,7 @@ class Runs::ResumptionsController < ApplicationController
   include RunScoped
 
   command "runs.resume", on: :create, kind: :owner_act, irreversible: true, scope: :run, ui: true,
-    params: { prov: { type: :string, enum: RunScoped::PROVENANCES }, source: { type: :string, max: 200 } }, example: {}
+    params: { prov: { type: :string, enum: RunScoped::PROVENANCES }, source: { type: :string, code: true, max: 200 } }, example: {}
 
   def create
     if @run.resume(**provenance)

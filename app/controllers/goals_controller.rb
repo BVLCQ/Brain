@@ -19,7 +19,7 @@ class GoalsController < ApplicationController
   # What the owner and an agent give a goal. The folder its export goes to is his in person (Goals::ExportFoldersController).
   FIELDS = {
     title: { type: :string, required: true, max: 300 },
-    horizon: { type: :string, input: :due, max: 100 },
+    horizon: { type: :string, code: true, input: :due, max: 100 },
     why: { type: :string, max: 2_000, input: :textarea }
   }.freeze
   # What the structural gate asks (the reason, in its dialog), and what an agent may cite for it.

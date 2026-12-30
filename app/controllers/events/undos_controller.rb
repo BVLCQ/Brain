@@ -7,7 +7,7 @@
 # the inverse has for it.
 class Events::UndosController < ApplicationController
   command "events.undo", on: :create, kind: :fact, phone: %i[ together ], owner_word: :guarded, inverse: "events.undo", ui: true,
-    params: { reason: :string, prov: { type: :string, enum: Event::PROVENANCES }, source: :string, together: { type: :strings, max_items: Event::Undoable::TOGETHER_MAX } },
+    params: { reason: :string, prov: { type: :string, enum: Event::PROVENANCES }, source: { type: :string, code: true }, together: { type: :strings, code: true, max_items: Event::Undoable::TOGETHER_MAX } },
     example: {}
 
   def create

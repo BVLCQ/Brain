@@ -10,7 +10,7 @@ class DecisionsController < ApplicationController
     params: {
       title: { type: :string, required: true, max: 300 },
       decided_by: { type: :strings, input: :combobox, source: :people, max_items: 20 },
-      project: { type: :string, input: :combobox, source: :projects, max: 100 },
+      project: { type: :string, code: true, input: :combobox, source: :projects, max: 100 },
       context: { type: :string, max: 2_000, input: :textarea },
       rationale: { type: :string, max: 2_000, input: :textarea }
     }.merge(Brain::Commands::Declaration::PROVENANCE),

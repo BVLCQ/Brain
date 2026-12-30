@@ -8,7 +8,7 @@ module Processes
     # never a field of a form.
     PROVENANCE = {
       prov: { type: :string, enum: %w[ doc observado declarado sem-fonte sistema ], input: :none },
-      source: { type: :string, max: 500, input: :none }
+      source: { type: :string, code: true, max: 500, input: :none }
     }.freeze
 
     ADD = {
@@ -29,6 +29,6 @@ module Processes
     # The edit sends only what changed (U11), so nothing is required but the code it carries hidden; maturity is the
     # buttons of the detail's to set (one editor per fact), so no form of the edit shows it, though an agent may send it.
     UPDATE = ADD.except(:maturity).transform_values { it.except(:required, :default) }
-      .merge(maturity: { type: :integer, min: 1, max: 5, input: :none }, code: { type: :string, required: true, input: :hidden }).freeze
+      .merge(maturity: { type: :integer, min: 1, max: 5, input: :none }, code: { type: :string, code: true, required: true, input: :hidden }).freeze
   end
 end

@@ -5,10 +5,10 @@ class Configurations::AutoSyncTimesController < Configurations::BaseController
   include RefusedOnPage
 
   command "settings.auto_sync_time_add", on: :create, kind: :owner_act, ui: true, inverse: "events.undo", scope: :auto_sync_time,
-    params: { time: { type: :string, required: true, max: 5 } },
+    params: { time: { type: :string, code: true, required: true, max: 5 } },
     example: { time: "07:40" }
   command "settings.auto_sync_time_remove", on: :destroy, kind: :owner_act, ui: true, inverse: "events.undo", scope: :auto_sync_time,
-    params: { time: { type: :string, required: true, max: 5 } },
+    params: { time: { type: :string, code: true, required: true, max: 5 } },
     example: { time: "07:40" }
 
   def create

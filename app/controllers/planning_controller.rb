@@ -9,7 +9,7 @@
 class PlanningController < ApplicationController
   include PlanningPage
 
-  command "plan.tree", on: :show, kind: :read, phone: true, ui: true, params: { objetivo: { type: :string, max: 40 } }, example: { objetivo: "GOAL-91" }
+  command "plan.tree", on: :show, kind: :read, phone: true, ui: true, params: { objetivo: { type: :string, code: true, max: 40 } }, example: { objetivo: "GOAL-91" }
 
   def show
     respond_to do |format|

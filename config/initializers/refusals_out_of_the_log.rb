@@ -15,3 +15,16 @@ module RefusalsOutOfTheLog
 end
 
 ActiveSupport.on_load(:action_controller) { ActionController::LogSubscriber.prepend RefusalsOutOfTheLog }
+
+# A refusal the page's face leaves to Rails (Commandable#render_error) is written with its message once more, by the
+# middleware that answers for it: the same words go from that line too, the cause's as the error's own.
+module RefusalsOutOfTheErrorLog
+  private
+    def compose_exception_message(wrapper)
+      said = [ wrapper, *wrapper.wrapped_causes ].map(&:exception).select { it.is_a?(Brain::Error) || it.is_a?(ActiveRecord::RecordInvalid) }.map(&:message)
+
+      super.map { |line| said.reduce(line) { |kept, message| kept.to_s.sub("(#{message})", "([FILTERED])") } }
+    end
+end
+
+ActionDispatch::DebugExceptions.prepend RefusalsOutOfTheErrorLog

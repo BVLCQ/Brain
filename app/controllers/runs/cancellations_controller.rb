@@ -4,7 +4,7 @@ class Runs::CancellationsController < ApplicationController
   include RunScoped
 
   command "runs.cancel", on: :create, kind: :owner_act, gate: :confirm, irreversible: true, scope: :run, ui: true,
-    params: { prov: { type: :string, enum: RunScoped::PROVENANCES }, source: { type: :string, max: 200 } }, example: {}
+    params: { prov: { type: :string, enum: RunScoped::PROVENANCES }, source: { type: :string, code: true, max: 200 } }, example: {}
 
   def create
     canceled = @run.cancel(**provenance)

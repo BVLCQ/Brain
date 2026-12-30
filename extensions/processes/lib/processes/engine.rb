@@ -16,10 +16,10 @@ module Processes
         with: "Processes::Edit", path: "/processes/update", verb: :patch, params: Fields::UPDATE.merge(Fields::PROVENANCE), ui: true,
         example: { code: "PROC-0092", recurrence: "mensal" }
       ext.command "processes.retire", summary: "processes.commands.retire", kind: "owner_act", gate: "reason", inverse: "processes.reinstate",
-        with: "Processes::Retire", path: "/processes/retire", params: { code: { type: :string, required: true }, reason: { type: :string, max: 500 } },
+        with: "Processes::Retire", path: "/processes/retire", params: { code: { type: :string, code: true, required: true }, reason: { type: :string, max: 500 } },
         example: { code: "PROC-0091", reason: "o forno novo chega antes" }, ui: true
       ext.command "processes.reinstate", summary: "processes.commands.reinstate", kind: "owner_act", inverse: "processes.retire",
-        with: "Processes::Reinstate", path: "/processes/reinstate", params: { code: { type: :string, required: true } },
+        with: "Processes::Reinstate", path: "/processes/reinstate", params: { code: { type: :string, code: true, required: true } },
         example: { code: "PROC-0092" }, ui: true
 
       # Portfólio › Processos (spec/04 §4, P2-13): where the hours go, under Portfólio's address, and a process at

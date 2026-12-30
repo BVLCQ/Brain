@@ -25,7 +25,7 @@ class Reviews::BatchAcceptancesController < ApplicationController
   end
 
   command "review.accept_batch", on: :create, kind: :owner_act, gate: :confirm, irreversible: true, ui: true,
-    params: { codes: { type: :strings, max_items: MAX_ITEMS, max: 40, input: :list } }, example: { codes: %w[ PROP-0902 ] }
+    params: { codes: { type: :strings, code: true, max_items: MAX_ITEMS, max: 40, input: :list } }, example: { codes: %w[ PROP-0902 ] }
 
   before_action :set_codes
 

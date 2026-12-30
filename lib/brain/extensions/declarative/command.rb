@@ -22,7 +22,7 @@ module Brain
         PAGE = 50
         # And how much of the records a list answers at once: one record may have 40 fields of 10,000 characters.
         PAGE_BYTES = 256.kilobytes
-        CODE = { code: { type: :string, required: true, max: Field::LINK_MAX, input: :hidden } }.freeze
+        CODE = { code: { type: :string, code: true, required: true, max: Field::LINK_MAX, input: :hidden } }.freeze
         REASON = { reason: { type: :string, max: 500 } }.freeze
 
         class << self

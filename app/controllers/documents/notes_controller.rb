@@ -16,7 +16,7 @@ class Documents::NotesController < DocumentsController
     example: { text: "Forno a lenha custa 18% menos na instalação: conferir com a Sonia-demo antes de fechar." }
 
   command "inbox.note_update", on: :update, kind: :owner_act, inverse: "events.undo", ui: true, scope: :document,
-    params: { text: { type: :string, required: true, input: :textarea, cut: false }, read_version: { type: :string, max: 64, input: :hidden } }.merge(Brain::Commands::Declaration::PROVENANCE),
+    params: { text: { type: :string, required: true, input: :textarea, cut: false }, read_version: { type: :string, code: true, max: 64, input: :hidden } }.merge(Brain::Commands::Declaration::PROVENANCE),
     example: { text: "Forno a lenha custa 18% menos na instalação, com a chaminé: conferir com a Sonia-demo antes de fechar." }
 
   # Nota rápida (n), the dialog over Documentos.

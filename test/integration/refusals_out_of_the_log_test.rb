@@ -89,7 +89,31 @@ class RefusalsOutOfTheLogTest < ActionDispatch::IntegrationTest
     assert_match(/rescue_from handled ActionController::ParameterMissing \(param is missing.+person/, rescued(ActionController::ParameterMissing.new(:person)))
   end
 
+  test "keeps the words of a refusal no page answers out of the log, and any other error's in it" do
+    refused = Brain::Error::NotFound.new("ninguém se chama Zuleica-demo")
+    { refused => /Brain::Error::NotFound \(\[FILTERED\]\)/, RuntimeError.new("o disco sumiu") => /RuntimeError \(o disco sumiu\)/ }.each do |error, line|
+      app = ActionDispatch::DebugExceptions.new(->(_env) { raise error })
+      log = info_log { assert_raises(error.class) { app.call(asked) } }
+      assert_match line, log
+      assert_no_match(/Zuleica/, log)
+    end
+
+    wrapping = begin
+      begin raise refused rescue raise(ArgumentError, "por outra coisa") end
+    rescue ArgumentError => error then error
+    end
+    app = ActionDispatch::DebugExceptions.new(->(_env) { raise wrapping })
+    log = info_log { assert_raises(ArgumentError) { app.call(asked) } }
+    assert_match(/ArgumentError \(por outra coisa\)/, log)
+    assert_no_match(/Zuleica/, log)
+  end
+
   private
+    # A request as production has it: a refusal with a status of its own (refusal_pages.rb) is logged too, which is Rails' default.
+    def asked
+      Rack::MockRequest.env_for("/", "action_dispatch.show_exceptions" => :all, "action_dispatch.log_rescued_responses" => true, "action_dispatch.logger" => Rails.logger)
+    end
+
     def answer(body) = body["ok"] ? "ok" : body.dig("error", "code")
 
     # What the log keeps at production's level.

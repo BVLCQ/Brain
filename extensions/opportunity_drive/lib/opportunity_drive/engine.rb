@@ -5,16 +5,16 @@ module OpportunityDrive
     isolate_namespace OpportunityDrive
 
     # An opportunity, and the digest of what an agent that relays him showed him.
-    CODE = { code: { type: :string, max: 20, required: true, input: :hidden } }.freeze
-    ASKED = { **CODE, digest: { type: :string, max: 64, input: :none } }.freeze
+    CODE = { code: { type: :string, code: true, max: 20, required: true, input: :hidden } }.freeze
+    ASKED = { **CODE, digest: { type: :string, code: true, max: 64, input: :none } }.freeze
     # The same, with one of its documents.
-    COPY = { **ASKED, original: { type: :string, max: 20, required: true, input: :hidden } }.freeze
+    COPY = { **ASKED, original: { type: :string, code: true, max: 20, required: true, input: :hidden } }.freeze
     # An opportunity with a line of the Resumo of its one-pager.
     LINE = { **CODE, line: { type: :string, max: 20, required: true, input: :hidden } }.freeze
 
     def self.register_points(ext)
       ext.command "opportunity_drive.show", summary: "opportunity_drive.commands.show", kind: "read", with: "OpportunityDrive::ShowFolders", path: "/opportunity_drive/show",
-        params: { code: { type: :string, max: 20 } }, example: { code: "OPP-0091" }, ui: "opportunity_drive.commands.show_no_ui"
+        params: { code: { type: :string, code: true, max: 20 } }, example: { code: "OPP-0091" }, ui: "opportunity_drive.commands.show_no_ui"
       ext.command "opportunity_drive.make", summary: "opportunity_drive.commands.make", kind: "door", gate: "exact_payload", inverse: "opportunity_drive.remove",
         with: "OpportunityDrive::MakeFolder", path: "/opportunity_drive/make", params: ASKED, example: { code: "OPP-0092" }, ui: true
       ext.command "opportunity_drive.remove", summary: "opportunity_drive.commands.remove", kind: "door", gate: "exact_payload", inverse: "opportunity_drive.make",
@@ -50,7 +50,7 @@ module OpportunityDrive
       ext.command "opportunity_drive.rename_back", summary: "opportunity_drive.commands.rename_back", kind: "door", inverse: "opportunity_drive.rename",
         with: "OpportunityDrive::RenameFolderBack", path: "/opportunity_drive/rename_back", params: ASKED, example: { code: "OPP-0091" }, ui: true
       ext.command "opportunity_drive.leave_line", summary: "opportunity_drive.commands.leave_line", kind: "owner_act", inverse: "opportunity_drive.bring_line_back",
-        with: "OpportunityDrive::LeaveLine", path: "/opportunity_drive/leave_line", params: { **LINE, digest: { type: :string, max: 64, required: true, input: :hidden } }, example: { code: "OPP-0091", line: "ganho", digest: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" }, ui: true
+        with: "OpportunityDrive::LeaveLine", path: "/opportunity_drive/leave_line", params: { **LINE, digest: { type: :string, code: true, max: 64, required: true, input: :hidden } }, example: { code: "OPP-0091", line: "ganho", digest: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" }, ui: true
       ext.command "opportunity_drive.bring_line_back", summary: "opportunity_drive.commands.bring_line_back", kind: "owner_act", inverse: "opportunity_drive.leave_line",
         with: "OpportunityDrive::BringLineBack", path: "/opportunity_drive/bring_line_back", params: LINE, example: { code: "OPP-0091", line: "ganho" }, ui: true
       ext.command "opportunity_drive.root", summary: "opportunity_drive.commands.root", kind: "owner_act", in_person: true, inverse: "events.undo",

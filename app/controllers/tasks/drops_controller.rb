@@ -6,7 +6,7 @@ class Tasks::DropsController < ApplicationController
   include TaskScoped
 
   command "actions.drop", on: :create, kind: :owner_act, phone: %i[ reason ], inverse: "actions.reopen", scope: :task, ui: true,
-    params: { reason: { type: :string, max: 500 }, duplicate_of: { type: :string, max: 100, input: :none } }
+    params: { reason: { type: :string, max: 500 }, duplicate_of: { type: :string, code: true, max: 100, input: :none } }
       .merge(Brain::Commands::Declaration::PROVENANCE),
     example: { reason: "a reforma já resolve" }
 

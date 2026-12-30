@@ -85,6 +85,7 @@ module Brain
           when "person" then { type: :string, max:, input: :combobox, source: :people }
           when "boolean" then { type: :boolean, input: :select, choices: [ *blank, *%w[ true false ].map { [ I18n.t("extension_records.template.#{it}"), it ] } ] }
           when "choice" then { type: :string, enum: options, choices: [ *blank, *options ] }
+          when "link" then { type: :string, code: true, max: }
           else { type: :string, max: }
           end
         end

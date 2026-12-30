@@ -18,7 +18,7 @@ class Documents::SnapshotsController < ApplicationController
       prefix: { type: :string, max: 100 },
       ext: { type: :string, max: 21 },
       kind: { type: :string, enum: Original::Classifiable::KINDS },
-      captured_at: { type: :string, max: 40 }
+      captured_at: { type: :string, code: true, max: 40 }
     }.merge(Brain::Commands::Declaration::PROVENANCE),
     example: { source_key: "slack-forno-e-farinha", prefix: "slack",
       content: "_pull: 2026-12-18T07:00\nheitor-demo: o forno novo chega na sexta; marina-demo confirma a fornada de teste." }

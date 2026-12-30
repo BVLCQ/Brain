@@ -12,7 +12,7 @@ class QuestionsController < ApplicationController
     params: {
       text: { type: :string, required: true, max: Question::TEXT_MAX }, options: { type: :strings, max_items: 12, max: 200 },
       context: { type: :strings, max_items: 20, max: 100 }, kind: { type: :string, enum: Question::KINDS },
-      run: { type: :string, max: Question::RUN_MAX, input: :none }, **Brain::Commands::Declaration::PROVENANCE
+      run: { type: :string, code: true, max: Question::RUN_MAX, input: :none }, **Brain::Commands::Declaration::PROVENANCE
     },
     example: { text: "Quem é \"o empreiteiro\" da reunião de sexta?", options: [ "caio-demo", "outra pessoa" ], context: [ "SRC-0901" ],
       kind: "identidade", prov: "observado", source: "SRC-0901" }

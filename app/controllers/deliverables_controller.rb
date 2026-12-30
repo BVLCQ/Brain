@@ -8,7 +8,7 @@ class DeliverablesController < ApplicationController
 
   FIELDS = {
     title: { type: :string, required: true, max: 300 },
-    due: { type: :string, input: :due, max: 100 },
+    due: { type: :string, code: true, input: :due, max: 100 },
     weight: { type: :integer, input: :number, default: 1 }
   }.freeze
 

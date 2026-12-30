@@ -14,8 +14,8 @@ class Documents::ArtifactsController < ApplicationController
       title: { type: :string, required: true, max: 300 },
       summary: { type: :string, max: 100_000 },
       people: { type: :strings, max_items: 50, max: 200 },
-      projects: { type: :strings, max_items: 20, max: 100 },
-      deliverable: { type: :string, max: 100 },
+      projects: { type: :strings, code: true, max_items: 20, max: 100 },
+      deliverable: { type: :string, code: true, max: 100 },
       occurred_on: { type: :date },
       text: { type: :string, max: Original::Transcribable::TEXT_LIMIT },
       facts: Brain::Commands::Facts::PARAM
