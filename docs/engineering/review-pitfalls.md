@@ -817,3 +817,13 @@ runs the three probes before the push.
 208. **A library loaded before Bundler.** `require "json"` works in a checkout and stops an installed release, whose gems hold a newer
      one (P7-07).
 209. **`mcp:snapshot` run with an extension on in the checkout's database.** The extension's tools enter the snapshot.
+210. **An extension's code asked while a page of his is drawn, with his voice.** Its `title` alone let a phone in (P8-16). Each method of a
+     point runs in `acting_as`, with writes prevented and nothing of the request.
+211. **`**nil`, empty in Ruby 4.** An answer of nothing reads as "nothing against it". Ask for its class before it is spread.
+212. **A new way out, and the old sentences that count "nothing left".** Privacidade and Visão geral count by the register of sends. Read
+     them again.
+213. **`Rails.application.executor.wrap` around code that fails.** It reports the error as not handled, and yours is dropped. Rescue inside.
+214. **A secret looked for in `inspect` as text.** Bytes are printed as numbers, so the test passes with the secret there.
+215. **`t(x ? ".a" : ".b")`.** The locale test reads only a literal right after `t(`: both keys are hidden from it.
+216. **A new page or command, and five lists only their own tests know:** `owner_guard` SAMPLES, `one_press` ELSEWHERE, `restore_coverage`,
+     `route_pages`, `phone_reach` REFUSED. `test/privacy` has a sixth.
