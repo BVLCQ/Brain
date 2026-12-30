@@ -18,7 +18,7 @@ what is asked of it ([`google-connector.md`](google-connector.md) §1). Two thin
 - **The one-pager's tables.** Google's guide says a table and its cells cannot go in one request, and Brain sends them in one
   ([ADR-0034](../adr/0034-the-readings-of-the-one-pagers.md), Consequences). That is run 5.
 - **What goes with nobody present.** Auto-sync's rounds cannot see the connector until P4-13i, which is yours (`app/models/doors/agent_run.rb:15`).
-  So "Criar sozinha" and the removal of closed tasks' blocks do nothing today. That is run 14.
+  So "Deixar o Auto-sync criar" (Pastas no Drive) and the removal of closed tasks' blocks do nothing today. That is run 14.
 
 ## 2. The runs to make on your real account
 
@@ -28,7 +28,7 @@ an empty folder, "Teste do Brain", shared with nobody. In Extensões, turn on Go
 
 **The consents, once.** Turning on is a yes to the declaration of that day, and Brain asks again ("Autorizar de novo", in Portas) when it changes. The
 only released version, 3.0.0 (`CHANGELOG.md`), has none of these doors. If you used a `main` since, a yes from before these dates is void:
-**Docs** 2026-12-26 (`4f0b8344`), **Foco na agenda** 2026-12-27 (`799eff8f`), **Pastas de oportunidade** 2026-12-29 (`fe322f90`; "Criar sozinha" ends with
+**Docs** 2026-12-26 (`4f0b8344`), **Foco na agenda** 2026-12-27 (`799eff8f`), **Pastas de oportunidade** 2026-12-29 (`fe322f90`; "Deixar o Auto-sync criar" ends with
 it). **Backup** asks again if its folder changes. P6-10 changed what Docs and Foco say of themselves, not what they declare, so
 neither asks again. It took the switches Agenda and Drive out: a yes given to one opens nothing.
 
@@ -47,11 +47,11 @@ what Google shows. No titles, ids or text of yours. Except where the table says 
 | 8 | **The rows it lacks**: a row put in a table that is there | OPP-0001: with `row("evolucao", …)` taken out of `extensions/opportunity_drive/app/models/opportunity_drive/summary.rb:14`, Criar a pasta and Escrever o one-pager. When it is written, put the line back, and Acrescentar ao Resumo | "Evolução da solução" between "Sugestão" and "Ganho esperado", the rest as it was | **No Desfazer** for the row; Desfazer of the one-pager takes it all |
 | 9 | **A copy in Fontes** | Ligar `SRC-0002` to OPP-0004 as fonte; Copiar para Fontes; Desfazer; copy again | the whole text, as a text file, in the subfolder Fontes; then in the trash; then back | Desfazer; trash the subfolder Fontes yourself, or the folder's Desfazer refuses |
 | 10 | **The new name** | rename OPP-0004; Mudar o nome; Desfazer o nome. Then rename the folder in Drive, keeping its code, Mudar o nome again, and Trocar pelo nome do Brain once Brain shows yours | both names change, and come back; yours stays until your yes to it | Desfazer o nome |
-| 11 | **An export sent as a Doc** | GOAL-1 › Exportar, with Google Drive and the folder's link; Enviar ao Drive. Change the goal and send again; edit the Doc and send; trash it and send | one Doc; the same link with the new text; then twice nothing written, and why. Look at how Markdown's signs show | **Irreversible:** what was read. Brain never trashes this Doc: you do |
+| 11 | **An export sent as a Doc** | GOAL-1 › Exportar, with Google Drive and the folder's link; Enviar ao Drive. Then each time Exportar again first, or there is no Enviar ao Drive: with the goal changed; with the Doc edited by you; with the Doc in the trash | one Doc; the same link with the new text; then twice nothing written, and why. Look at how Markdown's signs show | **Irreversible:** what was read. Brain never trashes this Doc: you do. After "sumiu", one more send makes a new Doc |
 | 12 | **Foco**: blocks written, moved and removed | Planejar semana; Pôr na agenda; Ajustar one block and Atualizar a agenda; Tirar da agenda | private events in your **main** calendar, at the right hours, with `brain:FOCUS-…` in the description; the moved one once, at the new hour; none at the end | Tirar da agenda. A block that has begun stays: delete it yourself |
 | 13 | **Closing a folder** | OPP-0002, with a folder, Entregue: Fechar a pasta, Desfazer o fechamento. OPP-0006, with a folder and a file of yours in it, Descartada: Ver o que há dentro, Pôr na lixeira; restore it in Drive; Já restaurei: conferir | "[Done]" put and taken off; the list names your file; the folder goes, and is known again | **Only you** can restore from the trash, for 30 days |
-| 14 | **With nobody present**: a closed task's block, and "Criar sozinha" | step 8 of P4-13i, with `CONNECTORS_ALONE = true`, one at a time | that block leaves and no other; the one missing folder is made, once, empty | step 8's own; then step 9 |
-| 15 | **Restore**, with no agent | Backup › Fazer backup agora; Restaurar… on that copy; then Voltar para a anterior | Brain restarts each time; the page tells how each ended; at the end your tasks and documents are today's | Voltar para a anterior is the undo. The Brain you left stays kept and takes space. **Irreversible:** Apagar de vez…, which lets it go |
+| 14 | **With nobody present**: a closed task's block, and "Deixar o Auto-sync criar" | step 8 of P4-13i, with `CONNECTORS_ALONE = true`, one at a time. The blocks go to your **main** calendar, as in run 12 | that block leaves and no other; the one missing folder is made, once, empty | step 8's own; then step 9 |
+| 15 | **Restore**, with no agent | Backup › Fazer backup agora; Restaurar… on that copy; write nothing meanwhile, since it would stay only in the Brain you leave; then Voltar para a anterior | Brain restarts each time; the page tells how each ended; at the end your tasks and documents are today's | Voltar para a anterior is the undo. The Brain you left stays kept and takes space. **Irreversible:** Apagar de vez…, which lets it go |
 
 At the end: Desfazer what is left, trash "Teste do Brain", and close the doors in Portas. The calendar's file (`.ics`) needs no run with an agent: §8 step 1
 makes it, and what you import you delete yourself. The weekly copy is run 2 with the door Backup on: it goes by itself within a week.

@@ -11,7 +11,7 @@ class DoorSetting < ApplicationRecord
   # Doors that are no more. A row saved by one stays as it was and opens nothing: it is listed nowhere, nothing turns it on
   # again, and its history is still read by its name. `exports`, the Core's, gated nothing: a file in a folder of this computer needs no yes,
   # and one to the Drive goes by the Docs door (spec/06 §4). No send went by `calendar` and `drive`, of the google extension: Foco, Pastas de
-  # oportunidade and Docs have doors of their own.
+  # oportunidade and Docs have doors of their own. A name that comes back declares something else than before, or the old yes would open it.
   RETIRED = %w[ exports calendar drive ].freeze
 
   # The doors whose being open is itself a protection of the owner's: with the weekly backup closed he loses his copies. For

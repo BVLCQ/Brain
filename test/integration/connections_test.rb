@@ -197,6 +197,12 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
     assert_select "li[data-door=focus][data-door-state=available] span.badge", text: "disponível"
     assert_select "li[data-door=docs][data-door-state=unavailable] span.badge", text: "indisponível"
     assert_select "li[data-door=docs]", text: /não reescreve o conteúdo de um arquivo no lugar/
+    assert_select "[data-door-closed]", count: 0
+
+    acting_as(:owner) { DoorSetting.find_by!(door: "focus").turn_off }
+    get settings_connections_path
+    assert_select "li[data-door=focus][data-door-state=available] [data-door-closed]", { text: "porta desligada" }, "the connector has what it needs, and he turned it off"
+    assert_select "[data-door-closed]", count: 1
     assert_select "li[data-door=focus]", text: /não grava propriedade privada num evento/
     assert_includes response.body, SEPARED_NAME, "the separators come out whole, as data"
     assert_select "table[data-connection-tools] td", text: "2", count: 3

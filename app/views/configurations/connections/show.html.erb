@@ -62,6 +62,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="font-medium"><%= door.title %></span>
                   <span class="badge badge-sm badge-soft <%= badge_of[door_state] %>"><%= t(".door_state.#{door_state}") %></span>
+                  <% unless door.open? %><span class="badge badge-sm badge-ghost" data-door-closed><%= t(".door_closed") %></span><% end %>
                 </div>
                 <p class="text-sm"><%= door.purpose %></p>
                 <% reason =

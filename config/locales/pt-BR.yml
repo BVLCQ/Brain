@@ -5848,6 +5848,7 @@ pt-BR:
           missing: "faltam ferramentas"
           ok: "ferramentas encontradas"
         doors: "As portas do Google"
+        door_closed: "porta desligada"
         door_state:
           available: "disponível"
           unavailable: "indisponível"
