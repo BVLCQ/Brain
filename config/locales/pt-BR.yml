@@ -54,25 +54,25 @@ pt-BR:
       steps:
         iphone:
           - "Abra o Brain no Safari, já autorizado."
-          - "Toque em Compartilhar, o quadrado com a seta para cima. Se ele não estiver à vista, toque antes nos três pontos."
-          - "Escolha “Adicionar à Tela de Início”. Se aparecer “Abrir como app da web”, deixe ligado."
+          - "Toque em Compartilhar, o quadrado com a seta para cima. Se ele não estiver à vista, procure-o no menu da barra de endereço."
+          - "Escolha “Adicionar à Tela de Início”. Se ela não estiver na lista, acrescente-a em “Editar Ações”, no fim. Se aparecer “Abrir como App da Web”, deixe ligado."
           - "Toque em “Adicionar”."
         android:
           - "Abra o Brain no Chrome, já autorizado."
           - "Toque nos três pontos, no alto à direita."
-          - "Escolha “Adicionar à tela inicial”."
+          - "Escolha “Instalar e criar atalho”. Em alguns celulares o nome é “Adicionar à tela inicial”."
           - "Toque em “Instalar”."
       window: "O ícone abre o Brain numa janela só dele. Se ela pedir um código, mostre outro no computador e digite: ela entra como mais um celular."
   offline:
     phone:
       title: "O seu computador não respondeu"
       awake: "O computador está ligado e acordado?"
-      signed_in: "Você entrou na sua conta dele, depois de ligar?"
+      signed_in: "Depois de ligar o computador, você entrou na sua conta nele?"
       program: "O %{program} está ligado neste celular? Ele desliga quando você liga outra VPN, como a da empresa."
       some_program: "O programa que liga este celular ao computador está ligado aqui? Ele desliga quando você liga outra VPN, como a da empresa."
       lives_there: "O Brain mora no computador. Sem ele, não há nada para mostrar aqui."
       again: "Tentar de novo"
-      by_itself: "Também tento sozinho, a cada poucos segundos."
+      by_itself: "Esta página tenta de novo sozinha, a cada poucos segundos."
     show:
       title: "O Brain está parado"
       body: "Abra o Brain pelo ícone do app para ligá-lo de novo. Esta página volta sozinha quando ele responder."

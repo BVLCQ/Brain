@@ -84,7 +84,7 @@ class PhoneTest < ApplicationSystemTestCase
     front.lead_to nil
     at_the_phone "/tarefas"
     assert_selector "h1", text: "O seu computador não respondeu"
-    assert_equal [ "O computador está ligado e acordado?", "Você entrou na sua conta dele, depois de ligar?", I18n.t("offline.phone.some_program") ], all("ol li").map(&:text)
+    assert_equal [ "O computador está ligado e acordado?", "Depois de ligar o computador, você entrou na sua conta nele?", I18n.t("offline.phone.some_program") ], all("ol li").map(&:text)
     assert_accessible_in_both_themes
     front.lead_to door
     assert_selector "main h1", text: "Tarefas", wait: 15
@@ -99,6 +99,98 @@ class PhoneTest < ApplicationSystemTestCase
     front.lead_to door
     assert_selector "[data-task-page], main h1", text: "Conferir o forno a lenha", wait: 20
     assert device.reload.let_in?
+  end
+
+  test "a page that comes in drops is shown whole, and one that stops in the middle is a computer that did not answer" do
+    let_this_phone_in
+    in_person { 40.times { |number| Task.create!(Task.first.attributes.except("id", "code", "created_at", "updated_at").merge("title" => "Assar a fornada #{number}")) } }
+    at_the_phone "/tarefas"
+    wait_for_the_worker
+    whole = "document.querySelectorAll('main a').length"
+    links, bytes = evaluate_script(whole), evaluate_async("fetch('/tarefas').then((it) => it.arrayBuffer()).then((it) => it.byteLength)")
+
+    # Longer than the worker waits for a computer that says nothing. By a press, and by its address.
+    [ -> { execute_script("Turbo.visit('/tarefas?filtro=')") }, -> { at_the_phone "/tarefas?filtro=" } ].each do |way|
+      at_the_phone "/decisoes"
+      front.drop
+      front.slow = 10.0 / (bytes / 2048)
+      took = seconds do
+        way.call
+        assert_selector "main h1", text: "Tarefas", wait: 40
+      end
+      assert_operator took, :>, 9
+      assert_equal links, evaluate_script(whole)
+      front.slow = nil
+    end
+
+    [ -> { execute_script("Turbo.visit('/tarefas')") }, -> { at_the_phone "/tarefas" } ].each do |way|
+      at_the_phone "/decisoes"
+      front.drop
+      front.stuck = true
+      way.call
+      assert_selector "h1", text: "O seu computador não respondeu", wait: 30
+      front.lead_to Brain::PhonePort.number
+      assert_selector "main h1", text: "Tarefas", wait: 20
+      assert_equal links, evaluate_script(whole)
+    end
+  end
+
+  test "a proxy with nobody behind it, and a computer that sleeps, are no answer to a press" do
+    let_this_phone_in
+    write = lambda do
+      at_the_phone "/tarefas/nova"
+      wait_for_the_worker
+      fill_in "Título", with: "Ligar para o moinho"
+      front.drop
+    end
+
+    write.call
+    front.nobody = true
+    find("dialog[open] button[type=submit]").click
+    assert_selector "[data-phone-unanswered]"
+    assert_field "Título", with: "Ligar para o moinho"
+    execute_script("Turbo.visit('/decisoes')")
+    assert_selector "h1", text: "O seu computador não respondeu"
+    front.lead_to Brain::PhonePort.number
+
+    write.call
+    front.silent = true
+    find("dialog[open] button[type=submit]").click
+    took = seconds { assert_selector "[data-phone-unanswered]", wait: 40 }
+    assert_includes 15..26, took
+  end
+
+  test "a way that is merely off takes no page away: the access is not over" do
+    let_this_phone_in
+    at_the_phone "/tarefas"
+    assert_selector "turbo-cable-stream-source[connected]", visible: :all
+    in_person { Phone::Way.turn_off }
+    asked = "performance.getEntriesByType('resource').filter((it) => it.name.endsWith('#{Phone::Door::ENDED}')).length"
+    assert_comes_true("whether it is over, asked twice") { evaluate_script(asked) >= 2 }
+    assert_selector "main h1", text: "Tarefas"
+  end
+
+  # The worker asks by the address, so the request is Brain's own page's, whoever led here: SameSite=Strict holds the cookie back no more. It is
+  # a page to read, which the other site never sees. What writes says where it came from, and the door refuses it.
+  test "a link from another site opens his page, and a form of another site writes nothing" do
+    let_this_phone_in
+    from_another_site = ->(markup) { page.driver.browser.navigate.to("data:text/html,#{ERB::Util.url_encode(markup)}") }
+    link = "<a href='#{PhoneDoor::ORIGIN}/'>Brain</a>"
+    from_another_site.(link)
+    click_on "Brain"
+    assert_selector "h1", text: "Este celular ainda não entrou no Brain"
+
+    at_the_phone "/tarefas"
+    wait_for_the_worker
+    from_another_site.(link)
+    click_on "Brain"
+    assert_selector "main h1", text: "Início"
+
+    from_another_site.("<form method=post action='#{PhoneDoor::ORIGIN}/tarefas/TASK-0901/descarte'><input name='task[reason]' value='x'><button>Enviar</button></form>")
+    assert_no_difference(-> { Event.uncached { Event.count } }) do
+      click_on "Enviar"
+      assert_no_button "Enviar"
+    end
   end
 
   test "an access that is over takes the open page away, and Voltar, the caches and the tab have nothing of his" do
@@ -154,6 +246,9 @@ class PhoneTest < ApplicationSystemTestCase
     execute_script("caches.open('brain-offline-3.0.0-antigo').then((cache) => cache.put('/parado', new Response('velho')))")
     %w[ /tarefas /tarefas/TASK-0901 /documentos/SRC-0901 /revisao ].each { at_the_phone it }
     assert_equal [ "/parado" ], evaluate_async(CACHED).fetch("brain-offline-#{RELEASE}")
+    # Where Brain leads elsewhere the browser goes, and not the worker, whose answer it would refuse.
+    at_the_phone "/celular"
+    assert_equal [ "/", "Início" ], [ current_path, find("main h1").text ]
 
     # The browser asks for the worker again with each page, and the new one takes over.
     release "9.9.9"
@@ -227,6 +322,12 @@ class PhoneTest < ApplicationSystemTestCase
   end
 
   private
+    def seconds
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      yield
+      Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+    end
+
     # A deadline looked at between the browser's answers: a timeout that cuts one in the middle leaves each later answer to the wrong question.
     def assert_comes_true(what, within: 30)
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + within

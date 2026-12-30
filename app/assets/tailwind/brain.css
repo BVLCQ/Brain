@@ -266,21 +266,27 @@
       padding-block: 0;
     }
 
-    :is(.link, a.b-code, a.badge):not(:is(p:not(.flex), [data-agent-text]) *) {
+    /* A paragraph that is links and no sentence: each is a control of its own. */
+    [data-phone-line] {
       align-items: center;
-      display: inline-flex;
-      min-height: 2.75rem;
-      min-width: 2.75rem;
+      column-gap: 0.25rem;
+      display: flex;
+      flex-wrap: wrap;
+    }
 
-      /* The three dots are only a block's. */
-      &.truncate {
-        display: block;
-        line-height: 2.75rem;
+    :is(.link, a.b-code, a.badge):not(:is(p:not(.flex, [data-phone-line]), [data-agent-text]) *) {
+      /* Not a flex box, where each piece of the text would be a column of its own, and `.truncate` would lose its three dots. */
+      align-content: center;
+      display: inline-block;
+      min-height: 2.75rem;
+
+      &:not([class*="min-w-"]) {
+        min-width: 2.75rem;
       }
     }
 
     /* The chip is drawn as small as it is on the computer, in the middle of what is pressed. */
-    a.b-code:not(:is(p:not(.flex), [data-agent-text]) *) {
+    a.b-code:not(:is(p:not(.flex, [data-phone-line]), [data-agent-text]) *) {
       background: none;
       isolation: isolate;
       position: relative;
@@ -302,6 +308,15 @@
 
     main :is(h1, h2, h3, summary, dd, bdi, .link, .menu a, p, li, [class*="min-w-"]):not(td *) {
       overflow-wrap: anywhere;
+    }
+
+    /* Which lets the text beside others shrink to a letter: it takes a line of its own first. */
+    main .flex-wrap > .flex-1:not([class*="min-w-"]:not(.min-w-0)) {
+      flex-basis: auto;
+    }
+
+    main .grid-cols-3 {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.75rem), 1fr));
     }
 
     /* With the letters twice as big a phone is half as wide: what stands side by side goes one under the other. */
@@ -327,8 +342,8 @@
         white-space: normal;
       }
 
-      main [class*="min-w-"]:not([class*="min-w-["]) {
-        min-width: 0;
+      main [class*="min-w-"]:not([class*="min-w-["], .min-w-0) {
+        min-width: min(100%, 6rem);
       }
 
       #shell-sidebar {

@@ -133,6 +133,13 @@ class PhonePageTest < ActionDispatch::IntegrationTest
     assert_equal "Faça no computador", page.title
   end
 
+  test "refuses inside the frame that asked, with none of the page around it" do
+    answer = ask("GET", "/configuracoes/privacidade", HTTP_TURBO_FRAME: "form")
+    assert_match "Faça no computador", answer.body
+    assert_empty Nokogiri::HTML5.fragment(answer.body).css("nav, header, main, #toasts").map(&:name)
+    assert_no_match(/<html/, answer.body)
+  end
+
   test "says each of two acts whose page had not come yet, and gives what waits to one page alone" do
     2.times { |n| ask("POST", "/tarefas/TASK-090#{n + 1}/descarte", params: { task: { reason: "já foi feito" } }) }
     said = toasts(page_of("/tarefas"))
@@ -193,6 +200,25 @@ class PhonePageTest < ActionDispatch::IntegrationTest
     assert_nil ask("POST", "/tarefas", params: press.(page_of("/tarefas/nova")))["location"], "Brain asks whether it is the same task"
   ensure
     ActionController::Base.allow_forgery_protection = before
+  end
+
+  test "never says that a press is done while Brain is still at the first" do
+    patience = Phone::Pressed::PATIENCE
+    silence_warnings { Phone::Pressed.const_set(:PATIENCE, 0.1) }
+    said = { task: { reason: "já foi feito" }, authenticity_token: "o-do-formulario" }
+    entered, go = Concurrent::Event.new, Concurrent::Event.new
+    first = Thread.new { Phone::Pressed.once(@device, Digest::SHA256.digest("/tarefas/TASK-0901/descarte?#{said.to_query}")) { entered.set && go.wait(10) && "/tarefas" } }
+    entered.wait(5)
+
+    answer = ask("POST", "/tarefas/TASK-0901/descarte", params: said)
+    assert_equal [ 503, nil, "" ], [ answer.status, answer["location"], answer.body ]
+    assert_not_equal "descartada", tasks(:forno).reload.status
+    go.set
+    first.join
+    assert_equal "/tarefas", URI(ask("POST", "/tarefas/TASK-0901/descarte", params: said)["location"]).path
+  ensure
+    go&.set
+    silence_warnings { Phone::Pressed.const_set(:PATIENCE, patience) }
   end
 
   test "asks him to put Brain on the home screen on the phone alone, with the steps of the phone he is on" do

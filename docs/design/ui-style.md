@@ -251,7 +251,8 @@ The expected members, each built only when it is needed (P2-01 shipped `b-code` 
 - Visible focus: `focus-visible` outlines in `--color-primary`, never removed.
 - Targets are at least 24×24 px. On the owner's phone, at its own door, they are at least 44×44: one rule of the shared controls in `brain.css`, under `:root[data-phone]`. A link inside a sentence is a word of it. PhoneWidthsTest
   measures every page a phone opens at 360, 390 and 430 px, so a control of a new kind joins that rule and no page sizes its own. It measures them too with names that have no space and at 180 px, which is what letters
-  twice as big leave.
+  twice as big leave. A name with no space breaks, and an ordinary word is never cut in two: the text beside others takes a line of its own first. A paragraph that is links and no sentence says so (`data-phone-line`), and each is
+  a control.
 - The Configurações tabs keep that minimum by their box's height, never by their type: daisyUI's `tabs-sm` fixes it
   whatever the font draws, and the suite reads the box itself as a lower bound, so a page rendered without its built
   stylesheet is caught wherever it renders.

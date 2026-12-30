@@ -205,6 +205,7 @@ class PhoneDoorTest < ActionDispatch::IntegrationTest
       style = page.at_css("style").text
       PhonesHelper::COLOURS.each { |name| assert_equal 2, style.scan(/#{name}: [^;]+;/).size, "#{path} #{name}" }
       assert_equal 2, style.scan(/--color-primary: ([^;]+);/).uniq.size, "light and dark"
+      assert_equal %w[ light dark ], [ style[/\A\s*:root \{[^}]*color-scheme: (\w+)/, 1], style[/prefers-color-scheme: dark\) \{ :root \{[^}]*color-scheme: (\w+)/, 1] ], path
     end
   end
 

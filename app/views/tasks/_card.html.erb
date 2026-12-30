@@ -22,7 +22,7 @@
       <%= tasks_card_due(card) %><% if card.effort %><span class="text-muted"> · <%= tasks_effort(card.effort) %></span><% end %>
     </p>
     <% if card.project %>
-      <p class="flex"><%= record_code(card.project) %></p>
+      <p data-phone-line><%= record_code(card.project) %></p>
     <% end %>
     <% if card.blocked %>
       <p class="flex flex-wrap items-center gap-1 text-xs text-muted" data-blocked-by>

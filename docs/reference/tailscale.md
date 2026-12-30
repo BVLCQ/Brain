@@ -75,8 +75,8 @@ and the configuration lists the public ports under `AllowFunnel`; no page docume
 What P8-18 proved in Chrome with a phone's size, touch and name, and a real phone has to show. Each line is one thing to do and what to see.
 
 1. **The camera.** At the computer, Configurações › Celular › Autorizar um celular; point the phone's camera and open the address. *See:* "Confira o número", the same number on both screens, and Início by itself a few seconds after "É este, autorizar".
-2. **The icon, iPhone.** Início › Mostrar como, and follow the four steps. *See:* the names of the buttons are the ones on the page. Open the icon: Brain with no bar of Safari's, already in. If it asks for a code instead, show another at the computer and type it: write that down, with the version of iOS.
-3. **The icon, Android.** The same, on the Android tab. *See:* "Instalar" is offered and the icon opens a window of its own, already in.
+2. **The icon, iPhone.** Início › Mostrar como, and follow the four steps. *See:* the names of the buttons are the ones on the page; if Compartilhar was not in sight, write down where it was. Open the icon: Brain with no bar of Safari's, already in. If it asks for a code instead, show another at the computer and type it: write that down, with the version of iOS.
+3. **The icon, Android.** The same, on the Android tab. *See:* one of the two names of step 3 is in the menu, "Instalar" is offered and the icon opens a window of its own, already in.
 4. **A computer asleep.** Put the computer to sleep and open Brain on the phone. *See:* within ten seconds "O seu computador não respondeu". Wake it: the page he wanted comes by itself.
 5. **Tailscale off on the phone.** Turn it off there and open Brain. *See:* the same page, whose third question names Tailscale. Turn it on: Brain comes back.
 6. **The company's VPN.** Turn it on, on the phone. *See:* the same page as in 5, and Brain back when it goes off.

@@ -18,8 +18,9 @@ self.addEventListener("activate", (event) => {
   )
 })
 <% if phone %>
-// On his phone (P8-18). A computer that sleeps refuses nothing: it leaves the phone waiting for minutes. So what he waits for has a limit, in
-// milliseconds: a page a short one, and an act longer, since Brain may be doing it (Phone::Pressed knows it when he presses again).
+// On his phone (P8-18). A computer that sleeps refuses nothing: it leaves the phone waiting for minutes. So its silence has a limit, in
+// milliseconds: before a page a short one, and before what an act answers longer, since Brain may be doing it (Phone::Pressed knows it when he
+// presses again).
 const PAGE = 8_000
 const ACT = 20_000
 // What the way's proxy says when Brain is not there. Brain itself never does.
@@ -29,19 +30,40 @@ self.addEventListener("fetch", (event) => {
   const { request } = event
 
   if (request.mode === "navigate" && request.method === "GET") {
-    event.respondWith(open(request).catch(() => caches.match(OFFLINE)))
+    // Asked by its address: a request the browser made to go somewhere cannot be given a limit.
+    const asked = { headers: { accept: "text/html" }, credentials: "same-origin", redirect: "manual" }
+    event.respondWith(whole(request, PAGE, request.url, asked).catch(() => caches.match(OFFLINE)))
   } else if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.match(OFFLINE)))
+    event.respondWith(fetch(request).then(answered).catch(() => caches.match(OFFLINE)))
   } else if (request.headers.get("accept")?.includes("text/html")) {
-    const limit = AbortSignal.timeout(request.method === "GET" ? PAGE : ACT)
     // Turbo asks for the page again as a whole when it gets no answer, and leaves a form as he had it.
-    event.respondWith(fetch(request, { signal: AbortSignal.any([ request.signal, limit ]) }).catch(() => Response.error()))
+    event.respondWith(whole(request, request.method === "GET" ? PAGE : ACT).catch(() => Response.error()))
   }
 })
 
-// Asked by its address: a request the browser made to go somewhere cannot be given a limit.
-async function open({ url }) {
-  const answer = await fetch(url, { headers: { accept: "text/html" }, credentials: "same-origin", redirect: "manual", signal: AbortSignal.timeout(PAGE) })
+// The answer once all of its page is here. The limit is of the silence, and starts again with each piece: a slow page takes the time it needs,
+// and one that stops in the middle, whose list he would read as the whole one, is no answer. What is no page goes on as it comes.
+async function whole(request, limit, address = request, asked = {}) {
+  const silence = new AbortController()
+  const wait = () => setTimeout(() => silence.abort(), limit)
+  let timer = wait()
+
+  try {
+    const answer = answered(await fetch(address, { ...asked, signal: AbortSignal.any([ request.signal, silence.signal ]) }))
+    if (answer.body && answer.headers.get("content-type")?.includes("html")) {
+      const pieces = answer.clone().body.getReader()
+      while (!(await pieces.read()).done) {
+        clearTimeout(timer)
+        timer = wait()
+      }
+    }
+    return answer
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function answered(answer) {
   if (NOBODY.includes(answer.status)) throw new Error("nobody answers")
 
   return answer
