@@ -18,7 +18,8 @@ Enquanto a primeira versão pública não sai, a procura não encontra nada.
 ## Se a versão nova falhar
 
 O Brain confere a si mesmo antes de terminar. Se algo não passa, ele volta sozinho para a versão anterior, com os
-dados como estavam. A tela conta o que houve.
+dados como estavam. A tela conta o que houve. Se ele não conseguir voltar, a tela também diz: nada foi apagado, e o
+seu agente pode ajudar.
 
 ## Extensões da comunidade
 

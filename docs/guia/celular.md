@@ -16,8 +16,9 @@ computador.
 O caminho entre os dois aparelhos é feito pelo Tailscale, um programa de outra empresa. Você precisa de uma conta lá.
 Pense em três pontos:
 
-- **O nome do seu computador vira público, para sempre.** Ele entra em uma lista que qualquer pessoa pode ler. Vai só
-  o nome, e nada do que está no Brain. Se o nome diz demais, troque no Tailscale antes.
+- **O nome do seu computador vira público, para sempre.** Ele entra em uma lista que qualquer pessoa pode ler. Vão o
+  nome do computador e o da sua rede no Tailscale, e nada do que está no Brain. Se o nome diz demais, troque no
+  Tailscale antes.
 - **O plano grátis do Tailscale não é para uso comercial**, segundo a própria empresa. Confira os preços.
 - **O celular usa uma VPN por vez.** VPN é uma ligação protegida entre aparelhos. Se você liga a da empresa, a do
   Tailscale desliga, e o Brain não abre.

@@ -22,17 +22,19 @@ Para começar, o recomendado é **“embed”**.
 Antes, veja se há espaço e internet boa. A instalação baixa alguns gigabytes. No Mac, ela instala o OrbStack e o LM
 Studio. No Linux, o Docker e o LM Studio. São programas de outras empresas, que ficam no computador.
 
-1. Abra **“Configurações”** › **“Visão geral”**, procure **“Configuração guiada”** e entre no passo **“Memória”**.
-2. Escolha **“embed”**.
-3. Aperte **“Instalar a memória”**. O sistema pode pedir a sua senha.
-4. Continue usando o Brain. A instalação segue sozinha.
-5. No fim, abra **“Configurações”** › **“Memória”**, use **“Testar a recuperação”** e escreva algo que você sabe que
+1. Em **“Configurações”** › **“Extensões”**, veja se **“Hindsight”** está ligada. Sem ela, o passo Memória não
+   aparece.
+2. Abra **“Configurações”** › **“Visão geral”**, procure **“Configuração guiada”** e entre no passo **“Memória”**.
+3. Escolha **“embed”**.
+4. Aperte **“Instalar a memória”**. O sistema pode pedir a sua senha.
+5. Continue usando o Brain enquanto ela instala.
+6. No fim, abra **“Configurações”** › **“Memória”**, use **“Testar a recuperação”** e escreva algo que você sabe que
    está guardado.
 
 Em alguns Macs, o modelo não roda no próprio computador. O Brain avisa e oferece uma empresa da nuvem para essa parte.
 Nesse caso, o texto vai para ela.
 
-A tela **“Configurações”** › **“Memória”** troca o modo depois, mas não instala. A instalação é sempre nesse passo.
+A tela **“Configurações”** › **“Memória”** troca o modo depois, mas não instala. Quem instala é esse passo.
 
 ## O modo completo
 
@@ -44,15 +46,20 @@ empresa deixa você definir um teto na conta dela, defina primeiro.
 2. Escolha a empresa e cole a sua chave. O Brain a guarda trancada e nunca a mostra de novo.
 3. Aperte **“Ligar o modo completo”**.
 
-Ligar ainda não manda os seus documentos. Eles só vão depois que você abre **“Reconstruir…”**, lê o custo estimado e
-aceita. O que já foi mandado e o que já foi gasto não voltam.
+Para guardar, a empresa só lê os seus documentos depois que você abre **“Reconstruir…”**, vê o custo estimado e
+aceita. **Esse sim vale também para tudo o que você escrever depois**, e cada leitura é cobrada. Para parar, saia do
+modo completo. O que já foi mandado e o que já foi gasto não voltam.
 
-O gasto aparece em **“Custo do mês”**. **“Refletir”**, em Perguntar ao Brain, também usa a sua chave a cada pedido.
+**“Refletir”**, em Perguntar ao Brain, e os modelos mentais, que são páginas que a memória escreve sobre um assunto,
+não esperam esse sim. Eles usam a sua chave quando alguém os pede.
+
+O gasto aparece em **“Custo do mês”**.
 
 ## Trocar ou desligar
 
 - Escolher **“nenhuma”** desliga a memória. As suas tarefas, os seus documentos e as suas decisões não mudam: a
-  memória é só um índice feito a partir deles.
+  memória é feita a partir deles. O servidor de memória continua instalado e ligado, e o que já estava na fila dele
+  ainda pode ir para a empresa escolhida.
 - **“Trocar provedor”** muda a empresa ou o programa que faz uma parte. Ao trocar, o Brain apaga a chave da empresa
   anterior. Guarde a sua cópia, se for precisar.
 

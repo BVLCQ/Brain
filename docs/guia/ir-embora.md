@@ -31,6 +31,8 @@ ficam junto dos dados e são apagadas com eles.
 
 ## O que fica
 
+- A memória, se você a instalou. O servidor dela guarda textos seus no OrbStack ou no Docker e continua ligado, mesmo
+  que você apague os dados. Para tirar, apague lá o servidor de memória e os volumes dele.
 - Os seus dados, se você não marcou a opção de apagar. Se instalar de novo, o Brain usa a mesma pasta.
 - As cópias que você guardou em outro lugar.
 - A janela instalada, se você fez o passo Instalar como app. Ela é do navegador, e você a remove por ele.

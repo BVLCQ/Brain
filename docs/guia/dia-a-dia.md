@@ -3,7 +3,8 @@
 [← Guia do Brain](README.md)
 
 O menu fica à esquerda, com sete telas: **“Início”**, **“Tarefas”**, **“Revisão”**, **“Planejamento”**,
-**“Portfólio”**, **“Documentos”** e **“Pessoas”**. O resto fica em **“Mais”**.
+**“Portfólio”**, **“Documentos”** e **“Pessoas”**. O resto fica em **“Mais”**. **“Portfólio”** só aparece com a
+extensão Oportunidades ou Processos ligada.
 
 O caminho de um dia comum é curto: olhe o **“Início”**, decida a **“Revisão”**, trabalhe nas **“Tarefas”** e guarde o
 que decidiu.
@@ -42,16 +43,16 @@ para mudar de coluna.
 ### Terminar
 
 Abra a tarefa e aperte **“Concluir”**. Conte como foi, em uma frase. Meses depois, é essa frase que explica o que
-aconteceu.
+aconteceu. Se era outra pessoa que devia a tarefa, o botão é **“Chegou”**.
 
 Se a tarefa não faz mais sentido, use **“Descartar”**. Se ela ainda vale, mas não agora, use **“Depois”**. Uma tarefa
 fechada volta com **“Reabrir”**.
 
 ## Revisão
 
-O agente não decide por você. O que ele quer mudar ou não entendeu chega em **“Revisão”**.
+O que o agente quer mudar e precisa do seu sim, ou o que ele não entendeu, chega em **“Revisão”**.
 
-**Propostas.** Cada uma diz o que muda e mostra a evidência, que é o documento de onde a ideia saiu.
+**Propostas.** Cada uma diz o que muda e, quando há, mostra a evidência, que é o documento de onde a ideia saiu.
 
 - **“Aceitar”** mostra o efeito e pede a sua confirmação.
 - **“Rejeitar”** pede o motivo.
@@ -125,8 +126,8 @@ Ao lado de uma informação, uma etiqueta diz a proveniência:
 ## Mudou de ideia?
 
 Quase tudo se desfaz. Logo depois de agir, o aviso na tela traz **“Desfazer”**. Mais tarde, abra **“Atividade”**: a
-lista diz quem fez, o quê e quando, com **“Desfazer”** na linha. Quando algo não tem volta, o Brain avisa antes de
-você confirmar.
+lista diz quem fez, o quê e quando, com **“Desfazer”** na linha. Algumas coisas não têm volta, como acrescentar uma
+pessoa. Nesse caso, a linha diz por quê.
 
 ## Pelo teclado
 

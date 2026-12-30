@@ -5,8 +5,9 @@
 Um agente é um programa de inteligência artificial que roda no seu computador. O Brain não tem um agente próprio. Ele
 trabalha com o que você já usa.
 
-**Antes de ligar, saiba:** o que o agente lê, no Brain também, vai para a empresa que o faz. O uso do agente conta no
-plano que você tem com ela. O Brain não cobra e não vê essa conta.
+**Antes de ligar, saiba:** o que o agente lê, no Brain também, vai para a empresa que o faz. No Claude Code, a cada
+mensagem sua o Brain entrega trechos ligados ao assunto, mesmo sem você pedir. O uso do agente conta no plano que você
+tem com ela. O Brain não cobra e não vê essa conta.
 
 ## Conectar
 
@@ -21,11 +22,13 @@ Se o agente estava aberto, feche e abra de novo. Ele só vê o Brain depois diss
 ### Os escopos
 
 - **“Leitura (sempre)”**: ele lê o que está no Brain.
+- **“Escrita”**: ele cria e muda registros, propõe e pergunta. Começa desligada.
 - **“Retransmitir o que você aprova”**: você diz sim na conversa com ele, e ele passa esse sim ao Brain com as suas
-  palavras.
-- **“Escrita”**: ele cria e muda registros. Começa desligada. O que ele muda tem **“Desfazer”**.
+  palavras. Só funciona junto com a **“Escrita”**.
 
-Um bom começo é deixar a escrita desligada. Ligue quando você já confia no que ele propõe.
+Com a escrita desligada, na conversa ele só consulta: não cria tarefa e não manda proposta para a Revisão. Um bom
+começo é deixar assim nos primeiros dias, e ligar quando quiser que ele trabalhe com você. Quase tudo o que ele grava
+tem **“Desfazer”**.
 
 ### Outro agente
 
@@ -37,21 +40,24 @@ criado. Copie e cole no agente. Se perder, crie outro e tire o antigo.
 Converse com o agente como você já faz. Por exemplo:
 
 - “O que eu tenho atrasado, e quem me deve o quê?”
-- “Leia a ata da vistoria e me proponha as tarefas.”
 - “Prepare a minha conversa com Sônia-demo sobre os números do segundo ponto.”
+- “Leia a ata da vistoria e me proponha as tarefas.” Este pede a escrita ligada.
 
 O que ele não tem certeza chega na [Revisão](dia-a-dia.md#revisão).
 
 ## O que ele faz sozinho
 
-O agente só muda algo sozinho quando há um sinal forte, como uma reunião que aconteceu, um card marcado como concluído
-ou a sua palavra. A mudança precisa ficar dentro do Brain e ter volta.
+Nas rodadas dele, e na conversa com a escrita ligada, o agente pode guardar tarefas, decisões e conquistas dentro do
+Brain. Cada uma aparece em **“Atividade”**.
 
-Para ver, abra **“O que o agente fez sozinho”**. Cada linha tem a evidência e **“Desfazer”**.
+Para fechar uma tarefa sem o seu sim, ele precisa de um sinal forte: uma reunião que aconteceu, um card marcado como
+concluído, um trabalho de código entregue ou a sua palavra. Essas mudanças ficam em **“O que o agente fez sozinho”**,
+com a evidência e, quando dá, **“Desfazer”**.
 
 ## Fontes
 
-Fonte é um lugar que o agente pode ler. Ele não lê nada até você listar.
+Fonte é um lugar que o agente lê para o Brain. Para o Brain, ele só lê o que você listar. O que você pedir a ele fora
+do Brain é entre você e ele.
 
 1. Ligue a extensão do lugar em **“Configurações”** › **“Extensões”**: Google, Slack, Jira ou Granola.
 2. Conecte a sua conta desse lugar no próprio agente. O Brain não entra em conta nenhuma e não guarda a senha.
@@ -85,9 +91,9 @@ Para rodar na hora, use **“Sincronizar agora”**. Funciona mesmo com o Auto-s
 ### O que ele não faz
 
 - Ele não aprova nada por você e não responde às perguntas da Revisão.
-- Ele não envia, não publica e não escreve na sua agenda. Há duas exceções, e as duas dependem de você: ele tira da
-  agenda os blocos de foco de tarefas que você já fechou, e cria pastas de oportunidade no seu Drive se você deixou
-  esse sim valendo.
+- Ele não envia, não publica e não põe nada na sua agenda. Duas exceções estão previstas, com a porta ligada: tirar da
+  agenda os blocos de foco de tarefas já fechadas e, se você deixou esse sim valendo, criar pastas de oportunidade no
+  seu Drive. Por enquanto, elas podem não acontecer sozinhas.
 - **Hoje, ele ainda não lê as fontes que dependem do seu agente**, como Google, Slack, Jira e Granola. Essas o agente
   lê quando você está com ele e pede.
 

@@ -4,13 +4,13 @@
 
 Os seus dados ficam neste computador. O Brain não tem conta, nem servidor na internet, nem coleta de uso.
 
-A tela **“Configurações”** › **“Privacidade”** mostra o que fica, o que sai e cada saída que já aconteceu.
+A tela **“Configurações”** › **“Privacidade”** mostra o que fica, o que sai e as saídas que passaram pelo Brain.
 
 ## O que sai sem você pedir
 
-Uma coisa só: uma vez por dia, o Brain pergunta ao GitHub se há versão nova. O pedido não leva nada seu, mas o GitHub
-vê o endereço da sua conexão, como qualquer site. Se você instalou uma extensão que não veio com o Brain, ele também
-olha a lista da loja uma vez por dia.
+Uma vez por dia, o Brain pergunta ao GitHub se há versão nova. O pedido não leva nada seu, mas o GitHub vê o endereço
+da sua conexão, como qualquer site. Se está ligada uma extensão que não veio com o Brain, ele também lê a lista da
+loja uma vez por dia, para saber se ela foi retirada.
 
 ## O que sai quando você liga ou pede
 
@@ -19,6 +19,9 @@ olha a lista da loja uma vez por dia.
   se tudo roda neste computador.
 - **As portas do Google.** Vai o conteúdo que você aprovou.
 - **O celular.** As páginas que você abre vão deste computador para o aparelho.
+- **Os repositórios que você acompanha.** O Brain busca as novidades no endereço de cada um.
+- **Uma extensão com rede permitida.** Ela pode mandar dados aos endereços que você aceitou.
+- **As cópias e as exportações, se a pasta sincroniza com a nuvem.** Quem manda é o programa que sincroniza.
 - **As instalações.** Baixar a memória, uma atualização ou uma extensão conversa com o site de cada programa.
 
 A lista **“O que sai sem entrar no registro”**, na mesma tela, diz o que o Brain não consegue ver.
@@ -26,7 +29,8 @@ A lista **“O que sai sem entrar no registro”**, na mesma tela, diz o que o B
 ## O que conferir
 
 - **“Consentimentos”** lista o que você autorizou.
-- **“Registro de saídas”** lista cada chamada: quando, para quê, para onde e com que resultado.
+- **“Registro de saídas”** lista as 100 últimas chamadas do Brain e o que ele entregou ao agente por uma porta:
+  quando, para quê, para onde e com que resultado.
 
 ## Quem usa este computador
 

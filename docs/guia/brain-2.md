@@ -17,7 +17,8 @@ seguro.
 4. Aperte **“Conferir e importar”**.
 
 Se este Brain já tem dados, o botão é **“Conferir e trocar”**. **Os dados do Brain 2 entram no lugar dos que estão
-aqui.** Os dois nunca se misturam. O Brain de antes fica guardado, e você volta a ele pela tela Backup.
+aqui.** Os dois nunca se misturam. O Brain de antes fica guardado até você apagá-lo, e você volta a ele pela tela
+Backup.
 
 ### O que vem e o que não vem
 
@@ -27,12 +28,14 @@ histórico.
 - As entregas do Brain 2 aqui se chamam conquistas.
 - As chaves e as senhas não vêm sozinhas. **“Ver as chaves”** mostra o que há e deixa você trazer as da memória.
 - A memória não vem. O Brain 3 faz a dele a partir dos seus dados.
-- Nada fica ligado sozinho. O Auto-sync e as portas esperam você.
+- A importação não liga o Auto-sync nem abre portas.
+- As extensões que guardam dados seus são ligadas, e as fontes chegam ligadas se estavam ligadas no Brain 2. A tela
+  diz quais. Confira em **“Configurações”** › **“Fontes”**.
 
 ## 2. Conferir
 
-A aba **“2. Relatório de conferência”** põe os números dos dois lado a lado. Leia até o fim. Se algo não bate, o
-relatório diz o que foi e por quê.
+A aba **“2. Relatório de conferência”** põe os números dos dois lado a lado. Leia até o fim. Se os números não batem
+com os do Brain 2, a troca não é liberada: importe de novo e confira.
 
 Abra também algumas tarefas e um objetivo que você conhece bem. Você é o melhor teste.
 
@@ -51,7 +54,8 @@ O que acontece:
 
 - O Brain faz uma cópia de segurança antes de tudo.
 - As rotinas do Brain 2 param, e os ícones dele saem do lugar. Tudo fica guardado.
-- Os seus agentes passam a falar com o Brain 3.
+- Os agentes conectados a este Brain passam a falar só com ele. Um que só conhecia o Brain 2 fica sem nenhum, até você
+  o conectar em Agentes.
 - O ícone Brain 3 passa a se chamar Brain.
 
 **Preste atenção às permissões.** O Brain 2 só deixava os agentes lerem. O Brain 3 também aceita escrita. O que você

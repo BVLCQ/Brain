@@ -35,14 +35,16 @@ pergunte:
 
 - Quem fez?
 - O que ela lê? Uma extensão de receitas não precisa ler as suas decisões.
-- Ela pede rede? Se pede, os seus dados podem sair. O Brain só deixa ela falar com os endereços que você permitir.
+- Ela pede rede? Se pede, os seus dados podem sair. O Brain só a conecta aos endereços que você permitir. As do Modo
+  desenvolvedor são a exceção: veja abaixo.
 
 Para instalar, aperte **“Instalar”**, leia o que ela pede e confirme.
 
 Se alguém mandou uma extensão para você, use **“Instalar de uma pasta ou de um endereço Git”** e depois
 **“Ler e mostrar”**. Nada é instalado antes do seu sim.
 
-Para tirar, use **“Remover…”**. Não tem **“Desfazer”**, mas os registros que ela criou ficam.
+Para tirar, use **“Remover…”**. Não tem **“Desfazer”**. Os registros que ela criou ficam guardados, mas nenhuma tela
+os mostra até você a instalar de novo do mesmo lugar. As que vêm com o Brain só se desligam.
 
 ## Criar a sua, com o seu agente
 

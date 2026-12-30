@@ -11,16 +11,16 @@ por você.
 O Brain é feito para macOS e Linux. No Windows, ele roda dentro do WSL2, o Linux que o próprio Windows oferece. Ele
 ainda não roda direto no Windows.
 
-O programa do Brain não cobra nada. Duas coisas podem ter custo, e as duas são escolha sua: o agente, que é de outra
-empresa, e a memória no modo completo. Este guia avisa quando você chega nelas.
+O programa do Brain não cobra nada. O que pode ter custo é de outras empresas e é escolha sua: o agente, a memória que
+usa uma empresa da nuvem e o Tailscale, para o celular. Este guia avisa quando você chega nelas.
 
 ## Abrir o Brain
 
 Depois de instalado, o Brain tem um ícone, como qualquer app. Ele se chama Brain 3. Clique nele, e o Brain abre no
 navegador.
 
-Entre sempre pelo ícone. É ele que diz ao Brain que é você. Se você abrir o endereço de outro jeito, aparece a página
-**“Entre pelo ícone do Brain”**.
+Entre sempre pelo ícone. É ele que diz ao Brain que é você. Se você abrir o endereço de outro jeito, pode aparecer a
+página **“Entre pelo ícone do Brain”**.
 
 Se aparecer **“O Brain está parado”**, aperte **“Ligar o Brain”**.
 
@@ -60,8 +60,8 @@ Aqui há uma decisão: o que o agente lê vai para a empresa que o faz. Se não 
 ### Seu agente
 
 O Brain procura os agentes que já estão neste computador e mostra o que achou. Escolha um e aperte **“Conectar”**. Sem
-agente, o Brain funciona do mesmo jeito para tarefas, decisões e objetivos. Só o processamento de documentos espera.
-Os detalhes estão em [Agentes e Auto-sync](agentes.md).
+agente, o Brain funciona do mesmo jeito para tarefas, decisões e objetivos. O que depende dele espera: ler documentos,
+propor e enviar ao Google. Os detalhes estão em [Agentes e Auto-sync](agentes.md).
 
 ### O que você quer usar
 
@@ -70,8 +70,8 @@ dados.
 
 ### Conectores e fontes
 
-Uma fonte é um lugar que o agente pode ler para você, como um canal de mensagens ou uma agenda. Ele só lê o que está
-nesta lista. A conta de cada fonte se conecta dentro do próprio agente, e não no Brain.
+Uma fonte é um lugar que o agente pode ler para você, como um canal de mensagens ou uma agenda. Para o Brain, ele só
+lê o que está nesta lista. A conta de cada fonte se conecta dentro do próprio agente, e não no Brain.
 
 ### Memória
 

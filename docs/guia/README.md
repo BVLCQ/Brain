@@ -3,7 +3,8 @@
 O Brain é o seu segundo cérebro para o trabalho. Ele guarda as suas tarefas, as suas decisões, os seus objetivos e os
 documentos de onde tudo isso saiu. Ele roda no seu computador, e os seus dados ficam nele.
 
-Este guia é para quem usa o Brain, e não pede conhecimento técnico. Tudo o que está aqui se faz pela tela.
+Este guia é para quem usa o Brain, e não pede conhecimento técnico. Depois da instalação, tudo o que está aqui se faz
+pela tela.
 
 ## Por onde começar
 

@@ -10,10 +10,10 @@ Se foi o agente, abra **“O que o agente fez sozinho”**.
 
 ## Alguma coisa parou: Saúde
 
-Abra **“Configurações”** › **“Saúde”**. Cada problema aparece com a causa e um botão.
+Abra **“Configurações”** › **“Saúde”**. Cada problema aparece com a causa e, quando há conserto, um botão.
 
 1. Aperte **“Checar de novo”**, para ver como está agora.
-2. Aperte **“Corrigir tudo o que é seguro”**. Ele só faz o que não põe os seus dados em risco.
+2. Aperte **“Corrigir tudo o que é seguro”**. Nenhum desses consertos apaga nada.
 3. O que sobrar pede uma decisão sua. Leia e use o botão da linha.
 
 ## O que você vê e o que fazer
@@ -29,7 +29,7 @@ Abra **“Configurações”** › **“Saúde”**. Cada problema aparece com a
 | a memória não respondeu | veja [Se ela parar](memoria.md#se-ela-parar) |
 | um envio ao Google deu erro | abra o Drive ou a agenda e veja se chegou **antes** de mandar de novo |
 | o celular não abre | veja [Se não abrir](celular.md#se-não-abrir) |
-| a atualização não passou | nada a fazer: o Brain já voltou para a versão anterior |
+| a atualização não passou | leia o que a tela diz: se o Brain já voltou para a versão anterior, nada a fazer; se não voltou, peça ajuda ao seu agente |
 
 ## Os números parecem errados
 

@@ -11,6 +11,8 @@ class UserGuideTest < ActiveSupport::TestCase
   MANIFESTS = "extensions/*/extension.yml"
 
   QUOTED = /\*\*“(.+?)”\*\*/
+  # Bold with no mark. One a colon follows is a word being explained (**Porta**: …), not a button.
+  BOLD = /\*\*([^*“”]+)\*\*(?!:)/
   LINK = /(!?)\[([^\]]*)\]\(([^)\s]+)\)/
   CODE = /`|~~~|<(?:code|pre|kbd)\b|\A(?: {4,}|\t)(?![-*\d])\S/
 
@@ -31,6 +33,12 @@ class UserGuideTest < ActiveSupport::TestCase
   test "quotes only what the app shows" do
     assert_no_offences "quoted from the screen, and in no locale file" do |line|
       line.scan(QUOTED).flatten.reject { shown?(it) }.presence
+    end
+  end
+
+  test "marks a text of the screen that stands in bold" do
+    assert_no_offences "in bold and on the screen: write it **“…”**, so the check above reads it" do |line|
+      line.gsub(QUOTED, "“”").scan(BOLD).flatten.select { texts.include?(it) }.presence
     end
   end
 

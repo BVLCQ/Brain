@@ -25,9 +25,11 @@ documentos vão para lá.
 2. Na porta **“Backup”**, aperte **“Ligar a porta”** e confirme.
 
 A cópia sai aos domingos, às 3h, se você não mudar. O dia, a hora e quantas cópias guardar estão em
-**“Onde e quando”**. Quando passa do número escolhido, o Brain apaga as mais antigas que ele mesmo fez.
+**“Onde e quando”**. Quando passa do número escolhido, o Brain apaga as mais antigas que ele mesmo fez. Uma antiga
+fica se só ela tem um documento que falta no Brain.
 
-Se o computador estava desligado na hora, a tela avisa. Use **“Fazer backup agora”**.
+Se o computador estava desligado na hora, o Brain faz a cópia quando volta. Para não esperar, use
+**“Fazer backup agora”**.
 
 ## O que vai na cópia
 

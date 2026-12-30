@@ -167,7 +167,7 @@ Brain 3 keeps.
 | `html_safe_test` | `raw`, `html_safe` or `<%==` appears outside the allow-list (each entry names why its string is trusted) |
 | `locales_test` | a key is missing from `pt-BR.yml`, a key is unused, or a value is empty. "Used" is read from the code: the key or a parent read whole is named, or its parent is named (a `scope:`, a lazy `t(".x.#{…}")`, a built `"….refusals"`) and its own name appears as data; keys a later task will use sit in `PENDING`, each with its task |
 | `dev_routes_test` | a development-only route (`/dev/session`, `/styleguide`) exists in the production route set |
-| `user_guide_test` | the user guide (`docs/guia/`) holds a command line or a code block, quotes from the screen (**“…”**) a text no locale file has, links to a page, heading or picture that is not there, or names a person outside the demo |
+| `user_guide_test` | the user guide (`docs/guia/`) holds a command line or a code block, quotes from the screen (**“…”**) a text no locale file has, has a text of the screen in bold without those marks, links to a page, heading or picture that is not there, or names a person outside the demo |
 | `docs_pins_test` | wraps `script/check_agents_docs`: a value restated in the docs disagrees with its source |
 
 ## 6. Memory
