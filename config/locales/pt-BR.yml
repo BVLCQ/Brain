@@ -4055,12 +4055,6 @@ pt-BR:
         by:
           catalog: "desligou a extensão %{extension}, que o catálogo de extensões retirou: “%{why}”"
           catalog_silent: "desligou a extensão %{extension}, que o catálogo de extensões retirou"
-      attempt_failed:
-        retry:
-          "true": "não concluiu o novo envio pela porta"
-      attempt_succeeded:
-        retry:
-          "true": "enviou de novo pela porta e leu de volta igual"
       harness_disconnected:
         kept:
           rules: "desconectou %{agent} e revogou o token, mas o que estava liberado para ele ficou, num arquivo que não se deixou apagar"
@@ -5015,42 +5009,16 @@ pt-BR:
   # refuses to start one, and what it says when a run fails — Brain's words, never what the agent printed (L-07).
   doors:
     agent_run:
-      prompts:
-        drive_file: >-
-          Escreva no Google Drive o arquivo descrito abaixo, exatamente como está: com a ferramenta create_file, o
-          título e o conteúdo dados, sem resumir, sem reescrever e sem omitir linha nenhuma do conteúdo. Depois de
-          escrever, leia o resultado de volta: chame get_file_metadata no arquivo criado e anote o tamanho (size) que
-          ele reportar, em bytes; chame download_file_content no mesmo arquivo e copie o texto que ele devolver,
-          inteiro. Responda com um documento JSON e nada além dele, na forma {"status": "ok", "file": {"id": "o id do
-          arquivo criado", "link": "o link do arquivo", "size": <o tamanho que get_file_metadata reportou>, "text":
-          "<o texto que download_file_content devolveu>"}}. Se não conseguir escrever o arquivo nem ler o resultado de
-          volta, responda {"status": "falhou", "message": "o que impediu"}.
-
-          O arquivo:
-
-          %{payload}
-        retry: >-
-          Uma tentativa anterior (%{attempt}) escreveu o arquivo %{id} e ficou incompleta: %{reason} Antes de escrever
-          de novo, mande esse arquivo para a lixeira com trash_file, para não ficarem dois; depois escreva, leia de
-          volta e responda como pedido abaixo.
       refusals:
-        payload_kind: "A porta corre com um conteúdo na forma que o Brain conhece (um arquivo do Drive, com título e conteúdo): nada foi iniciado."
+        payload_kind: "A porta corre com um conteúdo na forma que o Brain conhece (um documento do Drive, com título e conteúdo, ou o que uma extensão pede): nada foi iniciado."
         another_agent: "O seu sim foi para o %{approved}, e quem usa esta porta agora é o %{agent}. Veja de novo e aprove. Nada foi iniciado."
         no_read_back_tools: "%{door}: sem %{tools} na lista de ferramentas, o agente não lê a escrita de volta e o Brain não confirma o que o Drive guardou. Nada foi iniciado."
-        retry_changed: "A nova tentativa usa exatamente o conteúdo que a tentativa anterior aprovou: este é outro. Mostre o novo ao dono e aprove de novo."
-        retry_succeeded: "A nova tentativa é de uma tentativa que falhou: esta deu certo, e o Brain não escreve de novo o que o Drive já guardou."
-        retry_unnamed: "A tentativa anterior não reportou o arquivo que escreveu: o Brain não repete a escrita, para não deixar dois arquivos. Confira no Drive e exclua o que houver, e envie de novo."
-        no_trash_tool: "%{door}: sem trash_file na lista de ferramentas, o agente não troca o arquivo que ficou incompleto: nada foi iniciado."
-        retried: "Esta tentativa já teve a sua nova tentativa."
         under_way: "%{door}: um envio deste conteúdo já está em andamento. Espere ele terminar e veja como acabou antes de enviar de novo: nada foi iniciado."
       failures:
         timed_out: "O agente não respondeu a tempo: nada confirma o que o Drive guardou. Confira no Drive antes de enviar de novo."
         exit: "O agente saiu com o código %{code} antes de confirmar a escrita: nada confirma o que o Drive guardou. Confira no Drive antes de enviar de novo."
         unreadable: "A resposta do agente não trouxe o resultado como um documento JSON: nada confirma o que o Drive guardou. Confira no Drive antes de enviar de novo."
         agent_failed: "O agente parou antes de confirmar a escrita. Envie de novo."
-        no_read_back: "O agente não leu o arquivo de volta: nada confirma o que o Drive guardou. Confira no Drive antes de enviar de novo."
-        size_mismatch: "O Drive guardou %{found} bytes de %{expected}: o arquivo ficou incompleto. Tente de novo."
-        text_mismatch: "O Drive guardou outro conteúdo: o texto lido de volta não é o que foi enviado. Tente de novo."
   configurations:
     phone_authorizations:
       create:
@@ -5908,7 +5876,7 @@ pt-BR:
         unprobed_teach: "Sem a lista de ferramentas, as portas que usam o Google ficam fora. Confira se o seu agente tem o conector Google em Agentes, e sonde."
         probe: "Sondar as ferramentas"
         probe_again: "Sondar de novo"
-        off_alert: "A extensão Google está desligada: as portas dela (Agenda, Drive e Docs) estão fora. "
+        off_alert: "A extensão Google está desligada: a porta dela, Docs, está fora. "
         door_consent_changed: "A declaração desta porta mudou depois do seu consentimento: autorize de novo em Portas para ela voltar a executar."
         door_consent_missing: "Esta porta não tem o seu consentimento registrado: autorize-a em Portas para ela voltar a executar."
         register: "O que saiu pelo conector"
@@ -5923,7 +5891,6 @@ pt-BR:
           size: "Tamanho"
           approved_by: "Aprovado por"
         register_kind:
-          drive_file: "um arquivo no Drive"
           drive_doc: "um documento do Google"
           calendar_events: "eventos na agenda"
           calendar_look: "uma conferida na agenda"
@@ -5948,7 +5915,10 @@ pt-BR:
     doors:
       refusals:
         unknown: "Não há porta declarada com este nome."
-        retired: "Exportações não é mais uma porta: gravar numa pasta deste computador não precisa de chave nem de aprovação, e para o Google Drive quem leva é a porta Docs."
+        retired:
+          exports: "Exportações não é mais uma porta: gravar numa pasta deste computador não precisa de chave nem de aprovação, e para o Google Drive quem leva é a porta Docs."
+          calendar: "Agenda não é mais uma porta: nada saía por ela. Os blocos de foco vão para a sua agenda pela porta da extensão Foco."
+          drive: "Drive não é mais uma porta: nada saía por ela. As exportações vão para o seu Drive pela porta Docs, e as pastas de oportunidade têm a porta delas."
         closed: "%{door} está fechada: ligue-a em Portas, com a extensão dela ligada."
         consent_changed: "A declaração da porta %{door} mudou desde o seu consentimento (as ferramentas ou a aprovação dela): autorize de novo em Portas para executar. Nada foi iniciado."
         consent_missing: "A porta %{door} não tem o seu consentimento registrado: autorize-a em Portas para executar. Nada foi iniciado."
@@ -5969,6 +5939,8 @@ pt-BR:
         names:
           gone: "uma porta que não está mais aqui"
           exports: "Exportações para o Drive"
+          calendar: "Agenda"
+          drive: "Drive"
           backup: "Backup"
         does:
           backup: "Faz uma cópia do Brain sozinho, toda semana, na pasta que você escolhe na tela Backup."

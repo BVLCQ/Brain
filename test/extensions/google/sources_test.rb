@@ -34,7 +34,7 @@ class Google::SourcesTest < ActiveSupport::TestCase
     doors = Brain::Extensions.registry.manifest("google").doors.values.flat_map { it["tools"] }
     reads = Source::Kind.all.select { it.extension == "google" }.flat_map { it.tools_for("claude-code") }
 
-    assert_equal %w[ mcp__claude_ai_Google_Docs__read_doc mcp__claude_ai_Google_Drive__download_file_content mcp__claude_ai_Google_Drive__get_file_metadata ],
+    assert_equal %w[ mcp__claude_ai_Google_Docs__read_doc mcp__claude_ai_Google_Drive__get_file_metadata ],
       (doors & reads).sort
   end
 end

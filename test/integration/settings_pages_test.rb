@@ -137,57 +137,57 @@ class SettingsPagesTest < ActionDispatch::IntegrationTest
   end
 
   test "Privacidade words a door run's row: the connector carried it, never a host of Brain's own" do
-    acting_as(:owner) { Extension.turn_on("google", consent: %w[drive]) }
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[ docs ]) }
     harness = Harness.first
     acting_as(:owner) do
-      approval = Approval.grant(DoorSetting.find_by!(door: "drive"), via: "ui", payload: "conteúdo aprovado")
-      EgressEntry.record_door_run(door: "drive", kind: "drive_file", payload_digest: Approval.digest("conteúdo aprovado"),
-        harness:, tools: DoorSetting.find_by!(door: "drive").tools, approval:, bytes_out: 421)
+      approval = Approval.grant(DoorSetting.find_by!(door: "docs"), via: "ui", payload: "conteúdo aprovado")
+      EgressEntry.record_door_run(door: "docs", kind: "drive_doc", payload_digest: Approval.digest("conteúdo aprovado"),
+        harness:, tools: DoorSetting.find_by!(door: "docs").tools, approval:, bytes_out: 421)
     end
     sign_in_as_owner
     get settings_privacy_path
 
-    assert_select "tr[data-egress-door=drive]", text: /porta do Google Drive/
-    assert_select "tr[data-egress-door=drive] span", text: /pelo conector do agente/
-    assert_select "tr[data-egress-door=drive]", text: /fora da máquina/
+    assert_select "tr[data-egress-door=docs]", text: /porta do Google Docs/
+    assert_select "tr[data-egress-door=docs] span", text: /pelo conector do agente/
+    assert_select "tr[data-egress-door=docs]", text: /fora da máquina/
     assert_not_includes response.body, "conteúdo aprovado"
   end
 
   test "Portas shows a door whose consent the declaration left behind, and offers to authorize it again" do
-    acting_as(:owner) { Extension.turn_on("google", consent: %w[drive]) }
-    DoorSetting.find_by!(door: "drive").update!(declaration_fingerprint: nil)
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[ docs ]) }
+    DoorSetting.find_by!(door: "docs").update!(declaration_fingerprint: nil)
     sign_in_as_owner
-    get settings_doors_path(porta: "drive")
+    get settings_doors_path(porta: "docs")
 
-    assert_select "[data-door-detail=drive] p[data-door-consent=missing]", text: /não tem o seu consentimento registrado/
-    assert_select "[data-door-detail=drive] button[data-command=door-on][aria-keyshortcuts=l]", text: "Autorizar de novo"
-    assert_select "[data-door-detail=drive] button[data-command=door-off]", { count: 1 }, "he may refuse the declaration instead"
-    assert_select "[data-door-detail=drive] p[data-door-consent=changed]", count: 0
-    assert_select "[data-door-detail=drive] .badge-warning", text: "espera a sua autorização"
-    assert_select "li[data-door=drive] .status-warning", { count: 1 }, "a door that cannot run is never shown as working"
+    assert_select "[data-door-detail=docs] p[data-door-consent=missing]", text: /não tem o seu consentimento registrado/
+    assert_select "[data-door-detail=docs] button[data-command=door-on][aria-keyshortcuts=l]", text: "Autorizar de novo"
+    assert_select "[data-door-detail=docs] button[data-command=door-off]", { count: 1 }, "he may refuse the declaration instead"
+    assert_select "[data-door-detail=docs] p[data-door-consent=changed]", count: 0
+    assert_select "[data-door-detail=docs] .badge-warning", text: "espera a sua autorização"
+    assert_select "li[data-door=docs] .status-warning", { count: 1 }, "a door that cannot run is never shown as working"
 
     # Changed, not missing: the other void, in its own words, the same control.
-    DoorSetting.find_by!(door: "drive").update!(declaration_fingerprint: "stale" * 8)
-    get settings_doors_path(porta: "drive")
-    assert_select "[data-door-detail=drive] p[data-door-consent=changed]", text: /mudou depois do seu consentimento/
-    assert_select "[data-door-detail=drive] button[data-command=door-on]", text: "Autorizar de novo"
+    DoorSetting.find_by!(door: "docs").update!(declaration_fingerprint: "stale" * 8)
+    get settings_doors_path(porta: "docs")
+    assert_select "[data-door-detail=docs] p[data-door-consent=changed]", text: /mudou depois do seu consentimento/
+    assert_select "[data-door-detail=docs] button[data-command=door-on]", text: "Autorizar de novo"
   end
 
   test "Portas words a door off, consented, in the words of a first turning on, and never the void ones" do
-    acting_as(:owner) { Extension.turn_on("google", consent: %w[drive]) }
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[ docs ]) }
     sign_in_as_owner
-    get settings_doors_path(porta: "drive")
+    get settings_doors_path(porta: "docs")
 
-    assert_select "[data-door-detail=drive] p[data-door-consent]", count: 0
-    assert_select "[data-door-detail=drive] button[data-command=door-off][aria-keyshortcuts=d]", text: "Desligar a porta"
-    assert_select "[data-door-detail=drive] button[data-command=door-on]", count: 0
+    assert_select "[data-door-detail=docs] p[data-door-consent]", count: 0
+    assert_select "[data-door-detail=docs] button[data-command=door-off][aria-keyshortcuts=d]", text: "Desligar a porta"
+    assert_select "[data-door-detail=docs] button[data-command=door-on]", count: 0
 
     # Off, with a stale stamp: closed, not void — the words of a first turning on, for Ligar consents again anyway.
-    acting_as(:owner) { DoorSetting.find_by!(door: "drive").turn_off }
-    DoorSetting.find_by!(door: "drive").update!(declaration_fingerprint: "stale" * 8)
-    get settings_doors_path(porta: "drive")
-    assert_select "[data-door-detail=drive] p[data-door-consent]", { count: 0 }, "off: closed, not void; the words of a first turning on"
-    assert_select "[data-door-detail=drive] button[data-command=door-on]", text: "Ligar a porta"
+    acting_as(:owner) { DoorSetting.find_by!(door: "docs").turn_off }
+    DoorSetting.find_by!(door: "docs").update!(declaration_fingerprint: "stale" * 8)
+    get settings_doors_path(porta: "docs")
+    assert_select "[data-door-detail=docs] p[data-door-consent]", { count: 0 }, "off: closed, not void; the words of a first turning on"
+    assert_select "[data-door-detail=docs] button[data-command=door-on]", text: "Ligar a porta"
   end
 
   test "Repositórios and Instância keep paths off the screen" do

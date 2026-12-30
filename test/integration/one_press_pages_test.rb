@@ -140,7 +140,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
     def a_hostile_database
       acting_as(:owner) do
         extensions(:processes).turn_on
-        Extension.turn_on("google", consent: %w[ calendar drive docs ])
+        Extension.turn_on("google", consent: %w[ docs ])
         extensions(:opportunity_drive).turn_on
         goals(:sem_sustos).declare_progress(10, note: "x")
         Profile.current.revise(name: "Marina", role: "sócia")

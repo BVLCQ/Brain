@@ -267,22 +267,23 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     end
   end
 
-  # The Core's `exports` (P6-08c): a copy, and today's Brain, may have it on from before.
+  # `exports` (P6-08c), and `calendar` and `drive` (P6-10), which have a consent of their own too: a copy, and today's Brain, may have them on from before.
   test "takes a door that is no more for no opening, in the copy and today, and turns none on or off for it" do
-    old = another_brain { DoorSetting.new(door: "exports", enabled: true).save!(validate: false) }
+    gone = { "exports" => nil, "calendar" => "c" * 64, "drive" => "d" * 64 }
+    old = another_brain { gone.each { |door, consent| DoorSetting.new(door:, enabled: true, declaration_fingerprint: consent).save!(validate: false) } }
     going_live(@all_on, arriving: old) do |told|
       assert_empty told.values_at("stays_off", "goes_off").flat_map(&:keys)
-      assert DoorSetting.find_by!(door: "exports").enabled, "the row stays as it was"
-      assert_not_includes open_now, "door:exports"
+      assert_equal gone, DoorSetting.where(door: gone.keys, enabled: true).pluck(:door, :declaration_fingerprint).to_h, "the rows stay as they were"
+      assert_empty open_now & gone.keys.map { "door:#{it}" }
     end
     going_live(old) { |told| assert_empty told.values_at("stays_off", "goes_off").flat_map(&:keys) }
 
     going_live(@all_on) do
       last = Backup::Restore::Closing.last
-      Event.create!(last.attributes.except("id", "particulars").merge("particulars" => last.particulars.merge("stays_off" => { "door:exports" => "a", "door:docs" => "b" })))
+      Event.create!(last.attributes.except("id", "particulars").merge("particulars" => last.particulars.merge("stays_off" => { "door:exports" => "a", "door:calendar" => "c", "door:drive" => "d", "door:docs" => "b" })))
       in_person { self.class.door("docs").turn_off }
       assert_equal [ "door:docs" ], Backup::Restore::Closing.standing["stays_off"].keys, "one a restore of before named is offered no more"
-      assert_equal [ "a porta Exportações para o Drive" ], Backup::Restore::Openings.lines({ "door:exports" => "a" }).map(&:to_s), "and still read in words"
+      assert_equal [ "a porta Exportações para o Drive", "a porta Agenda", "a porta Drive" ], Backup::Restore::Openings.lines(gone.transform_keys { "door:#{it}" }).map(&:to_s), "and still read in words"
     end
   end
 
@@ -291,7 +292,7 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     door = DoorSetting.find_by!(door: "docs")
     yes = Approval.create!(approvable: door, presence: "owner", via: "ui", payload_digest: "a")
     sent = lambda do
-      Doors::Attempt.create!(door: door.door, kind: "drive_file", payload_digest: "a", presence: "owner", status: "ok", harness: harnesses(:claude_code),
+      Doors::Attempt.create!(door: door.door, kind: "drive_doc", payload_digest: "a", presence: "owner", status: "ok", harness: harnesses(:claude_code),
         approval: yes, tools: [], report: {}, denials: [], read_back: {})
     end
 

@@ -14,6 +14,7 @@ class ConnectionsSystemTest < ApplicationSystemTestCase
         {"tools": [
           {"name": "mcp__claude_ai_Google_Calendar__create_event", "inputs": ["summary", "startTime"]},
           {"name": "mcp__claude_ai_Google_Calendar__get_event", "inputs": ["eventId"]},
+          {"name": "mcp__claude_ai_Google_Calendar__list_events", "inputs": ["calendarId"]},
           {"name": "mcp__claude_ai_Google_Calendar__update_event", "inputs": ["eventId"]},
           {"name": "mcp__claude_ai_Google_Calendar__delete_event", "inputs": ["eventId"]},
           {"name": "mcp__claude_ai_Google_Drive__create_file", "inputs": ["title", "textContent"]} ]}
@@ -26,7 +27,7 @@ class ConnectionsSystemTest < ApplicationSystemTestCase
     reduce_motion
     visit dev_session_path
     assert_selector "h1", text: "Início"
-    acting_as(:owner) { Extension.turn_on("google", consent: %w[calendar drive docs]) }
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[ docs ]) && Extension.turn_on("focus", consent: %w[ focus ]) }
     acting_as(:owner) { Harness.of("claude-code").connect(scopes: %w[ read ], url: "http://127.0.0.1:3000", skills: Extension::Skills.offered.map(&:token)) }
     perform_enqueued_jobs
     assert Harness.of("claude-code").reload.connected?, "the fake agent did not connect"
@@ -40,8 +41,7 @@ class ConnectionsSystemTest < ApplicationSystemTestCase
       assert_selector "span.status-warning"
     end
     within("[data-connection=google]") do
-      assert_selector "li[data-door=calendar][data-door-state=unprobed]", text: "ainda não sondado"
-      assert_selector "li[data-door=drive][data-door-state=unprobed]"
+      assert_selector "li[data-door=focus][data-door-state=unprobed]", text: "ainda não sondado"
       assert_selector "li[data-door=docs][data-door-state=unprobed]"
       assert_no_selector "table[data-connection-tools]"
       assert_selector "button[data-command=connection-probe]", text: "Sondar as ferramentas"
@@ -60,22 +60,22 @@ class ConnectionsSystemTest < ApplicationSystemTestCase
 
     within("[data-connection=google]") do
       assert_selector "#run_#{run.id} [role=status]", text: "concluído"
-      assert_selector "li[data-door=calendar][data-door-state=available] span.badge", text: "disponível"
-      assert_selector "li[data-door=drive][data-door-state=unavailable]"
+      assert_selector "li[data-door=focus][data-door-state=available] span.badge", text: "disponível"
+      assert_selector "li[data-door=docs][data-door-state=unavailable]"
       assert_selector "table[data-connection-tools] tr[data-tool^='mcp__claude_ai']"
-      assert_selector "li[data-door=drive]", text: /não reescreve o conteúdo de um arquivo no lugar/
+      assert_selector "li[data-door=docs]", text: /não reescreve o conteúdo de um arquivo no lugar/
     end
     assert_same_page
     assert_no_axe_violations
   end
 
   test "says a door's tools vanished since the probe, and teaches what to do" do
-    tools = DoorSetting.find_by!(door: "calendar").tools
+    tools = DoorSetting.find_by!(door: "focus").tools
     probed(tools.first(2))
 
     visit settings_connections_path
 
-    within("li[data-door=calendar]") do
+    within("li[data-door=focus]") do
       assert_selector "span.badge", text: "indisponível"
       assert_text "O conector não tem mais: #{tools.drop(2).join(", ")}"
       assert_text "sonde de novo"
@@ -86,16 +86,16 @@ class ConnectionsSystemTest < ApplicationSystemTestCase
 
   test "shows what left through the connection, and the door whose consent the declaration left behind" do
     acting_as(:owner) do
-      approval = Approval.grant(DoorSetting.find_by!(door: "drive"), via: "ui", payload: "conteúdo aprovado")
-      EgressEntry.record_door_run(door: "drive", kind: "drive_file", payload_digest: Approval.digest("conteúdo aprovado"),
-        harness: Harness.of("claude-code"), tools: DoorSetting.find_by!(door: "drive").tools, approval:, bytes_out: 421)
+      approval = Approval.grant(DoorSetting.find_by!(door: "docs"), via: "ui", payload: "conteúdo aprovado")
+      EgressEntry.record_door_run(door: "docs", kind: "drive_doc", payload_digest: Approval.digest("conteúdo aprovado"),
+        harness: Harness.of("claude-code"), tools: DoorSetting.find_by!(door: "docs").tools, approval:, bytes_out: 421)
     end
     DoorSetting.find_by!(door: "docs").update!(declaration_fingerprint: nil)
 
     visit settings_connections_path
 
     within("[data-connection-register]") do
-      assert_selector "tr[data-egress-door=drive]", text: "Claude Code"
+      assert_selector "tr[data-egress-door=docs]", text: "Claude Code"
       assert_selector "td", text: "421 bytes"
       assert_selector "td", text: "você"
       assert_no_text "conteúdo aprovado"
@@ -103,6 +103,7 @@ class ConnectionsSystemTest < ApplicationSystemTestCase
     within("li[data-door=docs]") do
       assert_selector "p[data-door-consent=missing]", text: /não tem o seu consentimento registrado/
     end
+    assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, page.evaluate_script("document.documentElement.clientWidth"), "the register scrolls in its own box, not the page"
     assert_no_axe_violations
   end
 

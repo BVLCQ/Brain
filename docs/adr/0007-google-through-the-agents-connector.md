@@ -150,3 +150,14 @@ Brain runs on. macOS takes 1 MiB in all; Linux takes [128 KiB for each argument]
 would count only if the `claude` found under WSL2 were a Windows program.
 
 **Not seen by anyone yet:** a run of Brain's with a real connector, started like this. P4-13i is where the owner sees it, the check first.
+
+## Amendment (P6-10, interpretation, 2026-12-29)
+
+1. **The `google` extension declares one door, `docs`.** Decision 4 names three, calendar, drive and docs, from before the features that send. Foco
+   and Pastas de oportunidade came with doors of their own (O-07), each with its list of tools, and no send ever went by `calendar` or `drive`. A
+   switch that opens nothing asks a consent for nothing, so both are gone, as `exports` is (spec/06 §1). The owner's list for each door stands.
+   - *Fallback:* one is declared again the day a send goes by it, with that send's tools. Declared as it was, a row left on from before would be
+     open with nobody asked.
+2. **No file's turn trashes to write again.** The amendment of P4-13h (item 2) names a file whose failed attempt is replaced: that payload,
+   `drive_file`, and its retry were called by nothing and are gone. A Doc's turn has no tool that trashes (J-09). The `docs` door still lists
+   `trash_file`: taking it off would change the declaration, and void the consent the owner gave.

@@ -173,6 +173,8 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | ~~P6-07~~ | ~~Sugestões e bugs como issues no GitHub (GitHub App)~~ — removida pelo dono em 2026-12-15 (P-07) | login por código; guarda pública recusa dado sem ecoar |
 | P6-08 | Telas Portas e Privacidade | página lista exatamente os destinos permitidos |
 | P6-09 | Relatório da fase 6 | rodada manual com contas reais registrada |
+| P6-10 | O que o relatório da fase 6 achou nas portas | Agenda e Drive saem de Portas; Docs e Foco dizem só o que fazem; nenhum consentimento é pedido de novo |
+| P6-10b | Tirar do banco a coluna da nova tentativa | migração sozinha; backup antigo restaura |
 
 ## Fase 7 — Extensões declarativas, kit, loja e catálogo
 

@@ -18,12 +18,6 @@ pt-BR:
         target_hint: "documento Receita do pão"
         sample: "Receita do pão: a hidratação mudou para 72%"
     doors:
-      calendar:
-        name: "Agenda"
-        does: "Cria, muda, apaga e relê os eventos do Brain na sua agenda, com as ferramentas de Agenda do conector do seu agente."
-      drive:
-        name: "Drive"
-        does: "Cria as pastas e os arquivos do Brain no Drive, confere o que gravou lendo de volta, e desfaz indo para a lixeira."
       docs:
         name: "Docs"
-        does: "Cria e reescreve os documentos do Brain no Google Docs, lê o que gravou e desfaz na lixeira do Drive."
+        does: "Cria no seu Drive, como Documento do Google, a exportação que você aprovou, reescreve esse mesmo documento quando você a envia de novo, e confere lendo de volta. Não apaga documento nenhum: para tirar um do Drive, é você quem o põe na lixeira."

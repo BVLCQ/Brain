@@ -1,7 +1,7 @@
 {
   "name": "P4-13f",
   "description": "The skill of each source's extension: on Agentes, those that Conectar writes in the agent's folder, with whose they are and the text to read; and on Extensões, what each card says its extension brings.",
-  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"slack\"); Extension.turn_on(\"google\", consent: %w[ calendar drive docs ]) }'. Start the server after that: demo:reset replaces the database file under a running one, and seeds the scratch agents home with Codex installed and not connected.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"slack\"); Extension.turn_on(\"google\", consent: %w[ docs ]) }'. Start the server after that: demo:reset replaces the database file under a running one, and seeds the scratch agents home with Codex installed and not connected.",
   "viewports": ["desktop", "mobile"],
   "themes": ["light"],
   "video": false,

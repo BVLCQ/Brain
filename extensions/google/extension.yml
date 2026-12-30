@@ -1,14 +1,16 @@
 # The Google extension (J-01, J-03, ADR-0007, spec/06 §2 and §4, spec/11 §4): Brain never signs in to Google —
 # no client, token or key. Every read and write goes through the agent's own connector, one approved door run at a
-# time. The doors are the owner's tool lists per area (P0-07 §4), and the probe that reads the connector's tools'
-# inputs, with their availability, is the Core's (Conexões, P6-01a): the door run through those tools is the Core's
-# runner. An export goes to Drive by the `docs` door (P6-03d, the Core's Export::Drive): it looks at the Doc before it
-# writes, so that list reads the file's metadata too, where the trash shows.
+# time. The probe that reads the connector's tools' inputs, with their availability, is the Core's (Conexões, P6-01a):
+# the door run through those tools is the Core's runner. An export goes to Drive by the `docs` door (P6-03d, the Core's
+# Export::Drive), the one door declared here: it looks at the Doc before it writes, so that list reads the file's
+# metadata too, where the trash shows. Nothing is trashed by it: `trash_file` stays on the list because the owner's
+# consent is to the list as it is, and taking it out would ask him again. Foco and Pastas de oportunidade declare doors
+# of their own; `calendar` and `drive`, which no send went by, are no more (P6-10, DoorSetting::RETIRED).
 name: google
-version: "1.2.0"
+version: "1.3.0"
 requires_brain: ">=3.0 <4"
 title: "Google"
-summary: "As portas do Google pelo conector do seu agente: Agenda, Drive e Docs, cada uma com a lista de ferramentas. E as fontes que ele lê: Gmail, Agenda e Drive."
+summary: "O Google pelo conector do seu agente: a porta Docs, por onde as exportações vão para o seu Drive, e as fontes que ele lê: Gmail, Agenda e Drive."
 category: sources
 requires: {}
 enhances: {}
@@ -16,24 +18,6 @@ exports: {}
 reads: []
 records: []
 doors:
-  calendar:
-    via: agent
-    tools:
-      - mcp__claude_ai_Google_Calendar__create_event
-      - mcp__claude_ai_Google_Calendar__update_event
-      - mcp__claude_ai_Google_Calendar__delete_event
-      - mcp__claude_ai_Google_Calendar__get_event
-    approval:
-      apply: per_item_exact_payload
-  drive:
-    via: agent
-    tools:
-      - mcp__claude_ai_Google_Drive__create_file
-      - mcp__claude_ai_Google_Drive__get_file_metadata
-      - mcp__claude_ai_Google_Drive__download_file_content
-      - mcp__claude_ai_Google_Drive__trash_file
-    approval:
-      write: per_item_exact_payload
   docs:
     via: agent
     tools:

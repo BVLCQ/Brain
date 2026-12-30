@@ -2,36 +2,36 @@ require "test_helper"
 
 # One question decides everything about a door's approval (#374; spec/02 §Approval, spec/06 §2): would the runner still
 # accept it for a run? While it would, the owner can withdraw it and Atividade offers that; once it would not, it is spent
-# and says why. Each state is met here with each thing done to it, by each voice, on the `google` extension's Drive door
+# and says why. Each state is met here with each thing done to it, by each voice, on the `google` extension's Docs door
 # with a scripted agent.
 class DoorApprovalTest < ActionDispatch::IntegrationTest
   include ConnectedAgent, DiskFixtures
 
   CONTENT = "- Broa de milho: 31 vendas\n".freeze
-  REQUIRED = "Drive: precisa da aprovação do dono"
-  WITHDRAWN = "Drive: a aprovação deste envio foi retirada, e ele não sai mais — mostre o conteúdo ao dono, peça outra aprovação e comece um envio novo"
-  SPENT = "Drive: a aprovação já foi usada num envio que deu certo — mostre o conteúdo ao dono e aprove de novo"
+  REQUIRED = "Docs: precisa da aprovação do dono"
+  WITHDRAWN = "Docs: a aprovação deste envio foi retirada, e ele não sai mais — mostre o conteúdo ao dono, peça outra aprovação e comece um envio novo"
+  SPENT = "Docs: a aprovação já foi usada num envio que deu certo — mostre o conteúdo ao dono e aprove de novo"
   NO_UNDO = /\Aapproval_granted: não se desfaz — a aprovação já foi usada/
   GATE, FORBIDDEN = Brain::Error::GateRequired, Brain::Error::ForbiddenPresence
   # What the owner, in person or relayed, gets: done, or refused in these words.
   OUTCOMES = {
     not_run: { withdraw: :done, fresh_run: :done },
-    failed: { withdraw: :done, retry: :done, fresh_run: :done },
-    failed_for_good: { withdraw: :done, retry: /não reportou o arquivo/, fresh_run: :done },
-    ok: { withdraw: NO_UNDO, retry: /esta deu certo/, fresh_run: SPENT },
-    withdrawn: { withdraw: /já foi desfeito/, retry: WITHDRAWN, fresh_run: REQUIRED }
+    failed: { withdraw: :done, fresh_run: :done },
+    failed_for_good: { withdraw: :done, fresh_run: :done },
+    ok: { withdraw: NO_UNDO, fresh_run: SPENT },
+    withdrawn: { withdraw: /já foi desfeito/, fresh_run: REQUIRED }
   }.freeze
 
   setup do
     get dev_session_path
     @harness_machine.install_program("claude-code")
     connect_agent
-    acting_as(:owner) { Extension.turn_on("google", consent: %w[ drive ]) }
-    @drive = DoorSetting.find_by!(door: "drive")
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[ docs ]) }
+    @docs = DoorSetting.find_by!(door: "docs")
     @sent = 0
   end
 
-  test "takes a withdrawal, a retry and a new run while the runner accepts the approval, and says why once it does not" do
+  test "takes a withdrawal and a new run while the runner accepts the approval, and says why once it does not" do
     OUTCOMES.each do |state, acts|
       acts.each do |act, outcome|
         %i[ owner relay ].each do |who|
@@ -72,22 +72,25 @@ class DoorApprovalTest < ActionDispatch::IntegrationTest
     assert_equal "Vale para o que ainda não saiu: o que já foi enviado fica lá.", row_of(@granted).at_css("[data-undo-note]").text.squish
   end
 
-  test "takes a failed send up under its own yes alone, never under another given to the same content" do
+  # What a live job holds (Export::Drive#deliver): the yes it was started by.
+  test "a run started by one yes goes out under that one alone, never under another given to the same content" do
     in_state(:failed)
+    first = @approval
     try(:withdraw, :owner)
-    again = acting_as(:owner) { Current.set(via: "ui") { Approval.grant(@drive, payload: @payload) } }
+    again = acting_as(:owner) { Current.set(via: "ui") { Approval.grant(@docs, payload: @payload) } }
 
     assert_no_difference -> { EgressEntry.door_runs.count } do
-      assert_equal WITHDRAWN, try(:retry, :owner).message
+      error = assert_raises(GATE) { acting_as(:owner) { Doors::AgentRun.call("docs", payload: @payload, approval: first) } }
+      assert_equal WITHDRAWN, error.message
     end
     assert Approval.active.exists?(again.id)
   end
 
   # Withdrawing never waits for the agent, which cannot be called back: the run ends as it would.
   test "takes the owner's withdrawal during a run, which goes on, and nothing runs under the approval after it" do
-    { owner: 10, relay: CONTENT.bytesize }.each do |who, size|
+    { owner: "- Broa", relay: CONTENT }.each do |who, text|
       approve
-      answer(size:) do
+      answer(text:) do
         assert row_of(@granted).css("form").any?
         assert_equal [ GATE, FORBIDDEN, :done ], [ try(:withdraw, :agent).class, try(:withdraw, :unattended).class, try(:withdraw, who) ]
       end
@@ -98,18 +101,17 @@ class DoorApprovalTest < ActionDispatch::IntegrationTest
       sent = who == :relay
       assert_equal [ sent, sent, !sent ], [ @attempt.ok?, row.css("[data-irreversible]").any?, row.css("[data-undone]").any? ], who
       assert_equal REQUIRED, try(:fresh_run, who).message
-      assert_equal WITHDRAWN, try(:retry, who).message unless sent
     end
   end
 
-  test "refuses a new run or a retry while a run of the same content is under way, and never starts it afterwards" do
-    %i[ fresh_run retry ].product(%i[ owner relay ]).each do |act, who|
+  test "refuses a new run while a run of the same content is under way, and never starts it afterwards" do
+    %i[ owner relay ].each do |who|
       in_state(:failed)
       runs, attempts = EgressEntry.door_runs.count, Doors::Attempt.count
-      answer(id: nil) { assert_match(/um envio deste conteúdo já está em andamento/, try(act, who).message) }
+      answer(id: nil) { assert_match(/um envio deste conteúdo já está em andamento/, try(:fresh_run, who).message) }
 
       assert_predicate run_the_door, :falhou?
-      assert_equal [ runs + 1, attempts + 1 ], [ EgressEntry.door_runs.count, Doors::Attempt.count ], [ act, who ].inspect
+      assert_equal [ runs + 1, attempts + 1 ], [ EgressEntry.door_runs.count, Doors::Attempt.count ], who
       assert Approval.active.exists?(@approval.id)
     end
   end
@@ -123,7 +125,7 @@ class DoorApprovalTest < ActionDispatch::IntegrationTest
   end
 
   test "answers how the last run ended while nothing confirms what it wrote, one the agent never answered included" do
-    { not_run: nil, ok: nil, failed: /ficou incompleto/, failed_for_good: /nada confirma/ }.each do |state, said|
+    { not_run: nil, ok: nil, failed: /não é o que foi enviado/, failed_for_good: /nada confirma/ }.each do |state, said|
       in_state(state)
       said ? assert_match(said, @approval.unsettled_run.attempt.message) : assert_nil(@approval.unsettled_run, state)
     end
@@ -139,8 +141,8 @@ class DoorApprovalTest < ActionDispatch::IntegrationTest
   test "asks for a new approval after a run that went well, and sends the same payload again under it" do
     in_state(:failed)
     assert_equal :done, try(:fresh_run, :owner)
-    assert_equal SPENT, try(:retry, :owner).message, "the failed run's retry too: what it left was sent since"
-    acting_as(:owner) { Approval.grant(@drive, via: "ui", payload: @payload) }
+    assert_equal SPENT, try(:fresh_run, :owner).message
+    acting_as(:owner) { Approval.grant(@docs, via: "ui", payload: @payload) }
 
     assert_equal :done, try(:fresh_run, :owner)
     assert_equal SPENT, try(:fresh_run, :owner).message
@@ -150,7 +152,7 @@ class DoorApprovalTest < ActionDispatch::IntegrationTest
     def in_state(state)
       approve
       case state
-      when :failed, :withdrawn then answer(size: 10)
+      when :failed, :withdrawn then answer(text: "- Broa")
       when :failed_for_good then answer(id: nil)
       when :ok then answer
       end
@@ -162,14 +164,14 @@ class DoorApprovalTest < ActionDispatch::IntegrationTest
     # Each approval stands alone: of another payload, with the earlier ones out of force.
     def approve
       Approval.update_all(withdrawn_at: Time.current)
-      @payload = { "kind" => "drive_file", "title" => "Fornadas #{@sent += 1}", "content" => CONTENT }
-      @approval = acting_as(:owner) { Approval.grant(@drive, via: "ui", payload: @payload) }
+      @payload = { "kind" => "drive_doc", "title" => "Fornadas #{@sent += 1}", "content" => CONTENT, "document" => nil, "create_if_gone" => false }
+      @approval = acting_as(:owner) { Approval.grant(@docs, via: "ui", payload: @payload) }
       @granted = @approval.events.sole
     end
 
     # What the agent answers, once the block has run: the moment a run is under way.
-    def answer(id: "F1", size: CONTENT.bytesize, &during)
-      document = JSON.generate({ "status" => "ok", "file" => { "id" => id, "size" => size, "text" => CONTENT }.compact })
+    def answer(id: "1DocDaPadaria_demo", text: CONTENT, &during)
+      document = JSON.generate({ "status" => "ok", "file" => { "id" => id, "revision" => "r1", "text" => text }.compact })
       out = JSON.generate({ "type" => "result", "subtype" => "success", "session_id" => SecureRandom.uuid, "is_error" => false, "permission_denials" => [], "result" => document })
       @harness_machine.answer = lambda do |_call|
         during&.call
@@ -178,7 +180,7 @@ class DoorApprovalTest < ActionDispatch::IntegrationTest
     end
 
     def run_the_door
-      acting_as(:owner) { Doors::AgentRun.call("drive", payload: @payload) }
+      acting_as(:owner) { Doors::AgentRun.call("docs", payload: @payload) }
     end
 
     # Done, or the refusal.
@@ -187,8 +189,7 @@ class DoorApprovalTest < ActionDispatch::IntegrationTest
         Current.set(quote: ("ok" if who == :relay)) do
           case act
           when :withdraw then Event.undo_together([ @granted ], **provenance_of(who))
-          when :retry then @attempt.retry(payload: @payload, **provenance_of(who))
-          when :fresh_run then Doors::AgentRun.call("drive", payload: @payload, **provenance_of(who))
+          when :fresh_run then Doors::AgentRun.call("docs", payload: @payload, **provenance_of(who))
           end
         end
       end

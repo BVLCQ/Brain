@@ -29,7 +29,8 @@ an empty folder, "Teste do Brain", shared with nobody. In Extensões, turn on Go
 **The consents, once.** Turning on is a yes to the declaration of that day, and Brain asks again ("Autorizar de novo", in Portas) when it changes. The
 only released version, 3.0.0 (`CHANGELOG.md`), has none of these doors. If you used a `main` since, a yes from before these dates is void:
 **Docs** 2026-12-26 (`4f0b8344`), **Foco na agenda** 2026-12-27 (`799eff8f`), **Pastas de oportunidade** 2026-12-29 (`fe322f90`; "Criar sozinha" ends with
-it). **Backup** asks again if its folder changes. The switches Agenda and Drive are used by nothing (§7): leave them off.
+it). **Backup** asks again if its folder changes. P6-10 changed what Docs and Foco say of themselves, not what they declare, so
+neither asks again. It took the switches Agenda and Drive out: a yes given to one opens nothing.
 
 **If a run fails**, stop there and write down: its number, the code and the sentence of "Ver a execução", what the door's Registro in Portas says, and
 what Google shows. No titles, ids or text of yours. Except where the table says so, what you see in Brain is what your agent told it: open Google too.
@@ -78,11 +79,11 @@ Each is the task's first commit; `git log --grep '^Task: P6-'` lists all. **P6-0
 | Every door works on the demo against fakes | **Met** | run here, §9: `test/integration/` `door_*`, `focus*`, `opportunity_*`, `export*`, `goal_export`, `map_export`, `backup_pages`, `restore_*`; the scenarios `P6-*` of `test/evidence/` on the demo |
 | Every door works on your real accounts, in a manual run | **Not met** | never done: `P4-13.md` part h, `P6-03.md` and `P6-04.md` leave it open; §2 is the list |
 | Every door closed and memory local: zero outside requests | **Met**, but the release feed, which spec/06 §1 excepts | `zero_egress_test.rb:21` (every purpose refused, memory none); `memory_modes_test.rb:28` and `:38` (none, and embed made here); `extensions_off_test.rb` (every page, command and job) |
-| Egress proved for each door state × memory mode | **Met in part** | each side is held, and the two are not crossed: below |
+| Egress proved for each door state × memory mode | **Met** | each side is held, and P6-10 crosses the two for a door open and used: below |
 
 **What the privacy suite holds of the doors** (`test/privacy/`). Doors closed, with each memory mode: `memory_modes_test.rb`, which opens none. Doors open, closed
-and void, with extensions on and off: `destinations_test.rb:89`, which reads what Privacidade lists. No test has a door open in each memory mode. The gap is
-small, since `Outbound::Policy` reads no door: a door's data leaves by the agent, not by Brain. The suite does not run the five kinds of send
+and void, with extensions on and off: `destinations_test.rb:89`, which reads what Privacidade lists. The two crossed (P6-10): `memory_modes_test.rb`, a door open and used in each
+memory mode, and no request of Brain's. `Outbound::Policy` reads no door: a door's data leaves by the agent, not by Brain. The suite does not run the five kinds of send
 (`extensions_off_test.rb:34`); the tests of the doors do. **What your agent sends once started, no test and no register can see**, and Privacidade says so.
 
 ## 5. What fakes stand in for
@@ -101,15 +102,19 @@ holds at most 24,000 characters (ADR-0034 item 5); Fontes takes `.txt`, `.md` an
 
 ## 7. Open items
 
-**Found by this check, not mended here:**
+**Found by this check, and mended by P6-10** ([checklist](../plan/checklists/P6-10.md)). The lines are those of before it:
 
 1. **Two switches do nothing.** Portas offers Agenda and Drive, with what they "do" (`extensions/google/config/locales/pt-BR.yml:23` and `:26`), and no send goes by
    either: Foco and Pastas no Drive have doors of their own, and exports use Docs (`app/models/export/drive.rb:8`). Turned on, Privacidade lists them as ways out.
+   *Mended:* both are out, and what was saved of one opens nothing.
 2. **The Docs door says it undoes in Drive's trash** (same file, `:29`). It never does: a Doc's run is handed no tool that trashes (`app/models/doors/attempt.rb:83`).
+   *Mended:* it says that it deletes no document, and that you do.
 3. **A retry nobody can press.** `Doors::Attempt#retry` and the payload `drive_file` are used only by tests (`attempt.rb:25`, `:316` to `:325`). Spec/06 §2 (lines 83 to 90)
    tells of the retry as live, and the row of P6-03d names a command that does not exist, `doors.export_retry`.
+   *Mended:* the code, the spec and the row. The empty column goes alone (P6-10b).
 4. **Foco promises a round that cannot work yet.** With a closed task's block waiting, its card says that it leaves "na próxima rodada" (`extensions/focus/config/locales/pt-BR.yml:103`), and
    so does its door (`:6`), until a first look has failed (`agent_run.rb:33`). Pastas no Drive says from the start that rounds do not have the connector yet.
+   *Mended:* so do both of Foco's, until P4-13i.
 
 **Waiting for you:** the runs of §2; P4-13i; Q-125 (the Resumo by itself), Q-126 (rows it lacks), Q-129 (PDFs in Fontes) and Q-131 (a folder with your things). Each is
 built on its default. **Limits, on purpose:** only Claude Code runs a Google door; the HTML never goes to Drive by the agent; one-pagers of Brain 2 get no rows; restore is only for an installed Brain.
@@ -137,5 +142,5 @@ register 311; Foco 123; folders, one-pagers and copies 328; exports 20; backup a
 > **Fase 6 — Portas: construída, falta a prova na conta real.** O Brain põe o plano de foco na agenda, envia exportações como documento, cuida das pastas e dos
 > one-pagers das oportunidades no Drive, e faz e restaura backups. Cada envio mostra o texto exato, espera o sim, fica no registro e tem Desfazer ou diz por que não
 > tem. Tudo passa nos testes com um agente e um Google de mentira. Nenhuma porta escreveu ainda numa conta real: o relatório traz 15 testes curtos, do mais seguro ao mais
-> delicado. O que roda sem ninguém presente espera a liberação do conector. Achados: duas chaves em Portas que não servem para nada, duas frases que prometem demais e uma
-> nova tentativa que nenhum botão chama.
+> delicado. O que roda sem ninguém presente espera a liberação do conector. Achados, já corrigidos: duas chaves em Portas que não serviam para nada, duas frases que prometiam demais e uma
+> nova tentativa que nenhum botão chamava.

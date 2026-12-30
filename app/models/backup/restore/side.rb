@@ -134,7 +134,7 @@ class Backup::Restore::Side
 
     # One that is no more opens nothing, on or off, so it is no opening.
     def doors
-      rows("SELECT * FROM door_settings").reject { it["door"].in?(DoorSetting::RETIRED) }.to_h { [ "door:#{it["door"]}", switch(it, consent: it["declaration_fingerprint"]) ] }
+      rows("SELECT * FROM door_settings").reject { DoorSetting.retired?(it["door"]) }.to_h { [ "door:#{it["door"]}", switch(it, consent: it["declaration_fingerprint"]) ] }
     end
 
     def extensions = @extensions ||= rows("SELECT * FROM extensions").to_h { [ "extension:#{it["name"]}", switch(it) ] }

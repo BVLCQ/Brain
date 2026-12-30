@@ -122,11 +122,11 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
   end
 
   test "shows a door whose consent the declaration left behind, and authorizes it again with l through the same confirm gate" do
-    acting_as(:owner) { Extension.turn_on("google", consent: %w[ drive ]) }
-    DoorSetting.find_by!(door: "drive").update!(declaration_fingerprint: nil)
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[ docs ]) }
+    DoorSetting.find_by!(door: "docs").update!(declaration_fingerprint: nil)
 
-    visit settings_doors_path(porta: "drive")
-    within("[data-door-detail=drive]") do
+    visit settings_doors_path(porta: "docs")
+    within("[data-door-detail=docs]") do
       assert_selector "p[data-door-consent=missing]", text: /não tem o seu consentimento registrado/
       assert_selector "button[data-command=door-on][aria-keyshortcuts=l]", text: "Autorizar de novo"
       assert_selector "button[data-command=door-off][aria-keyshortcuts=d]", text: "Desligar a porta"
@@ -137,13 +137,13 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
     press "l"
     assert_selector "dialog#gate-dialog[open]", text: "Cada envio por ela ainda espera a sua aprovação do conteúdo exato."
     press "a"
-    assert_selector "#toasts", text: "Drive autorizada de novo, como declarada agora."
-    within("[data-door-detail=drive]") do
+    assert_selector "#toasts", text: "Docs autorizada de novo, como declarada agora."
+    within("[data-door-detail=docs]") do
       assert_no_selector "p[data-door-consent]"
       assert_no_selector "button[data-command=door-on]"
       assert_selector "button[data-command=door-off]", text: "Desligar a porta"
     end
-    assert DoorSetting.find_by!(door: "drive").open?
+    assert DoorSetting.find_by!(door: "docs").open?
   end
 
   test "keeps on Backup why a folder was refused, and what he typed, through another's write, until he saves again" do

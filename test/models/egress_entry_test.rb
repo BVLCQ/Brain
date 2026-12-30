@@ -19,7 +19,7 @@ class EgressEntryTest < ActiveSupport::TestCase
       assert entry(purpose:).valid?, purpose
     end
 
-    [ nil, "", "memory", "door.drive", "door.google", "door.google.calendar", "door.Google", "door.0", "Memory.llm", "memory.llm ", "extension.",
+    [ nil, "", "memory", "door.docs", "door.google", "door.google.calendar", "door.Google", "door.0", "Memory.llm", "memory.llm ", "extension.",
       "extension.X", "extension.a", "extension.#{ "a" * 41 }", "extension.caderno\n", "update.check\u2028" ].each do |purpose|
       assert_not entry(purpose:).valid?, purpose.inspect
     end
@@ -62,7 +62,7 @@ class EgressEntryTest < ActiveSupport::TestCase
     assert_equal [ run ], EgressEntry.door_runs.to_a
     assert_equal [ call ], EgressEntry.calls.to_a
     assert_nil run.host, "Brain opened no connection: the connector's traffic belongs to the agent (ADR-0007)"
-    assert_equal "drive_file", run.kind
+    assert_equal "drive_doc", run.kind
     assert_equal "remote", run.classification, "the payload was bound out of the machine"
     assert_equal true, run.allowed
     assert_equal "owner_text", run.payload_class
@@ -71,7 +71,7 @@ class EgressEntryTest < ActiveSupport::TestCase
   test "a door run's row carries the door, the kind, the digest, the agent, the tools, the approval and whose yes" do
     run = door_run.tap(&:save!)
 
-    assert_equal "drive", run.door
+    assert_equal "docs", run.door
     assert_equal Approval.digest("# Relatório da semana"), run.payload_digest
     assert_equal "owner", run.presence
     assert_equal harnesses(:claude_code), run.harness
@@ -82,10 +82,11 @@ class EgressEntryTest < ActiveSupport::TestCase
 
   test "a door run's row refuses without what left, and a call's row refuses the door columns" do
     assert_not door_run(door: nil).valid?
-    assert_not door_run(purpose: "door.calendar").valid?, "the purpose is its own door's"
+    assert_not door_run(purpose: "door.focus").valid?, "the purpose is its own door's"
     assert_not door_run(purpose: "memory.llm").valid?
     assert_not door_run(kind: nil).valid?
     assert_not door_run(kind: "calendar_event").valid?, "a kind the runner does not know"
+    assert_not door_run(kind: "drive_file").valid?, "one that is no more (P6-10)"
     assert_not door_run(payload_digest: nil).valid?
     assert_not door_run(presence: nil).valid?
     assert_not door_run(harness: nil).valid?
@@ -94,7 +95,7 @@ class EgressEntryTest < ActiveSupport::TestCase
     assert_not door_run(tools: [ nil ]).valid?
     assert_not door_run(presence: "ninguém").valid?
     assert_not door_run(host: "www.googleapis.com").valid?, "a door run names no host"
-    assert_not entry(door: "drive").valid?, "an Outbound call's row carries no door columns"
+    assert_not entry(door: "docs").valid?, "an Outbound call's row carries no door columns"
     assert_not entry(tools: %w[ create_file ]).valid?
     assert_not entry(harness: harnesses(:claude_code)).valid?
     assert_not entry(approval: @approval).valid?
@@ -109,7 +110,7 @@ class EgressEntryTest < ActiveSupport::TestCase
     end
 
     assert written.persisted?
-    assert_equal "door.drive", written.purpose
+    assert_equal "door.docs", written.purpose
     assert_equal 512, written.bytes_out
     assert_equal "owner_text", written.payload_class
     assert_equal true, written.allowed
@@ -131,14 +132,14 @@ class EgressEntryTest < ActiveSupport::TestCase
     end
 
     def door_run(**attributes)
-      EgressEntry.new(purpose: "door.drive", host: nil, classification: "remote", allowed: true, bytes_out: 64,
-        payload_class: "owner_text", door: "drive", kind: "drive_file", payload_digest: Approval.digest("# Relatório da semana"),
+      EgressEntry.new(purpose: "door.docs", host: nil, classification: "remote", allowed: true, bytes_out: 64,
+        payload_class: "owner_text", door: "docs", kind: "drive_doc", payload_digest: Approval.digest("# Relatório da semana"),
         presence: "owner", harness: harnesses(:claude_code), approval: @approval,
         tools: %w[ mcp__claude_ai_Google_Drive__create_file mcp__claude_ai_Google_Drive__get_file_metadata ], **attributes)
     end
 
     def record_door_run(**attributes)
-      EgressEntry.record_door_run(door: "drive", kind: "drive_file", payload_digest: Approval.digest("# Relatório da semana"),
+      EgressEntry.record_door_run(door: "docs", kind: "drive_doc", payload_digest: Approval.digest("# Relatório da semana"),
         harness: harnesses(:claude_code), tools: %w[ mcp__claude_ai_Google_Drive__create_file ], approval: @approval, **attributes)
     end
 end

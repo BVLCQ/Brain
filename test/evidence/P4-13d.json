@@ -1,7 +1,7 @@
 {
   "name": "P4-13d",
   "description": "What a source reads, in the owner's words: on Fontes, with one that never said it; in Editar and Nova fonte, with the kind's own example; and in the setup's Conectores e fontes, with a refusal beside the field.",
-  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { %w[ slack jira ].each { Extension.turn_on(it) }; Extension.turn_on(\"google\", consent: %w[ calendar drive docs ]); Source.add(kind: \"slack\", key: \"slack-padaria\", window: \"2d\"); Source.add(kind: \"jira\", key: \"jira-reforma\", target: \"projeto FORNO, só os cartões da reforma\") }'. Start the server after that: demo:reset replaces the database file under a running one. The demo lists no source; the Slack one stands for a source he listed before he could say what to read.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { %w[ slack jira ].each { Extension.turn_on(it) }; Extension.turn_on(\"google\", consent: %w[ docs ]); Source.add(kind: \"slack\", key: \"slack-padaria\", window: \"2d\"); Source.add(kind: \"jira\", key: \"jira-reforma\", target: \"projeto FORNO, só os cartões da reforma\") }'. Start the server after that: demo:reset replaces the database file under a running one. The demo lists no source; the Slack one stands for a source he listed before he could say what to read.",
   "viewports": ["desktop"],
   "themes": ["light"],
   "video": false,

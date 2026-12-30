@@ -10,18 +10,19 @@ class DoorAgentTest < ActionDispatch::IntegrationTest
   setup do
     travel_to Current.zone.parse("2026-12-14 12:00")
     Harness.delete_all
-    acting_as(:owner) { Extension.turn_on("google", consent: %w[ calendar drive docs ]) }
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[ docs ]) }
     get dev_session_path
   end
 
   [ %w[ hermes claude-code ], %w[ claude-code hermes ] ].each do |order|
     test "the agent that answers the check is the one that runs the doors: #{order.join(", then ")}" do
       order.each { connect_agent it }
-      check_with DoorSetting.of(%w[ calendar docs focus ]).flat_map(&:tools)
+      check_with DoorSetting.of(%w[ docs focus ]).flat_map(&:tools)
       assert_equal "claude-code", Connections::Probe.latest("google").harness.slug
 
+      acting_as(:owner) { Extension.turn_on("focus") }
       get settings_connections_path
-      %w[ calendar docs ].each do |door|
+      %w[ docs focus ].each do |door|
         assert_select "li[data-door=#{door}][data-door-state=available]", text: /agente Claude Code, que é quem usa esta porta/
       end
 

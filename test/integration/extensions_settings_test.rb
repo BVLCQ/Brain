@@ -27,8 +27,7 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
     end
     assert_select "article[data-extension=processes] form[action=?] button[role=switch][aria-checked=false]", settings_extension_activation_path("processes")
     assert_select "article[data-extension=google] a[role=switch][aria-checked=false][href=?]", new_settings_extension_activation_path("google")
-    assert_select "article[data-extension=google] [data-extension-door=calendar]", text: /Agenda · ainda sem o seu consentimento/
-    assert_select "article[data-extension=google] [data-extension-door=docs]", text: /Docs · ainda sem o seu consentimento/
+    assert_select "article[data-extension=google] [data-extension-door]", { count: 1, text: /Docs · ainda sem o seu consentimento/ }, "the one door it has"
     assert_select "article[data-extension=kiln] button[role=switch][disabled]"
     assert_select "article[data-extension=kiln] [data-extension-error=update] a[href=?]", settings_update_path
     assert_select "[data-developer-mode=off] a[aria-keyshortcuts=m][href=?]", settings_developer_mode_path, text: "Abrir o modo desenvolvedor"
@@ -39,7 +38,7 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
     acting_as(:owner) do
       approval = Approval.grant(tasks(:forno), via: "ui", payload: "conteúdo aprovado")
       %w[ batch_board porta_antiga ].each do |door|
-        EgressEntry.record_door_run(door:, kind: "drive_file", payload_digest: approval.payload_digest, harness: Harness.first, tools: [], approval:)
+        EgressEntry.record_door_run(door:, kind: "drive_doc", payload_digest: approval.payload_digest, harness: Harness.first, tools: [], approval:)
       end
     end
     get settings_privacy_path
@@ -50,18 +49,18 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "words a door whose consent the declaration left behind as not in force, extension on or off, and never as consented" do
-    acting_as(:owner) { Extension.turn_on("google", consent: %w[ drive calendar docs ]) }
-    DoorSetting.find_by!(door: "drive").update!(declaration_fingerprint: "stale" * 8)
-    DoorSetting.find_by!(door: "calendar").update!(declaration_fingerprint: nil)
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[ docs ]) && Extension.turn_on("focus", consent: %w[ focus ]) }
 
-    get settings_extensions_path
-    assert_select "article[data-extension=google] [data-extension-door=drive]", text: /Drive · sem o seu consentimento em vigor: autorize de novo em Portas/
-    assert_select "article[data-extension=google] [data-extension-door=calendar]", text: /Agenda · sem o seu consentimento em vigor: autorize de novo em Portas/
+    [ "stale" * 8, nil ].each do |left_behind|
+      DoorSetting.find_by!(door: "focus").update!(declaration_fingerprint: left_behind)
+      get settings_extensions_path
+      assert_select "article[data-extension=focus] [data-extension-door=focus]", text: /Foco na agenda · sem o seu consentimento em vigor: autorize de novo em Portas/
+    end
     assert_select "article[data-extension=google] [data-extension-door=docs]", text: /Docs · consentida\z/
 
-    acting_as(:owner) { Extension.find_by!(name: "google").turn_off }
+    acting_as(:owner) { %w[ google focus ].each { Extension.find_by!(name: it).turn_off } }
     get settings_extensions_path
-    assert_select "article[data-extension=google] [data-extension-door=drive]", text: /Drive · sem o seu consentimento em vigor: autorize de novo em Portas/
+    assert_select "article[data-extension=focus] [data-extension-door=focus]", text: /Foco na agenda · sem o seu consentimento em vigor: autorize de novo em Portas/
     assert_select "article[data-extension=google] [data-extension-door=docs]", text: /Docs · consentida, guardada até você ligar de novo/
   end
 

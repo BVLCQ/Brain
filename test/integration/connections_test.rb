@@ -13,7 +13,7 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
 
   setup do
     sign_in_as_owner
-    acting_as(:owner) { Extension.turn_on("google", consent: %w[calendar drive docs]) }
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[ docs ]) && Extension.turn_on("focus", consent: %w[ focus ]) }
   end
 
   test "shows the connection per pick C, unprobed: the list, the teaching, the doors without a verdict, and the button with its key" do
@@ -25,9 +25,7 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
       assert_select "span.text-xs", text: "ainda não sondado"
     end
     assert_select "[data-connection=google] h2", text: "Google, pelo seu agente"
-    assert_select "[data-connection-doors] li[data-door=calendar][data-door-state=unprobed]"
-    assert_select "[data-connection-doors] li[data-door=drive][data-door-state=unprobed]"
-    assert_select "[data-connection-doors] li[data-door=docs][data-door-state=unprobed]"
+    assert_equal %w[ docs focus ], css_select("[data-connection-doors] li[data-door-state=unprobed]").map { it["data-door"] }.sort, "whichever extension declares them"
     assert_select "[data-connection=google]", text: /Sonde as ferramentas para o Brain saber o que o conector tem/
     assert_select "[data-command=connection-probe][aria-keyshortcuts=s]", text: "Sondar as ferramentas"
     assert_select "table[data-connection-tools]", count: 0
@@ -38,47 +36,50 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
 
   test "shows the register's door runs for this connection: what left, which door, which agent, whose yes, never the content" do
     acting_as(:owner) do
-      approval = Approval.grant(DoorSetting.find_by!(door: "drive"), via: "ui", payload: "conteúdo aprovado")
-      EgressEntry.record_door_run(door: "drive", kind: "drive_file", payload_digest: Approval.digest("conteúdo aprovado"),
-        harness: Harness.of("claude-code"), tools: DoorSetting.find_by!(door: "drive").tools, approval:, bytes_out: 421)
-      EgressEntry.record_door_run(door: "calendar", kind: "drive_file", payload_digest: Approval.digest("outro"),
-        harness: Harness.of("claude-code"), tools: DoorSetting.find_by!(door: "calendar").tools, approval:, bytes_out: 90)
+      approval = Approval.grant(DoorSetting.find_by!(door: "docs"), via: "ui", payload: "conteúdo aprovado")
+      EgressEntry.record_door_run(door: "docs", kind: "drive_doc", payload_digest: Approval.digest("conteúdo aprovado"),
+        harness: Harness.of("claude-code"), tools: DoorSetting.find_by!(door: "docs").tools, approval:, bytes_out: 421)
+      EgressEntry.record_door_run(door: "focus", kind: "calendar_events", payload_digest: Approval.digest("outro"),
+        harness: Harness.of("claude-code"), tools: DoorSetting.find_by!(door: "focus").tools, approval:, bytes_out: 90)
     end
 
     get settings_connections_path
 
     assert_response :success
-    assert_select "table[data-connection-register] tr[data-egress-door=drive]" do
-      assert_select "td", text: "Drive"
+    assert_select "table[data-connection-register] tr[data-egress-door=docs]" do
+      assert_select "td", text: "Docs"
       assert_select "td", text: "Claude Code"
-      assert_select "td", text: "um arquivo no Drive"
+      assert_select "td", text: "um documento do Google"
       assert_select "td.font-mono", text: /\A\h{12}…\z/
       assert_select "td", text: "421 bytes"
       assert_select "td", text: "você"
     end
-    assert_select "table[data-connection-register] tr[data-egress-door=calendar]"
+    assert_select "table[data-connection-register] tr[data-egress-door=focus] td", text: "eventos na agenda"
     assert_select "table[data-connection-register] tbody tr", count: 2
     assert_not_includes response.body, "conteúdo aprovado", "the register keeps the digest, never the content"
   end
 
   test "names a door whose consent the declaration left behind, beside its availability" do
-    DoorSetting.find_by!(door: "drive").update!(declaration_fingerprint: nil)
+    DoorSetting.find_by!(door: "focus").update!(declaration_fingerprint: nil)
     DoorSetting.find_by!(door: "docs").update!(declaration_fingerprint: "h" * 64)
 
     get settings_connections_path
 
     assert_response :success
-    assert_select "li[data-door=drive] p[data-door-consent=missing]", text: /não tem o seu consentimento registrado/
+    assert_select "li[data-door=focus] p[data-door-consent=missing]", text: /não tem o seu consentimento registrado/
     assert_select "li[data-door=docs] p[data-door-consent=changed]", text: /mudou depois do seu consentimento/
-    assert_select "li[data-door=calendar] p[data-door-consent]", count: 0
+
+    DoorSetting.find_by!(door: "docs").then { it.update!(declaration_fingerprint: it.fingerprint) }
+    get settings_connections_path
+    assert_select "p[data-door-consent]", { count: 1 }, "none beside a door whose consent stands"
   end
 
   test "the register answers the read face: settings.egress, the calls and the door runs apart, for a token with read" do
     approval = nil
     acting_as(:owner) do
-      approval = Approval.grant(DoorSetting.find_by!(door: "drive"), via: "ui", payload: "conteúdo aprovado")
-      EgressEntry.record_door_run(door: "drive", kind: "drive_file", payload_digest: Approval.digest("conteúdo aprovado"),
-        harness: Harness.of("claude-code"), tools: DoorSetting.find_by!(door: "drive").tools, approval:, bytes_out: 421)
+      approval = Approval.grant(DoorSetting.find_by!(door: "docs"), via: "ui", payload: "conteúdo aprovado")
+      EgressEntry.record_door_run(door: "docs", kind: "drive_doc", payload_digest: Approval.digest("conteúdo aprovado"),
+        harness: Harness.of("claude-code"), tools: DoorSetting.find_by!(door: "docs").tools, approval:, bytes_out: 421)
     end
     entry = EgressEntry.create!(purpose: "memory.embeddings", host: "api.forno-demo.com", classification: "remote",
       allowed: true, bytes_out: 12, payload_class: "owner_text")
@@ -94,10 +95,10 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
     assert_equal entry.created_at.change(usec: 0), Time.iso8601(call["when"]), "the same instant the row was written"
     assert_not call.key?("door"), "a call's row carries no door columns"
     assert_not call.key?("approval"), "nor an approval"
-    run = rows.find { it["purpose"] == "door.drive" }
-    assert_equal [ "drive", "drive_file", "Claude Code", "owner", 421, approval.id ], run.values_at("door", "kind", "agent", "presence", "bytes_out", "approval")
+    run = rows.find { it["purpose"] == "door.docs" }
+    assert_equal [ "docs", "drive_doc", "Claude Code", "owner", 421, approval.id ], run.values_at("door", "kind", "agent", "presence", "bytes_out", "approval")
     assert_equal Approval.digest("conteúdo aprovado"), run["digest"]
-    assert_equal DoorSetting.find_by!(door: "drive").tools, run["tools"]
+    assert_equal DoorSetting.find_by!(door: "docs").tools, run["tools"]
     assert_nil run["host"]
     assert_not run.key?("classification"), "a door run names no host and no classification of a call's"
     assert_not_includes response.body, "conteúdo aprovado", "never the content"
@@ -133,9 +134,9 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
 
   test "reads the register's rows in a constant number of queries, however many door runs it lists, on Privacidade, its read face and Conexões" do
     acting_as(:owner) do
-      approval = Approval.grant(DoorSetting.find_by!(door: "drive"), via: "ui", payload: "conteúdo aprovado")
-      [ "drive", "calendar" ].each do |door|
-        EgressEntry.record_door_run(door:, kind: "drive_file", payload_digest: Approval.digest(door), harness: Harness.of("claude-code"),
+      approval = Approval.grant(DoorSetting.find_by!(door: "docs"), via: "ui", payload: "conteúdo aprovado")
+      [ "docs", "focus" ].each do |door|
+        EgressEntry.record_door_run(door:, kind: "drive_doc", payload_digest: Approval.digest(door), harness: Harness.of("claude-code"),
           tools: DoorSetting.find_by!(door:).tools, approval:, bytes_out: 421)
       end
     end
@@ -145,9 +146,9 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
       egress: queries_in { token_get settings_privacy_egress_entries_path, scopes: %w[ read ] } }
 
     acting_as(:owner) do
-      other = Approval.grant(DoorSetting.find_by!(door: "calendar"), via: "ui", payload: "outro")
+      other = Approval.grant(DoorSetting.find_by!(door: "focus"), via: "ui", payload: "outro")
       12.times do |index|
-        EgressEntry.record_door_run(door: %w[ drive calendar docs ][index % 3], kind: "drive_file", payload_digest: Approval.digest(index.to_s),
+        EgressEntry.record_door_run(door: %w[ docs focus ][index % 2], kind: "drive_doc", payload_digest: Approval.digest(index.to_s),
           harness: Harness.of("claude-code"), tools: %w[ mcp__claude_ai_Google_Drive__create_file ], approval: other, bytes_out: 90)
       end
     end
@@ -180,6 +181,7 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
       { "name" => "mcp__claude_ai_Google_Calendar__get_event", "inputs" => %w[ eventId ] },
       { "name" => "mcp__claude_ai_Google_Calendar__update_event", "inputs" => [] },
       { "name" => "mcp__claude_ai_Google_Calendar__delete_event", "inputs" => [] },
+      { "name" => "mcp__claude_ai_Google_Calendar__list_events", "inputs" => [] },
       { "name" => "mcp__claude_ai_Google_Drive__create_file", "inputs" => %w[ title textContent ] },
       { "name" => "mcp__claude_ai_Google_Drive__get_file_metadata", "inputs" => %w[ fileId ] },
       { "name" => "mcp__claude_ai_Google_Drive__update_file", "inputs" => %w[ fileId etag ] },
@@ -192,19 +194,23 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "nav[aria-label='Conexões'] span.status-warning"
     assert_select "nav[aria-label='Conexões'] span.text-xs", text: "faltam ferramentas"
-    assert_select "li[data-door=calendar][data-door-state=available] span.badge", text: "disponível"
-    assert_select "li[data-door=drive][data-door-state=unavailable] span.badge", text: "indisponível"
+    assert_select "li[data-door=focus][data-door-state=available] span.badge", text: "disponível"
     assert_select "li[data-door=docs][data-door-state=unavailable] span.badge", text: "indisponível"
-    assert_select "li[data-door=drive]", text: /não reescreve o conteúdo de um arquivo no lugar/
-    assert_select "li[data-door=calendar]", text: /não grava propriedade privada num evento/
+    assert_select "li[data-door=docs]", text: /não reescreve o conteúdo de um arquivo no lugar/
+    assert_select "li[data-door=focus]", text: /não grava propriedade privada num evento/
     assert_includes response.body, SEPARED_NAME, "the separators come out whole, as data"
     assert_select "table[data-connection-tools] td", text: "2", count: 3
     assert_select "table[data-connection-tools] tr[data-tool*=Slack]", 0, "another connector's is none of Google's"
     assert_select "table[data-connection-tools] tr[data-tool='mcp__claude_ai_Google_Drive__create_file']" do
-      # create_file is the drive door's, and the docs door's too: one row, both doors named, calendar none.
-      assert_select "td", text: "Drive, Docs"
-      assert_select "td", text: "Drive, Docs", count: 1
+      assert_select "td", text: "Docs", count: 1
     end
+    assert_select "table[data-connection-tools] tr[data-tool='mcp__claude_ai_Google_Calendar__create_event'] td", text: "Foco na agenda"
+    assert_select "table[data-connection-tools] tr[data-tool='mcp__claude_ai_Google_Calendar__update_event'] td", text: "nenhuma porta ainda"
+
+    # A tool two doors use is one row, with both named.
+    acting_as(:owner) { Extension.turn_on("opportunity_drive", consent: []) }
+    get settings_connections_path
+    assert_select "tr[data-tool='mcp__claude_ai_Google_Drive__create_file'] td", text: /\ADocs, Pastas de oportunidade\z|\APastas de oportunidade, Docs\z/
   end
 
   test "escapes what the agent answered, whole, never as markup" do
@@ -225,7 +231,7 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
     get settings_connections_path
 
     assert_select "[data-probe-failed]", text: /não viu nenhuma ferramenta do Google.*escreva \/mcp.*sonde de novo/m
-    assert_select "li[data-door-state=failed]", count: 3
+    assert_select "li[data-door-state=failed]", count: 2
     assert_select "table[data-connection-tools]", count: 0
     assert_no_match(/O conector não tem mais/, response.body)
   end
@@ -238,7 +244,7 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "[data-probe-failed]", text: /não trouxe a lista de ferramentas/
-    assert_select "li[data-door=calendar][data-door-state=failed]"
+    assert_select "li[data-door=focus][data-door-state=failed]"
     assert_select "table[data-connection-tools]", count: 0
   end
 

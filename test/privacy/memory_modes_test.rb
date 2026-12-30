@@ -4,6 +4,8 @@ require "test_helper"
 # to where. The setup says it (MemorySetup#egress, what the screen shows), Outbound lets only that through and lists
 # every call, and the memory container's file carries only the keys of the slots that leave in that mode.
 class MemoryModesTest < ActiveSupport::TestCase
+  include FakeDocs
+
   LLM_KEY = "chave-llm-demo-0001"
   EMBEDDINGS_KEY = "chave-vetores-demo-0002"
   DECIDER_KEY = "chave-decisor-demo-0003"
@@ -123,6 +125,31 @@ class MemoryModesTest < ActiveSupport::TestCase
     end
 
     assert_equal 0, EgressEntry.count
+    assert_not_requested :any, /.*/
+  end
+
+  # Each door state × each memory mode (P6-10): what goes by a door leaves by the agent, so an open one, used, opens no connection of Brain's own
+  # and widens nothing of what the memory may send.
+  test "a door that is open, and used, sends nothing by Brain itself in any memory mode, and changes nothing of what the memory sends" do
+    open_the_drive
+    door = DoorSetting.find_by!(door: "docs")
+    { none: { mode: "none" }, embed_here: { mode: "embed" }, embed_outside: { mode: "embed", embeddings: { provider: "cohere", key: EMBEDDINGS_KEY } },
+      full: { mode: "full", llm: { provider: "anthropic", key: LLM_KEY } } }.each_with_index do |(name, given), index|
+      configure(**given)
+      leaves = [ true, false ].to_h do |open|
+        door.reload.then { |it| acting_as(:owner) { open ? it.turn_on : it.turn_off } }
+        assert_equal open, door.reload.open?, name
+        [ open, memory_setup.egress.map(&:to_h) ]
+      end
+      assert_equal leaves[false], leaves[true], name
+
+      acting_as(:owner) { door.reload.turn_on }
+      calls = EgressEntry.calls.count
+      send_it(to_drive("Pão de fermentação natural #{index}"))
+      assert_equal [ index + 1, calls ], [ runs_of_the_agent, EgressEntry.calls.count ], "#{name}: the agent took it, and Brain called nobody"
+      assert_equal [ "door.docs", nil, "drive_doc" ], EgressEntry.door_runs.last.then { [ it.purpose, it.host, it.kind ] }, name
+      assert_raises(ArgumentError, name.to_s) { Outbound.request("door.docs", "https://docs.googleapis.com/v1/documents", payload_class: "owner_text") }
+    end
     assert_not_requested :any, /.*/
   end
 

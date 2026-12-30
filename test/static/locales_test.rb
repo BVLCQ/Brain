@@ -28,9 +28,9 @@ class LocalesTest < ActiveSupport::TestCase
   # Refusable builds its scope from the model's name ("#{model_name.collection}.refusals"), so the parent never appears
   # as a literal: a key there is in use when its own name is.
   BUILT_SCOPES = /\.refusals\z/
-  # DoorSetting composes an extension door's words as "#{extension}.doors.#{door}.name|does" (P4-12, P6-01a), from the
+  # DoorSetting composes an extension door's words as "#{extension}.doors.#{door}.name|does|not_yet" (P4-12, P6-01a, P6-10), from the
   # declarations the loader registered — the code never names one literally.
-  EXTENSION_DOORS = /\A[a-z][a-z0-9_]*\.doors\.[a-z][a-z0-9_]*\.(?:name|does)\z/
+  EXTENSION_DOORS = /\A[a-z][a-z0-9_]*\.doors\.[a-z][a-z0-9_]*\.(?:name|does|not_yet)\z/
 
   # Keys built from an event's own data, whose names are no word of the code: an irreversible act's reason is under the
   # action the event records (`access_token_revoked`; undoable_test asks that each declaration has its own, and no other),

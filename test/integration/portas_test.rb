@@ -13,7 +13,7 @@ class PortasTest < ActionDispatch::IntegrationTest
   test "says of each door where it goes, by which agent, of which extension, and whether that agent has the tools" do
     on "google", "focus", "opportunity_drive"
 
-    { "calendar" => [ "Google Agenda", "Google" ], "docs" => [ "Google Docs e Google Drive", "Google" ], "focus" => [ "Google Agenda", "Foco" ],
+    { "docs" => [ "Google Docs e Google Drive", "Google" ], "focus" => [ "Google Agenda", "Foco" ],
       "opportunity_drive" => [ "Google Drive e Google Docs", nil ] }.each do |door, (services, extension)|
       get settings_doors_path(porta: door)
       assert_select "[data-door-detail=#{door}] [data-door-route]", { text: "#{services}, pelo conector do agente Claude Code" }, door
@@ -26,7 +26,7 @@ class PortasTest < ActionDispatch::IntegrationTest
     probed "docs"
     get settings_doors_path(porta: "docs")
     assert_select "[data-door-connection=available]"
-    get settings_doors_path(porta: "calendar")
+    get settings_doors_path(porta: "focus")
     assert_select "[data-door-connection=unavailable]"
   end
 

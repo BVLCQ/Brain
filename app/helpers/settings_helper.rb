@@ -66,8 +66,9 @@ module SettingsHelper
   DOOR_RUN_BADGES = { "under_way" => "badge-info", "unanswered" => "badge-warning", "looked" => "badge-ghost", "unseen" => "badge-warning", "part" => "badge-ghost", "done" => "badge-success",
     "warned" => "badge-warning", "unconfirmed" => "badge-warning", "unchecked" => "badge-ghost", "unknown" => "badge-warning", "failed" => "badge-error" }.freeze
 
-  # A door of an extension that is off, or gone. Nobody here names one that is gone, so its own name goes beside the words, as somebody else's.
-  def door_past_name(door) = door.extension ? door.title.upcase_first : safe_join([ door.title.upcase_first, theirs(door.door) ], " ")
+  # A door of an extension that is off, or gone, or one that is no more. Nobody here names one of an extension that is gone, so its own name goes beside
+  # the words, as somebody else's.
+  def door_past_name(door) = door.extension || DoorSetting.retired?(door.door) ? door.title.upcase_first : safe_join([ door.title.upcase_first, theirs(door.door) ], " ")
 
   def door_run_badge(line) = tag.span(t(line.state, scope: "configurations.doors.register.states"), class: class_names("badge badge-sm badge-soft", DOOR_RUN_BADGES.fetch(line.state)))
 
@@ -96,7 +97,7 @@ module SettingsHelper
     who = line.presence == "agent" && line.asked_by.nil? ? "agent_unknown" : line.presence
 
     [ settings_time(line.created_at), say.("who.#{who.in?(Current::PRESENCES) || who == "agent_unknown" ? who : "unknown"}", name: (Gate::Line.id(line.asked_by) if line.asked_by)),
-      line.harness ? say.("by", name: line.harness.name) : say.("by_unknown"), (say.("again") if line.attempt&.retry_of_id),
+      line.harness ? say.("by", name: line.harness.name) : say.("by_unknown"),
       say.("yes.#{line.yes}", at: settings_time(line.approval&.created_at)), say.("digest", digest: "#{line.payload_digest.first(12)}…") ].compact.join(" · ")
   end
 

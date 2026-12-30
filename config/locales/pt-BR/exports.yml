@@ -259,8 +259,6 @@ pt-BR:
           O documento (kind e export são só do Brain: não os escreva):
 
           %{payload}
-      refusals:
-        retry_doc: "Um documento do Google não é refeito com a lixeira, para o link não mudar: envie a exportação de novo, com um novo sim."
       failures:
         doc:
           gone: "O documento está na lixeira ou não está mais ao alcance do conector: nada foi escrito."

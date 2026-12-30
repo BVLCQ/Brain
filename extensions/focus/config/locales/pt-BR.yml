@@ -4,6 +4,7 @@ pt-BR:
       focus:
         name: "Foco na agenda"
         does: "Cria os blocos de foco da semana na sua agenda e tira os que ela criou, pelo conector do seu agente. Cada vez com o seu sim, menos uma: o Auto-sync tira sozinho os blocos futuros de tarefas que você fechou, com Desfazer, e isso você desliga no Foco."
+        not_yet: "Por enquanto, numa rodada do Auto-sync, o Brain ainda não libera o conector do Google para o agente, e esses blocos podem não sair sozinhos: para tirá-los, use Atualizar a agenda, no Foco."
     entry:
       title: "Foco: %{task}"
     page:
@@ -102,6 +103,9 @@ pt-BR:
           zero: "Nenhum bloco de tarefa fechada na sua agenda."
           one: "1 bloco de tarefa fechada ainda está na sua agenda: sai na próxima rodada do Auto-sync, se ele estiver ligado na Rotina e o agente responder."
           other: "%{count} blocos de tarefas fechadas ainda estão na sua agenda: saem na próxima rodada do Auto-sync, se ele estiver ligado na Rotina e o agente responder."
+        not_yet:
+          one: "1 bloco de tarefa fechada ainda está na sua agenda. Por enquanto, numa rodada do Auto-sync, o Brain ainda não libera o conector do Google para o agente, e ele pode não sair sozinho. Para tirar agora, use Atualizar a agenda."
+          other: "%{count} blocos de tarefas fechadas ainda estão na sua agenda. Por enquanto, numa rodada do Auto-sync, o Brain ainda não libera o conector do Google para o agente, e eles podem não sair sozinhos. Para tirar agora, use Atualizar a agenda."
         staying:
           zero: "Desligado: o Auto-sync não mexe na sua agenda. Agora não há nela nenhum bloco de tarefa fechada."
           one: "Desligado: o Auto-sync não mexe na sua agenda. 1 bloco de tarefa fechada está nela."
@@ -110,8 +114,8 @@ pt-BR:
           one: "Na última vez que olhou a agenda, o agente não achou nela 1 bloco de tarefa fechada, nem outro que o Brain conheça: ela pode ser de outra conta do Google. Se foi você que o apagou, o Brain fica sabendo quando você usar Atualizar a agenda."
           other: "Na última vez que olhou a agenda, o agente não achou nela os %{count} blocos de tarefas fechadas, nem outro que o Brain conheça: ela pode ser de outra conta do Google. Se foi você que os apagou, o Brain fica sabendo quando você usar Atualizar a agenda."
         unknown:
-          one: "O Auto-sync pediu para tirar 1 bloco e não sabe se ele saiu. A próxima rodada confere antes de pedir de novo:"
-          other: "O Auto-sync pediu para tirar %{count} blocos e não sabe se eles saíram. A próxima rodada confere antes de pedir de novo:"
+          one: "O Auto-sync pediu para tirar 1 bloco e não sabe se ele saiu. A próxima rodada que enxergar a sua agenda confere antes de pedir de novo:"
+          other: "O Auto-sync pediu para tirar %{count} blocos e não sabe se eles saíram. A próxima rodada que enxergar a sua agenda confere antes de pedir de novo:"
         unfollowed:
           one: "O Auto-sync pediu para tirar 1 bloco e não sabe se ele saiu. Do jeito que está, nenhuma rodada vai conferir: esta opção, o Auto-sync ou a porta do Foco está desligada, ou o agente de agora nunca viu esse bloco. Confira na sua agenda:"
           other: "O Auto-sync pediu para tirar %{count} blocos e não sabe se eles saíram. Do jeito que está, nenhuma rodada vai conferir: esta opção, o Auto-sync ou a porta do Foco está desligada, ou o agente de agora nunca viu esses blocos. Confira na sua agenda:"

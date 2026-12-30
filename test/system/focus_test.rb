@@ -216,7 +216,7 @@ class FocusTest < ApplicationSystemTestCase
     count = tasks.values.first.size
     acting_as(:owner) { Task.find_by!(code: tasks.keys.first).close }
     visit "/foco"
-    assert_selector "[data-focus-sync-waiting]", text: "na próxima rodada do Auto-sync"
+    assert_selector "[data-focus-sync-waiting]", text: "use Atualizar a agenda"
 
     find("main h1").click
     press "s"

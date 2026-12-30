@@ -33,7 +33,7 @@ class Approval < ApplicationRecord
   belongs_to :approvable, polymorphic: true
 
   # It lets nothing more happen: an act's event used it as it was given, and a door's went with the run that ended well. A
-  # run that failed, never answered or only looked spends nothing, since its retry runs under the same yes (spec/06 §2). A send to his calendar
+  # run that failed, never answered or only looked spends nothing: until one ends well, another may start under the same yes (spec/06 §2). A send to his calendar
   # that ended spends it whatever it wrote, for what was left had begun, or was there; so does one of a folder, of a one-pager, or of a copy.
   #
   # One that stays is spent by none of its runs (`standing`, J-05): he takes it back, or something it rests on changes (Doors::Folder::StandingYes).

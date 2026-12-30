@@ -118,9 +118,10 @@ class Configurations::Privacy
 
     # Those of the doors that are listed, and those kept by an extension that is off, which hold again with it (O-07). Its door is not on
     # Portas; and of one whose code is not loaded, a native that is off or one that is gone, nobody here knows the door's name.
+    # A yes to a door that is no more holds nothing, and is none.
     def door_consents
       listed = DoorSetting.listed.map(&:door)
-      given = DoorSetting.where(enabled: true).order(:door).select { listed.include?(it.door) || it.extension ? it.consented? : it.declaration_fingerprint.present? && it.declaration_fingerprint != DoorSetting::LEFT_BEHIND }
+      given = DoorSetting.where(enabled: true).order(:door).reject { DoorSetting.retired?(it.door) }.select { listed.include?(it.door) || it.extension ? it.consented? : it.declaration_fingerprint.present? && it.declaration_fingerprint != DoorSetting::LEFT_BEHIND }
       dates = Event.where(action: "door_setting_enabled", eventable: given).group(:eventable_id).maximum(:created_at)
       given.map do |door|
         on = listed.include?(door.door)

@@ -157,7 +157,7 @@ pt-BR:
       enabled_off: "Auto-sync desligado: nada roda sozinho."
       catch_up_on: "Recupera uma rodada perdida uma vez, quando a máquina acorda."
       catch_up_off: "Rodadas perdidas não são recuperadas."
-      remove_closed_on: "O Auto-sync tira da agenda os blocos de foco futuros de tarefas fechadas."
+      remove_closed_on: "Ligado: o Auto-sync pode tirar da agenda, sozinho, os blocos de foco futuros de tarefas fechadas."
       remove_closed_off: "O Auto-sync não mexe mais na sua agenda."
       unchanged: "Nada mudou no Auto-sync."
     auto_sync_times:

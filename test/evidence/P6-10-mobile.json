@@ -1,0 +1,95 @@
+{
+  "name": "P6-10-mobile",
+  "description": "The switches Agenda and Drive gone from every screen of a Brain that had them on, with their history still read; what Docs says of itself; and Foco, whose card and door promise no round before one has the connector.",
+  "seed": "As P6-10.json, on the same demo.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/portas?porta=docs"
+    },
+    {
+      "wait_for": "[data-door-detail=docs]"
+    },
+    {
+      "expect_text": "Não apaga documento nenhum"
+    },
+    {
+      "screenshot": "P6-10-portas-docs"
+    },
+    {
+      "goto": "/configuracoes/portas?porta=focus"
+    },
+    {
+      "wait_for": "[data-door-detail=focus]"
+    },
+    {
+      "expect_text": "use Atualizar a agenda, no Foco"
+    },
+    {
+      "screenshot": "P6-10-portas-foco"
+    },
+    {
+      "goto": "/configuracoes/conexoes"
+    },
+    {
+      "wait_for": "[data-connection-doors] li[data-door=focus]"
+    },
+    {
+      "expect_text": "As portas do Google"
+    },
+    {
+      "screenshot": "P6-10-conexoes"
+    },
+    {
+      "goto": "/foco"
+    },
+    {
+      "wait_for": "[data-focus-sync-waiting]"
+    },
+    {
+      "expect_text": "o Brain ainda não libera o conector do Google para o agente"
+    },
+    {
+      "screenshot": "P6-10-foco"
+    },
+    {
+      "goto": "/configuracoes/extensoes"
+    },
+    {
+      "wait_for": "article[data-extension=google] [data-extension-door=docs]"
+    },
+    {
+      "screenshot": "P6-10-extensoes"
+    },
+    {
+      "goto": "/configuracoes/privacidade"
+    },
+    {
+      "wait_for": "[data-consent]"
+    },
+    {
+      "expect_text": "Consentimentos"
+    },
+    {
+      "screenshot": "P6-10-privacidade"
+    },
+    {
+      "goto": "/atividade"
+    },
+    {
+      "expect_text": "Ligou uma porta"
+    },
+    {
+      "screenshot": "P6-10-atividade"
+    }
+  ]
+}

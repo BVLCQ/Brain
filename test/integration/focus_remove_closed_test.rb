@@ -362,7 +362,7 @@ class FocusRemoveClosedTest < ActionDispatch::IntegrationTest
     assert_raises(Brain::Error::ForbiddenPresence) { run.(:unattended, :create, payload) }
     assert_raises(Brain::Error::ForbiddenPresence) { acting_as(:unattended) { Doors::AgentRun.call("focus", payload:) } }
     assert_raises(ArgumentError) { run.(:unattended, :remove_closed, payload.merge("create" => [ payload["delete"].first.except("id") ])) }
-    assert_raises(ArgumentError) { run.(:unattended, :remove_closed, payload.merge("kind" => "drive_file")) }
+    assert_raises(ArgumentError) { run.(:unattended, :remove_closed, payload.merge("kind" => "drive_doc")) }
     assert_raises(Brain::Error) { run.(:unattended, :remove_closed, payload.merge("delete" => [ payload["delete"].first.merge("id" => "outroevento") ])) }
     assert_empty turns
 
@@ -747,8 +747,8 @@ class FocusRemoveClosedTest < ActionDispatch::IntegrationTest
     close @one
     cut_the_last_look(&SILENT.values.first)
     reopen @one
-    promised = -> { get "/foco"; css_select("[data-focus-sync-unknown]").map { [ it["data-focus-sync-unknown"], it.text[/A próxima rodada confere|nenhuma rodada vai conferir/] ] } }
-    follows, stays = [ [ "unknown", "A próxima rodada confere" ] ], [ [ "unfollowed", "nenhuma rodada vai conferir" ] ]
+    promised = -> { get "/foco"; css_select("[data-focus-sync-unknown]").map { [ it["data-focus-sync-unknown"], it.text[/A próxima rodada que enxergar a sua agenda confere|nenhuma rodada vai conferir/] ] } }
+    follows, stays = [ [ "unknown", "A próxima rodada que enxergar a sua agenda confere" ] ], [ [ "unfollowed", "nenhuma rodada vai conferir" ] ]
     assert_equal follows, promised.call
 
     other = another_agent
@@ -832,6 +832,36 @@ class FocusRemoveClosedTest < ActionDispatch::IntegrationTest
     close @two
     round
     assert_equal [ @two.task ], Event.where(action: "focus_removed").map { it.particulars["task"] }.uniq
+  end
+
+  # P6-10: the card and the door promised "na próxima rodada" from the start, while no round had his connector.
+  test "while a round has no connector, neither the card nor the door promises that a block leaves by itself, and both name the button that takes it out" do
+    not_yet = /numa rodada do Auto-sync, o Brain ainda não libera o conector do Google para o agente/
+    said = -> { [ (get "/foco"; css_select("[data-focus-sync-waiting]").text.squish), (get settings_doors_path(porta: "focus"); css_select("[data-door-detail=focus]").text.squish), DoorSetting.find_by!(door: "focus").purpose ] }
+
+    assert_equal "Nenhum bloco de tarefa fechada na sua agenda.", said.().first, "nothing waits, so nothing is said of rounds"
+    close @one
+    assert_match(/\A1 bloco de tarefa fechada ainda está na sua agenda\. .* ele pode não sair sozinho\. Para tirar agora, use Atualizar a agenda\.\z/, said.().first)
+    @blocks.each { close it }
+    assert_match(/\A3 blocos .* eles podem não sair sozinhos\./, said.().first)
+    said.().each do |words|
+      assert_match not_yet, words
+      assert_match "use Atualizar a agenda", words
+      assert_no_match(/na próxima rodada/, words)
+    end
+    get "/foco"
+    assert_select "[data-command=focus-apply]", text: "Atualizar a agenda"
+
+    acting_as(:owner) { Preference.current.change_auto_sync(remove_closed: false) }
+    assert_match(/\ADesligado: o Auto-sync não mexe na sua agenda\. 3 blocos/, said.().first)
+    acting_as(:owner) { Preference.current.change_auto_sync(remove_closed: true) }
+
+    with_connectors_alone do
+      card, *door = said.()
+      assert_match(/3 blocos .* saem na próxima rodada do Auto-sync, se ele estiver ligado na Rotina/, card)
+      [ card, *door ].each { assert_no_match not_yet, it }
+      door.each { assert_match "o Auto-sync tira sozinho os blocos futuros de tarefas que você fechou, com Desfazer, e isso você desliga no Foco.", it }
+    end
   end
 
   test "while no look finds any of Brain's events, the card does not say that the blocks are there, and names the button that settles it" do

@@ -74,6 +74,9 @@ module Brain
         # Why no round could do it now, in words, or nil: Brain does not hand his connector yet to an agent with nobody present.
         def hidden(door) = (::Doors::Calendar::Removal.words(:hidden) if ::Doors::AgentRun.hidden?(setting_of(door)))
 
+        # Whether Brain hands his connector to the agent of a round: until it does (P4-13i), nobody may promise him what a round would take out.
+        def in_rounds? = ::Doors::AgentRun.connectors_alone?
+
         # Whether Auto-sync does that action of the door by itself: declared, and not turned off by him.
         def unattended?(door, action) = setting_of(door).unattended?(action) && ::AutoSync::Settings.current.remove_closed?
 

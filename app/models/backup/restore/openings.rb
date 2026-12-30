@@ -93,7 +93,7 @@ class Backup::Restore::Openings
 
   # The Core's doors have Brain's own names, an extension's the one it declares, and one that nobody here declares only its own.
   def self.door(name)
-    return Gate::Line.say("configurations.doors.show.names.#{name}") if name.in?(DoorSetting::DOORS + DoorSetting::RETIRED)
+    return Gate::Line.say("configurations.doors.show.names.#{name}") if name.in?(DoorSetting::DOORS) || DoorSetting.retired?(name)
 
     setting = DoorSetting.new(door: name)
     setting.extension ? setting.title : name

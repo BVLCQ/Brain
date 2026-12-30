@@ -36,7 +36,7 @@ class Configurations::DoorSwitchesController < Configurations::BaseController
 
     # A door Portas lists now: the Core's, and those of the extensions that are on. One that is no more says so.
     def set_door
-      raise Brain::Error::NotFound, DoorSetting.retired_words if params[:door].in?(DoorSetting::RETIRED)
+      raise Brain::Error::NotFound, DoorSetting.retired_words(params[:door]) if DoorSetting.retired?(params[:door])
 
       @door = DoorSetting.listed.find { it.door == params[:door] } or raise ActiveRecord::RecordNotFound
     end

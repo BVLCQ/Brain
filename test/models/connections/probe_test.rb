@@ -111,7 +111,7 @@ class Connections::ProbeTest < ActiveSupport::TestCase
   end
 
   test "trusts none kept as ok with no tool, before the check could see his connector: no door is refused or offered by it" do
-    setting = DoorSetting.new(door: "drive", enabled: true)
+    setting = DoorSetting.new(door: "docs", enabled: true)
     [ [], %w[ mcp__claude_ai_Slack__slack_send_message ] ].each do |tools|
       kept = probed(tools)
 
@@ -140,10 +140,10 @@ class Connections::ProbeTest < ActiveSupport::TestCase
   end
 
   test "a door is available when the last ok probe lists every tool, unavailable with the missing ones, unprobed with no ok probe" do
-    setting = DoorSetting.new(door: "drive", enabled: true)
+    setting = DoorSetting.new(door: "docs", enabled: true)
     DoorSetting.declared # warm the registry
     tools = setting.tools
-    assert_not_empty tools, "the drive door declares its tools"
+    assert_not_empty tools, "the docs door declares its tools"
 
     ok = probed(tools)
     assert_equal [ :available, nil ], ok.availability_of(setting)
@@ -160,7 +160,7 @@ class Connections::ProbeTest < ActiveSupport::TestCase
   end
 
   test "the door runner's guard names the tools a successful probe no longer finds, and refuses nothing without one" do
-    setting = DoorSetting.new(door: "drive")
+    setting = DoorSetting.new(door: "docs")
     tools = setting.tools
     missing = probed(tools.first(1))
 

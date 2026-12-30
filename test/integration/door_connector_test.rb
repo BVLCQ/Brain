@@ -33,7 +33,7 @@ class DoorConnectorTest < ActionDispatch::IntegrationTest
   test "refuses every other door's writing tools and never one the run was handed: any door of the registry, any act, any server's name" do
     connect_agent
     doors = Brain::Extensions.registry.entries(:door).select { it.attributes[:tools].present? }
-    assert_operator doors.size, :>=, 5
+    assert_equal %w[ docs focus opportunity_drive ], doors.map(&:key).sort
     writers = Source::Kind.write_tools
 
     doors.each do |door|
@@ -61,19 +61,19 @@ class DoorConnectorTest < ActionDispatch::IntegrationTest
     assert_operator Harness::Restriction::LINE_MAX + rest.max + 400, :<, 32_767
   end
 
-  test "a file he approved goes with his connector loaded, by exact arguments: what it needs of that door's tools, dontAsk, no hook, no Brain" do
+  test "a Doc he approved goes with his connector loaded, by exact arguments: what it needs of that door's tools, dontAsk, no hook, no Brain" do
     connect_agent
-    acting_as(:owner) { Extension.turn_on("google", consent: %w[ drive ]) }
-    drive = DoorSetting.find_by!(door: "drive")
-    payload = { "kind" => "drive_file", "title" => "Relatório da semana", "content" => "# Pão de queijo\n" }
-    acting_as(:owner) { Approval.grant(drive, via: "ui", payload:) }
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[ docs ]) }
+    docs = DoorSetting.find_by!(door: "docs")
+    payload = { "kind" => "drive_doc", "title" => "Relatório da semana", "content" => "# Pão de queijo\n", "document" => "1DocDaPadaria_demo", "expects" => "rev-1", "create_if_gone" => true }
+    acting_as(:owner) { Approval.grant(docs, via: "ui", payload:) }
     config = nil
     @harness_machine.answer = ->(call) { config = JSON.parse(File.read(File.join(call.chdir, "brain-mcp.json"))); FakeHarnessMachine::SILENT }
-    acting_as(:owner) { Doors::AgentRun.call("drive", payload:) }
+    acting_as(:owner) { Doors::AgentRun.call("docs", payload:) }
 
     call = calls.sole
-    handed = drive.tools - %w[ mcp__claude_ai_Google_Drive__trash_file ]
-    writers = Source::Kind.write_tools - %w[ create_file ]
+    handed = docs.tools - %w[ mcp__claude_ai_Google_Drive__trash_file ]
+    writers = Source::Kind.write_tools - %w[ create_file update_doc ]
     assert_includes writers, "trash_file"
     assert_equal [ @program, "-p", call.argv[2], "--output-format", "json", "--setting-sources=", "--mcp-config", File.join(call.chdir, "brain-mcp.json"), "--tools", "",
       "--allowedTools", *handed, "--disallowedTools", *writers.map { "mcp__*__#{it}" }, *Harness::Restriction::PUBLISHERS, "--settings", '{"disableAllHooks":true,"enableArtifact":false}',

@@ -50,7 +50,7 @@
     <section class="card min-w-0 flex-1 border border-base-300 bg-base-100" aria-labelledby="door-detail" data-door-detail="<%= @door.door %>">
       <div class="card-body gap-3">
         <h2 id="door-detail" class="text-lg font-semibold"><%= door_past_name(@door) %></h2>
-        <p class="text-sm text-muted" data-door-past><%= @door.extension ? t(".past.off") : t(".past.gone") %>
+        <p class="text-sm text-muted" data-door-past><% if DoorSetting.retired?(@door.door) %><%= DoorSetting.retired_words(@door.door) %><% else %><%= @door.extension ? t(".past.off") : t(".past.gone") %><% end %>
           <% if @door.extension %><%= link_to t(".past.open"), settings_extensions_path, class: "link" %><% end %></p>
         <%= render "configurations/doors/register", register: @register %>
       </div>

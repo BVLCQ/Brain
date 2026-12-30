@@ -68,7 +68,6 @@ pt-BR:
           unknown: "não se sabe quem pediu"
         by: "levado pelo agente %{name}"
         by_unknown: "não se sabe qual agente levou"
-        again: "nova tentativa"
         "yes":
           own: "com o seu sim de %{at}"
           relayed: "com o seu sim de %{at}, repassado por um agente"

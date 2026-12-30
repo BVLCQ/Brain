@@ -35,7 +35,7 @@
     </ul>
   </nav>
 
-  <section class="card flex-1 border border-base-300 bg-base-100" aria-labelledby="connection-google" data-connection="google">
+  <section class="card min-w-0 flex-1 border border-base-300 bg-base-100" aria-labelledby="connection-google" data-connection="google">
     <div class="card-body gap-3">
       <div class="flex flex-wrap items-center gap-2">
         <h2 id="connection-google" class="flex-1 text-lg font-semibold"><%= t(".google") %></h2>
@@ -91,7 +91,7 @@
                 <% end %>
                 <%# What the inputs say this connector cannot do (P0-07), in plain words — detected from the probe's
                     stored inputs, never from the connector's or the agent's name. %>
-                <% note = { "calendar" => "private_event_mark", "drive" => "replace_file_content", "docs" => "replace_file_content" }[door.door] %>
+                <% note = { "focus" => "private_event_mark", "docs" => "replace_file_content" }[door.door] %>
                 <% if note && @probe&.ok? && @probe.of_the_doors_agent? && !@probe.capability?(note) %>
                   <p class="text-xs text-warning"><%= t(".note.#{note}") %></p>
                 <% end %>
@@ -169,7 +169,7 @@
                       <td class="whitespace-nowrap text-muted"><%= settings_time(row.created_at) %></td>
                       <td><%= @doors.find { it.door == row.door }.title %></td>
                       <td><%= row.harness&.name %></td>
-                      <td><%= t(".register_kind.#{row.kind}") %></td>
+                      <td><%= t(".register_kind.#{row.kind}", default: t("configurations.doors.register.gone_kind")) %></td>
                       <td class="font-mono text-xs"><%= row.payload_digest.first(12) %>…</td>
                       <td class="whitespace-nowrap"><%= t("configurations.privacy.show.bytes", count: row.bytes_out) %></td>
                       <td><%= t(".approved_by.#{row.presence}") %></td>

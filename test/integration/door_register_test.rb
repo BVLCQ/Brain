@@ -13,7 +13,7 @@ class DoorRegisterTest < ActionDispatch::IntegrationTest
   end
 
   test "lists a door's own runs alone, the newest first, each with how it ended as it is recorded" do
-    leave "drive", "drive_file", "outra porta", status: "ok"
+    leave "focus", "calendar_events", "outra porta", status: "falhou"
     leave "docs", "drive_doc", "nunca respondeu"
     leave "docs", "drive_doc", "recusado", status: "falhou", message: "A resposta não bateu.", report: { "message" => "o Drive recusou" }, denials: [ { "tool" => "Bash" } ]
     leave "docs", "drive_doc", "certo", status: "ok"
@@ -25,9 +25,10 @@ class DoorRegisterTest < ActionDispatch::IntegrationTest
     assert_select "[data-door-run=done]", text: /pedido por você · levado pelo agente Claude Code · com o seu sim de \d\d\/\d\d\/\d{4} \d\d:\d\d · digest #{Approval.digest("certo").first(12)}…/
     assert_select "[data-door-register] button, [data-door-register] form", count: 0
 
-    open_door "drive"
-    assert_equal %w[ done ], states
     open_door "focus"
+    assert_equal 1, states.size
+    acting_as(:owner) { Extension.turn_on("opportunity_drive", consent: []) }
+    open_door "opportunity_drive"
     assert_equal [], states
     assert_select "[data-register-empty]", text: /Nada saiu por esta porta ainda/
   end
@@ -40,23 +41,19 @@ class DoorRegisterTest < ActionDispatch::IntegrationTest
     assert_equal %w[ unanswered unanswered ], states
   end
 
-  test "says that a yes of his came by an agent, and that a run was tried again, however many times" do
+  test "says that a yes of his came by an agent" do
     relayed = Current.set(presence: "agent", actor_name: "claude-code", quote: "ok") { Approval.grant(DoorSetting.find_or_create_by!(door: "docs"), via: "mcp", payload: "repassado") }
     leave "docs", "drive_doc", "repassado", as: :relay, approval: relayed, status: "ok"
-    3.times { |n| leave "docs", "drive_doc", "vez #{n}", status: "falhou", retry_of: (Doors::Attempt.last if n.positive?) }
 
     open_door "docs"
-    said = css_select("[data-door-run]").map { it.text.squish }
-    assert_match(/pedido por você, pelo agente \S.* · com o seu sim de .*, repassado por um agente/, said.last)
-    assert_equal [ true, true, false ], said.first(3).map { it.include?("· nova tentativa ·") }
-    assert_no_match(/segunda/, response.body)
+    assert_match(/pedido por você, pelo agente \S.* · com o seu sim de .*, repassado por um agente/, css_select("[data-door-run]").sole.text.squish)
   end
 
   test "says that it is not known where nothing tells: the agent, the yes, who asked, the kind and where it is undone" do
-    entry = leave("drive", "drive_file", "sem rastro")
+    entry = leave("docs", "drive_doc", "sem rastro")
     EgressEntry.where(id: entry.id).update_all(harness_id: nil, approval_id: nil, presence: "agent", kind: "de_outra_versao")
 
-    open_door "drive"
+    open_door "docs"
     assert_select "[data-door-run]", text: /Algo que este Brain não conhece mais.*por um agente que não se sabe qual · não se sabe qual agente levou · não se sabe com que aprovação/m
     assert_select "[data-no-way]", text: /Não se sabe onde isto se desfaz/
     assert_select "[data-door-register] a", count: 0
@@ -120,7 +117,7 @@ class DoorRegisterTest < ActionDispatch::IntegrationTest
 
   test "keeps what left by a door of an extension that is off, or gone, one link away, with no switch" do
     leave "docs", "drive_doc", "semana", status: "ok"
-    %w[ padaria_antiga <b>outra</b> ].each { leave it, "drive_file", "velho" }
+    %w[ padaria_antiga <b>outra</b> ].each { leave it, "drive_doc", "velho" }
     acting_as(:owner) { Extension.find_by!(name: "google").turn_off }
 
     get settings_doors_path
@@ -159,14 +156,14 @@ class DoorRegisterTest < ActionDispatch::IntegrationTest
 
   private
     # A run of the door by the agent, as Doors::AgentRun leaves it: its row, and what it answered when it did.
-    def leave(door, kind, payload, as: :owner, approval: :his, status: nil, message: nil, report: {}, denials: [], retry_of: nil)
+    def leave(door, kind, payload, as: :owner, approval: :his, status: nil, message: nil, report: {}, denials: [])
       setting = DoorSetting.find_by(door:) || DoorSetting.new(door:).tap { it.save!(validate: false) }
       approval = acting_as(:owner) { Approval.grant(setting, via: "ui", payload:) } if approval == :his
       acting_as(as) do
         entry = EgressEntry.record_door_run(door:, kind:, payload_digest: Approval.digest(payload), harness: @agent, tools: [], approval:)
         if status
           Doors::Attempt.create!(door:, kind:, payload_digest: entry.payload_digest, presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name, status:, message:,
-            harness: @agent, approval:, egress_entry: entry, tools: [], report:, denials:, read_back: {}, retry_of:)
+            harness: @agent, approval:, egress_entry: entry, tools: [], report:, denials:, read_back: {})
         end
         entry
       end

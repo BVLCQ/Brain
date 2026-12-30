@@ -52,7 +52,7 @@ Every door has the following:
    [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md)'s door row, held by the runner itself and never left to the
    caller: the owner runs it, and so does an agent relaying his literal yes (`ok`, `aprovo`), as it relayed the
    approval; an agent alone is `gate_required`, nobody present and the system's own steps `forbidden_presence` (D-10).
-   An approval in force is no voice — the retry needs it as much as the first run — and a run is unattended only where
+   An approval in force is no voice, whatever run it is, and a run is unattended only where
    §7 allows it.
    The run reaches no Brain, which reads what was done from the answer: its config names no server, no token is minted for it,
    and the hooks are off, so Brain's own adds nothing of his memory. The run
@@ -67,27 +67,27 @@ Every door has the following:
    tool of Brain's needs a token good for that tool alone; §7's closing needs none, since Brain reads what the look found.
 3. The agent reports what it did (IDs, links). Brain stores the report as data, never as markup.
 4. Where the tools allow it, the agent reads the result back, in the same run, and Brain compares it with the
-   payload: a Drive file's size (`get_file_metadata`) with the content's bytes, and its text
-   (`download_file_content`) with the content (P0-07 rule 1: the call succeeded every time, and one write stored half
-   the document). The run answers `ok` only when every compare matches; the read-back text is never stored, only its
-   digest and the sizes. The compare is exact, so a false `falhou` is chosen over a false `ok`: a content the server
-   normalises, or the agent mangles in its copy of the read-back, fails every time, and the one retry repeats it — such
-   a content ends at the owner's hand.
+   payload: a Doc's text (`read_doc`) with the content (P0-07 rule 1: the call succeeded every time, and one write
+   stored half the document), and what each kind below says of its own. The run answers `ok` only when every compare
+   matches; the read-back text is never stored, only its digest. A false `falhou` is chosen over a false `ok`: a content
+   the server normalises, or the agent mangles in its copy of the read-back, fails every time, and ends at the owner's hand.
 
 **The run's record** (P6-01b). Each run is one `Doors::Attempt`, an immutable row written when the agent has
 answered: the door, the payload's kind and digest (the approval's: the prompt is built from the approved payload
 alone, so what leaves is what the owner saw), the agent and the tools it ran with, the agent's report and the
-harness's refusals as data, the read-back's comparison, the verdict and the attempt it retries. The payload is a
-mapping with a `kind` the runner knows (`drive_file`); one it does not know refuses before anything starts.
+harness's refusals as data, the read-back's comparison and the verdict. The payload is a
+mapping with a `kind` the runner knows (an export's is `drive_doc`); one it does not know refuses before anything starts.
 
-A failed run leaves the record `falhou`, with the agent's message and a retry. The retry is a NEW run under the same
-approval and payload, never a silent second write: its prompt names the file the failed attempt reported and asks the
-agent to trash it before writing again (a Drive `create` is not idempotent, J-09); a failed attempt that reported no
-file refuses the retry, and the owner checks Drive himself. An attempt is retried once, and every run claims its payload
-before the agent starts — the check of the approval, for a retry that nobody took the attempt up, and the run itself hold
-the payload's lock together, and that check asks the database again, past the request's query cache — so two presses racing cannot both write. A press that finds the lock held never waits: it is
-refused, saying that a send of this content is under way, and records and spends nothing. One overtaken by a retry that already ended is told that
-the attempt had its retry, never to approve again.
+A failed run leaves the record `falhou`, with the agent's message, and nothing sends it again by itself. What is sent again is a NEW run, never a
+silent second write: a send that takes turns goes on under the same yes from what a look finds, and an export asks for another yes
+([ADR-0029](../adr/0029-the-readings-of-the-exports.md) item 17). No run is handed a tool that trashes to replace what a failed one left: a Doc is
+rewritten in place (J-09). Every run claims its payload before the agent starts: the check of the approval and the run itself hold the payload's lock
+together, and that check asks the database again, past the request's query cache, so two presses racing cannot both write. A press that finds the lock
+held never waits: it is refused, saying that a send of this content is under way, and records and spends nothing.
+
+**The Google doors are three** (P6-10): Docs, of the `google` extension, by which exports go; Foco's; and Pastas de oportunidade's. The google extension had
+two more switches, Agenda (`calendar`) and Drive (`drive`), and no send went by either. They are gone as `exports` is (§1): what was saved of one opens nothing,
+is offered nowhere, is no way out and no consent on Privacidade, and is still read in words. Reading Calendar and Drive as sources needs no door.
 
 **A calendar's events** (P6-02c, `Doors::Calendar`) are the payload kind `calendar_events`: what to create and what to take out, each with
 its mark; one to create that Brain left there before has its id too, and is written again only when it is gone. One to take out is an event whose id
@@ -125,9 +125,8 @@ Doc back, and Brain keeps ids and answers to its own questions (is it here, is i
 and leaves a Doc of another revision, or with a comment, where it is. The live job is `page_send`, one at a time with a folder's.
 
 **What one yes covers** (#374). A run that ended `ok` spends the approval, and the runner refuses another under it: each
-run is approved on its exact payload (O-07), and only a failed one is taken up again, under its attempt's own yes and
-no other. Until then the owner may withdraw it (spec/02 §Approval), during a run too: the withdrawal waits for nobody, the run under way ends as it
-would and what left stays out, and no retry or new run starts after it. A run that timed out, was stopped, or whose
+run is approved on its exact payload (O-07), and only after a failed one may another run go under the same yes. Until then the owner may withdraw it (spec/02 §Approval), during a run too: the withdrawal waits for nobody, the run under way ends as it
+would and what left stays out, and no new run starts after it. A run that timed out, was stopped, or whose
 answer was lost may have written all the same, so whoever starts a new run under the same yes first shows the owner how
 the last one ended (`Approval#unsettled_run`: the register's row, with its attempt when the agent answered).
 
@@ -211,6 +210,8 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
     that left and are still ahead, each with Desfazer, and those nobody knows about. Of these it says that the next round looks only while one can: the
     action, Auto-sync and the door on, and an agent there that has read them. After a look that found none of the events Brain knows, it says that, and
     not that the blocks are there.
+  - Until a round has his connector (P4-13i, §2), neither that card nor the door on Portas says that a block leaves in the next one: both say that
+    Brain does not free the connector yet and name Atualizar a agenda. Both say it by the constant the runner goes by (`Doors::AgentRun::CONNECTORS_ALONE`).
   - The blocks of a closed task leave the plan's own send and its file too, unless he put them back.
 - **Undo** (`focus.remove`, Tirar da agenda; P6-02e) deletes the blocks this plan put there that are still ahead and as Brain wrote them, with
   its own yes. The next `focus.apply` is its undo.

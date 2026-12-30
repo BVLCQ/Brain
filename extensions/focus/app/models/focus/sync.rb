@@ -17,10 +17,11 @@ module Focus
     # Why no round takes them out for now, in words, or nil.
     def hidden = on? && waiting.positive? ? Brain::Extensions::Calendar.hidden(Standing::DOOR) : nil
 
-    # What the card says of those: the last look may have found none of them there.
+    # What the card says of those: the last look may have found none of them there, and no round may be able to take them out yet.
     def waiting_words
       if waiting.positive? && Brain::Extensions::Calendar.lost?(Standing::DOOR) then "lost"
-      else on? ? "waiting" : "staying"
+      elsif !on? then "staying"
+      else waiting.zero? || Brain::Extensions::Calendar.in_rounds? ? "waiting" : "not_yet"
       end
     end
 

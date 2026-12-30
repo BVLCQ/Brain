@@ -8,10 +8,11 @@ class DoorSetting < ApplicationRecord
   # The Core's own doors (spec/06). An extension declares its door in its manifest (N-07), as Foco does.
   DOORS = %w[ backup ].freeze
 
-  # Doors of the Core's that are no more. A row saved by one stays as it was and opens nothing: it is listed nowhere, nothing turns it on
-  # again, and its history is still read by its name. `exports` gated nothing: a file in a folder of this computer needs no yes, and one to
-  # the Drive goes by the Docs door (spec/06 §4).
-  RETIRED = %w[ exports ].freeze
+  # Doors that are no more. A row saved by one stays as it was and opens nothing: it is listed nowhere, nothing turns it on
+  # again, and its history is still read by its name. `exports`, the Core's, gated nothing: a file in a folder of this computer needs no yes,
+  # and one to the Drive goes by the Docs door (spec/06 §4). No send went by `calendar` and `drive`, of the google extension: Foco, Pastas de
+  # oportunidade and Docs have doors of their own.
+  RETIRED = %w[ exports calendar drive ].freeze
 
   # The doors whose being open is itself a protection of the owner's: with the weekly backup closed he loses his copies. For
   # every other one, closing is the safe side, which anyone may take (ADR-0003, D-11).
@@ -94,14 +95,19 @@ class DoorSetting < ApplicationRecord
     # Where an event of a door is undone (Event.undone_elsewhere): there.
     def undone_at(event, of: nil) = page(event.particulars["door"], of)&.path
 
+    # Whether this name is of a door that is no more. One that an extension declares now is that extension's, and a consent given to the old one
+    # is not to it (`declaration`).
+    def retired?(door) = door.in?(RETIRED) && !declared.key?(door)
+
     # A door that is no more is turned neither on nor off, so neither has a way back (Event::Undoable).
-    def undo_held_up(events, **) = events.select { it.action.in?(%w[ door_setting_enabled door_setting_disabled ]) && it.particulars["door"].in?(RETIRED) }
+    def undo_held_up(events, **) = events.select { it.action.in?(%w[ door_setting_enabled door_setting_disabled ]) && retired?(it.particulars["door"]) }
 
     def refuse_undo_of(event, **)
-      event.refuse_undo_with(:door, why: retired_words) if undo_held_up([ event ]).any?
+      event.refuse_undo_with(:door, why: retired_words(event.particulars["door"])) if undo_held_up([ event ]).any?
     end
 
-    def retired_words = I18n.t("configurations.doors.refusals.retired")
+    # What it was, and by which door that goes now.
+    def retired_words(door) = I18n.t(door, scope: "configurations.doors.refusals.retired")
 
     # The settings of these doors, in their order, saved or the default one.
     def of(doors)
@@ -193,10 +199,11 @@ class DoorSetting < ApplicationRecord
     end
   end
 
-  # What the door does, in one sentence, from the same place.
+  # What the door does, from the same place, and what of it does not work yet: until Brain hands the connector to an agent with nobody present
+  # (Doors::AgentRun.connectors_alone?), nobody may promise him what a round would do.
   def purpose
     if extension
-      I18n.t("#{extension}.doors.#{door}.does", default: "")
+      [ "does", ("not_yet" unless Doors::AgentRun.connectors_alone?) ].compact.map { I18n.t("#{extension}.doors.#{door}.#{it}", default: "") }.join(" ").strip
     else
       I18n.t(door, scope: "configurations.doors.show.does")
     end
@@ -430,7 +437,7 @@ class DoorSetting < ApplicationRecord
 
   private
     def refuse_retired
-      raise Brain::Error::NotFound, self.class.retired_words if door.in?(RETIRED)
+      raise Brain::Error::NotFound, self.class.retired_words(door) if self.class.retired?(door)
     end
 
     def declares? = extension.present? || door == Backup::KIND

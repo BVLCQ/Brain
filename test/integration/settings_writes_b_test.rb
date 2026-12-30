@@ -432,35 +432,35 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
   end
 
   test "authorizes a door again from Portas behind the same confirm gate, in words of its own, and sends an agent alone to the owner" do
-    acting_as(:owner) { Extension.turn_on("google", consent: %w[ drive ]) }
-    DoorSetting.find_by!(door: "drive").update!(declaration_fingerprint: nil)
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[ docs ]) }
+    DoorSetting.find_by!(door: "docs").update!(declaration_fingerprint: nil)
     sign_in_as_owner
 
-    post settings_door_switch_path("drive"), headers: PAGE.merge("Referer" => "http://127.0.0.1/configuracoes/portas?porta=drive")
+    post settings_door_switch_path("docs"), headers: PAGE.merge("Referer" => "http://127.0.0.1/configuracoes/portas?porta=docs")
     assert_response :unprocessable_content
     assert_match %r{data-gate="confirm"}, response.body
     assert_match "Cada envio por ela ainda espera a sua aprovação do conteúdo exato.", response.body
-    assert DoorSetting.find_by!(door: "drive").consent_void?, "nothing is consented without the ticket"
+    assert DoorSetting.find_by!(door: "docs").consent_void?, "nothing is consented without the ticket"
 
-    post settings_door_switch_path("drive"), params: { gate: { ticket: response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1] } }, headers: PAGE
-    assert_redirected_to settings_doors_path(porta: "drive")
-    drive = DoorSetting.find_by!(door: "drive")
-    assert drive.open?
-    assert_equal drive.fingerprint, drive.declaration_fingerprint, "the consent is of the declaration now"
-    assert_equal "Drive autorizada de novo, como declarada agora. Cada envio ainda passa por você.", flash[:notice]
+    post settings_door_switch_path("docs"), params: { gate: { ticket: response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1] } }, headers: PAGE
+    assert_redirected_to settings_doors_path(porta: "docs")
+    docs = DoorSetting.find_by!(door: "docs")
+    assert docs.open?
+    assert_equal docs.fingerprint, docs.declaration_fingerprint, "the consent is of the declaration now"
+    assert_equal "Docs autorizada de novo, como declarada agora. Cada envio ainda passa por você.", flash[:notice]
 
     # An agent alone asking the same act is sent to the owner, and the stale consent stays as it was.
-    drive.update!(declaration_fingerprint: "0" * 64)
-    as_token("escrita", :post, "/configuracoes/portas/drive/chave.json", { prov: "observado", source: "SRC-0001" })
+    docs.update!(declaration_fingerprint: "0" * 64)
+    as_token("escrita", :post, "/configuracoes/portas/docs/chave.json", { prov: "observado", source: "SRC-0001" })
     assert_refused "gate_required"
-    assert_equal "0" * 64, DoorSetting.find_by!(door: "drive").declaration_fingerprint
-    assert_not DoorSetting.find_by!(door: "drive").open?
+    assert_equal "0" * 64, DoorSetting.find_by!(door: "docs").declaration_fingerprint
+    assert_not DoorSetting.find_by!(door: "docs").open?
 
     # Nor through events.undo: the turning off he recorded is not an agent's to take back.
-    acting_as(:owner) { drive.reload.turn_off }
-    as_token("escrita", :post, "/eventos/#{drive.events.order(:id).last.id}/desfazer.json", { prov: "observado", source: "SRC-0001" })
+    acting_as(:owner) { docs.reload.turn_off }
+    as_token("escrita", :post, "/eventos/#{docs.events.order(:id).last.id}/desfazer.json", { prov: "observado", source: "SRC-0001" })
     assert_refused "gate_required"
-    assert_not DoorSetting.find_by!(door: "drive").enabled
+    assert_not DoorSetting.find_by!(door: "docs").enabled
   end
 
   test "refuses a door Portas does not list, and lets an unattended run turn none on" do

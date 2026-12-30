@@ -14,7 +14,7 @@ class Configurations::ConnectionsController < Configurations::BaseController
     @google_on = Brain::Extensions.on?(Connections::Probe::CONNECTION)
     @runner = Doors::AgentRun.agent
     @agent_names = Harness.connected.order(:name).pluck(:name)
-    @doors = @google_on ? DoorSetting.of(extension_doors) : DoorSetting.none
+    @doors = @google_on ? google_doors : DoorSetting.none
     # The last probe's job stays on the screen, done or failed (E-12): its card is the screen's memory of the run,
     # and Tentar de novo is there when it failed. A newer probe replaces it.
     @probe_run = Run.where(kind: "connection_probe").order(:id).last
@@ -24,7 +24,6 @@ class Configurations::ConnectionsController < Configurations::BaseController
   end
 
   private
-    def extension_doors
-      Brain::Extensions.registry.manifest(Connections::Probe::CONNECTION).doors.keys
-    end
+    # Every door that goes by the connector, whichever extension declares it: the google extension's own, Foco's and the folders' too.
+    def google_doors = DoorSetting.listed.select { it.tools.to_a.grep(Connections::Probe::GOOGLE_TOOL).any? }
 end

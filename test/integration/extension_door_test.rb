@@ -92,9 +92,9 @@ class ExtensionDoorTest < ActionDispatch::IntegrationTest
     post PATH, params: { gate: { ticket: } }, headers: PAGE
     assert_empty Run.where(kind: "calendar_send")
 
-    Probe.sends, Probe.door = nil, "calendar"
+    Probe.sends, Probe.door = nil, "docs"
     call_as(:agent, quote: "Aprovo")
-    assert_equal "Extensão focus: a porta 'calendar' não é dela. Nada saiu.", response.parsed_body.dig("error", "message")
+    assert_equal "Extensão focus: a porta 'docs' não é dela. Nada saiu.", response.parsed_body.dig("error", "message")
     assert_empty Run.where(kind: "calendar_send")
     assert_not Approval.exists?(approvable_type: "DoorSetting")
   end

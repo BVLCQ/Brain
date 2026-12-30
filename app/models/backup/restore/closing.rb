@@ -31,9 +31,8 @@ class Backup::Restore::Closing
     # What the last restore left off and is off still, for a while after it, by why: stays_off, goes_off, apart, reconnect, unread. One made
     # before a door was no more may name it, and there is nothing of it to turn on.
     def standing
-      gone = DoorSetting::RETIRED.map { "door:#{it}" }
       open = Backup::Restore::Side.live.openings if told.any?
-      told.slice("stays_off", "goes_off", "apart", "reconnect", "unread").transform_values { |names| names.reject { |key, _| key.in?(gone) || open.dig(key, "on") } }.compact_blank
+      told.slice("stays_off", "goes_off", "apart", "reconnect", "unread").transform_values { |names| names.reject { |key, _| DoorSetting.retired?(key.delete_prefix("door:")) || open.dig(key, "on") } }.compact_blank
     end
 
     # What the last one said, for that while.
