@@ -79,9 +79,11 @@ module TextFit
   # The page's words, while the block measures, in the widest letters a computer may draw them in: one with no interface font,
   # as CI's image, falls to Liberation Mono. Courier New, on every Mac, is as wide to the pixel.
   WIDE_LETTERS = %(body { font-family: "Liberation Mono", "Courier New", monospace !important })
+  # This computer's own letters, each 0.12em further from the next.
+  SPACED_LETTERS = "* { letter-spacing: 0.12em !important }"
 
-  def with_wide_letters
-    page.execute_script(<<~JS, WIDE_LETTERS)
+  def with_wide_letters(letters = WIDE_LETTERS)
+    page.execute_script(<<~JS, letters)
       window.wideLetters = new CSSStyleSheet()
       wideLetters.replaceSync(arguments[0])
       document.adoptedStyleSheets.push(wideLetters)

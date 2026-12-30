@@ -97,7 +97,7 @@ class DoneAloneTest < ApplicationSystemTestCase
     end
 end
 
-# On a phone there are no keys (E-21): the table scrolls sideways and Desfazer takes a touch.
+# On a phone there are no keys (E-21): each line's parts stand in one column and Desfazer takes a touch.
 class DoneAloneMobileTest < MobileSystemTestCase
   setup do
     reduce_motion
@@ -135,9 +135,24 @@ class DoneAloneMobileTest < MobileSystemTestCase
     end
   end
 
-  # A word longer than its column (a repository's, an agent's name) breaks inside it, never under Desfazer, and the button and
+  # The hour, what was done, its evidence and Desfazer stand one under the other, under no header, each as wide as the card
+  # but for its margin (#396): Desfazer touched the card's edge and the evidence wrapped in a column of its own.
+  test "stands each line's parts in one column, with Desfazer clear of the card's edge" do
+    acting_as(:agent) { deliverables(:precos).mark("feito", signal: evidences(:pr_receitas), how: "o PR do cardápio foi mesclado", prov: "observado", source: "SRC-0904") }
+    visit activity_done_alone_path
+    assert_selector "tbody tr", count: 2
+    assert_no_selector "thead"
+
+    at_phone_widths do |width|
+      assert_one_column "at #{width} px"
+      with_wide_letters(TextFit::SPACED_LETTERS) { assert_one_column "at #{width} px, letters 0.12em wider" }
+    end
+    assert_rows_fit "main"
+  end
+
+  # A word longer than its line (a repository's, an agent's name) breaks inside it, never under Desfazer, and the button and
   # what stands in its place after the undo stay whole in the card.
-  test "breaks a long repository and a long name in their own columns, and keeps Desfazer whole" do
+  test "breaks a long repository and a long name inside the card, and keeps Desfazer whole" do
     merged = Evidence.create!(kind: "pr_merged", details: { "repository" => "receitas-demo", "pr" => "reformadacozinhaedobalcaodagaleria#7", "branch" => "main" })
     Current.set(presence: "agent", actor_name: "assistentedapadariaedaconfeitaria") do
       deliverables(:precos).mark("feito", signal: merged, how: "o PR do cardápio foi mesclado",
@@ -169,6 +184,23 @@ class DoneAloneMobileTest < MobileSystemTestCase
   end
 
   private
+    def assert_one_column(where)
+      rows = page.evaluate_script(<<~JS)
+        [...document.querySelectorAll("main tbody tr")].map((row) => {
+          const card = row.closest(".overflow-x-auto").getBoundingClientRect()
+          const cells = [...row.cells].map((cell) => cell.getBoundingClientRect())
+          return { lefts: cells.map((cell) => Math.round(cell.left - card.left)), rights: cells.map((cell) => Math.round(card.right - cell.right)),
+            under: cells.slice(1).every((cell, index) => cell.top >= cells[index].bottom), press: Math.round(card.right - row.querySelector("button").getBoundingClientRect().right) }
+        })
+      JS
+      assert_equal 2, rows.size
+      rows.each do |row|
+        assert_equal [ 4, 1, 1 ], [ row["lefts"].size, row["lefts"].uniq.size, row["rights"].uniq.size ], "#{where}: #{row}"
+        assert row["under"], "#{where}: each part is under the one before it"
+        assert_operator [ *row["lefts"], *row["rights"], row["press"] ].min, :>=, 12, "#{where}: #{row}"
+      end
+    end
+
     def assert_rows_apart(last)
       assert_selector last
       at_phone_widths do |width|

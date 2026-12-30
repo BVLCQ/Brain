@@ -20,11 +20,11 @@
       <% end %>
     </div>
 
-    <%= render "application/dialog_actions", back:, submit: form.submit, command: "form-submit", data: { form_target: "submit" },
-      class: class_names("mt-0", "after:hidden": form.aside) %>
+    <%= render "application/dialog_actions", back:, submit: form.submit, command: "form-submit", data: { form_target: "submit" }, class: "mt-0" %>
   <% end %>
 
+  <%# Drawn over the strip under the presses, which would hide its first line once they rest above it. %>
   <% if form.aside %>
-    <%= render form.aside[:partial], **form.aside[:locals] %>
+    <div class="relative z-20"><%= render form.aside[:partial], **form.aside[:locals] %></div>
   <% end %>
 <% end %>

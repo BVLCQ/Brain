@@ -2,7 +2,8 @@
     one row each (the time, what was done, its evidence and provenance, and Desfazer), and the rich closure of the row
     picked below the table. j/k walk the rows and ↵ picks one (navigable_list, off on a phone): the keys start on the
     picked row, whose background marks it, and the row they are on has an outline of its own. Each Desfazer is a button
-    Tab reaches, as in the drawer. The agent's words in it (a quote, how and with what outcome) are data, escaped. %>
+    Tab reaches, as in the drawer. The agent's words in it (a quote, how and with what outcome) are data, escaped. On a phone
+    the columns stand one under the other, under no header, as Atividade's do (activities/_entry, issue 396). %>
 <% content_for :title, t(".title") %>
 <% standing = @events.count { @undo_states[it.id] != :undone } %>
 <% content_for :page_actions do %>
@@ -25,36 +26,36 @@
     <% end %>
 
     <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
-      <table class="table w-full table-fixed sm:table-auto" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
+      <table class="table w-full max-shell:block" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
         data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">
-        <thead>
+        <thead class="max-shell:hidden">
           <tr>
-            <th scope="col" class="w-13 max-sm:px-1.5 sm:w-auto"><%= t(".columns.time") %></th>
-            <th scope="col" class="w-28 max-sm:px-1.5 sm:w-auto"><%= t(".columns.action") %></th>
-            <th scope="col" class="max-sm:px-1"><%= t(".columns.evidence") %></th>
-            <th scope="col" class="w-19 sm:w-auto"><span class="sr-only"><%= t(".columns.undo") %></span></th>
+            <th scope="col"><%= t(".columns.time") %></th>
+            <th scope="col"><%= t(".columns.action") %></th>
+            <th scope="col"><%= t(".columns.evidence") %></th>
+            <th scope="col"><span class="sr-only"><%= t(".columns.undo") %></span></th>
           </tr>
         </thead>
-        <tbody>
+        <tbody class="max-shell:block">
           <% @events.each do |event| %>
             <% state = @undo_states[event.id] %>
             <% evidence = @evidences[event.particulars["evidence_id"]] %>
             <%= tag.tr id: dom_id(event, :done_alone), tabindex: -1,
-              class: class_names("data-selected:outline-2 data-selected:-outline-offset-2 data-selected:outline-primary", "bg-base-200": event == @event),
+              class: class_names("max-shell:grid max-shell:gap-y-1 max-shell:border-b max-shell:border-base-300 max-shell:px-4 max-shell:py-3 max-shell:last:border-b-0 max-shell:*:border-0 max-shell:*:p-0",
+                "data-selected:outline-2 data-selected:-outline-offset-2 data-selected:outline-primary", "bg-base-200": event == @event),
               aria: { current: ("true" if event == @event) }, data: { navigable_list_target: (event == @event ? "item start" : "item"), done_alone: event.id } do %>
-              <td class="w-13 whitespace-nowrap px-1.5 max-sm:pr-0 font-mono text-sm text-muted sm:w-auto sm:px-3"><%= activity_time(event) %></td>
-              <%# On a phone the head's widths rule, at 360 px too: this column wide enough that its words wrap whole,
-                  Desfazer's as wide as its button, and the evidence with the rest of the card. The link is a box for
-                  its touch height, and the sentence is one thing inside it: a code's no-wrap span laid beside it would
-                  stand level with the sentence's middle on a phone, and glued to its last word on a wide screen. %>
-              <td class="w-28 px-1.5 sm:w-auto sm:min-w-48 sm:px-3">
+              <td class="whitespace-nowrap px-3 font-mono text-sm text-muted"><%= activity_time(event) %></td>
+              <%# The link is a box for its touch height, and the sentence is one thing inside it: a code's no-wrap span laid
+                  beside it would stand level with the sentence's middle on a phone, and glued to its last word on a wide
+                  screen. %>
+              <td class="px-3 shell:min-w-48">
                 <%= link_to activity_done_alone_path(evento: event.id),
                     class: class_names("link link-hover inline-flex min-h-6 items-center", "line-through text-muted": state == :undone, "font-medium": state != :undone),
                     data: { activity_line: true } do %>
                   <span class="min-w-0 wrap-anywhere"><%= activity_line_with_codes(activity_line(event)) %></span>
                 <% end %>
               </td>
-              <td class="min-w-0 px-1 text-sm max-sm:pr-0 max-sm:[&_.badge]:px-0 sm:min-w-48 sm:px-3">
+              <td class="px-3 text-sm shell:min-w-48">
                 <span class="flex min-w-0 flex-col gap-0.5">
                   <span class="flex min-w-0 flex-wrap items-center gap-1">
                     <span class="min-w-0" data-evidence><%= activity_evidence_kind(evidence) || t(".let") %></span>
@@ -63,16 +64,16 @@
                   <span class="text-xs text-muted wrap-anywhere"><%= activity_evidence_source(evidence) %></span>
                 </span>
               </td>
-              <td class="w-19 px-1 text-right sm:w-auto sm:px-3">
+              <td class="px-3 text-right max-shell:text-left">
                 <% case state %>
                 <% when :undoable %>
-                  <%= button_to t(".undo"), event_undo_path(event), class: "btn btn-xs max-sm:px-1 sm:btn-sm", form: { class: "contents" }, data: { command: "undo-entry" } %>
+                  <%= button_to t(".undo"), event_undo_path(event), class: "btn btn-xs shell:btn-sm", form: { class: "contents" }, data: { command: "undo-entry" } %>
                 <% when :elsewhere %>
-                  <%= link_to t(".undo"), undo_elsewhere_path(event, of: event.particulars["code"]), class: "btn btn-xs max-sm:px-1 sm:btn-sm", aria: { label: t(".undo_of", code: event.particulars["code"]) }, data: { undo_elsewhere: "undo" } %>
+                  <%= link_to t(".undo"), undo_elsewhere_path(event, of: event.particulars["code"]), class: "btn btn-xs shell:btn-sm", aria: { label: t(".undo_of", code: event.particulars["code"]) }, data: { undo_elsewhere: "undo" } %>
                 <% when :told %>
                   <span class="text-xs text-muted" data-undo-elsewhere="told"><%= link_to_if undo_elsewhere_path(event), undo_elsewhere_words(event), undo_elsewhere_path(event), class: "link link-hover" %></span>
                 <% when :undone %>
-                  <span class="badge badge-sm badge-ghost max-sm:px-1" data-undone><%= t(".undone") %></span>
+                  <span class="badge badge-sm badge-ghost" data-undone><%= t(".undone") %></span>
                 <% when :irreversible %>
                   <span class="text-xs text-muted" data-irreversible><%= t(".irreversible", why: event.irreversible_reason) %></span>
                 <% end %>
