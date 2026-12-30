@@ -880,3 +880,9 @@ runs the three probes before the push.
 250. **An assertion's `wait:` is no upper bound.** Selenium holds the call while a page loads. Where the time is the rule, measure it.
 251. **A transition of 0.01 ms is still a transition.** axe read a page with the colours it started from. Wait until nothing moves.
 252. **An address that changes only after the `#` loads nothing.** A page that reads its hash listens for `hashchange`.
+253. **A list of names to keep out of the log has not the param of tomorrow.** Filter by default, and let the declaration say what is a code.
+254. **A `git clone` that fails at the checkout leaves a folder that looks like a copy.** Whoever judges by a list checks that the list is
+     whole, on the fresh path too.
+255. **Rails looks for a handler in an error's causes.** A `rescue_from` of a refusal also catches the fault that wraps one, and hides it.
+256. **A static page answered to a Turbo form is drawn as nothing.** Answer a stream that says the refusal on his page.
+257. **What one extension declares as a text is a text for all** where names are judged together: say `code: true` where it is a code.
