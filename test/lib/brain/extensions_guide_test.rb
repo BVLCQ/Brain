@@ -60,6 +60,16 @@ class ExtensionsGuideTest < ActiveSupport::TestCase
     assert_includes Brain::SkillPack.find("brain-extension").body.squish, "a mesma largura de todas as do Brain, a de Tarefas"
   end
 
+  # Publicar no catálogo… sends his agent here, and an agent that has to look for the catalog may find another's.
+  test "says where the catalog is, by the address Brain reads, and how an entry is made" do
+    repository = URI(Extension::Catalog::Source::DEFAULT_URL).path
+    publishing = section("Publicar é opcional")
+
+    assert_equal [ "https://github.com#{repository}" ], publishing.scan(%r{https://github\.com/[\w-]+/[\w-]+}).uniq
+    assert_includes publishing, "`bin/entry https://github.com/<conta>/<repositório> <commit> <pasta do pacote>`"
+    assert_match(/skill brain-extension e o guia dela/, I18n.t("configurations.extension_drafts.publications.new.request", name: "sobras"))
+  end
+
   private
     def guide = @guide ||= Brain::SkillPack.extensions_guide("brain3")
 

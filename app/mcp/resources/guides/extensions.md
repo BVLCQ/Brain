@@ -119,6 +119,7 @@ Até 20 por tipo, cada uma do tipo que diz (`number`, `money`, `boolean`, `date`
 
 - Contas `+ - * / %`, comparações `= != < <= > >=` (de ordem, só números e datas), textos entre aspas simples, `TRUE`, `FALSE`.
 - Data menos data dá dias. Data mais número não existe: compare `dia - TODAY() < 3`.
+- Uma conta com `TODAY()` muda todo dia, também depois do último estado: prenda-a a ele, como em `IF(state = 'na_loja', TODAY() - dia, 0)`. O `IF` pede sempre os dois valores, e não há um que diga “nada”.
 - `IF(condição, sim, não)`, `AND`, `OR`, `NOT`, `EMPTY(campo)`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `ABS`, `ROUND(número, casas)`, `CONCAT(texto, texto)`, `TODAY()`.
 - Um campo vazio deixa a conta vazia, e conta como não numa condição. Um `choice`, um `link`, um `person` e `state` são textos.
 
@@ -282,4 +283,12 @@ Um tipo pode guardar uma leitura que o Brain calcula. Uma `choice` obrigatória 
 
 ## Publicar é opcional
 
-A extensão pode ficar só no computador do dono. Quem instala é ele, na página. De um rascunho: em Criar com seu agente, aperta Instalar como local, lê o que ela pede e confirma. De outra pasta: em Configurações › Extensões, cola o endereço da pasta (ou o endereço https do repositório) em “Instalar de uma pasta ou de um endereço Git”, lê o que ela pede e aperta Instalar. O Brain copia os arquivos e a marca como local, não listada: ninguém a conferiu, pode ser que ninguém avise o dono de um problema nela, e ela não se atualiza sozinha. Se o catálogo retirar uma extensão com o mesmo nome, o Brain desliga esta também. Os registros de uma extensão removida ficam, com o nome dela: quando a nova tem o mesmo nome e veio de outro lugar, a tela diz quantos são e só instala com a caixa que o dono marca. Mudar a pasta depois não muda o que foi instalado. Fora os rascunhos, o Brain não lê uma pasta que está dentro dele, dos dados dele ou de uma pasta oculta do dono. Para o catálogo público, o pacote fica num repositório público do GitHub, com as pastas e os arquivos deste guia e nenhum outro dentro da pasta dele. Publicar é decisão do dono: não crie repositório, não envie e não abra pedido sem o sim dele.
+A extensão pode ficar só no computador do dono. Quem instala é ele, na página. De um rascunho: em Criar com seu agente, aperta Instalar como local, lê o que ela pede e confirma. De outra pasta: em Configurações › Extensões, cola o endereço da pasta (ou o endereço https do repositório) em “Instalar de uma pasta ou de um endereço Git”, lê o que ela pede e aperta Instalar. O Brain copia os arquivos e a marca como local, não listada: ninguém a conferiu, pode ser que ninguém avise o dono de um problema nela, e ela não se atualiza sozinha. Se o catálogo retirar uma extensão com o mesmo nome, o Brain desliga esta também. Os registros de uma extensão removida ficam, com o nome dela: quando a nova tem o mesmo nome e veio de outro lugar, a tela diz quantos são e só instala com a caixa que o dono marca. Mudar a pasta depois não muda o que foi instalado. Fora os rascunhos, o Brain não lê uma pasta que está dentro dele, dos dados dele ou de uma pasta oculta do dono.
+
+Publicar é decisão do dono: não crie repositório, não envie e não abra pedido sem o sim dele. O catálogo é o repositório `https://github.com/BVLCQ/brain-extensions`, e nenhum outro; o README dele tem o resto. Com o sim:
+
+1. O pacote fica num repositório público do GitHub, da conta do próprio dono (o de uma organização é recusado), com as pastas e os arquivos deste guia e nenhum outro dentro da pasta dele. Envie, e guarde os 40 caracteres do commit.
+2. Num fork do catálogo, `bin/entry https://github.com/<conta>/<repositório> <commit> <pasta do pacote>` confere o pacote e grava `catalog/<nome da extensão>.yaml`. Não mude esse arquivo à mão.
+3. Abra um pedido (pull request) com esse arquivo e mais nada. Verde, ele entra sozinho; vermelho, o registro da conferência diz o que corrigir.
+
+Uma versão nova é o mesmo caminho: suba `version`, envie e rode `bin/entry` com o commit novo. Quem já tem a extensão vê que há outra versão, e decide.
