@@ -28,8 +28,6 @@ class Form::Definition
   EVENT_PREFIX = /\A[a-z]+(?:_[a-z]+)+: /
   # How much of a value no choice has is said in the list.
   KEPT_MAX = 60
-  # What an input of one line takes out of a text, or shows nothing of.
-  LINE_BREAK = /[\n\r\u0085\u2028\u2029]/
 
   attr_reader :declaration, :url, :method, :values, :originals, :changed_only, :error, :back, :title_values, :aside, :now, :only_typed
 
@@ -121,7 +119,8 @@ class Form::Definition
       input = spec[:input] || default_input(spec)
       input = :text if kept?(param, spec) && input.in?(%i[ number money date ])
 
-      input == :text && changed_only && originals[param].to_s.match?(LINE_BREAK) ? :textarea : input
+      # An input of one line takes a line break out of a text, or shows nothing of it.
+      input == :text && changed_only && originals[param].to_s.match?(Brain::OneLine::BREAK) ? :textarea : input
     end
 
     def default_input(spec)

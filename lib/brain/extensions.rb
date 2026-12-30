@@ -210,6 +210,9 @@ module Brain
         ::Codes.parse(value)
       end
 
+      # Whether a text is one line with something written on it, by the Core's one rule (Brain::OneLine): what a title is.
+      def one_line?(text) = OneLine.of?(text)
+
       # A line of what a gated command would write, for its `plan` (spec/11 §4, #72): `key` is the sentence in the
       # extension's locale, `values` what goes in it, each shown as a text somebody wrote unless it is a `word` or another
       # line. The Core's own Gate::Line, so the owner reads an extension's plan by the same rule as Brain's.

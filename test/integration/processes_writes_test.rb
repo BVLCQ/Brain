@@ -79,7 +79,8 @@ class ProcessesWritesTest < ActionDispatch::IntegrationTest
     [
       [ { area: "confeitaria" }, "not_found" ], [ { recurrence: "anual" }, "usage" ], [ { duration: "uma hora" }, "validation" ],
       [ { title: "Primeira\u2028segunda" }, "validation" ], [ { title: "Primeira\u2029segunda" }, "validation" ],
-      [ { title: "Primeira\u0085segunda" }, "validation" ], [ { recurrence: "por-evento" }, "validation" ], [ { maturity: 6 }, "usage" ]
+      [ { title: "Primeira\u0085segunda" }, "validation" ], [ { title: "Primeira\vsegunda" }, "validation" ],
+      [ { title: "Primeira\fsegunda" }, "validation" ], [ { recurrence: "por-evento" }, "validation" ], [ { maturity: 6 }, "usage" ]
     ].each do |override, code|
       body = ADD.merge(override)
 

@@ -16,7 +16,6 @@ module Opportunities
     KINDS = %w[ melhoria-de-processo novo-processo estruturante ].freeze
 
     PROCESSES = "processes"
-    LINE_BREAK = /[\r\n\u0085\u2028\u2029]/
     EDITABLE = %i[ area process kind problem suggestion gain hours_saved goal people ].freeze
     # What the events record as its state, and what a revert puts back.
     STATE_FIELDS = %w[ area process kind problem suggestion gain hours_saved goal people ].freeze
@@ -74,7 +73,7 @@ module Opportunities
 
       def clean_title(verb, value)
         title = value.to_s.strip
-        title.present? && !title.match?(LINE_BREAK) ? title : raise(refusal(verb, :title_invalid, field: :title))
+        Brain::Extensions.one_line?(title) ? title : raise(refusal(verb, :title_invalid, field: :title))
       end
 
       # What Brain 2 recorded of one, for its history (Brain::Extensions.histories).

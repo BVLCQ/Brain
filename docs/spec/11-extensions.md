@@ -171,7 +171,7 @@ extension's record by its code, as the frozen fields its manifest exports, or no
 what Brain 2 recorded told as those by the record type's `retell`),
 `Brain::Extensions.records` (every record of another extension's type, `processes.process`, the same way, or none
 while it is off), `Brain::Extensions.minutes` (a duration as people type it) and `Brain::Extensions.duration` (minutes as people type them back, for a form), `Brain::Extensions.code` (a code in its
-current form, from any accepted form, legacy ones included), `Brain::Extensions::Areas` (slugs from
+current form, from any accepted form, legacy ones included), `Brain::Extensions.one_line?` (whether a text is one line with something written: what a title is), `Brain::Extensions::Areas` (slugs from
 any name the Core resolves, and `all`, each area's slug and name) and `Brain::Extensions::People` (slugs from any name
 the Core resolves, and `names`, each slug's name, in one query) and `Brain::Extensions::Planning` (a node by its code, with its title and status, `nodes`, many at once in one query per level, and adding one behind
 the structural gate, each level with its `PlanChange`) and `Brain::Extensions::Exports` (the parts of a document an export kind's

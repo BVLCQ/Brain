@@ -114,7 +114,7 @@ class Setup::Tree::Node
 
       if title.empty?
         say("untitled.#{name}")
-      elsif title.match?(PlanNode::LINE_BREAK)
+      elsif !Brain::OneLine.of?(title)
         say(:one_line)
       elsif holder
         holder == true ? say("repeated.#{name}") : say(:standing_goal, code: holder)

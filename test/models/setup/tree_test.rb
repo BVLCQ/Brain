@@ -125,7 +125,7 @@ class Setup::TreeTest < ActiveSupport::TestCase
   end
 
   test "refuses a title of more than one line, and a day it cannot read, beside each" do
-    [ "\n", "\u2028", "\u2029", "\u0085" ].each do |break_|
+    [ "\n", "\u2028", "\u2029", "\u0085", "\v", "\f" ].each do |break_|
       assert_equal "Use uma linha só no título", refused(title: "Festas#{break_}de junho").goals.sole.errors[:title], break_.inspect
     end
 

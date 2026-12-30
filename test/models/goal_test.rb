@@ -33,7 +33,7 @@ class GoalTest < ActiveSupport::TestCase
   end
 
   test "refuses a title that is empty or more than one line, and a horizon it cannot read" do
-    [ nil, "", " ", "Primeira linha\nsegunda", "a\u2028b", "a\u0085b" ].each do |title|
+    [ nil, "", " ", "Primeira linha\nsegunda", "a\u2028b", "a\u2029b", "a\u0085b", "a\vb", "a\fb", "a\rb" ].each do |title|
       error = assert_raises(Brain::Error::Validation, title.inspect) { acting_as(:owner) { Goal.add(title:) } }
       assert_equal "goal_added: título: use uma linha só, não vazia", error.message
     end

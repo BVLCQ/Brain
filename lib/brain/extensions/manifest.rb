@@ -92,7 +92,7 @@ module Brain
         @version = read("version") { it.is_a?(String) && VERSION.match?(it) }
         @requires_brain = read("requires_brain") { range?(it) }
         @title = read("title", nil) { it.nil? || it.is_a?(String) }
-        @summary = read("summary", nil) { it.nil? || (it.is_a?(String) && it.present? && !it.match?(/[\r\n\u2028\u2029\u0085]/)) }
+        @summary = read("summary", nil) { it.nil? || (it.is_a?(String) && OneLine.of?(it)) }
         @category = read("category", "other") { CATEGORIES.include?(it) }
         @requires = read("requires", {}) { dependencies?(it) }
         @enhances = read("enhances", {}) { dependencies?(it) }

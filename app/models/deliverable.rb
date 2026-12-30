@@ -53,7 +53,7 @@ class Deliverable < ApplicationRecord
 
     def planned_title(verb, value)
       title = value.to_s.strip
-      title.present? && !title.match?(PlanNode::LINE_BREAK) ? title : raise(refusal(verb, :title_invalid, field: :title))
+      Brain::OneLine.of?(title) ? title : raise(refusal(verb, :title_invalid, field: :title))
     end
 
     # A whole number from 1 (Brain 2's `peso: use um inteiro a partir de 1`) up to MAX_WEIGHT, so a weight never

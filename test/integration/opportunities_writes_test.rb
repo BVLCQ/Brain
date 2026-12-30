@@ -72,7 +72,8 @@ class OpportunitiesWritesTest < ActionDispatch::IntegrationTest
     [
       [ { area: "nao-existe" }, "not_found" ], [ { kind: "grande" }, "usage" ], [ { hours_saved: -1 }, "validation" ],
       [ { title: "Primeira\u2028segunda" }, "validation" ], [ { title: "Primeira\u2029segunda" }, "validation" ],
-      [ { title: "Primeira\u0085segunda" }, "validation" ], [ { status: "priorizada" }, "gate_required" ]
+      [ { title: "Primeira\u0085segunda" }, "validation" ], [ { title: "Primeira\vsegunda" }, "validation" ],
+      [ { title: "Primeira\fsegunda" }, "validation" ], [ { status: "priorizada" }, "gate_required" ]
     ].each do |override, code|
       body = ADD.merge(override)
 

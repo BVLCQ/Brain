@@ -82,7 +82,7 @@ class Goal::ReportTest < ActiveSupport::TestCase
   end
 
   test "writes both files of a goal whose texts are hostile" do
-    title = HOSTILE.gsub(PlanNode::LINE_BREAK, " ")
+    title = HOSTILE.gsub(Brain::OneLine::BREAK, " ")
     acting_as(:owner) do
       goals(:sem_sustos).revise(title:, why: HOSTILE)
       projects(:reforma).revise(title:)

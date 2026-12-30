@@ -23,7 +23,6 @@ module PlanNode
     events.code IN (:codes) OR CASE WHEN events.particulars LIKE '%"GOAL-%' OR events.particulars LIKE '%"PROJ-%'
       THEN EXISTS (SELECT 1 FROM json_tree(events.particulars) WHERE atom IN (:codes) OR key IN (:codes)) END
   SQL
-  LINE_BREAK = /[\r\n\u0085\u2028\u2029]/
 
   included do
     # Class 3 (ADR-0003): creating, changing or closing a goal or a project, and declaring its progress, are the
@@ -60,7 +59,7 @@ module PlanNode
     # A title is one line, not empty (Brain 2's planning._clean).
     def planned_title(verb, value)
       title = value.to_s.strip
-      title.present? && !title.match?(LINE_BREAK) ? title : raise(plan_refusal(verb, :title_invalid, field: :title))
+      Brain::OneLine.of?(title) ? title : raise(plan_refusal(verb, :title_invalid, field: :title))
     end
   end
 

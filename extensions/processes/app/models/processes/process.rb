@@ -14,7 +14,6 @@ module Processes
     RECURRENCES = (RUNS_PER_MONTH.keys + RECURRENCES_COUNTED).freeze
 
     MATURITIES = (1..5)
-    LINE_BREAK = /[\r\n\u0085\u2028\u2029]/
     EDITABLE = %i[ title area owner executors recurrence per_month duration tools io pains maturity note ].freeze
     # What the events record as its state, and what a revert puts back.
     STATE_FIELDS = %w[ title area owner executors recurrence per_month duration_minutes tools io pains maturity notes ].freeze
@@ -173,7 +172,7 @@ module Processes
     private
       def clean_title(verb, value)
         title = value.to_s.strip
-        title.present? && !title.match?(LINE_BREAK) ? title : refuse_to(verb, :title_invalid, field: :title)
+        Brain::Extensions.one_line?(title) ? title : refuse_to(verb, :title_invalid, field: :title)
       end
 
       def clean_recurrence(verb, value)
