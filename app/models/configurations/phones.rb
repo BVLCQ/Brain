@@ -10,7 +10,9 @@ class Configurations::Phones
     @asked, @look = asked, look
   end
 
-  def way = @way ||= Phone::Way.open
+  # The one that is on, or that is about to be again after a start.
+  def way = @way ||= Phone::Way.open || Phone::Way.resting
+  def resting? = way.present? && Phone::Way.open.nil?
 
   def offers = given.first
   def offers_off = given.last
@@ -55,7 +57,7 @@ class Configurations::Phones
 
   # The step he is at, or nil when the three are done: then the page is the switch and the phones.
   def step
-    if way then "phone" if pairing? || (devices.none? && !problem)
+    if way then "phone" if !resting? && (pairing? || (devices.none? && !problem))
     elsif problem then problem.step unless opened_before?
     elsif !opened_before? || !look.accepted? then "address"
     end

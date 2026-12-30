@@ -36,7 +36,7 @@ The owner confirmed every row on 2026-12-11. **C** = Core · **E** = official ex
 **What a phone way's `look` answers** (P8-16; `Phone::Look`), each key optional. An extension with no `look` has nothing to say, and nothing against it.
 
 - `said`: the first step, done ("ligado, com a sua conta").
-- `problem`: `{ title:, text:, step:, hint:, open:, again:, closes: }`. It stops the way at `step`, `"way"` (what is missing on this computer) or `"address"`. `open` is `{ label:, url: }`, a page on `https` or one of Brain's; `again` is
+- `problem`: `{ title:, text:, step:, hint:, open:, again:, closes: }`. It stops the way at `step`, `"way"` (what is missing on this computer) or `"address"`. `open` is `{ label:, url: }`, a page on `https` or one of Brain's, or `{ label:, program: true }`, the owner's own program, which the class's `open_program` opens on this computer at his press in person (P8-17b); `again` is
   the words of the button that looks again ("Já instalei"). While there is one, the way does not turn on and no phone is authorised. With `closes: true` it also closes a way that is on, at
   the minute's look (`Phone::Way.watch`): Saúde is red, and History keeps the title as the reason, until he turns the way on again. It is for what makes the address unsafe or no longer the one he accepted, never for a program that is off.
 - `accept`: `{ title:, text:, what:, label: }`, something he accepts before the address is on. `what` is the very thing (a name that becomes public). Brain keeps it in the event of the way that opened, and asks again only when it is another.
@@ -48,9 +48,10 @@ fails, reads "não deu para saber", with nothing to turn on. The words of an ext
 It is asked when the page is drawn, except while a code waits, and once more before `turn_on`, so what the page showed a while ago opens nothing (`Phone::Look::Asked`). Pages share one answer for 3 seconds, and wait 5 seconds at most for it;
 the press that turns the way on always asks for its own. A `look` that takes longer is one nobody knows, and is asked again after a minute, so it sets a shorter limit of its own. It is asked in a thread of its own, so it finds nothing
 of the request there. `look`, `title` and `refuses` run as the extension, never with the owner's voice, and may write nothing. `turn_on` and `turn_off` run as the extension too, may write, and have no limit from the Core.
+`open_program` runs as the extension, writes nothing, and only for the press itself: the Core gives it no word of a `look`, so it opens what the extension finds by itself and nothing that an answer named.
 
 **What a way may ask of Brain** (P8-17): `Brain::Extensions.phone_way("<name>")` answers what Brain keeps of its own way, a `Brain::Extensions::PhoneWay` with `port` (Brain's door now), `computer_ports`, `address`, `sent_to` (the door the
-address leads to) and `state`; and `Brain::Extensions.platform` which of the four systems it runs on (N-10). It keeps nothing of its own.
+address leads to) and `state` (`:open`; `:resting`, taken back as Brain stopped and asked for again at the start; `:leaving`); and `Brain::Extensions.platform` which of the four systems it runs on (N-10). It keeps nothing of its own.
 
 **Outside the plan** (N-11): other memory providers (community extensions) and the team hub client. Each may
 come later as a new extension that only adds. Media transcription is the owner's agent's job, not Brain's (G-11).

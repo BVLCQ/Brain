@@ -1,3 +1,7 @@
-<%# A button that leads out, in a tab of its own, or to a page of Brain's. %>
+<%# A button that leads out, in a tab of its own, or to a page of Brain's; or that opens the program the way needs on this computer. %>
 <% outside = open.outside? ? { target: "_blank", rel: "noopener noreferrer" } : {} %>
-<%= hotkey_link_to open.url, key: "o", class: "btn btn-primary", **outside do %><%= way_words(open.label) %><% if open.outside? %> <span aria-hidden="true">↗</span><span class="sr-only"><%= t(".new_tab") %></span><% end %><% end %>
+<% if open.program %>
+  <%= hotkey_button_to way_words(open.label), settings_phones_program_path, key: "o", params: { extension: @phones.offer.name }, class: "btn btn-primary" %>
+<% else %>
+  <%= hotkey_link_to open.url, key: "o", class: "btn btn-primary", **outside do %><%= way_words(open.label) %><% if open.outside? %> <span aria-hidden="true">↗</span><span class="sr-only"><%= t(".new_tab") %></span><% end %><% end %>
+<% end %>

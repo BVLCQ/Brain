@@ -67,3 +67,5 @@ and the configuration lists the public ports under `AllowFunnel`; no page docume
 8. *(P8-17)* That what else his computer serves is the same after on, off and on: he compares what `serve status` says before and after.
 9. *(P8-17)* The program at the places Brain looks: `Tailscale::Program::PLACES`. A Tailscale installed elsewhere reads as not installed.
 10. *(P8-17)* Funnel turned on by hand for Brain's address: the door closed within a minute, and Saúde red.
+11. *(P8-17b)* That the address goes down as Brain stops and is back after a restart of the computer, with Tailscale starting before and after Brain.
+12. *(P8-17b)* "Abrir o Tailscale" on each system with a window: that it shows the window and not a second copy.

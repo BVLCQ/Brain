@@ -14,7 +14,7 @@ module OnePress
     "configurations/imports/_copy" => "only while an import kept its copy: it has Brain's words and the address of Brain's own folder (ImportGoalsPagesTest)",
     "documents/_drop_report" => "every press of it is a Desfazer",
     "phones/show" => "the phone's pairing page, at the phone's port alone: Brain's words and the number (PhonePairingTest)",
-    **%w[ _devices _pairing _steps _switch _turn_on ].to_h { [ "configurations/phones/#{it}", "with a phone's way alone, whose words PhonesPageTest finds marked when the extension is somebody else's" ] },
+    **%w[ _devices _open _pairing _steps _switch _turn_on ].to_h { [ "configurations/phones/#{it}", "with a phone's way alone, whose words PhonesPageTest finds marked when the extension is somebody else's" ] },
     "layouts/_demo_band" => "only in the demo, where nothing is his; it has Brain's words alone (SetupDemoTest)",
     "gates/_dialog" => "each line of every gate is a Gate::Line (GateLinesTest); GatesTest puts hostile texts through it",
     "configurations/memory/_mental_models" => "only in full mode: it has Brain's words and numbers alone (MemoryFullModeTest)",

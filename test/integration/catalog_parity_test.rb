@@ -64,7 +64,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   OWNER_IN_PERSON = %w[
     configurations/access_tokens#create configurations/access_tokens#destroy configurations/agent_authorizations#create
     configurations/phone_authorizations#create configurations/phone_pairings#create configurations/phone_pairings#destroy phones#create
-    configurations/phone_ways#create configurations/phone_ways#destroy configurations/phone_devices#update configurations/phone_devices#destroy configurations/phone_accesses#destroy
+    configurations/phone_programs#create configurations/phone_ways#create configurations/phone_ways#destroy configurations/phone_devices#update configurations/phone_devices#destroy configurations/phone_accesses#destroy
     configurations/agent_connections#create configurations/agent_connections#destroy configurations/agent_probes#create
     configurations/agent_config_folders#update configurations/agent_scopes#update configurations/connection_probes#create
     configurations/backup#update configurations/backup_reveals#create configurations/restores#create configurations/restores#destroy configurations/imports#create configurations/import_keys#create configurations/import_copies#destroy

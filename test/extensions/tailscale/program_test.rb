@@ -96,9 +96,18 @@ class Tailscale::ProgramTest < ActiveSupport::TestCase
     end
   end
 
+  test "an answer past a megabyte is none, whatever it says" do
+    behaves "flood", bytes: 1024 * 1024
+    assert_equal 1024 * 1024, Tailscale::Program.find.call("status").bytesize
+    behaves "flood", bytes: 1024 * 1024 + 1
+    assert_equal :unread, why { Tailscale::Program.find.call("status") }
+  end
+
   test "text that is not UTF-8 inside a good answer stops nothing" do
     behaves "bytes", when_asked: "status --json", hex: JSON.generate(status).sub("padaria demo", "padaria \xE7".b).unpack1("H*")
     assert_nil look.problem
+    behaves "bytes", when_asked: "status --json", hex: JSON.generate(status).sub("\"DNSName\":\"padaria", "\"DNSName\":\"padari\xE7".b).unpack1("H*")
+    assert_equal problem(:https), look.problem.title, "a name that is none is no name, and the rest is read"
   end
 
   test "nothing of what it says is in the error, or in what is reported" do

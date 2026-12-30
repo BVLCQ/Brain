@@ -9,7 +9,7 @@
   <div class="card-body gap-3">
     <div class="flex flex-wrap items-center gap-2">
       <h2 id="phones-devices" class="flex-1 text-lg font-semibold"><%= t(".title") %></h2>
-      <% if acts && phones.way && phones.step.nil? && phones.problem.nil? && !open_row && !of_all && phones.devices.any? %>
+      <% if acts && phones.way && phones.step.nil? && phones.problem.nil? && !phones.resting? && !open_row && !of_all && phones.devices.any? %>
         <%= hotkey_button_to t(".new"), settings_phones_pairing_path, key: "n", class: "btn btn-primary btn-sm" %>
       <% end %>
     </div>

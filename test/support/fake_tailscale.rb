@@ -113,7 +113,10 @@ module FakeTailscale
   def waits_for_a_look(seconds) = silence_warnings { Phone::Look::Asked.const_set(:LIMIT, seconds) }
 
   def program = @tailscale.join("tailscale")
-  def use_places(*places) = Tailscale::Program.places = Brain::Platform::KINDS.index_with { places.map(&:to_s) }
+  def use_places(*places)
+    Phone::Look::Asked.clear
+    Tailscale::Program.places = Brain::Platform::KINDS.index_with { places.map(&:to_s) }
+  end
 
   # What `status --json --peers=false` answers, as its source writes it, with keys Brain has no use for.
   def status(state = "Running", name: NAME, https: true, ends: nil, **more)

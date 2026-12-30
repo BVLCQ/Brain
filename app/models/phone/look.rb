@@ -7,9 +7,11 @@ class Phone::Look
   TEXT_MAX = 600
   TITLE_MAX = 80
 
-  # A button that leads out: a page on the internet, in a tab of its own, or one of Brain's.
-  Open = Data.define(:label, :url) do
-    def outside? = url.start_with?("https:")
+  # A button that leads out: a page on the internet, in a tab of its own, or one of Brain's; or, with `program`, the owner's own program that
+  # the way needs, which the extension opens on this computer (Phone::Way.open_program).
+  Open = Data.define(:label, :url, :program) do
+    def initialize(label:, url: nil, program: false) = super(label:, url:, program: program == true)
+    def outside? = url.to_s.start_with?("https:")
   end
   # What stops the way: at which step, the words, and what to press. `again` names the button that looks again ("Já instalei"). One that
   # `closes` also closes the door of a way that is on (Phone::Way.watch).
@@ -105,9 +107,10 @@ class Phone::Look
     def leads(said)
       return if said.nil?
 
-      Open.new(**said).tap do |open|
-        raise ArgumentError, "a button has words" unless text(open.label)
-        raise ArgumentError, "a button leads to https, or to a page of Brain's" unless open.url.to_s.match?(%r{\A(https://[a-z0-9][^\s@\\]*|/[a-z0-9][^\s\\]*)\z}i)
+      open = Open.new(**said)
+      open.with(label: text(open.label), url: open.url && String.new(open.url)).tap do |open|
+        raise ArgumentError, "a button has words" unless open.label
+        raise ArgumentError, "a button leads to https, or to a page of Brain's" unless open.program ? open.url.nil? : open.url.to_s.match?(%r{\A(https://[a-z0-9][^\s@\\]*|/[a-z0-9][^\s\\]*)\z}i)
       end
     end
 end

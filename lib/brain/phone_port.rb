@@ -18,6 +18,8 @@ module Brain
     # The most connections the listener holds open at a time, slow, idle and live ones together: far under the 256 files launchd gives
     # a process, so what comes by the phone's side never leaves the computer's without one (item 13).
     CONNECTIONS = 32
+    # How long, in seconds, a stop waits for the address to go: the login service gives the whole stop thirty, and the oldest way of starting twenty.
+    REST = 8
 
     class << self
       # The port Puma listens on for the phone, or nil.
@@ -83,6 +85,8 @@ module Brain
 
       def start(launcher)
         launcher.events.after_booted { settle }
+        # Puma answers nobody any more, and has let no port go yet. It is asked before the queue's plugin ends its processes.
+        launcher.events.after_stopped { rest }
         first = PhonePort.first or return launcher.log_writer.log("* The phone has no port: the number it was given is none")
         taken = launcher.options[:binds].map { URI.parse(it).port }
         PhonePort.computer = taken
@@ -108,8 +112,14 @@ module Brain
         def settle
           return unless defined?(::Rails) && ::Rails.application&.initialized?
 
-          Thread.new { ::Rails.application.reloader.wrap { ::Rails.error.handle { ::Phone::Way.settle } } }
+          in_the_app { ::Phone::Way.settle }
         end
+
+        def rest
+          in_the_app { ::Phone::Way.rest }.join(REST) if defined?(::Rails) && ::Rails.application&.initialized?
+        end
+
+        def in_the_app(&asked) = Thread.new { ::Rails.application.reloader.wrap { ::Rails.error.handle(&asked) } }
     end
 
     # With all its connections open, the listener takes no other: the rest wait in the system's own queue, where they cost Brain no

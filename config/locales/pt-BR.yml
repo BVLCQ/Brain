@@ -5084,6 +5084,10 @@ pt-BR:
     phone_pairings:
       destroy:
         refused: "Recusado: ele não entrou, e o código não vale mais."
+    phone_programs:
+      create:
+        opened: "O programa está abrindo neste computador. Quando terminar nele, volte aqui e confira de novo."
+        failed: "O Brain não conseguiu abrir o programa. Abra você mesmo e confira de novo."
     phone_ways:
       create:
         opened: "Ligado: o celular chega a este computador por %{address}."
@@ -5128,7 +5132,7 @@ pt-BR:
         others: "Outra extensão ligada também abre um caminho:"
         leaving:
           title: "O endereço pode ainda estar no ar"
-          text: "A entrada por %{title} está fechada, e nenhum celular entra por ela. O Brain pediu para tirar o endereço do ar e não conseguiu. Se a extensão não está mais neste computador, instale-a de novo para tirar."
+          text: "A entrada por %{title} está fechada, e nenhum celular entra por ela. O Brain pediu para tirar o endereço do ar e não conseguiu. Ele tenta de novo a cada minuto, e o endereço sai assim que der. Se a extensão não está mais neste computador, instale-a de novo para tirar."
           again: "Pedir de novo para tirar"
         unserved:
           title: "Nenhum celular entra neste Brain"
@@ -5189,6 +5193,7 @@ pt-BR:
       switch:
         label: "Acesso pelo celular"
         "on": "Ligado: os seus celulares entram"
+        coming_back: "Voltando depois de o Brain iniciar: em até um minuto, os seus celulares entram"
         on_with_problem: "Ligado, com um problema: eles podem não conseguir entrar"
         "off": "Desligado: nenhum celular entra"
         by: "por %{title}, em"

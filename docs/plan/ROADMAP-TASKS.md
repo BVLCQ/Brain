@@ -257,6 +257,7 @@ How to change it:
 | P8-15b | 8 | The phone, part 3b: what shows — the controls that are not there, "feito, Desfazer", and its name in History ([checklist](checklists/P8-15.md)) | code | — | P8-15 | N-14, Q-144, P-21, D-07 |
 | P8-16 | 8 | The phone, part 4: Configurações › Celular — authorise with a QR, the devices, taking one away ([checklist](checklists/P8-16.md)) | UI | Sim — celular A | P8-15b | N-14, P-01, E-02, L-07 |
 | P8-17 | 8 | The phone, part 5: the official extension `tailscale` — its checks, the address on and off, its failures, Funnel refused ([checklist](checklists/P8-17.md)) | UI | Sim — celular A | P8-16 P8-07 | N-14, N-02, N-10, L-07 |
+| P8-17b | 8 | The phone, part 5b: the address goes down when Brain stops and up when it starts, and "Abrir o Tailscale" ([checklist](checklists/P8-17.md)) | UI | Sim — celular A | P8-17 | N-14, N-10, L-07 |
 | P8-18 | 8 | The phone, part 6: what the phone sees, proven at real widths — pairing, the first page, a refusal, the computer off, access taken away, installing the window ([checklist](checklists/P8-18.md)) | UI | Sim — celular A | P8-16 P8-04g | N-14, E-21, Q-12, L-07 |
 | P8-19 | 8 | OWNER: his own phone, through his own Tailscale | owner | — | P8-17 P8-18 | N-14, A-06 |
 | P9-01a | 9 | Import in the app: the folder read and never written, what is in it, and an import bound to what was seen ([checklist](checklists/P9-01.md)) | code | — | P1-20 | C-07, C-08, N-02 |

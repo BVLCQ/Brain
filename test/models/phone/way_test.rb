@@ -275,6 +275,138 @@ class Phone::WayTest < ActiveSupport::TestCase
     silence_warnings { Phone::Way.const_set(:PATIENCE, 30) }
   end
 
+  test "goes down as Brain stops, with no word to him, and the same address is up again after the start" do
+    open_way
+    Phone::Way.rest
+    assert_equal [ :off, true ], Batches::PhoneWay.calls.last
+    assert_nothing door("GET", "/celular")
+    assert_equal [ nil, ORIGIN, [] ], [ Phone::Way.open, Phone::Way.resting.origin, Phone::Way.leaving ]
+    assert_equal [ :resting, ORIGIN, PORT, true, false ], Brain::Extensions.phone_way("batches").then { [ it.state, it.address, it.sent_to, it.standing?, it.open? ] }
+
+    elsewhere { Phone::Way.watch }
+    assert Phone::Way.resting, "the minute's look of another process finds the lock taken until this one ends"
+    stop_ends
+    assert_no_difference(-> { Event.count }) { Phone::Way.settle }
+    assert_equal [ [ :on, PORT ], ORIGIN, nil ], [ Batches::PhoneWay.calls.last, Phone::Way.open.origin, Phone::Way.resting ]
+  end
+
+  test "waits for a program that starts after Brain, and is up at the minute's look once it is" do
+    open_and_rest
+    Batches::PhoneWay.says = { problem: { title: "A Praça está desligada", text: "Ligue." } }
+    Phone::Way.settle
+    assert_equal [ :off, true ], Batches::PhoneWay.calls.last
+    Batches::PhoneWay.says = nil
+    Batches::PhoneWay.failing = true
+    Phone::WatchJob.perform_now
+    assert Phone::Way.resting
+    Batches::PhoneWay.failing = false
+    Phone::WatchJob.perform_now
+    assert_equal ORIGIN, Phone::Way.open.origin
+  end
+
+  test "is not up again on another port, by another address, with another thing to accept or with the extension off" do
+    { "another port" => -> { Brain::PhonePort.number = PORT + 1 }, "no port" => -> { Brain::PhonePort.number = nil }, "another address" => -> { Batches::PhoneWay.address = "https://outra-demo.rede.example" },
+      "another thing" => -> { Batches::PhoneWay.says = { accept: { title: "x", text: "y", what: "outra-demo", label: "z" } } },
+      "off" => -> { acting_as(:owner) { Extension.find_by!(name: "batches").turn_off } } }.each do |what, changed|
+      open_and_rest
+      changed.call
+      Phone::Way.settle
+      assert_equal [ nil, nil, [], "extension_phone_way_closed" ], [ Phone::Way.kept, Phone::Way.resting, Phone::Way.leaving, Event.last.action ], what
+      assert_equal [ :off, true ], Batches::PhoneWay.calls.last, what
+      Brain::PhonePort.number, Batches::PhoneWay.address, Batches::PhoneWay.says = PORT, ORIGIN, nil
+      acting_as(:owner) { Extension.turn_on("batches") }
+    end
+  end
+
+  test "what makes the address unsafe while Brain was stopped closes it at the start, and so does a refusal that waiting does not end" do
+    open_and_rest
+    Batches::PhoneWay.says = { problem: { title: "Na praça", text: "y", closes: true } }
+    Phone::Way.settle
+    assert_equal [ nil, "Na praça" ], [ Phone::Way.resting, Event.last.particulars["why"] ]
+    Batches::PhoneWay.says = nil
+
+    { "way" => true, "address" => false }.each do |step, waits|
+      open_and_rest
+      just_before(Batches::PhoneWay, :turn_on) { raise Brain::Extensions::PhoneWayRefused.new(title: "Ocupada", text: "y", step:) }
+      Phone::Way.settle
+      assert_equal waits, Phone::Way.resting.present?, step
+      in_person { Phone::Way.turn_off }
+    end
+    assert_equal "Ocupada", Event.where(action: "extension_phone_way_closed").order(:id).last.particulars["why"]
+  end
+
+  test "off while it rests is off, and a stop whose extension fails keeps his word" do
+    open_and_rest
+    assert in_person { Phone::Way.turn_off }
+    assert_equal [ nil, [] ], [ Phone::Way.resting, Phone::Way.leaving ]
+
+    open_way
+    Batches::PhoneWay.failing = true
+    assert_error_reported(RuntimeError) { Phone::Way.rest }
+    stop_ends
+    Batches::PhoneWay.failing = false
+    Phone::Way.settle
+    assert_equal ORIGIN, Phone::Way.open.origin
+  end
+
+  test "a program of his opens by his press in person alone" do
+    Batches::PhoneWay.window = Caderno::PhoneWay.window = true
+    [ { presence: "agent", quote: "abre" }, { presence: "owner", via: "phone" }, { presence: "system" }, { presence: "unattended" }, {} ].each do |who|
+      assert_raises(Brain::Error::ForbiddenPresence, who.inspect) { Current.set(opening_program: "batches", **who) { Phone::Way.open_program("batches") } }
+    end
+    [ nil, "caderno" ].each { |other| assert_raises(Brain::Error::ForbiddenPresence, "his voice, with no press for it") { in_person { Current.set(opening_program: other) { Phone::Way.open_program("batches") } } } }
+
+    # What the extension says as the page is drawn, or as he presses another thing, opens nothing.
+    tries = ->(*) { Phone::Way.open_program("batches") }
+    Batches::PhoneWay.says = tries
+    in_person { Current.set(opening_program: "batches") { assert_error_reported(Brain::Error::ForbiddenPresence) { Phone::Look.of("batches") } } }
+    Batches::PhoneWay.says = nil
+    assert_empty Batches::PhoneWay.calls
+
+    heard = nil
+    just_before(Batches::PhoneWay, :open_program) { heard = [ Current.voice, Current.opening_program, ActiveRecord::Base.current_preventing_writes ] }
+    press_open "batches"
+    assert_equal [ [ [ :program ] ], [ "extension", nil, true ] ], [ Batches::PhoneWay.calls, heard ]
+    assert_raises(Brain::Error::Validation, "it is off") { press_open "caderno" }
+    Batches::PhoneWay.window = nil
+    assert_raises(Brain::Error::Validation, "it opens none") { press_open "batches" }
+  end
+
+  test "a copy he restored while Brain was stopped, which does not know of the address or has it off, does not open it" do
+    File.write(File.join(@data_dir, Phone::Way::RESTING), { extension: "batches", address: ORIGIN, door: PORT }.to_json)
+    Phone::Way.settle
+    assert_equal [ nil, nil, [], [ [ :off, true ] ] ], [ Phone::Way.kept, Phone::Way.resting, Phone::Way.leaving, Batches::PhoneWay.calls ], "it never heard of it"
+
+    { "had it off" => -> { acting_as(:system) { Extension.find_by!(name: "batches").phone_way_closed(ORIGIN) } },
+      "had another on" => -> { acting_as(:owner) { Extension.find_by!(name: "batches").phone_way_opened("https://outra-demo.rede.example") } } }.each do |what, restored|
+      open_and_rest
+      restored.call
+      Phone::Way.settle
+      assert_equal [ nil, nil, [] ], [ Phone::Way.kept, Phone::Way.resting, Phone::Way.leaving ], what
+      assert_equal [ :off, true ], Batches::PhoneWay.calls.last, what
+    end
+  end
+
+  test "whether a way is on asks nothing of the extension's class, whose code would speak as he does" do
+    open_way
+    just_before(Batches::PhoneWay, :respond_to?) { flunk "asked in the voice of #{Current.voice}" }
+    assert in_person { Phone::Way.open.standing? }
+  end
+
+  test "the start puts the address up as the system and the extension, and nothing a phone asks does it" do
+    secret, = open_way && authorized
+    Phone::Way.rest
+    stop_ends
+    %w[ / /celular /tarefas ].each { |page| assert_nothing door("GET", page, cookie: secret), page }
+    assert_nothing door("POST", "/celular", params: { code: "x" })
+    assert Phone::Way.resting
+
+    heard = nil
+    just_before(Batches::PhoneWay, :turn_on) { heard = [ Current.presence, Current.voice, Current.letting_in ] }
+    Phone::Way.settle
+    assert_equal [ [ "system", "extension", nil ], ORIGIN ], [ heard, Phone::Way.open.origin ]
+  end
+
   test "an extension reads its own way alone: the address, the door it was sent to and how it stands" do
     assert_equal [ PORT, nil, nil, nil ], Brain::Extensions.phone_way("batches").then { [ it.port, it.address, it.sent_to, it.state ] }
     open_way
@@ -288,6 +420,15 @@ class Phone::WayTest < ActiveSupport::TestCase
   end
 
   private
+    def open_and_rest
+      open_way
+      Phone::Way.rest
+      stop_ends
+    end
+
+    # The process that stopped is gone, and its lock with it.
+    def stop_ends = Phone::Way.instance_variable_get(:@resting_lock).close
+
     # In a thread of its own, as another process would hold it: `flock` tells two openings of one file apart in one process too.
     def elsewhere(&) = Thread.new { Rails.application.executor.wrap(&) }.join
 

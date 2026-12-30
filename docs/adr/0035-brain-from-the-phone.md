@@ -205,3 +205,16 @@ it is. So on one shared port, a device in the network could write `Host: localho
 - **A cut before the address was known** leaves each of Brain's ten ports that leads to its door to be taken back. Two Brains of one computer have doors of their own, so neither takes the other's; only one that starts on the door the other had when it
   was cut could, and that address would have led to the wrong Brain.
 - **The suite cannot reach the real program.** Only an installed Brain knows the places it may be at. A test gives its own, and the servers that tests start in production are told there are none.
+
+## Amendment (P8-17b, interpretation, 2026-12-29): the address while Brain is stopped, and the button that opens Tailscale
+
+- **The address goes down at a clean stop and the same one goes up at the next start.** It answers the row "Whatever takes the phone's port while Brain is stopped" above. Puma has stopped answering and still holds the port when the address is taken
+  back, so there is no moment when another program can have it. His word stands, so History says nothing. Only that address comes back, on the same port, with the extension on and the name he accepted; otherwise the door closes and he turns it on.
+  *Fallback:* the address stays up while Brain is stopped, as before.
+- **A crash is not covered**, nor a stop with Tailscale off: the address stays, and the start finds it. A stop waits eight seconds for it at most.
+- **What puts it up again is his word in two places**: the file Brain left as it stopped, and the last thing History has of that way, which must be the turning on of this very address. So a copy he restored while Brain was stopped, which never heard of it or
+  has it off, opens nothing, and neither does another port, another name or an extension that went off. The start does it as the system, and no request does. *Fallback:* the file alone.
+- **A socket file in place of the port would cover both, and cannot be used**: Tailscale asks for `root` to serve one, even from its operator, and refuses it on Windows ([`tailscale.md`](../reference/tailscale.md)).
+- **A Tailscale that starts after Brain** is waited for, a minute at a time, and the page says that the address is coming back.
+- **"Abrir o Tailscale" is a press of Brain's own page that opens its window** by the system's opener, with the app as its one argument. It takes the press
+  itself (`Current.opening_program`), as letting a phone in does: his voice alone is not enough, since code of an extension runs as a page of his is drawn. It runs as the extension, writes nothing, and finds the program by itself: nothing of the request or of a `look` reaches it. *Fallback:* words that say where its icon is.

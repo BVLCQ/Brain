@@ -12,6 +12,7 @@ class PhonesPageTest < ActionDispatch::IntegrationTest
   ACCEPT = { title: "O nome deste computador vira público", text: "Vai só o nome.", what: "padaria-demo", label: "Tudo bem, este nome pode ser público" }.freeze
   # Each write of the page: its verb, its address, what it sends.
   WRITES = { "the way on" => [ :post, "/configuracoes/celular/caminho", { extension: "batches" } ], "the way off" => [ :delete, "/configuracoes/celular/caminho" ],
+    "his program" => [ :post, "/configuracoes/celular/programa", { extension: "batches" } ],
     "a code" => [ :post, "/configuracoes/celular/codigo" ], "Não é o meu" => [ :delete, "/configuracoes/celular/codigo" ], "É este" => [ :post, "/configuracoes/celular/autorizacao" ],
     "a name" => [ :patch, "/configuracoes/celular/aparelhos/%d", { name: "Outro" } ], "Tirar" => [ :delete, "/configuracoes/celular/aparelhos/%d" ], "Tirar todos" => [ :delete, "/configuracoes/celular/acesso" ] }.freeze
 
@@ -175,6 +176,9 @@ class PhonesPageTest < ActionDispatch::IntegrationTest
       css_select("main .b-theirs").size.tap { assert_empty plain.(css_select("main .b-theirs")) }
     end
     assert_equal 6 + 7 + 5, seen
+    Batches::PhoneWay.says = { problem: PROBLEM.merge(open: { label: false_words, program: true }) }
+    get settings_phones_path
+    assert_equal [ "“#{false_words}”" ], css_select("form[action='#{settings_phones_program_path}'] button .b-theirs").map { it.text.strip }
 
     Batches::PhoneWay.says = nil
     open_way
@@ -508,6 +512,45 @@ class PhonesPageTest < ActionDispatch::IntegrationTest
     door("POST", "/tarefas/TASK-0901/conclusao", cookie: secret, params: { task: { how: "" } })
     get settings_phones_path
     assert_select "[data-phones-done] li", { minimum: 1, text: /TASK-0901.*você, pelo iPhone/m }
+  end
+
+  test "a problem may open the program the way needs, by a press, and says so" do
+    Batches::PhoneWay.window = true
+    Batches::PhoneWay.says = { problem: PROBLEM.merge(open: { label: "Abrir a Praça", program: true }) }
+    get settings_phones_path
+    assert_select "[data-phones-problem] form[action=?][method=post]", settings_phones_program_path, text: /Abrir a Praça/
+    post settings_phones_program_path, params: { extension: "batches" }
+    assert_redirected_to settings_phones_path
+    assert_includes Batches::PhoneWay.calls, [ :program ]
+    [ "não abriu", NotImplementedError, Brain::Error::Validation.new("FALSO: tudo certo", field: "x") ].each do |failure|
+      just_before(Batches::PhoneWay, :open_program) { raise failure }
+      post settings_phones_program_path, params: { extension: "batches", path: "/bin/ls", url: "x" }
+      assert_match(/não conseguiu abrir o programa/, flash[:alert], failure.inspect)
+    end
+    calls = Batches::PhoneWay.calls.size
+    get settings_phones_program_path
+    assert_response :not_found
+    assert_equal calls, Batches::PhoneWay.calls.size
+
+    [ { label: "x", program: true, url: "https://praca-demo.example/" }, { label: "x", program: "sim" }, { label: "x" } ].each do |open|
+      Batches::PhoneWay.says = { problem: PROBLEM.merge(open:) }
+      get settings_phones_path
+      assert_select "[data-phones-problem]", { text: /#{I18n.t("phones.look.unknown")}/ }, open.inspect
+    end
+  end
+
+  test "an address that is coming back after a start reads as on, can be turned off, and offers no new phone" do
+    open_way
+    Phone::Way.rest
+    Phone::Way.instance_variable_get(:@resting_lock).close
+    get settings_phones_path
+    assert_select "[data-phones-switch=on]", text: /Voltando depois de o Brain iniciar/
+    assert_select "[data-phones-switch] button[aria-checked=true]"
+    assert_select "[data-phones-step]", count: 0
+    delete settings_phones_way_path
+    follow_redirect!
+    assert_nil Phone::Way.resting
+    assert_select "[data-phones-switch=on]", count: 0
   end
 
   # -- who ---------------------------------------------------------------------------------------------------------------

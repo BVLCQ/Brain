@@ -1,5 +1,6 @@
 pt-BR:
   tailscale:
+    open_window: "Abrir o Tailscale"
     title: "Tailscale neste computador"
     said: "ligado, com a sua conta"
     accept:
@@ -34,12 +35,14 @@ pt-BR:
         again: "Já instalei"
       signed_out:
         title: "Entre na sua conta do Tailscale"
-        text: "O programa já está aqui, mas ninguém entrou nele. Abra o Tailscale, pelo ícone dele ao lado do relógio, e entre. No celular, use a mesma conta."
+        text: "O programa já está aqui, mas ninguém entrou nele. Abra o Tailscale e entre. No celular, use a mesma conta."
         hint: "O Tailscale pede para entrar de novo de tempos em tempos. Quando faltar pouco, o Brain avisa em Saúde."
+        open: "Ver como entrar"
         again: "Já entrei"
       closed:
         title: "Ligue o Tailscale neste computador"
-        text: "O programa está aqui, mas desligado. Abra o Tailscale, pelo ícone dele ao lado do relógio, e ligue a conexão."
+        text: "O programa está aqui, mas desligado. Abra o Tailscale e ligue a conexão."
+        open: "Ver como ligar"
         again: "Já liguei"
       starting:
         title: "O Tailscale está ligando"

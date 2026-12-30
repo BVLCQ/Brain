@@ -15,7 +15,7 @@ module PhoneDoor
   # what it answers, a call, or nil for an extension with no `look`.
   class Way
     class << self
-      attr_accessor :address, :calls, :failing, :kept
+      attr_accessor :address, :calls, :failing, :kept, :window
       attr_reader :says, :title
 
       # What a page was told a moment ago is not kept for a test's next page.
@@ -46,7 +46,9 @@ module PhoneDoor
 
       def look(port:) = says.respond_to?(:call) ? says.call(port) : says
 
-      def respond_to?(name, *) = name == :look ? !says.nil? : name == :title ? !title.nil? : super
+      def open_program = calls << [ :program ]
+
+      def respond_to?(name, *) = name == :look ? !says.nil? : name == :title ? !title.nil? : name == :open_program ? !!window : super
     end
   end
 
@@ -63,7 +65,7 @@ module PhoneDoor
       PhonesController::PACE.clear
       [ Batches, Caderno ].each do |extension|
         extension.const_set(:PhoneWay, Class.new(Way)) unless extension.const_defined?(:PhoneWay, false)
-        extension::PhoneWay.address, extension::PhoneWay.calls, extension::PhoneWay.failing, extension::PhoneWay.says, extension::PhoneWay.title = ORIGIN, [], false, nil, nil
+        extension::PhoneWay.address, extension::PhoneWay.calls, extension::PhoneWay.failing, extension::PhoneWay.says, extension::PhoneWay.title, extension::PhoneWay.window = ORIGIN, [], false, nil, nil, nil
       end
       turn_on_test_extension
     end
@@ -100,6 +102,9 @@ module PhoneDoor
     answer = door("POST", "/celular", params: { code: })
     [ secret_in(answer), Device.waiting ]
   end
+
+  # "Abrir o …", pressed for this extension.
+  def press_open(name) = in_person { Current.set(opening_program: name) { Phone::Way.open_program(name) } }
 
   # "É este", pressed for this phone.
   def let_in(device, **said)

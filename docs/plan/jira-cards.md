@@ -232,6 +232,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P8-15b | Celular: o que aparece nele e o nome dele no histórico | no celular só há botão que funciona, e o histórico diz qual aparelho foi |
 | P8-16 | Celular: a tela para autorizar, ver e tirar aparelhos | autorizar, recusar, código vencido e tirar o acesso, na tela |
 | P8-17 | Extensão oficial do Tailscale | liga e desliga o endereço nos três sistemas; exposição pública recusada |
+| P8-17b | Celular: o endereço sai quando o Brain para e volta quando ele inicia | parar e iniciar mantém o acesso; ninguém recebe o celular no lugar do Brain |
 | P8-18 | Celular: as telas vistas no aparelho | sem nada cortado em 360, 390 e 430 px; nada do dono guardado no celular |
 | P8-19 | (DONO) Usar o Brain no seu celular | dono usando fora de casa, ou a lista do que faltou |
 

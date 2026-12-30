@@ -80,6 +80,7 @@ class PhonesTailscaleTest < ApplicationSystemTestCase
     visit settings_phones_path
     until_answered { press "l" }
     see "leaving", "[data-phones-leaving=tailscale]"
+    assert_selector "[data-phones-leaving=tailscale]", text: "Ele tenta de novo a cada minuto, e o endereço sai assim que der."
     assert_nil Phone::Way.open
   end
 

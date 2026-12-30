@@ -4,7 +4,7 @@ module Tailscale
   # part of an error, of the log or of a page.
   #
   # Only an installed Brain knows where to look. A checkout and the suite have no place of their own, so neither can run the program
-  # of the computer they are on (P8-17): a test gives its own places, and test_helper.rb closes the servers it starts in production too.
+  # of the computer they are on (P8-17), and neither can the demo: a test gives its own places, and test_helper.rb closes the servers it starts in production too.
   class Program
     # Why a call came to nothing: :missing, :unusable (it is there and does not run), :silent (past its time), :closed (Tailscale is not
     # running), :refused (no permission) or :unread (it answered what Brain does not know).
@@ -24,7 +24,7 @@ module Tailscale
       "linux" => %w[ /usr/bin/tailscale /usr/local/bin/tailscale /usr/sbin/tailscale /snap/bin/tailscale ].freeze,
       "wsl2" => [ "/mnt/c/Program Files/Tailscale/tailscale.exe" ].freeze
     }.freeze
-    class_attribute :places, default: Rails.env.local? || ENV["BRAIN_TAILSCALE"] == "none" ? {} : PLACES, instance_accessor: false
+    class_attribute :places, default: Rails.env.local? || ENV["BRAIN_DEMO"] == "1" || ENV["BRAIN_TAILSCALE"] == "none" ? {} : PLACES, instance_accessor: false
 
     # The most seconds a question and a change may take when he turns the address on or off, on a computer that is busy. `look` is for all that
     # is asked together for a page, starts included: the Core waits five for the whole answer (Phone::Look::Asked).
@@ -36,6 +36,11 @@ module Tailscale
     KEPT = %w[ HOME USER LOGNAME TMPDIR XDG_RUNTIME_DIR WSL_INTEROP WSL_DISTRO_NAME ].freeze
     # On macOS the program inside the app opens the app's window without the first.
     ALWAYS = { "TAILSCALE_BE_CLI" => "1", "LC_ALL" => "C" }.freeze
+
+    # Opens a window of his, and waits for nothing.
+    class_attribute :opener, instance_accessor: false, default: ->(command, environment) {
+      Process.detach(Process.spawn(environment, *command, in: File::NULL, out: File::NULL, err: File::NULL, unsetenv_others: true, close_others: true, pgroup: true))
+    }
 
     NOT_RUN = [ 126, 127 ].freeze
     CLOSED = /failed to connect|is tailscale running|not running/i
@@ -52,6 +57,13 @@ module Tailscale
     def initialize(path, within: nil)
       @path = path
       @ends = now + within if within
+    end
+
+    # Whether it has a window to open: Linux's and the open source one of macOS have none.
+    def window? = window.present?
+
+    def show
+      self.class.opener.call(window, ENV.to_h.slice(*KEPT, "PATH")) if window?
     end
 
     # What it says in JSON. The parser's own error quotes the text, so it goes no further.
@@ -92,6 +104,15 @@ module Tailscale
     end
 
     private
+      # The system's own opener with Tailscale's window as its one argument: the app the program is inside of, or, on Windows, the one beside it.
+      def window
+        if (app = path[%r{\A/.+?\.app(?=/)}])
+          [ "open", app ]
+        elsif (drive, folder = path.match(%r{\A/mnt/([a-z])/(.+)/[^/]+\.exe\z})&.captures)
+          [ "explorer.exe", "#{drive.upcase}:\\#{folder.tr("/", "\\")}\\tailscale-ipn.exe" ]
+        end
+      end
+
       # A little past the limit is enough to know that it is past it; the rest is read and dropped, so the program never waits.
       def read(io)
         said = +"".b

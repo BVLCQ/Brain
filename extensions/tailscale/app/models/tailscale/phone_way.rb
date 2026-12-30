@@ -6,7 +6,10 @@ module Tailscale
     DOWNLOAD = "https://tailscale.com/download".freeze
     MACHINES = "https://login.tailscale.com/admin/machines".freeze
     PRICES = "https://tailscale.com/pricing".freeze
-    # Where each problem leads. One that is not here has only the button that looks again.
+    # Those that his Tailscale's own window settles, where it has one.
+    IN_THE_WINDOW = %i[ signed_out closed ].freeze
+    WITHOUT_ONE = { "linux" => "https://tailscale.com/kb/1031/install-linux" }.tap { it.default = "https://tailscale.com/kb/1065/macos-variants" }.freeze
+    # Where each other problem leads. One that is not here has only the button that looks again.
     LEADS = {
       missing: DOWNLOAD, unusable: DOWNLOAD, unread: DOWNLOAD, unapproved: MACHINES,
       refused: "https://tailscale.com/kb/1080/cli", https: "https://login.tailscale.com/admin/dns",
@@ -29,6 +32,8 @@ module Tailscale
 
         { said: I18n.t("tailscale.said"), accept: accept(now.name), notices: notices(now) }
       end
+
+      def open_program = Program.find.show
 
       # Answers the address. Asked again, for one that Brain keeps, it is that one or none.
       def turn_on(port:)
@@ -88,7 +93,17 @@ module Tailscale
         end
 
         def leads(why, label)
-          { label:, url: LEADS.fetch(why) } if label && LEADS.key?(why)
+          if IN_THE_WINDOW.include?(why)
+            window? ? { label: I18n.t("tailscale.open_window"), program: true } : { label:, url: WITHOUT_ONE[Brain::Extensions.platform] }
+          elsif label && LEADS.key?(why)
+            { label:, url: LEADS.fetch(why) }
+          end
+        end
+
+        def window?
+          Program.find.window?
+        rescue Program::Failed
+          false
         end
 
         def accept(name) = { title: I18n.t("tailscale.accept.title"), text: I18n.t("tailscale.accept.text"), what: name, label: I18n.t("tailscale.accept.label") }

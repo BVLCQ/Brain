@@ -3,9 +3,9 @@
 <section class="card border border-base-300 bg-base-100" data-phones-switch="<%= on ? "on" : "off" %>">
   <div class="card-body gap-3">
     <div class="flex flex-wrap items-center gap-3">
-      <span class="<%= class_names("status status-lg", { "status-success": on && !phones.problem, "status-warning": on && phones.problem }) %>" aria-hidden="true"></span>
+      <span class="<%= class_names("status status-lg", { "status-success": on && !phones.problem && !phones.resting?, "status-warning": on && (phones.problem || phones.resting?) }) %>" aria-hidden="true"></span>
       <div class="min-w-48 flex-1">
-        <h2 class="font-semibold"><%= on ? phones.problem ? t(".on_with_problem") : t(".on") : t(".off") %></h2>
+        <h2 class="font-semibold"><%= on ? phones.problem ? t(".on_with_problem") : phones.resting? ? t(".coming_back") : t(".on") : t(".off") %></h2>
         <% if on %>
           <p class="text-sm text-muted"><%= t(".by", title: way_name(phones.offer)) %> <span class="break-all font-mono"><%= phones.way.authority %></span></p>
         <% else %>

@@ -265,6 +265,55 @@ class Tailscale::PhoneWayTest < ActiveSupport::TestCase
     assert_equal his, served
   end
 
+  test "a stop takes the address down and the start puts the same one up, with all else he serves left as it was" do
+    world "serve" => HIS
+    accept_and_turn_on
+    on = served
+    Phone::Way.rest
+    assert_equal HIS, served
+    assert_equal [ nil, NAME ], [ look.problem, look.accept.what ], "nothing is missing: it rests"
+    Phone::Way.instance_variable_get(:@resting_lock).close
+
+    world "status" => status("Stopped")
+    Phone::Way.settle
+    assert_equal [ HIS, true ], [ served, Phone::Way.resting.present? ]
+    world "status" => status
+    Phone::WatchJob.perform_now
+    assert_equal [ on, URL ], [ served, Phone::Way.open.origin ]
+
+    Phone::Way.rest
+    Phone::Way.instance_variable_get(:@resting_lock).close
+    his = { "TCP" => { "8840" => { "TCPForward" => "127.0.0.1:5432" } } }
+    world "serve" => his
+    Phone::Way.settle
+    assert_equal [ nil, nil, his, problem(:taken) ], [ Phone::Way.open, Phone::Way.resting, served, Event.last.particulars["why"] ], "he gave the port to something else meanwhile"
+  end
+
+  test "Abrir o Tailscale opens its window where it has one, and leads to the maker's page where it has none" do
+    opened = []
+    before, Tailscale::Program.opener = Tailscale::Program.opener, ->(command, environment) { opened << [ command, environment.keys ] }
+    world "status" => status("NeedsLogin")
+    assert_equal [ false, "https://tailscale.com/kb/1065/macos-variants" ], on_system("apple_silicon") { look.problem.open.then { [ it.program, it.url ] } }
+    assert_equal "https://tailscale.com/kb/1031/install-linux", on_system("linux") { look.problem.open.url }
+    press_open "tailscale"
+    assert_empty opened
+
+    inside = @tailscale.join("Tailscale.app/Contents/MacOS").tap(&:mkpath).join("Tailscale")
+    FileUtils.cp(program, inside)
+    FileUtils.cp(@tailscale.join("state.json"), inside.dirname)
+    use_places inside
+    assert_equal [ I18n.t("tailscale.open_window"), true, nil ], look.problem.open.then { [ it.label, it.program, it.url ] }
+    press_open "tailscale"
+    assert_equal [ "open", @tailscale.join("Tailscale.app").to_s ], opened.sole.first
+    assert_not_includes opened.sole.last, "TAILSCALE_BE_CLI"
+
+    Tailscale::Program.new(Tailscale::Program::PLACES["wsl2"].sole).show
+    assert_equal [ "explorer.exe", 'C:\Program Files\Tailscale\tailscale-ipn.exe' ], opened.last.first
+    assert_nil Tailscale::Program.new("/usr/bin/tailscale").show
+  ensure
+    Tailscale::Program.opener = before
+  end
+
   test "two Brains on one computer each have their address, and one never touches the other's" do
     accept_and_turn_on
     other = served.deep_dup

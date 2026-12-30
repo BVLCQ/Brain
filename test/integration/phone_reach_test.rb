@@ -23,7 +23,7 @@ class PhoneReachTest < ActionDispatch::IntegrationTest
     "authorise a terminal" => [ "POST", "/configuracoes/agentes/autorizar" ], "another phone's code" => [ "POST", "/configuracoes/celular/codigo" ],
     "another phone's yes" => [ "POST", "/configuracoes/celular/autorizacao" ], "the page of his phones" => [ "GET", "/configuracoes/celular" ],
     "the pairing's state" => [ "GET", "/configuracoes/celular.json" ], "what waits, refused" => [ "DELETE", "/configuracoes/celular/codigo" ], "the way on" => [ "POST", "/configuracoes/celular/caminho" ],
-    "the way off" => [ "DELETE", "/configuracoes/celular/caminho" ], "its own access" => [ "DELETE", "/configuracoes/celular/aparelhos/1" ], "its own name" => [ "PATCH", "/configuracoes/celular/aparelhos/1" ],
+    "the way off" => [ "DELETE", "/configuracoes/celular/caminho" ], "a program of his" => [ "POST", "/configuracoes/celular/programa" ], "its own access" => [ "DELETE", "/configuracoes/celular/aparelhos/1" ], "its own name" => [ "PATCH", "/configuracoes/celular/aparelhos/1" ],
     "every phone's access" => [ "DELETE", "/configuracoes/celular/acesso" ], "his phones, as an agent reads them" => [ "GET", "/configuracoes/celular/aparelhos.json" ], "turn an extension on" => [ "POST", "/configuracoes/extensoes/processes/ligar" ],
     "a door's switch" => [ "POST", "/configuracoes/portas/docs/chave" ], "send an export" => [ "POST", "/exportacoes/PUB-0001/envio" ],
     "save a file" => [ "POST", "/exportacoes" ], "download" => [ "GET", "/documentos/SRC-0901/baixar" ], "the plan" => [ "POST", "/planejamento/GOAL-91/projetos" ],

@@ -19,7 +19,7 @@ class Configurations::PhoneWaysController < Configurations::BaseController
 
   # Also what asks again for an address that an earlier try could not take back.
   def destroy
-    was_open = Phone::Way.kept.present?
+    was_open = (Phone::Way.kept || Phone::Way.resting).present?
     outcome = Phone::Way.turn_off ? { notice: was_open ? t("configurations.phone_ways.destroy.closed") : t("configurations.phone_ways.destroy.taken_back") } : { alert: t("configurations.phone_ways.destroy.left_on") }
     redirect_to settings_phones_path, status: :see_other, **outcome
   end
