@@ -1,0 +1,92 @@
+{
+  "name": "fix-421-mobile",
+  "description": "Issue 421 on the bakery demo: a question about somebody Brain knows and somebody it does not has the lines of the first and names the second, and one that denies what Brain cannot tell says it could not be read, and never \"Não consta\".",
+  "seed": "bin/rails demo:reset. Memory stays off, so nothing is asked of any server.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/perguntas/nova"
+    },
+    {
+      "wait_for": "main [name=question]"
+    },
+    {
+      "fill": {
+        "selector": "main [name=question]",
+        "value": "quais as pendências da Marina-demo e do contador?"
+      }
+    },
+    {
+      "click": "main button:has-text('Perguntar')"
+    },
+    {
+      "wait_for": "main [data-leg=record] [data-missing]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "Não encontrei nos registros: contador."
+    },
+    {
+      "screenshot": "421-perguntar-nao-encontrei"
+    },
+    {
+      "goto": "/perguntas/nova"
+    },
+    {
+      "wait_for": "main [name=question]"
+    },
+    {
+      "fill": {
+        "selector": "main [name=question]",
+        "value": "o que eu não preciso fazer hoje?"
+      }
+    },
+    {
+      "click": "main button:has-text('Perguntar')"
+    },
+    {
+      "wait_for": "main [data-answer=unread]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "O Brain ainda não sabe se consta."
+    },
+    {
+      "screenshot": "421-perguntar-nao-li"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "turbo-frame#memory_recall_test"
+    },
+    {
+      "fill": {
+        "selector": "turbo-frame#memory_recall_test input[name=pergunta]",
+        "value": "quais as pendências da Marina-demo e do contador?"
+      }
+    },
+    {
+      "click": "role=button[name='Testar a recuperação']"
+    },
+    {
+      "wait_for": "turbo-frame#memory_recall_test [data-leg=record] [data-missing]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "Não encontrei nos registros: contador."
+    },
+    {
+      "screenshot": "421-lembrar-nao-encontrei"
+    }
+  ]
+}

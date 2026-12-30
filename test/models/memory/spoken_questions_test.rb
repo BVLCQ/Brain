@@ -203,7 +203,7 @@ class Memory::SpokenQuestionsTest < ActiveSupport::TestCase
     "tirando o que é meu, o que mais tá atrasado" => %w[ TASK-7007 ],
     "o que tá atrasado menos o gás" => %w[ TASK-7007 TASK-0908 ],
     "sem contar a marina-demo, quem tá atrasado" => MINE_LATE,
-    "quais prazos não dependem de mim" => %w[ TASK-7007 TASK-0903 TASK-7003 ],
+    "quais prazos não dependem de mim" => LATE,
     "o que a marina-demo ainda não entregou e já venceu" => %w[ TASK-7007 ],
     "o que eu não fiz e tá atrasado" => MINE_LATE,
     "o que ainda não venceu pra mim" => %w[ TASK-0901 TASK-7002 TASK-7004 ],
@@ -342,7 +342,7 @@ class Memory::SpokenQuestionsTest < ActiveSupport::TestCase
   test "leaves out of a list the thing its records have nothing to do with, and not what a no only speaks of" do
     others = %w[ TASK-7007 TASK-0908 ]
     assert_answers "o que está atrasado que não envolve o gás?" => others, "o que está atrasado e não inclui o gás?" => others, "o que está atrasado que não tem o gás?" => others,
-      "quem não tem nada com o gás está atrasado?" => others, "não quero saber do gás, o que mais está atrasado?" => others, "mas não é o gás que está atrasado?" => LATE,
+      "quem não tem nada com o gás está atrasado?" => LATE, "não quero saber do gás, o que mais está atrasado?" => others, "mas não é o gás que está atrasado?" => LATE,
       "o que está atrasado, o gás não?" => others, "não é o aluguel, o que mais vence?" => LATE, "o que não paguei do gás e está atrasado?" => %w[ TASK-7013 ],
       "não esquece o aluguel, quando vence?" => %w[ TASK-7002 ], "o que está atrasado que não tem nada a ver com o gás?" => others,
       "o que está atrasado que não faz parte do cardápio?" => %w[ TASK-7007 TASK-7013 ], "o que está atrasado que não é relacionado ao gás?" => others,
@@ -388,8 +388,8 @@ class Memory::SpokenQuestionsTest < ActiveSupport::TestCase
   end
 
   test "knows it cannot tell who is not late, what is not due by a day, nor what has no date" do
-    assert_answers "quem não está atrasado?" => [], "quem da equipe ainda não está atrasado?" => [], "o que não vence hoje?" => [], "o que não está bloqueado?" => [], "quais tarefas não têm prazo?" => [], "o que está sem prazo?" => [],
-      "o que está atrasado e não está pendente?" => [], "quais tarefas concluídas não estão atrasadas?" => []
+    assert_unread "quem não está atrasado?", "quem da equipe ainda não está atrasado?", "quem não tem tarefa atrasada?", "quem está sem pendência?", "o que não vence hoje?", "o que não está bloqueado?",
+      "quais tarefas não têm prazo?", "o que está sem prazo?", "tarefas sem prazo", "quais tarefas concluídas não estão atrasadas?"
     assert_answers "quem está atrasado?" => LATE, "o que vence hoje?" => LATE, "o aluguel não vence hoje?" => %w[ TASK-7002 ]
   end
 
@@ -412,11 +412,49 @@ class Memory::SpokenQuestionsTest < ActiveSupport::TestCase
     assert_not_predicate Memory::Question.new("o que eu preciso fazer para renovar o alvará?"), :record?
   end
 
+  # The independent review of #421: 663 questions, with what was answered before and lost. A "não" of another sentence denies nothing here.
+  OF_ANOTHER_SENTENCE = {
+    "o que está atrasado porque não chega o alvará?" => LATE, "o que está atrasado enquanto não abre a loja?" => LATE, "o que está atrasado e a loja não abre sem o alvará?" => LATE,
+    "o que está atrasado que não anda sem a Marina-demo?" => LATE, "o que está atrasado e não deixa a Marina-demo trabalhar?" => LATE, "o que está atrasado já que não depende da Marina-demo?" => LATE,
+    "o que está atrasado porque não responde a Marina-demo?" => LATE, "o que está atrasado que não pode ficar sem o alvará?" => LATE, "o que está atrasado que não avança com a Marina-demo?" => LATE,
+    "o que está atrasado e trava a loja se não paga o gás?" => %w[ TASK-7013 ],
+    "não vou na loja hoje, o que mais está atrasado?" => LATE, "não consegui falar com a Marina-demo, o que mais está atrasado?" => LATE, "não posso esquecer o gás, o que mais está atrasado?" => LATE,
+    "não encontro o alvará, o que mais está atrasado?" => LATE, "não paguei o gás, o que mais está atrasado?" => LATE, "a loja não está aberta, o que mais está atrasado?" => LATE,
+    "não quero esquecer o gás, o que mais está atrasado?" => LATE, "não quero comprar, o que mais está atrasado?" => LATE, "o que está atrasado que não tem o gás pra entregar?" => LATE, "não quero falar com a Marina-demo, o que mais está atrasado?" => LATE,
+    "não vou na loja hoje, o que está atrasado?" => LATE, "não falo com a Marina-demo hoje, o que está atrasado?" => LATE, "não posso esquecer o gás, o que está atrasado?" => LATE, "não gosto do gás, o que está atrasado?" => LATE,
+    "o que está atrasado, não o alvará" => MINE_LATE, "quais estão atrasadas, não as da Marina-demo" => MINE_LATE, "não o alvará, o que está atrasado" => MINE_LATE, "não as minhas, quais estão atrasadas" => %w[ TASK-7007 ],
+    "o que está atrasado e não vence hoje?" => LATE, "o que está atrasado sem prazo novo?" => LATE, "o que não vence hoje mas já está atrasado?" => LATE, "o que está atrasado e não está bloqueado?" => LATE,
+    "o que está atrasado e não está pendente?" => LATE, "quem está atrasado e não está bloqueado?" => LATE, "não preciso mandar nada pra Marina-demo hoje, o que está pendente?" => LATE
+  }.freeze
+
+  test "answers what is asked when a no is of another sentence, and denies nothing of the answer" do
+    assert_answers OF_ANOTHER_SENTENCE
+    # Known: who or what a sentence before it is of is still asked about, as when nothing is denied.
+    assert_answers "o alvará não está fechado, o que mais está atrasado?" => %w[ TASK-7007 ]
+  end
+
+  test "says it could not read what he does not have to do, or refuses, and never that nothing is recorded" do
+    assert_unread "o que eu não preciso fazer hoje?", "o que eu não tenho que fazer?", "o que a Marina-demo não precisa entregar?", "o que eu não preciso mandar pra Marina-demo?", "não me mostre o que não está atrasado",
+      "não quero saber do que não está atrasado", "me poupe do que não está atrasado", "tirando o que não está atrasado, o que tem?", "menos as que não estão atrasadas, quais tarefas tem?", "não me diga o que está no prazo",
+      "tirando o que não está pendente, o que vence?", "não me fala do alvará, o que está atrasado?", "não quero saber da TASK-0908, o que está atrasado?"
+    assert_answers "o que eu preciso fazer hoje?" => MINE, "não sei o que não está atrasado" => ON_TIME, "não esquece o que não está atrasado" => ON_TIME, "me diz pelo menos o que não está atrasado" => ON_TIME, "não me mostre o que não está atrasado, me mostre o que está atrasado" => LATE,
+      "o que tenho que mandar pra Marina-demo?" => %w[ TASK-7007 ], "o que não mandei pra Marina-demo?" => %w[ TASK-7007 ], "o que a Marina-demo tem que mandar?" => MARINA
+    # He refuses what the first three lines do not have, though the records do.
+    assert_answers "não quero saber da conta de luz, o que está atrasado?" => LATE, "não me fala do IR, o que falta pagar?" => %w[ TASK-7003 TASK-7002 TASK-7004 ]
+  end
+
+  test "reads what is on time, however he says so of a list" do
+    assert_answers "o que não está fora do prazo?" => ON_TIME, "o que não passou do prazo?" => ON_TIME, "qual tarefa não está atrasada?" => ON_TIME, "quantas tarefas não estão atrasadas?" => ON_TIME,
+      "só as que não estão atrasadas" => ON_TIME, "tarefas sem atraso" => ON_TIME, "o que está no prazo?" => ON_TIME, "tarefas no prazo" => ON_TIME, "o que não está mais atrasado?" => ON_TIME, "o que não está ainda atrasado?" => ON_TIME
+    assert_answers "o que está fora do prazo?" => LATE, "o que não está mais no prazo?" => LATE, "o aluguel está no prazo?" => %w[ TASK-7002 ], "acho que o alvará está no prazo, confere?" => %w[ TASK-7007 ], "qual tarefa está atrasada?" => LATE, "sem atraso, por favor: o que está pendente?" => LATE
+    # Whether a project is on time, Brain does not tell.
+    assert_answers "o que não está atrasado na reforma?" => []
+  end
+
   test "leaves out what a sentence of its own turns down before what else he asks, and tells no list that may have it" do
     assert_answers "Não quero saber da Marina-demo, o que mais está pendente?" => MINE_LATE, "não quero saber do gás nem do alvará, o que mais está atrasado?" => %w[ TASK-0908 ],
-      "não paguei o gás, o que mais está atrasado?" => %w[ TASK-7007 TASK-0908 ], "não esquece do gás, o que mais está atrasado?" => LATE
-    # Known: with no "mais" Brain cannot tell what he does not want from what he only speaks of.
-    assert_answers "não me fala do alvará, o que está atrasado?" => [], "não quero saber da TASK-0908, o que está atrasado?" => [],
+      "não esquece do gás, o que mais está atrasado?" => LATE
+    assert_answers "não quero o gás atrasado, o que mais está atrasado?" => LATE, "não me mostra o gás pra Marina-demo, o que mais está atrasado?" => LATE,
       "não consigo abrir o Jira, o que está atrasado?" => LATE, "não esquece do gás, o que está atrasado?" => LATE
   end
 
@@ -454,17 +492,23 @@ class Memory::SpokenQuestionsTest < ActiveSupport::TestCase
   end
 
   test "takes whoever it says has something for somebody, however the name is written" do
-    assert_answers "zuleica-demo tem algo atrasado?" => [], "o que a zuleica tem atrasado?" => [], "zuleica silva tem algo atrasado?" => [], "me diz se zuleica precisa resolver algo pendente" => []
+    assert_answers "zuleica-demo tem algo atrasado?" => [], "o que a zuleica tem atrasado?" => [], "me diz se Zuleica Silva tem algo atrasado?" => [], "aluguel tem algo atrasado?" => []
+    openers = %w[ afinal escuta beleza sexta segunda-feira dezembro claude ].map { "#{it} tem algo atrasado?" }
+    assert_answers [ *openers, "Afinal tem algo atrasado?", "essa sexta tem algo atrasado?", "o sistema tem algo atrasado?" ].index_with(LATE)
     assert_answers "marina-demo tem algo atrasado?" => %w[ TASK-7007 ], "hoje tem algo atrasado?" => LATE, "a gente tem algo atrasado?" => LATE, "padaria tem algo atrasado?" => LATE,
       "o alvará tem algo atrasado?" => %w[ TASK-7007 ], "o que exatamente tem pendente?" => LATE, "que conta tem vencida?" => LATE
-    # Known: said with nothing around it that tells, a name in small letters is like any other word.
-    assert_answers "tarefas atrasadas zuleica" => LATE
+    # Known: said with nothing around it that tells, a name in small letters is like any other word, and so is one that opens what he says.
+    assert_answers "tarefas atrasadas zuleica" => LATE, "zuleica silva tem algo atrasado?" => LATE, "Zuleica tem algo atrasado?" => LATE
   end
 
   test "answers for the person it knows beside somebody it does not" do
     assert_answers "Quais as pendências da Marina-demo e do contador?" => MARINA, "quais as pendências do contador e da Marina-demo?" => MARINA, "quais as pendências do contador?" => [],
       "quais as pendências da Marina-demo, do contador e do Caio-demo?" => [ "TASK-7007", "TASK-0903", "TASK-7003" ],
       "quais as pendências da Marina-demo e do alvará?" => %w[ TASK-7007 ], "quais as pendências da Marina-demo no contador?" => []
+    assert_equal [ [ "contador" ], [ "contador novo" ], [ "seguro" ], [ "Zé" ], [], [], [] ], [ "Quais as pendências da Marina-demo e do contador?", "quais as pendências do contador novo e da Marina-demo?", "quais as pendências da Marina-demo e do seguro?",
+      "o que a Marina-demo e o Zé têm atrasado?", "quais as pendências da Marina-demo?", "quais as pendências do contador?", "o que está com a Marina-demo no contador?" ].map { Memory::Question.new(it).missing }
+    # What joins the two is the same word, or it is of something else.
+    assert_answers "quais as pendências no contador e da Marina-demo?" => []
     # Known: beside a thing Brain has, it still asks for what is of both.
     assert_answers "quais as pendências da reforma e da Marina-demo?" => []
   end
@@ -509,6 +553,11 @@ class Memory::SpokenQuestionsTest < ActiveSupport::TestCase
 
   private
     def leg(text) = Memory::RecordLeg.new(Memory::Question.new(text)).parts
+
+    # The leg says it could not read the question, and tells no record.
+    def assert_unread(*texts)
+      assert_empty texts.reject { |text| Memory::RecordLeg.new(Memory::Question.new(text)).then { it.unread? && it.parts.empty? } }
+    end
 
     def calls(text)
       count = 0

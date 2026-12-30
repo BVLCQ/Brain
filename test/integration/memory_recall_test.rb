@@ -56,6 +56,39 @@ class MemoryRecallTest < ActionDispatch::IntegrationTest
     Folding.define_singleton_method(:fold, fold)
   end
 
+  # Read in no time, and known not to be readable (issue #421): "Não consta" would be false.
+  test "says that the records could not be read, on every face, when the question denies what Brain cannot tell" do
+    memory_server_with("SRC-0901" => "heitor-demo conferiu o forno a lenha às 5h")
+
+    [ "o que eu não preciso fazer hoje?", "não me fala do cardápio, o que está atrasado?" ].each do |asked|
+      assert_said_everywhere "unread", asked, legs: %w[ empty unconfirmed ]
+      assert_equal [ "unread", true ], response_to(asked).values_at("legs", "route").then { |legs, route| [ legs["record"], route["record"] ] }
+    end
+  end
+
+  # Issue #421: hers are told, and that nothing is recorded of the other one is told with them.
+  test "names, on every face, whom it asks about beside somebody Brain knows and no record is of" do
+    asked = "quais as pendências do caio-demo e do contador?"
+    said = I18n.t("memory.recall.missing", names: "contador")
+
+    body, error = mcp_call("brain_memory", { action: "recall", params: { question: asked } }, token: mcp_token(:read))
+    assert_not error
+    assert_equal [ "1 parte com fonte. #{said}", [ "contador" ] ], [ body["summary"], body.dig("data", "missing") ]
+
+    get dev_session_path
+    assert_equal [ "contador" ], response_to(asked)["missing"]
+    assert_not response_to("quais as pendências do caio-demo?").key?("missing")
+    get settings_memory_recall_test_path(format: :json), params: { pergunta: asked }
+    assert response.parsed_body["summary"].end_with?(said), response.parsed_body["summary"]
+    get settings_memory_recall_test_path, params: { pergunta: asked }
+    assert_select "[data-leg=record] [data-missing]", said
+    post conversations_path, params: { question: asked }
+    follow_redirect!
+    assert_select "[data-leg=record] [data-part]", 1
+    assert_select "[data-leg=record] [data-missing]", said
+    assert_equal "1 parte com fonte. #{said}", ConversationTurn.last.summary
+  end
+
   test "asks the banks all the same when the records could not be read" do
     memory_server_with("SRC-0901" => "heitor-demo conferiu o forno a lenha às 5h", "SRC-0905" => "forno a lenha: varrer as brasas antes de assar")
     fold = Folding.method(:fold)
@@ -209,6 +242,11 @@ class MemoryRecallTest < ActionDispatch::IntegrationTest
   private
     # The JSON face, MCP, the recall test on both faces, /ask and the hook, each in the words of `name`, and none with "Não consta".
     # The last page asked is /ask's.
+    def response_to(asked)
+      get memory_recall_path(format: :json), params: { question: asked }
+      response.parsed_body.fetch("data")
+    end
+
     def assert_said_everywhere(name, asked, legs:)
       summary = I18n.t("memory.recall.#{name}")
       words = [ I18n.t("conversations.answer.#{name}"), I18n.t("conversations.answer.details.#{name}") ]

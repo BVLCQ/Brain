@@ -194,27 +194,33 @@ documents over the 25 (the playbook, which answers none of them), and no guide a
 ## Amendment (2026-12-30, issue 421): item 8, what a "não" denies and what is said to be unknown
 
 Item 8 gave the general list whenever a "não" was not certain, so the answer to "o que não depende da Marina-demo?" had Marina-demo's task in it.
-What he says he does not want is now never in the answer, or there is no answer. Where item 8 says otherwise, this stands:
+A "não" now changes the answer only when a short, closed list says surely what it denies. Any other "não" is of another sentence ("porque não chega o
+alvará", "não vou na loja hoje, …"), and the question is read as before. When the list says that the "não" is about the answer and Brain cannot tell how, the
+record leg is `unread`: "não sei se consta", and never "Não consta", which would be false. Where item 8 says otherwise, this stands:
 
-- **A "não" before a word of state, in a list, asks for the others:** "não estão atrasadas" is what is open and not late, "não está
-  pendente" what is done, "não foi concluído" what is open. Asked of one thing, or as "as tarefas não estão atrasadas?", it only asks whether
-  it is. Brain gives nothing for what it cannot tell by its records: who is not late (he may have another that is), what does not fall due by a
-  day, what is not blocked, what has no date.
-- **"Não" and what a record does, right before a name or a thing, leaves it out:** "que não depende da Marina-demo", "que não envolve o gás",
-  "que não tem a ver com o alvará". So does a sentence of its own before "o que mais" ("não quero saber do gás, o que mais…"). With no "mais", it may be
-  only small talk: the general list is given when it has nothing of what he named, else nothing.
+- **A "não" before a word of state, in a list, asks for the others:** "não estão atrasadas", "sem atraso", "não está fora do prazo" and "está no prazo" ask what
+  is open and not late, "não está pendente" what is done, "não foi concluído" what is open. Asked of one thing, or as "as tarefas não estão atrasadas?", it only
+  asks whether it is. `Unread`: who is not late (they may have another that is), what does not fall due by a day, what is not blocked, what has no date,
+  what somebody does not have to do, and what he refuses ("não me mostre o que não está atrasado", "tirando o que não está pendente"). What is asked to be late is
+  told as late whatever else is denied ("o que está atrasado e não vence hoje?").
+- **"Que não" or "e não" with one of a few verbs leaves out who or what it takes:** depende de, precisa de, envolve, inclui, tem, tem a ver com, faz parte de, diz
+  respeito a, é relacionado a. So does a sentence of its own that refuses (não quero, não me fala, não me mostra, não me interessa) before "o que mais". With no
+  "mais", Brain cannot tell if he wants it: a list that would have it is `unread`, and any other is told.
 - **A code after "tirando" is left out**, with the tasks of that project, goal or deliverable.
 - **"Não entregou no prazo" and "fora do prazo" are late. "Não terminou", "precisa entregar" and "tem que fazer"** ask what is open, of a person
-  named or, when the question ends there, of him. Said of nobody they ask how a thing is done, and are no question of state.
-- **Whoever is said to have something is somebody**, in small letters and with no article too ("fulana tem algo atrasado?"). Beside a person
-  Brain knows ("da Marina-demo e do contador"), a name nothing has takes nothing from the known one's lines.
+  named or, when the question ends there, of him. Said of nobody they ask how a thing is done, and are no question of state; what he has to do for a
+  person ("o que tenho que mandar pra Marina-demo") is read as before.
+- **Whoever is said to have something is somebody**, after an article ("o que a fulana tem atrasado?") or written as a name. A word in small letters that opens
+  the question may be anything ("afinal tem algo atrasado?"), and names somebody or something only when a record has it. Beside a person Brain knows ("da
+  Marina-demo e do contador"), a name nothing has takes nothing from the known one's lines, and the answer says that it was not found, in /ask, the CLI and MCP.
 - **The thing itself has two slips put right**, which make no other Portuguese word: a consonant doubled where the language doubles none
   ("contratto"), and "ge" for "gue" ("alugel"). They are, only when a title has the word so written and none, open or closed, has it as typed.
 - **A page that lists his tasks** ("na tela de Tarefas") **and the place his profile says he works at** ("Trabalho no hospital") narrow nothing.
 - **What is parked is in no list, and answers for the one thing he names**, after what is not parked, said to be in "Depois" and never late.
 
 **Known to be missed**, each with its case in `test/models/memory/spoken_questions_test.rb`: other words for a thing ("a nota 42" for "NF 42"), its other
-slips, a workplace nobody told Brain of, "no Portfólio" (the leg reads no opportunities), a name in small letters that nothing brings in, and a task
-closed after its date. Each would need a list of words that never ends, or a guess.
+slips, a workplace nobody told Brain of, "no Portfólio" (the leg reads no opportunities), a name in small letters that nothing brings in or that opens the
+question, a task closed after its date, a refusal of what is late ("não me mostre o que está atrasado" lists it), and any verb outside the lists ("que não envia nada
+pra Marina-demo"), after which who is named is neither asked for nor left out. Each would need a list of words that never ends, or a guess.
 
 *Fallback:* the general list after a "não" that is not certain, as before.

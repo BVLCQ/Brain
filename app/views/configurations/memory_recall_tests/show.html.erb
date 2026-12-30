@@ -43,6 +43,7 @@
           <% else %>
             <p class="text-sm text-muted"><%= t("conversations.answer.states.#{@recall.legs.fetch(leg, "empty")}", default: t("conversations.answer.states.empty")) %></p>
           <% end %>
+          <% if leg == "record" && @recall.missing.any? %><p class="text-sm text-muted" data-missing><%= Memory::Recall.missing_sentence(@recall.missing) %></p><% end %>
         </section>
       <% end %>
     </div>

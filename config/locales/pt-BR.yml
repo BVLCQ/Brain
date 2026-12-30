@@ -637,6 +637,8 @@ pt-BR:
       summary:
         one: "1 parte com fonte"
         other: "%{count} partes com fonte"
+      # Beside the lines of whoever Brain knows: "as pendências da Marina-demo e do contador".
+      missing: "Não encontrei nos registros: %{names}."
     hook:
       # `seal` is a random number of each answer's own (Memory::Hook): the same in both marks, and in no stored text.
       open: "[Brain · contexto lembrado · %{seal}]"

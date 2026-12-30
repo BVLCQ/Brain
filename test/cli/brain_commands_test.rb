@@ -57,6 +57,16 @@ class BrainCommandsTest < ActiveSupport::TestCase
     end
   end
 
+  test "says in the terminal whom no record is of, and that a question could not be read" do
+    with_server do |url|
+      { "quais as pendências do caio-demo e do contador?" => "Não encontrei nos registros: contador.", "o que eu não preciso fazer hoje?" => I18n.t("memory.recall.unread") }.each do |asked, said|
+        status, out, err = brain("memory", "recall", asked, "--md", env: { "BRAIN_URL" => url, "BRAIN_TOKEN" => @token })
+        assert status.success?, out + err
+        assert_includes out.lines.first, said
+      end
+    end
+  end
+
   test "prints a person's view with --md, every control sequence stripped from Brain's text" do
     with_server do |url|
       CommandProbeStore.create(title: "\e]0;janela trocada\a\e[31mAlerta\e[0m de forno", note: "linha\u2028falsa\u0085 e \u009B31m fim", via: "seed")

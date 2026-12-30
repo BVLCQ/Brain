@@ -43,6 +43,7 @@
         <% else %>
           <p class="text-sm text-muted"><%= t("conversations.answer.states.#{turn.leg_state(leg).presence || "empty"}") %></p>
         <% end %>
+        <% if leg == "record" && turn.missing.any? %><p class="text-sm text-muted" data-missing><%= Memory::Recall.missing_sentence(turn.missing) %></p><% end %>
       </section>
     <% end %>
   </div>

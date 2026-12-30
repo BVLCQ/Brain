@@ -7,11 +7,13 @@
 #   before one that ends what is said: "o gás não, o que mais está atrasado?".
 # - A "não" of the state or of something not done yet denies neither, and who is named stays: "a Marina-demo não terminou o quê?",
 #   "o que ainda não venceu para mim?".
-# - After a "não" that says of the records of a list what they have nothing to do with ("que não depende da Marina-demo", "que não tem a ver
-#   com o gás", issue #421), who or what comes right after the verb is left out; and so is what a sentence of its own turns down before
-#   "o que mais": "não quero saber do gás, o que mais está atrasado?". Without that "mais" Brain cannot read what for, and it is `doubted`:
-#   a list that would have it is not told.
-# - After any other ("não são só minhas"), who is named, and what a list is asked of, is in doubt: neither asked for nor left out.
+# - After "que não" or "e não" and one of the few verbs that say what a record has nothing to do with (`UNRELATED`, issue #421), who or what the
+#   verb takes is left out: "que não depende da Marina-demo", "que não tem a ver com o gás".
+# - What a sentence of its own refuses (`REFUSING`) is left out of what else is asked: "não quero saber do gás, o que mais está atrasado?".
+#   Without that "mais" Brain cannot read whether he wants it, and it is `doubted`: a list that would have it is not told. So is what he says is
+#   not late: "o gás não está atrasado, o que mais está atrasado?".
+# - After any other ("não são só minhas", "porque não chega o alvará"), who is named is in doubt: neither asked for nor left out, so that nobody
+#   gets as the answer the very thing that was not wanted.
 class Memory::Question::LeftOut
   # One of the things left out: all of it must be true of a record, as in "o contrato da Marina-demo". It is `denied` when it is only
   # said of what is asked ("o gás não é meu"), and not which ones are asked for ("que não é meu").
@@ -47,11 +49,18 @@ class Memory::Question::LeftOut
   # A verb of what happened, or did not: "não entregou", "não foi feito"; "não inclui" is none.
   DONE = /\A(?!vai\z)(?:\p{L}{2,}(?:(?<!u)i|ou|eu|iu|[aei]ram|[ai]d[oa]s?)|fez|fiz|veio|trouxe|disse|quis|entregues?|feit[oa]s?|pag[oa]s?|pront[oa]s?)\z/
 
-  # What a record does, or is: "depende", "envolve", "inclui", "tem", "diz". "Posso" is what he does.
-  OF_IT = /(?:[ae]|[ae]m|ui)\z|\A(?:diz|traz|faz)\z/
-  WITH = %w[ a ao aos as com ].to_set.freeze
-  # "Não tem nada a ver com", "não faz parte de", "não diz respeito a".
-  NOTHING_OF = %w[ nada parte respeito relacao ligacao ].to_set.freeze
+  # What says that a record has nothing to do with somebody or something, folded, up to the name. The list is closed: any other verb may tell why
+  # it is late ("não chega o alvará"), and then the record is wanted.
+  UNRELATED = Regexp.new("\\A(?:" + [
+    "(?:vai |vao )?depende[mr]? d(?:e|[ao]s?)", "precisam? d(?:e|[ao]s?)", "(?:tem )?(?:nada )?a ver com(?: [ao]s?)?", "tem nada (?:com(?: [ao]s?)?|d(?:e|[ao]s?))",
+    "(?:envolvem?|inclu(?:i|em)|tem)(?: [ao]s?)?", "faz(?:em)? parte d(?:e|[ao]s?)", "diz(?:em)? respeito (?:as?|aos?)",
+    "(?:e|sao|esta|estao) (?:relacionad|ligad)[ao]s? (?:as?|aos?|com(?: [ao]s?)?)"
+  ].join("|") + ") ").freeze
+  # "Que não", and not "já que não", "por que não", "mesmo que não".
+  NOT_OF_IT = %w[ ja por para pra desde ate sem mesmo ainda visto dado vez embora caso ].to_set.freeze
+
+  # "Não quero saber do gás", "não me fala da Marina-demo", "não me interessa o alvará": the whole of what he refuses, up to the name.
+  REFUSING = /\Anao\s+(?:me\s+)?(?:(?:quero|queria)(?:\s+(?:mais\s+)?(?:saber|ouvir|ver|falar))?|fal[ae]r?|mostr[ae]r?|interessam?)(?:\s+(?:mais|nada))?(?:\s+(?:d[aeo]s?|sobre(?:\s+[ao]s?)?|[ao]s?))?\s/
 
   attr_reader :items, :doubted, :places
 
@@ -89,8 +98,8 @@ class Memory::Question::LeftOut
     def deny(place)
       from = place + 1
       return unless @folded[place].in?(%w[ nao nem ])
-      return refuse(place) if ends?(from) || (@list && else? && state?(BEING.include?(@folded[from]) ? from + 1 : from))
-      if (ending = turned_down(place))
+      return refuse(place) if ends?(from) || (@list && else? && late?(BEING.include?(@folded[from]) ? from + 1 : from))
+      if (ending = turned_down(place) || unrelated(place))
         return ending
       end
 
@@ -102,48 +111,43 @@ class Memory::Question::LeftOut
 
       if which?(from, bare: being || (!was && (before(place).in?(%w[ que e mas ]) || (starts?(place) && @folded[place] == "nao"))))
         only ? doubt(from - 1) : take(place, from, denied: before(place) != "que")
-      elsif @list && !only && !was && !having?(from) && (at = unrelated(from, being:))
-        take(place, at)
-      elsif !(having?(from) || DONE.match?(@folded[from]))
+      elsif !(having?(from) || DONE.match?(@folded[from])) || (@list && else? && starts?(place))
         doubt(from)
       end
     end
 
-    # The place of who or what the records of the list have nothing to do with, right after the verb there.
-    def unrelated(from, being:)
-      from += 1 if @folded[from].in?(%w[ vai vao ]) && @folded[from + 1]&.match?(/[aei]r\z/)
-      return unless being ? @folded[from].match?(/d[oa]s?\z/) && !state?(from) && WITH.include?(@folded[from + 1]) : of_it?(from)
+    # "Que não depende da Marina-demo", "e não envolve o gás", in a list.
+    def unrelated(place)
+      return unless @list && (before(place) == "e" || (before(place) == "que" && !(place > 1 && NOT_OF_IT.include?(@folded[place - 2]))))
 
-      from += 1 if NOTHING_OF.include?(@folded[from + 1])
-      from += 2 if @folded[from + 1, 2] == %w[ a ver ]
-      at = after_joining(from + 1)
-      at if at < @words.size && ((from + 1)..at).none? { @words.apart?(it) } && (@references.key?(at) || OWNER.include?(@folded[at]) || thing?(at))
+      at = named_after(UNRELATED, place + 1) or return
+      items, ending = taken(place, at)
+      leave(items, place...ending) if ends?(ending) || !(joining?(ending) || thing?(ending))
     end
 
-    def of_it?(place) = (OF_IT.match?(@folded[place]) || @folded[place - 1].in?(%w[ vai vao ])) && !EXCEPT.match?(@folded[place])
-
-    # "Não quero saber do gás, o que mais…": a sentence of its own that says so of a thing or of somebody before what else is asked.
+    # "Não quero saber do gás, …", a sentence of its own with nothing after what it refuses.
     def turned_down(place)
-      return unless @list && @folded[place] == "nao" && starts?(place) && !BEING.include?(@folded[place + 1]) && !EXCEPT.match?(@folded[place + 1])
+      return unless @list && @folded[place] == "nao" && starts?(place)
 
-      said = (place + 1...(place + 1..).find { ends?(it) })
-      return if said.any? { ASKING.include?(@folded[it]) || state?(it) } || (from = said.find { brought_in?(it) }).nil?
+      at = named_after(REFUSING, place) or return
+      items, ending = taken(place, at)
+      leave(items, place...ending, into: else? ? @items : @doubted) if ends?(ending)
+    end
 
-      if else?
-        take(place, from)
-      elsif !DONE.match?(@folded[place + 1])
-        take(place, from, into: @doubted)
-      end
+    # The place of who or what comes right after the words of a list, with no pause before it.
+    def named_after(list, from)
+      said = @folded[from, 8].to_a.join(" ")
+      return unless (match = list.match("#{said} "))
+
+      at = from + match[0].split.size
+      at if at < @words.size && ((from + 1)..at).none? { @words.apart?(it) } &&
+        (@references.key?(at) || OWNER.include?(@folded[at]) || (thing?(at) && (joining?(at - 1) || @folded[at - 1] == "sobre")))
     end
 
     # "O que mais", "quem mais", "algo mais": besides what was said.
     def else?
       return @else if defined?(@else)
       @else = @words.each_index.any? { |place| @folded[place] == "mais" && before(place).in?(%w[ que oq quem quais algo coisa ]) }
-    end
-
-    def brought_in?(place)
-      joined?(place - 1) && (@references.key?(place) || OWNER.include?(@folded[place]) || thing?(place))
     end
 
     # "O gás não, …", "o gás não está atrasado, o que mais…": what is said before it, from the last pause.
@@ -184,18 +188,29 @@ class Memory::Question::LeftOut
       place
     end
 
-    def take(place, from, denied: false, into: @items)
-      ending = place + 1
+    def take(place, from, denied: false)
+      items, ending = taken(place, from, denied:)
+      leave(items, place...ending)
+    end
+
+    def leave(items, places, into: @items)
+      into.concat(items)
+      @places.merge(places)
+      places.end
+    end
+
+    # All that is taken from here, and the place after it.
+    def taken(place, from, denied: false)
+      items, ending = [], place + 1
       loop do
         item, after = item(from, denied:)
         break if after.nil?
 
-        into << item unless item.none?
+        items << item unless item.none?
         ending = after
         from = and_then(after) or break
       end
-      @places.merge(place...ending)
-      ending
+      [ items, ending ]
     end
 
     # What is taken from here, and the place after it: a person, the owner, or a thing with the words that go on from it.
@@ -240,17 +255,16 @@ class Memory::Question::LeftOut
     def and?(place) = place < @words.size && AND.include?(@folded[place]) && !@words[place].match?(/é/i)
 
     def after_joining(place)
-      place += 1 while place < @words.size && joined?(place)
+      place += 1 while place < @words.size && joining?(place)
       place
     end
 
-    def joined?(place)
-      [ Memory::Question::Subject::ARTICLES, Memory::Question::Subject::JOINED, Memory::Question::Subject::BARE ].any? { it.include?(@folded[place]) }
-    end
+    def joining?(place) = [ Memory::Question::Subject::ARTICLES, Memory::Question::Subject::JOINED, Memory::Question::Subject::BARE ].any? { it.include?(@folded[place]) }
 
     def before(place) = (@folded[place - 1] if place.positive?)
     def starts?(place) = place.zero? || @words.apart?(place)
     def ends?(place) = place >= @words.size || @words.apart?(place)
+    def late?(place) = place < @words.size && Memory::Question::State::LATE.match?(@folded[place])
     def state?(place) = place < @words.size && Memory::Question::State.word?(@folded[place])
     def thing?(place) = Memory::Question::Subject.thing?(@words, place) && !Memory::Question::Subject::WEAK.include?(@folded[place])
 end

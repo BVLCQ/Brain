@@ -77,10 +77,13 @@ class Memory::Question
     codes.any? || people.any? || state?
   end
 
-  def state? = state.any? || (state.to_do? && (named.any? || (state.to_do_last? && own?)))
+  def state? = state.any? || (state.to_do? && ((state.to_do_last? && own?) || (state.not_owed? ? names.references.any? : named.any? && !state.by_him?)))
 
-  # It denies a state in a way Brain cannot read, so no list is its answer (issue #421).
-  def unsure? = state.unsure?
+  # It denies a state in a way Brain knows it cannot read, so the records are not told (issue #421).
+  def unsure? = why == :state && state.unsure?
+
+  # Whom or what it asks about beside a person Brain knows, and Brain holds nothing of: "da Marina-demo e do contador".
+  def missing = why == :state && !unsure? ? subject.missing : []
 
   # What it asks of the records: which are late, whether one is, which are not, when one is due, which are done, or how the open ones are.
   def asks
@@ -124,8 +127,9 @@ class Memory::Question
     left_out.items.any? { (list? || !it.denied) && of_item?(record, it) }
   end
 
-  # Whether it speaks of this record as of something he may not want.
+  # Whether it speaks of this record, or of any, as of something he may not want.
   def doubts?(record) = left_out.doubted.any? { of_item?(record, it) }
+  def doubts_any? = why == :state && left_out.doubted.any?
 
   def leaves_out_any? = left_out.items.any?
 

@@ -20,22 +20,25 @@ class Memory::RecordLeg
   end
 
   def parts(limit: LIMIT)
-    return [] unless @question.record?
+    return [] if !@question.record? || unread?
 
     parts = if @question.why == :code
       named
     elsif !@question.state?
       named + overdue.where(owner: @question.people).map { line(it) }
-    elsif @question.unsure?
-      []
     else
-      records = @question.general? ? closest_of_all || kept(general, limit) : found
-      records.first(limit).any? { @question.doubts?(it) } ? [] : records.map { line(it) } + nodes
+      records.map { line(it) } + nodes
     end
     parts.uniq(&:code).first(limit)
   end
 
+  # What the question denies or refuses is about the answer, and Brain cannot read how: the records are not told, and that they say nothing would
+  # be false (issue #421). Of what he may not want, only when the list would have it.
+  def unread? = @question.unsure? || (@question.doubts_any? && records.any? { @question.doubts?(it) })
+
   private
+    def records = @records ||= (@question.general? ? closest_of_all || kept(general) : found).first(LIMIT)
+
     def named = @question.codes.filter_map { record(it) }
 
     def general
@@ -48,8 +51,8 @@ class Memory::RecordLeg
     end
 
     # The first of these, without those the question says to leave out.
-    def kept(tasks, limit)
-      @question.leaves_out_any? ? tasks.lazy.reject { @question.leaves_out?(it) }.first(limit) : tasks.limit(limit).to_a
+    def kept(tasks)
+      @question.leaves_out_any? ? tasks.lazy.reject { @question.leaves_out?(it) }.first(LIMIT) : tasks.limit(LIMIT).to_a
     end
 
     # Of what it asks for, the records that have a word it says in passing, when it says any.

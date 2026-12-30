@@ -5,8 +5,8 @@
 #   from it ("o plano B"). With none brought in, each word is ("aluguel atrasado?").
 # - Asked for a list, only what is named on purpose is: by a preposition ("na reforma"), or by "quais" or an article when Brain holds
 #   something of that name ("quais contas"). A name nothing has, after an article ("o que a Fulana tem pendente?"), is somebody, as is
-#   whoever it says has something, however written ("fulana tem algo atrasado?"). Beside a person Brain knows ("da Marina-demo e do
-#   contador"), a name nothing has takes nothing from theirs.
+#   whoever it says has something, when it is told as a name ("me diz se a fulana tem algo atrasado"). Beside a person Brain knows ("da
+#   Marina-demo e do contador"), a name nothing has takes nothing from theirs, and is `missing`.
 # - What it leaves out (LeftOut) is not of it, nor is where he works (Workplace) when it asks for a list or names something more.
 #
 # A record is of the thing when its title has **every** one of those words, whatever its accents, its case and its plural. Any other
@@ -57,6 +57,9 @@ class Memory::Question::Subject
   SOME = %w[ algo coisa coisas que tem tudo nada mais nadie ].to_set.freeze
 
   HAVING = %w[ tem tinha deve devem precisa precisam ].to_set.freeze
+  # "Sexta tem algo vencendo?", "o sistema tem algo atrasado?": nobody.
+  NOBODY = %w[ sistema segunda terca quarta quinta sexta sabado domingo segunda-feira terca-feira quarta-feira quinta-feira sexta-feira
+    janeiro fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro ].to_set.freeze
 
   # A name in capitals spelled as a small word ("o DAS", "a OS 42", "o IR"), with the words before it that no small word takes.
   NAMED_AS_WORDS = { "das" => %w[ o do no ao um ], "ir" => %w[ o do no ao um ], "os" => %w[ a da na uma ] }.freeze
@@ -134,6 +137,9 @@ class Memory::Question::Subject
   def empty? = @about.empty?
   def said_any? = @said.any?
 
+  # What it asks about beside a person Brain knows and Brain holds nothing of, as it was written: "do contador", in "da Marina-demo e do contador".
+  def missing = beside.map { |places| places.map { @words[it] }.join(" ") }
+
   def in?(title) = @about.all? { @held.forms_in(title).intersect?(it) }
   def mostly_in?(title) = @about.count { @held.forms_in(title).intersect?(it) } * 2 > @about.size
 
@@ -153,7 +159,7 @@ class Memory::Question::Subject
     end
 
     def on_purpose?(place)
-      return false if beside_somebody?(place)
+      return false if beside.any? { it.include?(place) }
 
       case brought_by(place)
       when :preposition, :having then true
@@ -210,35 +216,45 @@ class Memory::Question::Subject
       end
     end
 
-    # The places of whoever it says has something: "fulana tem algo atrasado?", "o que a fulana tem pendente?", "me diz se fulana tem…".
+    # The places of whoever it says has something: "o que a fulana tem pendente?", "me diz se a Fulana tem…", "contador tem…", when Brain has it.
     def having
       @having ||= @words.each_index.each_with_object(Set.new) do |verb, places|
-        next if !@list || !HAVING.include?(@words.folded[verb]) || @words.folded[verb - 1].end_with?("mente")
+        next if !@list || !HAVING.include?(@words.folded[verb])
 
         from = verb
         from -= 1 while from.positive? && !@words.apart?(from) && says?(from - 1)
-        places.merge(from...verb) if from < verb && begins?(from)
+        places.merge(from...verb) if from < verb && told_as_a_name?(from...verb)
       end
     end
 
-    def begins?(place)
-      return true if place.zero? || @words.apart?(place)
+    # With no article a word there may be anything ("afinal tem algo atrasado?"), so only what is written as a name is one.
+    def told_as_a_name?(places)
+      return false if places.any? { NOBODY.include?(@words.folded[it]) }
 
-      before = @words.folded[place - 1]
-      ARTICLES.include?(before) || before == "se" || (before == "que" && place > 1 && @words.folded[place - 2].in?(%w[ o do no ]))
+      before = @words.folded[places.first - 1] unless places.first.zero? || @words.apart?(places.first)
+      ARTICLES.include?(before) || places.any? { @words.capital?(it) || @words[it].include?("-") || (before.in?([ nil, "se" ]) && @held.include?(@words[it])) }
     end
 
-    # "Da Marina-demo e do contador", "do contador e da Marina-demo": somebody else, of whom Brain holds nothing.
-    def beside_somebody?(place)
-      return false if !@list || @named.empty? || @held.include?(@words[place]) || !brought_in_by?(place - 1)
+    # The places, for each, of somebody else said beside a person Brain knows and of whom it holds nothing: "da Marina-demo e do contador", "do
+    # contador e da Marina-demo".
+    def beside
+      @beside ||= !@list || @named.empty? ? [] : @words.each_index.filter_map do |place|
+        next unless says?(place) && brought_in_by?(place - 1) && !@held.include?(@words[place])
 
-      joining = @words.folded[place - 1]
-      (joined_by_and?(place - 2) && @named.include?(place - 3)) ||
-        (joined_by_and?(place + 1) && @words.folded[place + 2]&.first == joining.first && brought_in_by?(place + 2) && @named.include?(place + 3))
+        ending = place + 1
+        ending += 1 while ending < @words.size && !@words.apart?(ending) && says?(ending)
+        place...ending if beside_somebody?(place - 1, ending)
+      end
+    end
+
+    # From the word that brings it in to the word after it.
+    def beside_somebody?(from, ending)
+      (joined_by_and?(from - 1) && @named.include?(from - 2)) ||
+        (joined_by_and?(ending) && @words.folded[ending + 1]&.first == @words.folded[from].first && brought_in_by?(ending + 1) && @named.include?(ending + 2))
     end
 
     def brought_in_by?(place) = place.positive? && [ JOINED, BARE, ARTICLES ].any? { it.include?(@words.folded[place]) }
-    def joined_by_and?(place) = place.positive? && @words.folded[place] == "e" && @words[place].match?(/\Ae\z/i) && !@words.apart?(place) && !@words.apart?(place + 1)
+    def joined_by_and?(place) = place.positive? && place < @words.size && @words.folded[place] == "e" && @words[place].match?(/\Ae\z/i) && !@words.apart?(place) && !@words.apart?(place + 1)
 
     # "para resolver", "a pagar": what is to be done, and no thing.
     def infinitive?(place) = @words.folded[place].match?(/\A\p{L}{2,}[aei]r\z/)

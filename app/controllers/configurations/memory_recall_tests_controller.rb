@@ -22,7 +22,7 @@ class Configurations::MemoryRecallTestsController < Configurations::BaseControll
       format.html
       format.json do
         summary = if @recall
-          result = @recall.none? ? (@recall.no_answer == "none" ? t(".none") : t("memory.recall.#{@recall.no_answer}")) : t(".found", count: @recall.parts.size)
+          result = @recall.none? ? (@recall.no_answer == "none" ? t(".none") : t("memory.recall.#{@recall.no_answer}")) : [ t(".found", count: @recall.parts.size), Memory::Recall.missing_sentence(@recall.missing) ].compact.join(" ")
           result
         else
           t("configurations.memory_recall_tests.show.resting")

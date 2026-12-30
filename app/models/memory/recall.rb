@@ -10,7 +10,7 @@ class Memory::Recall
   # was about a record the record leg answered, or the cap was full (`skipped`), or its server is asked nothing
   # now (`held`, `another`, `untold`: Memory.silence). The knowledge leg alone may be `unconfirmed`: it was not asked, as the
   # memory leg brought nothing and the question asks for no document. The record leg alone may be `unread`: the question took
-  # too long to read, so the records were not looked at, and nothing found is no "Não consta".
+  # too long to read, or denies something Brain cannot tell (Memory::RecordLeg#unread?), so nothing told is no "Não consta".
   STATES = %w[ answered empty off unavailable skipped unread held another untold unconfirmed ].freeze
 
   # One part. `on` is the date its fact is as of, when Brain knows it; `status` marks a contradiction the ranking found
@@ -48,6 +48,15 @@ class Memory::Recall
     end
   end
 
+  # What the summary of an answer with parts says: how many there are, and whom or what it asked about that no record is of.
+  def self.summary(parts, missing)
+    [ I18n.t("memory.recall.summary", count: parts.size), missing_sentence(missing) ].compact.join(". ")
+  end
+
+  def self.missing_sentence(names)
+    I18n.t("memory.recall.missing", names: names.to_sentence) if names.any?
+  end
+
   attr_reader :parts, :legs, :question
 
   def initialize(parts:, legs:, question:)
@@ -60,6 +69,9 @@ class Memory::Recall
 
   def no_answer = self.class.no_answer(legs)
 
+  def missing = question.missing
+  def summary = self.class.summary(parts, missing)
+
   def parts_of(leg)
     parts.select { it.leg == leg }
   end
@@ -67,6 +79,6 @@ class Memory::Recall
   def as_json(*)
     { "parts" => parts.map(&:as_json), "legs" => legs, "none" => none?,
       "route" => { "record" => question.record?, "literal" => question.literal?, "why" => question.why&.to_s, "codes" => question.codes,
-        "people" => question.people.map(&:slug) } }
+        "people" => question.people.map(&:slug) } }.tap { it["missing"] = missing if missing.any? }
   end
 end

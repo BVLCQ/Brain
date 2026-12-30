@@ -40,13 +40,16 @@ class ConversationTurn < ApplicationRecord
     elsif none?
       I18n.t("memory.recall.#{no_answer}")
     else
-      I18n.t("memory.recall.summary", count: parts.size)
+      Memory::Recall.summary(parts, missing)
     end
   end
 
   def parts
     Array(answer["parts"])
   end
+
+  # Whom or what the question asked about beside somebody Brain knows, and no record is of (Memory::Recall#missing).
+  def missing = Array(answer["missing"])
 
   def parts_of(leg)
     parts.select { it["leg"] == leg }

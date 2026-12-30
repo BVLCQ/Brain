@@ -87,11 +87,13 @@ class Memory::Router
   end
 
   private
-    # What he typed is his, of any shape: one that takes too long to read leaves this leg `unread`, and never fails the answer.
+    # What he typed is his, of any shape: one that takes too long to read, or that Brain knows it cannot read (Memory::RecordLeg#unread?), leaves
+    # this leg `unread`, and never fails the answer.
     def record_leg(text, limit:)
       question = Memory::Question.new(text)
-      parts = Memory::RecordLeg.new(question).parts(limit:)
-      [ question, parts, parts.any? ? "answered" : "empty" ]
+      leg = Memory::RecordLeg.new(question)
+      parts = leg.parts(limit:)
+      [ question, parts, leg.unread? ? "unread" : (parts.any? ? "answered" : "empty") ]
     rescue Regexp::TimeoutError => error
       Rails.error.report(error, handled: true, context: { leg: "record" })
       [ Memory::Question::Unread.new(text), [], "unread" ]

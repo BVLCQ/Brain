@@ -361,10 +361,12 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
       answer is "Não consta". A slip of one letter in the words that ask is read as meant. Who or what the question leaves out ("tirando…", "que não é meu") is
       left out, a "não" whose sense is not certain names nobody and nothing, and where he works ("na padaria") narrows nothing (ADR-0013 item 8).
     - **What a "não" denies, and what Brain knows it cannot read** (issue 421). In a list, a "não" before a word of state asks for the
-      others ("quais tarefas não estão atrasadas?"), and one that says what the records have nothing to do with ("que não depende da
-      Marina-demo") leaves that out, as a code after "tirando" is. "Não entregou no prazo" is late; "não terminou" and "precisa entregar"
+      others ("quais tarefas não estão atrasadas?"), and "que não" with one of a few verbs ("que não depende da
+      Marina-demo") leaves that out, as a code after "tirando" is. Any other "não" is of another sentence, and denies nothing. "Não entregou no prazo" is late; "não terminou" and "precisa entregar"
       ask, of whoever is named, what is open. What is parked is in no list, and answers for the one thing named, said to be in "Depois".
-      Where Brain cannot tell what is not wanted, or does not keep what is asked ("o que não vence hoje?"), this leg gives nothing. The cases known
+      Where Brain knows it cannot tell what is not wanted, or does not keep what is asked ("o que não vence hoje?"), this leg is `unread`.
+      Asked of a person it knows and of somebody no record is of ("da Marina-demo e do contador"), it gives the lines of the first, and the answer names the
+      second (`missing`, and a sentence in the summary and on the page; the hook of §5 does not say it). The cases known
       to be missed are named in `test/models/memory/spoken_questions_test.rb` (ADR-0013, the amendment of 2026-12-30).
     - **Asked when something is due**, in any order ("quando vence…", "… vence quando?", "vence amanhã?", "até quando…", "qual o
       prazo de…", "quando … entrega…"): the open tasks and deliverables with a date, late or not, the soonest first; then the
@@ -411,7 +413,7 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
     covers a cold embedding model within the ~2 s Brain 2's hook took. The recall hook (§5) passes shorter ones. A leg
     out of time is reported and skipped.
   - Each leg says how it went: `answered`, `empty`, `off` (memory off or no provider), `held` (§3: the server would send the question to a provider the owner no longer chooses), `another` (§3: the server still has another Brain's documents), `untold` (§3: nobody can tell whose they are), `unavailable` (failed or out
-    of time), `skipped` (not asked: the records answer, or the answer is full) or `unconfirmed` (the knowledge leg alone, above). The record leg may be `unread`: the question took longer to read than `Regexp.timeout` allows. The
+    of time), `skipped` (not asked: the records answer, or the answer is full) or `unconfirmed` (the knowledge leg alone, above). The record leg may be `unread`: the question took longer to read than `Regexp.timeout` allows, or denies what Brain cannot tell (#421). The
     other legs still answer, and with nothing in them the answer says that the records could not be read, never "Não consta" (#368).
   - **An answer with no part** has one sentence by its legs, the same on every surface, in this order: `unread` (the records could not
     be read); `unreached` (the memory or the knowledge leg is `unavailable`, `held`, `another` or `untold`: "Não consegui consultar a
