@@ -59,6 +59,28 @@ class FailureTraceTest < ActiveSupport::TestCase
     assert_match(/submit waiting/, out)
   end
 
+  test "says where the process stood while a request had no answer, though it was answered before the failure" do
+    out = run_child <<~RUBY
+      test "fails on purpose" do
+        visit dev_session_path
+        visit new_task_path
+        gate = Queue.new
+        TasksController.define_method(:create) { gate.pop(timeout: 5.5); head :no_content }
+        holder = Thread.new { ActiveRecord::Base.connection_pool.with_connection { gate.num_waiting; sleep 8 } }.tap { it.name = "holder" }
+        fill_in "Título", with: "Fornada de sábado"
+        click_button "Criar tarefa"
+        assert_selector "h1", text: "Nunca vem", wait: 7
+      ensure
+        holder&.kill
+      end
+    RUBY
+
+    assert_match(/server  POST \/tarefas 204, in 5\d{3} ms/, out)
+    assert_match(/POST \/tarefas had no answer after 4 s, and the process stood here:\nthe request's thread, sleep:\n  .*child_test\.rb:\d+:in 'Thread::Queue#pop'/, out)
+    assert_match(/^thread holder, sleep:$/, out)
+    assert_no_match(/ActionCable-server-worker/, out)
+  end
+
   test "prints nothing for a test that passes, and never hides a failure it cannot tell" do
     out = run_child <<~RUBY
       test "passes" do

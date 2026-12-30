@@ -139,6 +139,8 @@ Brain 3 keeps.
     was landing as the wait ended.
   - It listens from the browser's driver and from a wrapper around Capybara's app; the app serves none of it. What the
     app filters from its log is filtered here, but for the made-up titles and questions of the tests.
+  - A request with no answer after 4 seconds is told apart, below those lines: where its thread stood then, and every other
+    thread that was in the app or in the database, as one of them may have held what it waited for.
 - **A press that submits goes in `until_answered { … }`**, and another's write that the page should show goes in
   `until_refreshed { … }` (`ApplicationSystemTestCase`, #104). They wait for the page to be drawn, by its events; the
   10 s ceiling is only for an answer that never comes. The answer has to be a page: a gate's dialog, a stream, is not.

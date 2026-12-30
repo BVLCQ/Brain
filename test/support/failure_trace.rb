@@ -21,18 +21,33 @@ module FailureTrace
   # The app as Capybara serves it, noting what came in and what went out.
   class Server
     KEPT = 80
-    Request = Struct.new(:came, :line, :status, :left)
+    # A request with no answer for this many seconds is stuck, and where the process stood then is kept: by the time the test fails
+    # it may have gone on, and nothing says what it waited for.
+    STUCK = 4
+    Request = Struct.new(:came, :line, :status, :left, :thread, :stood)
 
     @requests, @lock = [], Mutex.new
 
     class << self
       def note(request)
-        @lock.synchronize { @requests.push(request).then { it.shift if it.size > KEPT } }
+        @lock.synchronize do
+          @requests.push(request).then { it.shift if it.size > KEPT }
+          @watch = Thread.new { watch } unless @watch&.alive?
+        end
       end
 
       def since(moment)
         @lock.synchronize { @requests.dup }.select { it.left.nil? || it.left >= moment }
       end
+
+      private
+        def watch
+          loop do
+            sleep 0.5
+            stuck = @lock.synchronize { @requests.select { it.left.nil? && it.stood.nil? && FailureTrace.now - it.came > STUCK } }
+            stuck.each { it.stood = Standing.of(it.thread) }
+          end
+        end
     end
 
     def initialize(app)
@@ -42,7 +57,7 @@ module FailureTrace
     def call(env)
       return @app.call(env) if env["PATH_INFO"].start_with?("/assets/", "/cable")
 
-      request = Request.new(FailureTrace.now, "#{env["REQUEST_METHOD"]} #{ActionDispatch::Request.new(env).filtered_path}")
+      request = Request.new(FailureTrace.now, "#{env["REQUEST_METHOD"]} #{ActionDispatch::Request.new(env).filtered_path}", nil, nil, Thread.current)
       self.class.note(request)
       begin
         @app.call(env).tap { |status, *| request.status = status }
@@ -55,6 +70,24 @@ module FailureTrace
     end
   end
 
+  # Where each thread of the process stands, for a request that does not answer: its own first, and then every other that is in the
+  # app or in the database, as one of them may have what it waits for.
+  module Standing
+    TOP, OURS, WHOLE = 3, 12, 60
+    TELLS = %r{\A(?:#{Regexp.escape(Rails.root.to_s)}/|.*/gems/(?:activerecord|sqlite3|solid_\w+|turbo-rails)-)}
+
+    def self.of(thread)
+      [ thread, *Thread.list.without(thread, Thread.current) ].filter_map do |one|
+        frames = one.backtrace.to_a
+        kept = frames.first(TOP) | frames.grep(TELLS).first(OURS)
+        [ "#{one == thread ? "the request's thread" : "thread #{one.name}"}, #{one.status || "ended"}:", *kept.map { "  #{short(it)}" } ] if one == thread || frames.any?(TELLS)
+      end.flatten.first(WHOLE)
+    end
+
+    def self.short(frame) = frame.delete_prefix("#{Rails.root}/").sub(%r{\A.*/gems/}, "")
+    private_class_method :short
+  end
+
   included do
     # Here, since Rails sets Capybara's app as its own class loads.
     Capybara.app = Server.new(Capybara.app)
@@ -63,7 +96,7 @@ module FailureTrace
 
   # Before Rails closes the page.
   def before_teardown
-    puts failure_trace unless passed? || skipped?
+    puts failure_trace, stuck_requests unless passed? || skipped?
   ensure
     super
   end
@@ -95,6 +128,15 @@ module FailureTrace
       "\n#{report.map { it.gsub(/[[:cntrl:]]+/, " ").truncate(WIDTH) }.join("\n")}\n\n"
     rescue StandardError => error
       "\nWhat happened in #{name} could not be told: #{error.class}: #{error.message}\n\n"
+    end
+
+    # Apart from the trace and its room: rare, and the one thing that tells what a request waited for.
+    def stuck_requests
+      Server.since(@traced_from).select(&:stood).map do |request|
+        "#{request.line} had no answer after #{Server::STUCK} s, and the process stood here:\n#{request.stood.map { it.truncate(WIDTH) }.join("\n")}\n\n"
+      end
+    rescue StandardError => error
+      "Where a request stood could not be told: #{error.class}: #{error.message}\n\n"
     end
 
     def moments_of(events)
