@@ -22,6 +22,16 @@ on:
   push:
     branches: [main]
 
+# Each edit of a PR's title or body asks for a scan of the same tip, and a PR with sixty pictures filled the runner's two
+# slots with sixty of them: a newer run of the same PR AND head takes the place of the older one, which would say the same.
+# Another head is another group, so a scan is only ever cut by one that scans the very same commit. It never reads as a pass:
+# Forgejo 15 writes a cancelled job as `failure` ("Has been cancelled"), perhaps a moment after the newer run's `pending` in the
+# same context, and the newer one writes its own verdict when it ends. Nothing cancels the last one, and the worst a late word of
+# an older one can do is leave a red that any edit scans again. On main nothing is cancelled: each push scans its own range.
+concurrency:
+  group: brain-data-gate-${{ github.event.pull_request.number || 'main' }}-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request_target' }}
+
 permissions:
   contents: read
 

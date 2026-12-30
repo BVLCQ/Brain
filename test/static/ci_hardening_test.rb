@@ -157,6 +157,15 @@ class CiHardeningTest < ActiveSupport::TestCase
     assert_includes fetch["run"], "git checkout -q --force origin/main", "the gate runs main's checkout, never the PR's"
   end
 
+  # A run that could be cut by one of another commit would leave its own unscanned, and one of main its range.
+  test "the Forgejo data gate is cut only by a newer run of the same PR and head, and never on main" do
+    concurrency = YAML.safe_load_file(FORGEJO_DIR.join("data-gate.yml")).fetch("concurrency")
+
+    assert_equal({ "group" => "brain-data-gate-${{ github.event.pull_request.number || 'main' }}-${{ github.event.pull_request.head.sha || github.sha }}",
+      "cancel-in-progress" => "${{ github.event_name == 'pull_request_target' }}" }, concurrency)
+    each_workflow { |name, text, _doc| assert_no_match(/group: brain-data-gate/, text, name) unless name == "forgejo/data-gate" }
+  end
+
   test "the GitHub data gate is the backstop: pushes to main only, pinned image, one secret step" do
     doc = YAML.safe_load_file(GITHUB_DIR.join("data-gate.yml"))
 
