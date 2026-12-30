@@ -924,3 +924,7 @@ runs the three probes before the push.
      `ScriptError`, not a `StandardError`.
 282. **A test that stands on another system reads everything inside the stand-in.** A lazy answer (`@names ||= …`) read after `on_a_mac` had ended asked
      the system that runs the tests: green on a Mac, and red on the CI's Linux.
+283. **Many writes outside one transaction stop every thread.** The `sqlite3` gem holds the whole process while SQLite waits for the disk, and each
+     statement on its own is a flush: 400 rows took 9 s on a Mac that flushes for good, with the server hardly moving, and 0.08 s in one transaction.
+284. **What a page read once is what it goes on judging.** `state` was read before a job's file came, `unsettled?` read the file again, and the page then
+     asked `nil` for a date.

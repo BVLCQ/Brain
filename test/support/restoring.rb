@@ -161,13 +161,16 @@ module Restoring
     write_rows at, ActiveRecord::Base.connection.tables.grep_v(/\A(?:schema_migrations|ar_internal_metadata|search_)/)
   end
 
-  # This process's rows, uncommitted ones too, in the place of the file's.
+  # This process's rows, uncommitted ones too, in the place of the file's. In one transaction: the gem holds the whole process while SQLite
+  # waits for the disk, and a flush for each row left a system test's server without an answer for 10 s on a busy one.
   def write_rows(at, tables)
     Backup::Source.open(at, readonly: false) do |file|
-      tables.each do |table|
-        file.execute("DELETE FROM #{table}")
-        ApplicationRecord.connection.select_all("SELECT * FROM #{table}").each do |row|
-          file.execute("INSERT INTO #{table} (#{row.keys.map { "\"#{it}\"" }.join(", ")}) VALUES (#{([ "?" ] * row.size).join(", ")})", row.values)
+      file.transaction do
+        tables.each do |table|
+          file.execute("DELETE FROM #{table}")
+          ApplicationRecord.connection.select_all("SELECT * FROM #{table}").each do |row|
+            file.execute("INSERT INTO #{table} (#{row.keys.map { "\"#{it}\"" }.join(", ")}) VALUES (#{([ "?" ] * row.size).join(", ")})", row.values)
+          end
         end
       end
     end
