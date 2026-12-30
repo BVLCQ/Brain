@@ -135,8 +135,13 @@ class Configurations::Overview
       on = listed.select(&:enabled)
       backup = on.any? { it.door == Backup::KIND }
       said = backup ? :on_with_backup : :on
-      # A yes of his that stays (J-05): not every send passes by him, and this says so.
-      said = backup ? :on_with_backup_and_let : :on_with_let if on.any?(&:lets_rounds?)
+      # A yes of his that stays (J-05): not every send passes by him, and this says so, and whether a round can already use it.
+      if on.any?(&:lets_rounds?)
+        said =
+          if Doors::AgentRun.connectors_alone? then backup ? :on_with_backup_and_let : :on_with_let
+          else backup ? :on_with_backup_and_let_not_yet : :on_with_let_not_yet
+          end
+      end
       [ "ok", summary(:doors, said, count: on.size, total: listed.size) ]
     end
 

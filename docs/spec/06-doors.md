@@ -494,6 +494,7 @@ puts in the trash the one Brain made, as it left it.
 out with nobody asked, a record an agent wrote with nobody there included, to which folder and who may see it there, by which agent, how many in a round and when, what never happens by itself, and how to stop it. `opportunity_drive.sync_stop` (Parar)
 takes it back.
 
+- **What is said of it.** Until a round has his connector (P4-13i, §2), the door wherever it is told of, its page and Configurações each say that a round may not make the folders yet.
 - **What it lets.** Step 4 of a round of Auto-sync makes the folders of the open opportunities that have none, at most five in a round, those whose last send is the oldest first; what was
   left says so and comes in the next. Nothing else runs under it: no closing, no renaming, no trash, nothing put inside, nothing shared.
 - **Which are missing** is less than what he may ask for: only an opportunity the door never asked a folder for nor saw one of, in any root. One he deleted, moved, renamed or undid waits

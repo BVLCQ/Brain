@@ -1,0 +1,55 @@
+{
+  "name": "small-words-mobile",
+  "description": "What the door of the opportunities' folders says of Auto-sync today, and what each Exportar says of a folder nobody can place.",
+  "seed": "bin/rails demo:reset, then bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { %w[google opportunity_drive reports].each { Extension.turn_on(it) }; Preference.current.tap { |his| his.export_defaults = { \"exports\" => { \"folder\" => \"/Volumes/nas\" } } }.save! }', and one report asked for in Relatórios. The folder is made up, and nothing is written.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "all_themes_on_mobile": true,
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/portas?porta=opportunity_drive"
+    },
+    {
+      "expect_text": "as pastas que faltam podem não ser criadas sozinhas"
+    },
+    {
+      "screenshot": "palavras-porta-pastas"
+    },
+    {
+      "goto": "/configuracoes/portas?porta=exports"
+    },
+    {
+      "wait_for": "[data-export-unknown]"
+    },
+    {
+      "screenshot": "palavras-portas-exportacoes"
+    },
+    {
+      "goto": "/planejamento/GOAL-1?aba=exportar"
+    },
+    {
+      "wait_for": "[data-goal-export] [data-export-unknown]"
+    },
+    {
+      "screenshot": "palavras-goal"
+    },
+    {
+      "goto": "/relatorios/REL-0001"
+    },
+    {
+      "wait_for": "[data-export-panel] [data-export-unknown]"
+    },
+    {
+      "screenshot": "palavras-relatorio"
+    }
+  ]
+}

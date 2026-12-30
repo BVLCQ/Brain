@@ -132,7 +132,7 @@ pt-BR:
         question: "Em %{at}, numa rodada do Auto-sync, o Brain pediu ao seu agente a pasta de %{code} no Drive, e não sabe se ela foi criada. Ele não pede outra pasta enquanto isso. Abra Pastas no Drive e use o botão dessa oportunidade: o agente olha antes, e só cria se ela não estiver lá."
         understood: "entendi"
       sending:
-        round_over: "Este pedido era de uma rodada do Auto-sync que já acabou, e nada foi ao Drive. A próxima rodada cuida dela, ou peça a pasta em Pastas no Drive."
+        round_over: "Este pedido era de uma rodada do Auto-sync que já acabou, e nada foi ao Drive. Peça a pasta em Pastas no Drive, ou deixe para outra rodada, se o seu sim ainda valer."
         at_work: "Um pedido ao seu Drive está em andamento. Espere ele terminar e veja como acabou."
         left_working: "O Brain parou, e o agente do pedido anterior ainda está com o seu Drive. Espere uns minutos e tente de novo; se passar de meia hora, reinicie o computador."
         restoring: "Uma restauração está em andamento, ou acabou agora, e até o Brain contar no que deu nada vai ao Drive. Tente de novo em alguns minutos."

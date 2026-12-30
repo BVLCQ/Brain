@@ -5061,6 +5061,12 @@ pt-BR:
           on_with_backup_and_let:
             one: "1 de %{total} ligada · o backup e o que você deixou valendo vão sozinhos"
             other: "%{count} de %{total} ligadas · o backup e o que você deixou valendo vão sozinhos"
+          on_with_let_not_yet:
+            one: "1 de %{total} ligada · o que você deixou valendo pode ainda não ir sozinho"
+            other: "%{count} de %{total} ligadas · o que você deixou valendo pode ainda não ir sozinho"
+          on_with_backup_and_let_not_yet:
+            one: "1 de %{total} ligada · o backup roda sozinho, e o que você deixou valendo pode ainda não ir"
+            other: "%{count} de %{total} ligadas · o backup roda sozinho, e o que você deixou valendo pode ainda não ir"
         phones:
           "on":
             zero: "ligado · nenhum celular autorizado"

@@ -410,14 +410,30 @@ class OpportunityFoldersRoundTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # The door says it where he consents to it and where he reads of it: Portas, Privacidade, the gate and the extension's page draw `purpose`.
+  test "the door says that a round may not make the folders yet, until it can" do
+    not_yet = /ainda não libera o conector do Google para o agente, e as pastas que faltam podem não ser criadas sozinhas/
+    get dev_session_path
+
+    get settings_doors_path(porta: "opportunity_drive")
+    assert_select "[data-door-detail=opportunity_drive]", not_yet
+    with_connectors_alone do
+      get settings_doors_path(porta: "opportunity_drive")
+      assert_select "[data-door-detail=opportunity_drive]", /às que o Auto-sync cria/
+      assert_no_match not_yet, response.body
+    end
+  end
+
   test "the overview of Portas says what goes alone, while it does" do
     said = -> { Configurations::Overview.new.lines.find { it.setting.key == "doors" }.summary }
     assert_match "cada envio passa por você", said.call
 
     let_sync
-    assert_match "o que você deixou valendo vai sozinho", said.call
+    assert_match "o que você deixou valendo pode ainda não ir sozinho", said.call
+    with_connectors_alone { assert_match "o que você deixou valendo vai sozinho", said.call }
     acting_as(:owner) { DoorSetting.new(door: "backup").turn_on }
-    assert_match "o backup e o que você deixou valendo vão sozinhos", said.call
+    assert_match "o backup roda sozinho, e o que você deixou valendo pode ainda não ir", said.call
+    with_connectors_alone { assert_match "o backup e o que você deixou valendo vão sozinhos", said.call }
 
     acting_as(:owner) { drive_door.turn_off }
     assert_match "o backup roda sozinho", said.call
