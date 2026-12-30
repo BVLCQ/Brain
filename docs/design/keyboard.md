@@ -223,6 +223,8 @@ The import's third tab, A troca e a volta (P9-03a, the owner's pick A of `imp-tr
 Brain 3, or Parar o Brain 2 de novo, or Trocar assim mesmo), `n` (Importar de novo), `g` (Ir para o relatório), `v` (Voltar para o Brain 2, once there is something to put back) and `b` (Abrir Backup); the live job keeps `t`, `c` and `x`. Instância has
 `v` (Ver a troca e a volta) while something of Brain 2's is kept.
 
+For who switched before a part of the switch existed, ⌘↵ on A troca e a volta is Completar a troca (P9-03b).
+
 Extensões has `n` (Criar com seu agente) and `m` (Abrir o modo desenvolvedor), and Criar com seu agente (P7-04) has `c` (Copiar o pedido). At a draft (P7-06d) it has
 also `p` (Abrir prévia, or Entrar na prévia; P7-06f), `x` (Cancelar or Fechar e apagar the preview, or the demo in its way), `i` (Instalar como local, or Atualizar a instalada), `u` (Publicar no catálogo…, whose dialog has `c`),
 `n` (Pedir outra) and `d` (Apagar o rascunho…). From one of the drafts, when there are more, j/k and ↵ walk them.

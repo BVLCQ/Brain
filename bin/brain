@@ -35,6 +35,7 @@ require_relative "../lib/brain/cli/resolver"
 require_relative "../lib/brain/cli/help"
 require_relative "../lib/brain/cli/markdown"
 require_relative "../lib/brain/cli/skill_install"
+require_relative "../lib/brain/server_name"
 require_relative "../lib/brain/cli/extension_kit"
 
 module BrainCli
@@ -435,7 +436,8 @@ module BrainCli
     Brain::Cli::SkillInstall.folder_of(options[:agent])
     names, reason, unauthorized = skills_on(args)
     shipped = Brain::SkillPack.official_skills
-    outcome = Brain::Cli::SkillInstall.new(agent: options[:agent], force: options.fetch(:force, false), official: (shipped.slice(*names) if names)).call
+    outcome = Brain::Cli::SkillInstall.new(agent: options[:agent], force: options.fetch(:force, false), official: (shipped.slice(*names) if names),
+      name: skill_name(options[:agent])).call
 
     puts "skill do Brain em #{Terminal.clean(outcome.folder)}: #{outcome.written.size} arquivos gravados, #{outcome.unchanged} já em dia" \
       "#{", #{outcome.removed.size} antigos removidos" if outcome.removed.any?}."
@@ -496,6 +498,11 @@ module BrainCli
   def notes_on(package)
     [ ("Precisa de #{package["missing"].join(", ")}, que não vem com o Brain: o que depende disso, só um Brain que a tenha confere." if package["missing"].any?),
       ("Não leve ao repositório o que não é do pacote: #{package["litter"].join(", ")}." if package["litter"].any?) ].compact
+  end
+
+  # The name it is under for this agent already, else the one Brain has now (P9-03b).
+  def skill_name(agent)
+    Brain::ServerName::NAMES.find { Brain::Cli::SkillInstall.new(agent:, name: it).installed? } || Brain::ServerName.at(Brain::Launcher::Instance.new.data_dir)
   end
 
   # The names of the extensions that ship with Brain, are on and bring a skill, or nil, why nobody said, and whether it is

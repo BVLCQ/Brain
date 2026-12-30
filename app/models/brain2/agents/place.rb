@@ -1,0 +1,60 @@
+# One agent of this computer, by the file its servers are in: its own, or the one of a config folder he gave it (P9-03b). `harness` is what connects
+# it to this Brain, when something does. It judges a text of that file, and writes nothing.
+class Brain2::Agents::Place
+  OLD, NEW = Brain::ServerName::NAMES
+
+  attr_reader :harness
+
+  def initialize(kind, config_dir, harness)
+    @agent, @config_dir, @harness = Harness::Agent.fetch(kind), config_dir, harness
+  end
+
+  def to_h = { "kind" => @agent.kind, "config_dir" => @config_dir }
+  def name = @config_dir.empty? ? @agent.name : I18n.t("brain2_switch.agents.apart", agent: @agent.name)
+  def path = @agent.registration_path(home:, config_dir: @config_dir)
+  def registration = @agent.registration(home:, config_dir: @config_dir)
+
+  # An agent that left this computer never gets its folder made again (Harness::Connectable#refuse_when_gone).
+  def there? = @agent.detected?(home:, path: Harness.machine.path) && (@config_dir.empty? || File.directory?(@config_dir))
+
+  # What the switch does here: one of Brain2::Agents::ACTS, why it is left, or nil for nothing. The block says whether an entry is this Brain 2's.
+  def outward(text, format)
+    entry = format.entry(text, NEW)
+
+    if ours(text, format, NEW).in?(%i[ present changed ]) then left_behind(OLD)
+    elsif entry && !yield(entry) then :taken
+    else
+      case ours(text, format, OLD)
+      when :present then harness.skill_moves?(from: OLD, to: NEW) ? (entry ? :both : :rename) : :skill_changed
+      when :changed then :changed
+      when :foreign then harness.connected? ? :changed : (:take if entry)
+      else :take if entry
+      end
+    end
+  end
+
+  # And the way back. `kept` is what the journal has of it: with an `entry` when Brain 2's was taken from here.
+  def homeward(text, format, kept)
+    entry, here = kept&.fetch("entry", nil), format.entry(text, NEW)
+
+    case ours(text, format, NEW)
+    when :changed then :changed
+    when :present
+      if format.entry(text, OLD) then :old_taken
+      elsif !harness.skill_moves?(from: NEW, to: OLD) then :skill_changed
+      else entry ? :both : :rename
+      end
+    else
+      if kept && entry.nil? && here then :changed
+      elsif entry.nil? || (here && same?(text, format, entry)) then left_behind(NEW)
+      else here ? :occupied : :give
+      end
+    end
+  end
+
+  private
+    def home = Harness.machine.home
+    def ours(text, format, name) = harness&.state_in(text, format, name)
+    def left_behind(name) = (:skill if harness&.skill_waits?(name))
+    def same?(text, format, entry) = format.lift(text, NEW).last.except("at", "left") == entry.except("at", "left")
+end

@@ -27,13 +27,13 @@ class Brain2::Switch::Standing
   end
 
   # What was taken and is still away, and what of Brain 2's is on: `services`, `lines` and `screens`, each with how many.
-  def away = @away ||= look { counted("services" => aside.services_out(@computer).size, "lines" => aside.lines_out(@computer).size) } || {}
+  def away = @away ||= look { counted("services" => aside.services_out(@computer).size, "lines" => aside.lines_out(@computer).size, "agents" => agents_out.size) } || {}
 
   # After the way back: what of it is not in its place, or was on and is not now. nil when nobody can tell.
   def lost
     return @lost if defined?(@lost)
 
-    @lost = look { counted("services" => aside.services_off(@computer).size, "lines" => aside.lines_out(@computer).size) }
+    @lost = look { counted("services" => aside.services_off(@computer).size, "lines" => aside.lines_out(@computer).size, "agents" => agents_out.size) }
   end
 
   def on
@@ -45,6 +45,14 @@ class Brain2::Switch::Standing
     end
   end
 
+  # His agents as the switch would find them now, each that would change or is left as it is; none when nobody can tell (P9-03b).
+  def agents = @agents ||= (look { Brain2::Agents.new(aside.folder, computer: @computer).outward if Brain2::Import.importer } if switched?).to_a
+  def waiting = agents.select(&:act)
+  def left = agents.select(&:left)
+
+  # Whether the part of the switch that came later, or one of his agents, still waits for his yes.
+  def incomplete? = switched? && (!aside.agents? || waiting.any?)
+
   def auto_sync? = AutoSync::Settings.current.enabled?
 
   private
@@ -53,6 +61,11 @@ class Brain2::Switch::Standing
       yield if Brain2::Switch.available?
     rescue Brain2::Computer::Refused, Harness::Refused, Brain::Extensions::Refused, SystemCallError
       nil
+    end
+
+    # Those Brain 2's entry was taken from and is not in now.
+    def agents_out
+      Brain2::Agents.new(aside.folder, computer: @computer).homeward(aside).select { |finding| aside.agent(finding.place.path)&.key?("entry") && (finding.act || finding.left) && finding.act != :skill }
     end
 
     def counted(numbers) = numbers.reject { |_, count| count.zero? }

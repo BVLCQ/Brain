@@ -9,6 +9,8 @@
     <% if state.in?(%w[ alone again halfway unseen ]) && standing.away.any? %><p data-switch-away><%= t(".away", what: what.(standing.away)) %></p><% end %>
     <% if state.in?(%w[ halfway again ]) %><p data-switch-on><%= standing.on.any? ? t(".still_on", what: what.(standing.on)) : t(".nothing_on") %></p><% end %>
     <% if state == "returned_short" %><p data-switch-lost><%= t(".lost", what: what.(standing.lost)) %></p><% end %>
+    <% if standing.waiting.any? %><p data-switch-waiting><%= t(".waiting", agents: standing.waiting.map { it.place.name }.to_sentence) %></p><% end %>
+    <% standing.left.each do |finding| %><p data-switch-left><%= t(".left", agent: finding.place.name, why: t(finding.left, scope: "brain2_switch.agents.why")) %></p><% end %>
     <p data-switch-auto-sync><%= if !standing.auto_sync? then t(".auto_sync_off") elsif state.in?(%w[ returned again ]) then t(".both") else t(".auto_sync_on") end %></p>
   </div>
 </section>

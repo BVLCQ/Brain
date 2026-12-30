@@ -51,6 +51,9 @@ module Brain2Import
       # the Core's, and answers where an address leads, or nil.
       def running(folder, **computer, &) = Running.new(folder).sort(**computer, &)
 
+      # Whether a server an agent has under Brain 2's name is this one's, by what the Core read of its entry and nothing else of the file (P9-03b).
+      def registered?(folder, command:, args:, home:, &) = Running.new(folder).registered?(command, args, home, &)
+
       # Which keys his Brain 2 has, by name: what each one opened there, whether its two files say the same of it, and how many
       # lines are not shown. Never a value. `hosts` are each provider's own; `stamp` binds his yes to it.
       def keys(folder, hosts:)

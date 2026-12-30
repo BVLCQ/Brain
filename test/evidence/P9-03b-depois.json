@@ -1,0 +1,61 @@
+{
+  "name": "P9-03b-depois",
+  "description": "Completar a troca (P9-03b): who switched with part a, whose journal knows no agent, completes it from the same page, and is told of an agent left.",
+  "seed": "After P9-03b.json, on the same scratch computer and its server: the switch as part a left it (its journal with no agents, the services and the crontab line set aside, the agents' files as before the switch), and the text evidencia-p9-03b-depois in launch-code.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03b-depois"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "wait_for": "[data-switch-waiting]"
+    },
+    {
+      "expect_text": "Completar a troca"
+    },
+    {
+      "screenshot": "p9-03b-9-completar"
+    },
+    {
+      "click": "[data-command=brain2-switch]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "Em 2 agentes, este Brain passa a se chamar “brain”"
+    },
+    {
+      "screenshot": "p9-03b-10-completar-portao"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-switch-away]:has-text('o registro dele em 3 agentes')",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "body:not(:has([data-switch-waiting])):not(:has(dialog[open]))"
+    },
+    {
+      "expect_text": "está como estava"
+    },
+    {
+      "screenshot": "p9-03b-11-completada"
+    }
+  ]
+}

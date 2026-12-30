@@ -3,7 +3,7 @@ require_relative "../support/switching"
 
 # A troca e a volta (P9-03a, the owner's pick A of `imp-troca`): what the page says before, while and after, the two gates, and who opens it.
 class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
-  include Switching, GateLines
+  include Switching, GateLines, ConnectedAgent
 
   PAGE = "/configuracoes/instancia/importar/troca"
   STREAM = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1#{PAGE}" }.freeze
@@ -27,8 +27,8 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     get "/configuracoes/instancia/importar/relatorio"
     assert_select "a[href='#{PAGE}']", text: "Usar o Brain 3…"
     visit
-    assert_select "[data-switch-use] li", 3
-    assert_select "[data-switch-use]", text: /Seus agentes, o nome do app e a memória ficam como estão/
+    assert_select "[data-switch-use] li", 4
+    assert_select "[data-switch-use]", text: /O nome do app e a memória ficam como estão/
     assert_empty @machine.calls
 
     press :post
@@ -40,7 +40,7 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     assert_redirected_to PAGE
     assert_equal [ "brain2.switch", "run_launched" ], Approval.last.then { [ it.command, it.approvable.action ] }
     visit
-    assert_select "#run_#{jobs.sole.id} li", 3
+    assert_select "#run_#{jobs.sole.id} li", 4
     assert_select "#run_#{jobs.sole.id}", text: /Pode sair desta tela/
     assert_select "[data-switch-back] button[disabled]"
     assert_select "[aria-keyshortcuts][disabled]", 0
@@ -50,7 +50,7 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-switch-back] button[aria-keyshortcuts=v]:not([disabled])"
     assert_select "[data-switch-standing=alone]", text: /Só o Brain 3.*Guardado à parte: 3 rotinas e 1 linha da agenda.*Auto-sync deste Brain está desligado/m
     assert_select "[data-switch-use]", 0
-    assert_select "#run_#{jobs.sole.id} li[data-state=feito]", 3
+    assert_select "#run_#{jobs.sole.id} li[data-state=feito]", 4
     get "/configuracoes/instancia"
     assert_select "[data-instance-switch] a[href='#{PAGE}']"
 
@@ -68,6 +68,43 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-command=brain2-switch]", text: "Usar o Brain 3"
     get "/configuracoes/instancia"
     assert_select "[data-instance-switch]", 0
+  end
+
+  test "who switched before the agents' part completes it from here, with its own gate, and is told what was left" do
+    config = Pathname(@harness_machine.root).join(".claude.json")
+    config.write(JSON.pretty_generate("mcpServers" => { "brain" => { "command" => "#{@brain2}/brain", "args" => [ "mcp" ] } }))
+    connect_agent
+    import_brain2
+    switch!
+    assert_equal %w[ brain ], JSON.parse(config.read)["mcpServers"].keys
+    visit
+    assert_select "[data-switch-use]", 0
+    assert_select "[data-switch-waiting]", 0
+    assert_select "[data-switch-away]", text: /o registro dele em 1 agente/
+    get "/configuracoes/instancia"
+    assert_select "dd.font-mono", text: "brain"
+
+    config.write(JSON.pretty_generate("mcpServers" => { "brain" => { "command" => "#{@brain2}/brain", "args" => [ "mcp" ] } }))
+    connect_agent
+    journal = Brain2::Aside.place.join("0001/journal.json")
+    journal.write(JSON.generate(JSON.parse(journal.read).except("agents", "agents_at")))
+    visit
+    assert_select "[data-switch-standing=alone] [data-switch-waiting]", text: "Falta trocar nos agentes: Claude Code."
+    assert_select "[data-switch-use] h2", text: "Completar a troca"
+    assert_select "[data-switch-use] li", 0
+    assert_select "[data-command=brain2-switch]", text: "Completar a troca"
+    get "/configuracoes/instancia"
+    assert_select "dd.font-mono", text: "brain3"
+
+    visit
+    press :post
+    [ "O Brain não encontrou nada do Brain 2 ligado neste computador.", "Em 1 agente, este Brain passa a se chamar “brain”", "“Claude Code”", "Sai de 1 agente o registro do Brain 2" ].each { assert_includes shown, it }
+    confirm :post
+    config.write(config.read.sub('"type": "stdio"', '"type": "outro"'))
+    switch!(jobs.last)
+    visit
+    assert_select "[data-switch-left]", text: "Claude Code está como estava: o registro deste Brain foi mudado à mão."
+    assert_select "[data-switch-use]", 0, "nothing more to complete"
   end
 
   test "what Brain 2 wrote since the import stops the first press, and offers to import again" do
@@ -184,7 +221,7 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     go_back!
     @machine.agents.children.each(&:delete)
     visit
-    assert_select "[data-switch-standing=returned_short]", text: /voltaram.*mas nem todas estão no lugar e ligadas agora.*Falta: 3 rotinas/m
+    assert_select "[data-switch-standing=returned_short]", text: /voltaram.*mas nem tudo do Brain 2 está no lugar e ligado agora.*Falta: 3 rotinas/m
   end
 
   test "a checkout with something kept opens the page, asks this computer for nothing and offers no yes" do

@@ -5,6 +5,8 @@
 # The order is what makes the way back work at any moment: the copy, flushed; the journal that names it; then the system lets go of the
 # service; then its file leaves. So whatever left its place is in the journal, and putting back finds each thing in place or puts it there.
 # Nothing here is ever deleted.
+#
+# Of his agents it has only Brain 2's own entry in each, and whether Brain has the name `brain` now (P9-03b, Brain::ServerName).
 class Brain2::Aside
   PLACE, JOURNAL = "brain2-switch", "journal.json"
 
@@ -45,8 +47,15 @@ class Brain2::Aside
   def services = @data["services"].keys
   def lines = @data.dig("crontab", "lines").to_a
 
+  # The agents the switch changed, by the file of each, and what is kept of one.
+  def agents = @data["agents"].to_h
+  def agent(path) = agents[path]
+  def registrations = agents.count { |_, kept| kept.key?("entry") }
+  # Whether the switch went through them: from then on a new one connects as `brain`.
+  def agents? = open? && !unread? && @data["agents_at"].present?
+
   # Whether something of Brain 2's is here, and maybe nowhere else.
-  def keeps? = unread? || services.any? || lines.any?
+  def keeps? = unread? || services.any? || lines.any? || registrations.positive?
 
   # What is not in its place now, by name, and how many lines.
   def services_out(computer) = services.reject { File.exist?(computer.path(it)) }
@@ -81,6 +90,16 @@ class Brain2::Aside
     save
     computer.write_crontab(left, was:)
   end
+
+  # What was kept of one before stays, unless this is newer.
+  def keep_agent(path, kept)
+    @data["agents"] = agents.merge(path => agents[path].to_h.merge(kept))
+    save
+  end
+
+  def agents_passed = close(:agents)
+  # The first thing of the way back, so an agent connected from here on gets the name that stays.
+  def agents_returning = @data.delete("agents_at") && save
 
   def switched = close(:switched)
   def returned = close(:returned)

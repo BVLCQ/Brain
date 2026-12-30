@@ -1,4 +1,4 @@
-# Hermes's `config.yaml`: the `brain3` server under `mcp_servers`, in Brain's marked block. Psych drops comments when it
+# Hermes's `config.yaml`: Brain's server (`brain3`, `brain` after the switch) under `mcp_servers`, in Brain's marked block. Psych drops comments when it
 # writes, so Brain never writes the document through it: it adds or removes its block's lines, and Psych only reads, to
 # judge the file before and after.
 #
@@ -9,7 +9,6 @@
 #
 # The new file must read back as the old one plus Brain's server alone, or nothing is written.
 module Harness::Registration::Yaml
-  NAME = Harness::Registration::NAME
   ROOT = /\Amcp_servers:[ \t]*(?:#.*)?\n?\z/
   PERMITTED = [ Date, Time ].freeze
 
@@ -18,9 +17,9 @@ module Harness::Registration::Yaml
   def state(text, server)
     outside, range = Harness::Registration::Block.split(text)
 
-    if servers(parse(outside.join))&.key?(NAME) then :foreign
+    if servers(parse(outside.join))&.key?(server.name) then :foreign
     elsif range.nil? then :missing
-    elsif (found = servers(parse(text))&.dig(NAME)) == entry(server) then :present
+    elsif (found = servers(parse(text))&.dig(server.name)) == own_entry(server) then :present
     elsif server.ours?(found) then :changed
     else :foreign
     end
@@ -42,11 +41,37 @@ module Harness::Registration::Yaml
 
   def without(text, server)
     outside = Harness::Registration::Block.split(text).first.join
-    outside.tap { raise Harness::Refused.new(:unsupported) unless others(parse(outside)) == others(parse(text)) }
+    outside.tap { raise Harness::Refused.new(:unsupported) unless others(parse(outside), server.name) == others(parse(text), server.name) }
+  end
+
+  # The entry of a name, as the agent has it, or nil (P9-03b). One that is no mapping says nothing.
+  def entry(text, name)
+    servers(parse(text))&.fetch(name, nil)&.then { it.is_a?(Hash) ? it : {} }
+  end
+
+  # The text without the lines of that entry, and what puts them back where they were.
+  def lift(text, name)
+    Harness::Registration::Block.cut(text, range_of(text.lines, name)).tap do |left, _|
+      raise Harness::Refused.new(:unsupported) unless entry(left, name).nil? && others(parse(left), name) == others(parse(text), name)
+    end
+  end
+
+  def give_back(text, name, kept)
+    text += "#{"\n" unless text.empty? || text.end_with?("\n")}mcp_servers:\n" unless parse(text)&.key?("mcp_servers")
+
+    Harness::Registration::Block.paste(text, kept) { root_in(it) + 1 }.tap do |back|
+      raise Harness::Refused.new(:unsupported) unless entry(back, name) && others(parse(back), name) == others(parse(text), name)
+    end
+  end
+
+  # Brain's own entry by another name, on its one line.
+  def rename(text, from, to)
+    range = Harness::Registration::Block.find(text.lines)
+    text.lines.each_with_index.map { |line, at| range.cover?(at) ? line.sub(/\A(\s*)#{Regexp.escape(from)}:$/, "\\1#{to}:") : line }.join
   end
 
   private
-    def entry(server)
+    def own_entry(server)
       server.entry(type: false)
     end
 
@@ -69,28 +94,44 @@ module Harness::Registration::Yaml
     # The block under the root `mcp_servers:` line, at the indent of the first server below it (two spaces when it has
     # none yet).
     def under_root(lines, server)
-      root = lines.index { ROOT.match?(it) } or raise Harness::Refused.new(:unsupported)
+      root = root_in(lines)
       below = lines[(root + 1)..].find { !it.strip.empty? && !it.lstrip.start_with?("#") }
       indent = below && below[/\A */].length.positive? ? below[/\A */] : "  "
 
       lines[0..root] + Harness::Registration::Block.wrap(server_lines(server, ""), indent:) + lines[(root + 1)..]
     end
 
+    def root_in(lines) = lines.index { ROOT.match?(it) } || raise(Harness::Refused.new(:unsupported))
+
+    # The lines of a server's entry: its key's, and those further in, up to the next key. Blank lines and comments after it are not its own.
+    def range_of(lines, name)
+      root = root_in(lines)
+      first = ((root + 1)...lines.size).find { lines[it].match?(/\A +(["']?)#{Regexp.escape(name)}\1:\s*(?:#.*)?$/) } or raise Harness::Refused.new(:unsupported)
+      depth = lines[first][/\A */].size
+      after = ((first + 1)...lines.size).find { !spare?(lines[it]) && lines[it][/\A */].size <= depth }
+
+      last = (after || lines.size) - 1
+      last -= 1 while spare?(lines[last])
+      first..last
+    end
+
+    def spare?(line) = line.strip.empty? || line.lstrip.start_with?("#")
+
     def server_lines(server, indent)
-      [ "#{indent}#{NAME}:", "#{indent}  command: #{JSON.generate(server.command)}", "#{indent}  args: #{JSON.generate(server.args)}" ]
+      [ "#{indent}#{server.name}:", "#{indent}  command: #{JSON.generate(server.command)}", "#{indent}  args: #{JSON.generate(server.args)}" ]
     end
 
     def checked(text, before, server)
       after = parse(text)
-      unless servers(after)&.dig(NAME) == entry(server) && others(after) == others(before)
+      unless servers(after)&.dig(server.name) == own_entry(server) && others(after, server.name) == others(before, server.name)
         raise Harness::Refused.new(:unsupported)
       end
     end
 
-    # The document without Brain's server, with an `mcp_servers` left empty taken out.
-    def others(data)
+    # The document without the server of this name, with an `mcp_servers` left empty taken out.
+    def others(data, name)
       data = data.deep_dup || {}
-      data["mcp_servers"]&.delete(NAME)
+      data["mcp_servers"]&.delete(name)
       data.delete("mcp_servers") if data["mcp_servers"].blank?
       data
     end

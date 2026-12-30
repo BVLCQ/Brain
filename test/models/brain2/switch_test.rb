@@ -6,7 +6,7 @@ require_relative "../../support/switching"
 class Brain2::SwitchTest < ActiveSupport::TestCase
   include Switching
 
-  DONE = %w[ feito feito feito ].freeze
+  DONE = %w[ feito feito feito feito ].freeze
 
   setup { import_brain2 }
 
@@ -19,7 +19,7 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
     assert_equal [ {}, Set[], "MAILTO=\"\"\n0 7 * * * /bin/date\n", {} ], [ *@machine.picture.values, @machine.processes ]
     assert_equal [ "alone", { "services" => 3, "lines" => 1 }, {} ], standing.then { [ it.state, it.away, it.on ] }
     assert_equal 1, folder.path.children.count { it.basename.to_s.start_with?("brain-backup-") }, "the copy he was promised"
-    assert_equal [ { "lines" => 1, "services" => 3 } ], events("run_brain2_set_aside").map(&:particulars)
+    assert_equal [ { "agents" => 0, "lines" => 1, "services" => 3 } ], events("run_brain2_set_aside").map(&:particulars)
 
     acting_as(:owner) { Preference.current.change_auto_sync(enabled: true) }
     back = go_back!
@@ -569,9 +569,9 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
   test "Desinstalar does not delete the data folder while Brain 2's routines are in it" do
     switch!
     uninstall = -> { Uninstall.new(items: %w[ service ], delete_data: true).tap(&:valid?).errors.full_messages.join }
-    assert_match(/rotinas do Brain 2 estão guardadas/, uninstall.call)
+    assert_match(/O que era do Brain 2 neste computador está guardado/, uninstall.call)
     go_back!
-    assert_no_match(/rotinas do Brain 2 estão guardadas/, uninstall.call)
+    assert_no_match(/O que era do Brain 2 neste computador está guardado/, uninstall.call)
   end
 
   test "on Linux only the crontab and the screen are its own, and a unit that names the folder is told" do
@@ -607,48 +607,5 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
 
     def assert_busy(reason, &)
       assert_equal I18n.t(reason, scope: "imports.refusals"), assert_raises(Brain::Error::Validation) { acting_as(:owner, &) }.message
-    end
-
-    # A run of the kind waiting in the queue, as far as anybody can tell.
-    def queue(kind)
-      run = Run.create!(kind:, status: Run::STATUSES[:queued], presence: "owner", actor_kind: "owner", arguments: {})
-      yield
-    ensure
-      run&.delete
-    end
-
-    # The job cut right before each command of the system and each file that goes in or out, one cut each time, on a computer made anew.
-    def each_cut(start)
-      moves = nil
-      (0..).each do |at|
-        install_brain2
-        run = start.call.tap { skip_the_copy(it) }
-        count = -1
-        cut = -> { raise Switching::Cut if (count += 1) == at }
-        @machine.before = cut
-        %i[ rename delete ].each { arm it, cut }
-        begin
-          switch!(run)
-          moves = at
-        rescue Switching::Cut
-          nil
-        end
-        Seam::HOOKS.clear
-        @machine.before = nil
-        # What is left once the run is over is its lock's file.
-        break moves ||= at if run.reload.succeeded?
-
-        assert_predicate run, :interrupted?
-        yield run, "cut #{at}"
-      end
-      assert_operator moves, :>=, 10, "there were moves to cut"
-    end
-
-    # The seam answers one call; this one arms itself again.
-    def arm(move, cut) = just_before(File, move) { arm(move, cut); cut.call }
-
-    def skip_the_copy(run)
-      made = Run.create!(kind: Backup::KIND, status: Run::STATUSES[:succeeded], presence: "owner", actor_kind: "owner", arguments: {})
-      run.update!(arguments: run.arguments.merge("backup" => made.id))
     end
 end

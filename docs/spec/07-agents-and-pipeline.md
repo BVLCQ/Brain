@@ -225,7 +225,9 @@ daily and reports drift.
     folder, its file sits in the home itself, not in `.claude`.
   - The config folder must already exist inside the home, and is not the home itself, Brain's data folder or the tokens'
     folder.
-- **Whose it is.** A `brain3` server or block is this harness's only when it reads this harness's token file. Any
+- **Its name.** `brain3`, as in the table, and `brain` after the switch from Brain 2 ([`09`](09-import-from-v2.md) §4). The agent's own config says which it has, and the skill's folder, a restricted run's
+  tools (`mcp__<name>__…`, `-t mcp-<name>`) and Saúde follow it. A rule he allowed under one name holds under the other. No door may name a tool of either. The recall hook carries no name.
+- **Whose it is.** A server or block of Brain's name is this harness's only when it reads this harness's token file. Any
   other, the owner's or another harness's in the same file, is foreign: never overwritten, re-pointed or removed.
 - **Nothing is written when, in every format:**
   - the file does not parse, or is not UTF-8;

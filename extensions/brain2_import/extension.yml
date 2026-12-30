@@ -2,7 +2,7 @@
 # profile, the artifacts, the RAW files and the config — and writes the Core's records through the Core's import, and
 # each extension's records through that extension's import entry, every Brain 2 event kept as `v2_<type>` history. The
 # Brain 2 folder is only read. From Brain's page (P9-01b) through `instance_import`, which also says what
-# of this computer is that Brain 2's, for the switch (P9-03a).
+# of this computer, and which server of an agent, is that Brain 2's, for the switch (P9-03a, P9-03b).
 name: brain2_import
 version: "1.0.0"
 requires_brain: ">=3.0 <4"

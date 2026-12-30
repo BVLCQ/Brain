@@ -1,6 +1,6 @@
 # 0036 — The switch from Brain 2, and the way back
 
-**Status:** accepted (interpretation of B-10, C-07, C-08, N-02, N-10, spec/09 §4; P9-03a). The owner may overrule any item; each names its fallback. The options
+**Status:** accepted (interpretation of B-10, C-07, C-08, N-02, N-10, spec/09 §4; P9-03a, and P9-03b for items 9 to 14). The owner may overrule any item; each names its fallback. The options
 of each are in [the checklist](../plan/checklists/P9-03.md).
 
 ## Context
@@ -36,10 +36,29 @@ the maps of Brain 2 ([`../reference/v2/`](../reference/v2/README.md)) do not set
 8. **Every tool goes through one runner and every file through one home** (`Brain2::Computer`). The home is the owner's only in an installed Brain. The tests hand both, and a
    command the fake does not know fails them.
    - *Fallback:* none.
+9. **An agent's own config says which name Brain has there, and the journal says it for the rest** (`Harness::Named`, `Brain::ServerName`). Our entry is the one that reads that agent's token
+   file, whatever its name. So an agent the switch left, one connected after it, an older database and a cut all read true. A new agent gets the name of now, or `brain3` where `brain` is somebody else's.
+   - *Fallback:* the constant, changed in a release, for everybody on the same day.
+10. **One write of an agent's file takes Brain 2's entry out and gives ours its name**, after the journal has that entry, flushed. The skill follows, written under the new name before it leaves the
+    old one. An agent is before or after, and each run judges it anew from its file.
+    - *Fallback:* two writes, with a moment in which `brain` is nobody.
+11. **Brain 2's entry leaves every agent, connected here or not**, as spec/09 §4 says, and the gate says which are left with no Brain. An agent that read Brain 2 after the switch would answer with facts that stopped on
+    that day and say nothing of it.
+    - *Fallback:* only those that are connected here; the others named and left.
+12. **An entry is this Brain 2's when it runs a `brain` asked for `mcp` alone, for this folder**: by the `BRAIN_HOME` in the entry, since one program may serve many folders, else by where the program is. That key is all that is read
+    of its `env`. Any other `brain` is left and said, and so, whole, is an agent whose entry or skill of ours was changed by hand.
+    - *Fallback:* the name alone, which would take another program's.
+13. **Only Brain 2's own entry is kept of an agent's file**, in the journal (0600 in a folder 0700). A copy of the file would hold other programs' tokens. No event, page, error or log has any of it.
+    - *Fallback:* none.
+14. **The way back clears the name first and closes the journal last.** An agent that cannot be read stops it only when the switch had changed it, with the routines and the others already back; one he changed, or that left this
+    computer, is told, and holds nothing.
+    - *Fallback:* the journal closed at once, and Brain 2's entry lost to who tries again.
 
 ## Consequences
 
 - A computer whose `crontab -l` fails with the code it uses for "there is none" is read as having none: the program says which only in words. On the way back, one that comes empty and was not left empty is never written over: he is told.
 - After the way back the page still looks: routines that are gone, or were on and are not, are said. An installed Brain alone looks; a checkout says that it cannot tell.
 - Extended attributes of a service's file are not kept: its bytes and its mode are.
-- The next parts (the agents, the names, memory) add their steps to the same two jobs and their entries to the same journal.
+- The next parts (the names, memory) add their steps to the same two jobs and their entries to the same journal, as the agents' did: "Completar a troca" offers it to who switched before.
+- What he allowed inside an agent goes by the server's name, so what was for `brain` is of this Brain after the switch. Brain neither reads nor writes those lists; the gate says it.
+- A Claude Code project's own servers (its local scope), and a server he registered by hand under another name, are not looked for.

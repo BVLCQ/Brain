@@ -202,9 +202,12 @@ module Harness::Connectable
     connected? && !cli_installed
   end
 
-  # What keeps another of its jobs from going to work now, in words, or nil: two would write in the same home.
+  # What keeps another of its jobs from going to work now, in words, or nil: two would write in the same home, and the switch from Brain 2
+  # goes through every agent's (P9-03b).
   def busy(but: nil)
-    I18n.t("harnesses.refusals.running", agent: name) if persisted? && runs.at_work(RUN_KINDS, but:)
+    if Brain2::Switch.at_work? then I18n.t("harnesses.refusals.switching")
+    elsif persisted? && runs.at_work(RUN_KINDS, but:) then I18n.t("harnesses.refusals.running", agent: name)
+    end
   end
 
   # Its live jobs, the newest first.
@@ -256,6 +259,7 @@ module Harness::Connectable
 
   def install_skill(skills: [])
     skill(skills, official: Extension::Skills.official(skills)).call
+    skills_of_other_names.each(&:uninstall)
   rescue Brain::Cli::Failure
     raise Harness::Refused.new(:skill)
   end
@@ -320,7 +324,7 @@ module Harness::Connectable
     end
 
     # What Desconectar and a moved config folder take away, each part finding nothing to do when it is already gone. A
-    # `brain3` server that is not this harness's stays where it is (Registration#unregister). `strict` stops at the first
+    # server of Brain's name that is not this harness's stays where it is (Registration#unregister). `strict` stops at the first
     # part the home refuses (a move must not leave Brain's files behind); otherwise each part is tried on its own, and
     # the refusals of those that stayed are answered by part.
     def remove_installed(strict:)
@@ -335,10 +339,10 @@ module Harness::Connectable
 
     def remove_part(part)
       case part
-      when :server then registration.unregister(server(url: REMOVAL_URL))
+      when :server then Brain::ServerName::NAMES.each { registration.unregister(server(url: REMOVAL_URL, name: it)) }
       when :hook then hook&.uninstall
       when :token_file then token_file.remove
-      when :skill then skill.uninstall
+      when :skill then [ skill, *skills_of_other_names ].each(&:uninstall)
       end
     rescue Brain::Cli::Failure
       raise Harness::Refused.new(:skill)
@@ -356,15 +360,20 @@ module Harness::Connectable
       Harness::TokenFile.new(slug:, home:)
     end
 
-    def server(url:)
-      Harness::Registration::Server.new(command: Harness.machine.command, url:, token_file: token_file.path)
+    def server(url:, name: server_name)
+      Harness::Registration::Server.new(command: Harness.machine.command, url:, token_file: token_file.path, name:)
     end
 
     # The installer of its skill, with the extensions' skills he said yes to that are still as he was shown them, and those
     # of the extensions that ship with Brain: what Conectar writes is what he said yes to, and what is read back is any that
     # is on, since `brain skill install` writes them too.
-    def skill(consented = consented_skills, official: Extension::Skills.official)
-      Brain::Cli::SkillInstall.new(agent: agent.skill_agent, home: home.root, root: agent.skills_root(home:, config_dir:),
+    def skill(consented = consented_skills, official: Extension::Skills.official, name: server_name)
+      Brain::Cli::SkillInstall.new(agent: agent.skill_agent, home: home.root, root: agent.skills_root(home:, config_dir:), name:,
         official:, extensions: Extension::Skills.files(consented))
+    end
+
+    # What an install of Brain's left under the name it does not have now.
+    def skills_of_other_names
+      (Brain::ServerName::NAMES - [ server_name ]).map { skill(name: it) }.select(&:traces?)
     end
 end

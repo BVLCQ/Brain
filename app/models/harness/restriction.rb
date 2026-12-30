@@ -9,7 +9,7 @@
 # - Claude Code: `-p <prompt>` with JSON output, `--strict-mcp-config --mcp-config` a file Brain writes in the working
 #   folder holding Brain's server alone, `--tools ""` (no built-in tool), `--allowedTools` Brain's tools and the harness's
 #   allow rules, `--permission-mode dontAsk` (a tool not allowed is denied and recorded, never asked), and `--resume <id>`.
-# - Hermes: `chat -Q --oneshot --ignore-rules -t mcp-brain3 -q <prompt>`, the toolset of Brain's server alone, and
+# - Hermes: `chat -Q --oneshot --ignore-rules -t mcp-<its server's name> -q <prompt>`, the toolset of Brain's server alone, and
 #   `--resume <id>`. Its server is the one Conectar registered in its config (P4-08).
 #
 # A round that reads by his connectors (`connectors`, Q-70 B; AutoSync::Connectors, off until P4-13i) is Claude Code's alone, and
@@ -40,12 +40,12 @@ class Harness::Restriction
   # What of that line is left for the prompt as it is written there: a door's other arguments, the names of what it is refused above all, take
   # nearly 7,000 (DoorConnectorTest measures them).
   LINE_MAX = 25_000
-  # The tool names a door's list may never carry: Brain's own, by this Brain's prefix, or by the `brain_*` shape Brain
+  # The tool names a door's list may never carry: Brain's own, by either name this Brain has, or by the `brain_*` shape Brain
   # 2's read tools carry behind another server's name. The run's config names no server of Brain's, so none would resolve; a
   # door that asks for one is refused all the same. The match is case-insensitive: a capital changes no letter of the name
   # Brain refuses (`MCP__brain3__brain_tasks` is the same tool as its lowercase spelling). The manifest refuses them at
   # load; this is the run's own second door.
-  BRAIN_TOOLS = /\Amcp__(?:#{Regexp.escape(Brain::Constants::MCP_SERVER_NAME)}__|[a-z0-9_-]+__brain_)/i
+  BRAIN_TOOLS = /\Amcp__(?:(?:#{Brain::ServerName::NAMES.join("|")})__|[a-z0-9_-]+__brain_)/i
   # Claude Code's session ids (UUIDs), as its output names them. The first character is a letter or a digit, never the
   # dash an agent's own output might lead with (`--dangerously-skip-permissions` reads as a "session" otherwise, and a
   # resume would put it in the argv after `--resume`).
@@ -113,7 +113,9 @@ class Harness::Restriction
     case harness.agent_kind
     when "claude-code" then [ program, "-p", prompt, "--output-format", "json", *server_flags, "--mcp-config", config_path,
       "--tools", "", *allowed_flags, *refused_flags, *hook_flags, "--permission-mode", "dontAsk", *resume_flags ]
-    when "hermes" then [ program, "chat", "-Q", "--oneshot", "--ignore-rules", "-t", "mcp-#{Harness::Registration::NAME}", *resume_flags, "-q", prompt ]
+    when "hermes"
+      harness.refuse_foreign_server
+      [ program, "chat", "-Q", "--oneshot", "--ignore-rules", "-t", "mcp-#{server_name}", *resume_flags, "-q", prompt ]
     end
   end
 
@@ -121,11 +123,11 @@ class Harness::Restriction
     File.join(work_dir, CONFIG_FILE)
   end
 
-  # Brain's server alone, in the working folder, as Claude Code's `--mcp-config` reads it: the `brain3` entry Conectar
-  # registered (stdio, the wrapper by its absolute path, the token file), never the token. The token file is the one the
-  # caller named, or the harness's own. A run apart from Brain gets no server, so no token either.
+  # Brain's server alone, in the working folder, as Claude Code's `--mcp-config` reads it: the entry Conectar
+  # registered, by the name this agent has it under (stdio, the wrapper by its absolute path, the token file), never the
+  # token. The token file is the one the caller named, or the harness's own. A run apart from Brain gets no server, so no token either.
   def write_config
-    File.open(config_path, "w", 0o600) { it.write(JSON.pretty_generate({ "mcpServers" => (apart? ? {} : { Harness::Registration::NAME => server.entry }) })) }
+    File.open(config_path, "w", 0o600) { it.write(JSON.pretty_generate({ "mcpServers" => (apart? ? {} : { server_name => server.entry }) })) }
   end
 
   # What the agent may call. A door run (P4-12): exactly the tools its declaration registered, named as the agent
@@ -145,7 +147,7 @@ class Harness::Restriction
       tools
     else
       tools = BrainMcp::Group.all.map(&:name) + BrainMcp::Group::READ_TOOLS - %w[ brain_doors ]
-      tools.map { "mcp__#{Harness::Registration::NAME}__#{it}" } + (reading? ? @connectors : harness.allow_rules)
+      tools.map { "#{own_prefix}#{it}" } + (reading? ? @connectors : harness.allow_rules.map { it.sub(/\A#{Brain::ServerName::TOOL}/, own_prefix) })
     end
   end
 
@@ -159,6 +161,10 @@ class Harness::Restriction
   end
 
   private
+    # Asked once, so the config and the tools of a run say the same. A rule he allowed under the other name is of the same tool.
+    def server_name = @server_name ||= harness.server_name
+    def own_prefix = "mcp__#{server_name}__"
+
     def toolless? = @allowed == NO_TOOLS
     def reading? = @connectors.any?
     def his_connectors? = reading? || @with_connectors
@@ -170,7 +176,7 @@ class Harness::Restriction
 
     def server
       file = token_file || Harness::TokenFile.new(slug: harness.slug, home: Harness.machine.home).path
-      Harness::Registration::Server.new(command: Harness.machine.command, url:, token_file: file)
+      Harness::Registration::Server.new(command: Harness.machine.command, url:, token_file: file, name: server_name)
     end
 
     def server_flags

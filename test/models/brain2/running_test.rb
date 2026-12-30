@@ -113,6 +113,15 @@ class Brain2::RunningTest < ActiveSupport::TestCase
     assert_equal [ [], %w[ com.segundo-cerebro.watchdog.plist ] ], found.values_at("services", "unread")
   end
 
+  test "an agent's server is its own by the folder it is for, and never by its name alone" do
+    link = @place.join("brain").tap { File.symlink(@brain2.join("brain"), it) }
+    mine = ->(command, args = [ "mcp" ], home = nil) { Brain2Import::Arrival.registered?(@brain2.to_s, command:, args:, home:) { |path| Brain2::Computer.new.real(path) } }
+
+    [ [ "#{@brain2}/brain" ], [ link.to_s ], [ "/opt/lugar/brain", [ "mcp" ], @brain2.to_s ], [ "brain", [ "mcp" ], "#{@brain2}/" ] ].each { |entry| assert mine.(*entry), entry.inspect }
+    [ [ "#{@other}/brain" ], [ "brain" ], [ "./brain" ], [ "/lugar/nenhum/brain" ], [ "#{@brain2}/brain", [ "mcp" ], @other.to_s ], [ "#{@brain2}/brain", [ "mcp" ], "" ], [ "#{@brain2}/brain", %w[ mcp x ] ],
+      [ "#{@brain2}/brain", nil ], [ "#{@brain2}/brain", [] ], [ "#{@brain2}/brain.py" ], [ "#{@brain2}/outro", [ "mcp" ], @brain2.to_s ], [ nil ], [ 3 ] ].each { |entry| assert_not mine.(*entry), entry.inspect }
+  end
+
   test "changes nothing in the folder" do
     before = picture_of(@brain2)
     sort(services: [ service("com.segundo-cerebro.idle") ], crontab: @machine.line)

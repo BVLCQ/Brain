@@ -28,6 +28,23 @@ module Harness::Registration::Block
     [ range ? lines[0...range.begin] + lines[(range.end + 1)..] : lines, range ]
   end
 
+  # The text without these lines, and what puts them back: themselves, where they were, and what the file was left as (P9-03b).
+  def cut(text, range)
+    lines = text.lines
+    left = [ *lines[0...range.begin], *lines[(range.end + 1)..] ].join
+    [ left, { "at" => range.begin, "text" => lines[range].join, "left" => Digest::SHA256.hexdigest(left) } ]
+  end
+
+  # Where they were while the file is as it was left, else at the line the block gives.
+  def paste(text, kept)
+    lines = text.lines
+    at = Digest::SHA256.hexdigest(text) == kept["left"] ? kept["at"] : yield(lines)
+    before = lines[0...at].join
+    before += "\n" unless before.empty? || before.end_with?("\n")
+    after = lines[at..].join
+    before + kept["text"] + ("\n" unless after.empty? || kept["text"].end_with?("\n")).to_s + after
+  end
+
   # Lines, marked, each ending in a newline, at an indent.
   def wrap(lines, indent: "")
     [ OPEN, *lines, CLOSE ].map { "#{indent}#{it}\n" }

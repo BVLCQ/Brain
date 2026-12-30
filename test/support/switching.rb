@@ -48,4 +48,49 @@ module Switching
   def start_switch = on_a_mac { acting_as(:owner) { Brain2::Switch.start(Brain2::Switch.plan) } }
   def start_back = on_a_mac { acting_as(:owner) { Brain2::Switch.start_back(Brain2::Switch.way_back) } }
   def standing = on_a_mac { Brain2::Switch::Standing.new.tap { [ it.state, it.away, it.on ] unless it.aside.nil? || it.state == "unread" } }
+
+  # A run of the kind waiting in the queue, as far as anybody can tell.
+  def queue(kind)
+    run = Run.create!(kind:, status: Run::STATUSES[:queued], presence: "owner", actor_kind: "owner", arguments: {})
+    yield
+  ensure
+    run&.delete
+  end
+
+  # The job cut right before each command of the system and each file that goes in or out, one cut each time, on a computer made anew. `only`
+  # says which files, and then no command.
+  def each_cut(start, fresh: -> { }, only: nil)
+    moves = nil
+    (0..).each do |at|
+      install_brain2
+      fresh.call
+      run = start.call.tap { skip_the_copy(it) if it.arguments["backup"].nil? }
+      count = -1
+      cut = ->(*paths) { raise Switching::Cut if (only.nil? || only.call(*paths)) && (count += 1) == at }
+      @machine.before = cut unless only
+      %i[ rename delete ].each { arm it, cut }
+      begin
+        switch!(run)
+        moves = at
+      rescue Switching::Cut
+        nil
+      end
+      DiskFixtures::Seam::HOOKS.clear
+      @machine.before = nil
+      # What is left once the run is over is its lock's file.
+      break moves ||= at if run.reload.succeeded?
+
+      assert_predicate run, :interrupted?
+      yield run, "cut #{at}"
+    end
+    assert_operator moves, :>=, (only ? 8 : 10), "there were moves to cut"
+  end
+
+  # The seam answers one call; this one arms itself again.
+  def arm(move, cut) = just_before(File, move) { |*paths| arm(move, cut); cut.call(*paths) }
+
+  def skip_the_copy(run)
+    made = Run.create!(kind: Backup::KIND, status: Run::STATUSES[:succeeded], presence: "owner", actor_kind: "owner", arguments: {})
+    run.update!(arguments: run.arguments.merge("backup" => made.id))
+  end
 end

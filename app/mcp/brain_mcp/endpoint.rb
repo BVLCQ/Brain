@@ -108,11 +108,13 @@ module BrainMcp
         # The hook around every request: the method it serves, for `handling`, and the prompts of the moment (P4-12).
         # The gem serves a fixed list, built once; an extension turned on (or off) must show its skill (or take it out)
         # at the next call, without a restart, so every request reads the list again, by name as the gem keeps it —
-        # the tools and the resources do the same through their own handlers.
+        # the tools and the resources do the same through their own handlers. So is its name, which the switch from Brain 2
+        # changes (P9-03b).
         def request_hook(server)
           lambda do |data, &handler|
             handling(data) do
               server.prompts = Prompts.all.index_by(&:name_value)
+              server.name = Harness.server_name
               handler.call
             end
           end

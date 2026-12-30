@@ -1,0 +1,169 @@
+{
+  "name": "P9-03b",
+  "description": "Os agentes na troca e na volta (P9-03b), as a drill on a scratch computer: two agents connected as brain3, the page, the gate that names each agent, the switch, the agent tested under its new name, Instância, the way back with its gate, and Brain 2 back.",
+  "seed": "A scratch Brain as installed (production, a data folder with its own keys, an app folder with versions/ and current holding this branch with its assets built, its own HOME with the brain3 wrapper), with no record in it, the extension Importar do Brain 2 on, and the text evidencia-p9-03b in the data folder's launch-code (mode 0600), which signs in once. The folder is the fictional one, written by `ruby test/support/brain2_folder.rb /tmp/brain-P9-03b/drill/padaria`; never point it at another. In the scratch HOME, that Brain 2's three services and its crontab line, a program of its own that answers `brain serve`, and four agents' folders: Claude Code, Codex and Cursor with that Brain 2's `brain` server beside another program's, and Hermes with a `brain` that is another folder's. First on the PATH, stand-ins for launchctl, crontab, ps, kill, systemctl and docker that know only those. Made anew before each run; no tool or agent of the computer may be reached.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03b"
+    },
+    {
+      "goto": "/configuracoes/agentes?agente=claude-code"
+    },
+    {
+      "wait_for": "[data-agent-detail=claude-code][data-state=detected]"
+    },
+    {
+      "click": "[data-command=agent-connect]"
+    },
+    {
+      "wait_for": "[data-agent-detail=claude-code][data-state=connected]",
+      "timeout": 60000
+    },
+    {
+      "goto": "/configuracoes/agentes?agente=codex"
+    },
+    {
+      "wait_for": "[data-agent-detail=codex][data-state=detected]"
+    },
+    {
+      "click": "[data-command=agent-connect]"
+    },
+    {
+      "wait_for": "[data-agent-detail=codex][data-state=connected]",
+      "timeout": 60000
+    },
+    {
+      "screenshot": "p9-03b-1-conectado-brain3"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar"
+    },
+    {
+      "fill": "#import-folder",
+      "value": "/tmp/brain-P9-03b/drill/padaria"
+    },
+    {
+      "click": "[data-command=brain2-import]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-import-verdict]",
+      "timeout": 60000
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "expect_text": "este Brain passa a se chamar “brain”"
+    },
+    {
+      "screenshot": "p9-03b-2-pronta"
+    },
+    {
+      "click": "[data-command=brain2-switch]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "Em 2 agentes, este Brain passa a se chamar “brain”"
+    },
+    {
+      "expect_text": "Sai de 3 agentes o registro do Brain 2"
+    },
+    {
+      "expect_text": "há nele um servidor chamado “brain” que não é deste Brain 2"
+    },
+    {
+      "screenshot": "p9-03b-3-portao"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-switch-standing=alone]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "o registro dele em 3 agentes"
+    },
+    {
+      "screenshot": "p9-03b-4-trocado"
+    },
+    {
+      "goto": "/configuracoes/agentes?agente=codex"
+    },
+    {
+      "wait_for": "[data-agent-detail=codex][data-state=connected]"
+    },
+    {
+      "click": "[data-command=agent-test]"
+    },
+    {
+      "wait_for": "[data-agent-detail=codex][data-state=connected] [data-step=probe][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "screenshot": "p9-03b-5-agente-brain-testado"
+    },
+    {
+      "goto": "/configuracoes/instancia"
+    },
+    {
+      "expect_text": "Brain 2 parado"
+    },
+    {
+      "screenshot": "p9-03b-6-instancia"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "click": "[data-command=brain2-back]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "este Brain volta a se chamar “brain3”"
+    },
+    {
+      "expect_text": "Volta para 3 agentes o registro do Brain 2"
+    },
+    {
+      "screenshot": "p9-03b-7-volta-portao"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-switch-standing=returned]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 30000
+    },
+    {
+      "screenshot": "p9-03b-8-voltou"
+    }
+  ]
+}

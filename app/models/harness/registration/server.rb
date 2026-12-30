@@ -7,9 +7,11 @@ class Harness::Registration::Server
   LOOPBACK = %w[ 127.0.0.1 localhost ::1 [::1] ].freeze
   EXPLICIT_PORT = %r{\Ahttp://[^/]+:\d{1,5}/?\z}
 
-  attr_reader :command, :url, :token_file
+  attr_reader :command, :url, :token_file, :name
 
-  def initialize(command:, url:, token_file:)
+  # `name` is what the agent knows it by: `brain3`, or `brain` after the switch (Harness::Named says which).
+  def initialize(command:, url:, token_file:, name: Brain::Constants::MCP_SERVER_NAME)
+    @name = name
     @command, @url, @token_file = checked_path(command), checked_url(url), checked_path(token_file)
   end
 

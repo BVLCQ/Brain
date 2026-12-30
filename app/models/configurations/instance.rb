@@ -23,6 +23,6 @@ class Configurations::Instance
   end
 
   def mcp_server
-    Brain::Constants::MCP_SERVER_NAME
+    Harness.server_name
   end
 end

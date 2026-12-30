@@ -68,7 +68,10 @@ module Brain
       #
       # `official` is the skills of the extensions that ship with Brain and are on, by extension, and `extensions` the files
       # of the others' by path inside the skill; each is nil for who does not know them.
-      def initialize(agent:, force: false, home: nil, root: nil, official: nil, extensions: nil)
+      #
+      # `name` is Brain's MCP server's as this agent knows it, which is the folder's too (P9-03b).
+      def initialize(agent:, force: false, home: nil, root: nil, official: nil, extensions: nil, name: NAME)
+        @name = name
         @agent = agent
         @force = force == true
         @home = home
@@ -132,7 +135,7 @@ module Brain
         home = real_home
         folder = folder_in(home)
         inside_home!(folder, home)
-        refuse_not_plain(NAME) if File.symlink?(folder) || (File.exist?(folder) && !File.directory?(folder))
+        refuse_not_plain(@name) if File.symlink?(folder) || (File.exist?(folder) && !File.directory?(folder))
         return :missing unless File.directory?(folder)
 
         manifest = read_manifest(folder)
@@ -149,12 +152,30 @@ module Brain
         raise Failure.new("validation", "A pasta da skill em #{Terminal.clean(folder.to_s)} não se lê.")
       end
 
+      # Whether an install of Brain's is in the folder, whole or in part, by its manifest; whether one was, or was begun there and cut before that; and whether
+      # nobody else has the place.
+      def installed? = plain_folder?(folder_in(real_home)) && manifest_parts(folder_in(real_home)).any?(&:any?)
+      def traces? = installed? || (plain_folder?(folder_in(real_home)) && barely_begun?(folder_in(real_home)))
+      def free? = traces? || !(File.symlink?(folder_in(real_home)) || File.exist?(folder_in(real_home)))
+
+      # The same skill under another name, written there first, then taken from here. It has the extensions' that either of the two has, as a cut
+      # may have left one of them in part.
+      def move_to(name)
+        there = self.class.new(agent: @agent, home: @home, root: @root, official: @official, extensions: @extensions, name:)
+        held = [ self, there ].map(&:held).reduce(:merge)
+        self.class.new(agent: @agent, home: @home, root: @root, official: held, extensions: @extensions, name:).call if installed?
+        uninstall
+      end
+
+      # Of the extensions' skills that ship with Brain and are on, those that are in the folder.
+      def held = folder_in(real_home).then { installed_official(it, plain_folder?(it) ? read_manifest(it) : {}).to_h }
+
       # Whether the folder has these files, by what the manifest says Brain wrote.
       def holds?(files)
         home = real_home
         folder = folder_in(home)
         inside_home!(folder, home)
-        refuse_not_plain(NAME) if File.symlink?(folder)
+        refuse_not_plain(@name) if File.symlink?(folder)
         manifest = read_manifest(folder)
         files.all? { |path, content| manifest[path] == digest(content) && File.file?(File.join(folder, path)) }
       end
@@ -166,7 +187,7 @@ module Brain
       def files(kept: [], official: @official)
         prompts = SkillPack.prompts
         index = prompts.map { "- `prompts/#{it.name}.md`: #{it.description}" }
-        head = SkillPack.skill_head.gsub("{{servidor}}", NAME).gsub("{{comando}}", Brain::Launcher::Instance::COMMAND)
+        head = SkillPack.skill_head.gsub("{{servidor}}", @name).gsub("{{comando}}", Brain::Launcher::Instance::COMMAND)
         lines = (official ? by_path(official) : shipped_paths.select { |path, _| kept.include?(path) }).map { |path, (_, prompt)| "- `#{path}`: #{prompt.description}" }
         index += [ "", "Estas são das extensões ligadas que vêm com o Brain:", "", *lines ] if lines.any?
         if @extensions.to_h.any? || kept.any? { !shipped_paths.key?(it) && !shipped?(it) }
@@ -184,9 +205,17 @@ module Brain
       end
 
       private
+        # Nothing there but what an install writes before its manifest: its lock, and files on their way to a name.
+        def barely_begun?(folder)
+          names = Dir.glob("**/*", File::FNM_DOTMATCH, base: folder).select { File.symlink?(File.join(folder, it)) || File.file?(File.join(folder, it)) }
+          names.all? { it == LOCK || File.basename(it).match?(TEMPORARY) }
+        end
+
+        def plain_folder?(folder) = File.directory?(folder) && !File.symlink?(folder)
+
         def relative_folder = self.class.folder_of(@agent)
 
-        def folder_in(home) = File.join(@root ? @root.to_s : File.join(home, relative_folder), NAME)
+        def folder_in(home) = File.join(@root ? @root.to_s : File.join(home, relative_folder), @name)
 
         # The skills that ship with this release, on or not.
         def shipped

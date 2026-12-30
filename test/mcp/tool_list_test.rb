@@ -187,6 +187,16 @@ class McpToolListTest < ActionDispatch::IntegrationTest
     assert response.parsed_body["error"], "with the extension off, the group is no group"
   end
 
+  test "says the name of now without a restart, once the switch from Brain 2 went through his agents" do
+    name = -> { mcp_initialize(token: mcp_token(:read)); response.parsed_body.dig("result", "serverInfo", "name") }
+    assert_equal "brain3", name.call
+    journal = @health_machine.data_dir.join("brain2-switch/0001").tap(&:mkpath).join("journal.json")
+    journal.write(JSON.generate("agents_at" => "x"))
+    assert_equal "brain", name.call
+    journal.write(JSON.generate("agents_at" => "x", "returned_at" => "y"))
+    assert_equal "brain3", name.call
+  end
+
   test "answers the server's name, version and instructions on initialize, with no session" do
     mcp_initialize(token: mcp_token(:read))
 

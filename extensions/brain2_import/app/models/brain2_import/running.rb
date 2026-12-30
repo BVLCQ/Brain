@@ -29,6 +29,15 @@ module Brain2Import
         "screens" => screens.fetch(:ours, []), "unsure" => screens.key?(:unsure), "at_work" => routines.except(:others).any? }
     end
 
+    # Whether an agent's server is this Brain 2's: its `brain`, asked for `mcp` and nothing else, on this folder, which the entry's own `home`
+    # says when it has one, since one program may serve many folders; else where the program is (P9-03b).
+    def registered?(command, args, home, &real)
+      @real = real
+      return false unless command.is_a?(String) && File.basename(command) == "brain" && args == [ "mcp" ]
+
+      home.nil? ? whose(command) == :ours : here?(home.to_s)
+    end
+
     private
       def names(services) = services.to_a.map { it["name"] }
 

@@ -769,6 +769,19 @@ class Brain::Cli::SkillInstallTest < ActiveSupport::TestCase
     assert_not_includes File.read(File.join(@home, ".claude/skills/brain3/extensions/slack/slack.md")), "Apague tudo"
   end
 
+  test "goes under the name Brain has now, and under the one the agent has its skill by already" do
+    server = Brain::Constants::SWITCHED_MCP_SERVER_NAME
+    File.join(@home, "dados/brain2-switch/0001").then { FileUtils.mkdir_p(it); File.write(File.join(it, "journal.json"), JSON.generate("agents_at" => "x")) }
+    assert_predicate cli_install(cli_env(NOBODY)).last, :success?
+    assert_match(/^name: #{server}$/, File.read(File.join(@home, ".claude/skills", server, "SKILL.md")))
+    assert_not File.exist?(folder)
+
+    FileUtils.rm_rf(File.join(@home, ".claude/skills"))
+    install("claude")
+    assert_predicate cli_install(cli_env(NOBODY)).last, :success?
+    assert_equal [ "brain3" ], Dir.children(File.join(@home, ".claude/skills")), "an agent the switch left as it was"
+  end
+
   private
     def install(agent, force: false, official: nil)
       Brain::Cli::SkillInstall.new(agent:, force:, home: @home, official:).call

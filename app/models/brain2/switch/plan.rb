@@ -2,17 +2,20 @@
 class Brain2::Switch::Plan
   attr_reader :folder
 
-  def initialize(folder:, now:, wrote:, running:)
-    @folder, @now, @wrote, @running = folder, now, wrote, running
+  def initialize(folder:, now:, wrote:, running:, agents:)
+    @folder, @now, @wrote, @running, @agents = folder, now, wrote, running, agents
   end
 
   # Whether something was written in Brain 2 since the import: none of it is here.
   def wrote? = @wrote
   def fingerprint = @now["fingerprint"]
-  def to_h = { "folder" => folder, "fingerprint" => fingerprint, "wrote" => wrote?, "auto_sync" => auto_sync?, "running" => @running }
+  def to_h = { "folder" => folder, "fingerprint" => fingerprint, "wrote" => wrote?, "auto_sync" => auto_sync?, "running" => @running, "agents" => @agents.map { [ it.place.path, it.act, it.left ] } }
+
+  # The files of the agents he is told will change.
+  def agent_files = @agents.select(&:act).map { it.place.path }
 
   def lines
-    [ (say(:wrote) if wrote?), say(:copy), *stops, *stays, say(auto_sync? ? :auto_sync_on : :auto_sync_off), say(:agents), say(:memory), say(:intact), say(:way_back) ].compact
+    [ (say(:wrote) if wrote?), say(:copy), *stops, *stays, say(auto_sync? ? :auto_sync_on : :auto_sync_off), *agents, say(:app_name), say(:memory), say(:intact), say(:way_back) ].compact
   end
 
   private
@@ -28,6 +31,16 @@ class Brain2::Switch::Plan
     def stays
       [ *named(:mentions, @running["mentions"]), *named(:cites, @running["cites"]), (say(:others, count: @running["others"]) if @running["others"].positive?) ]
     end
+
+    # Each agent by name: the ones that go, those Brain 2's entry leaves, which of these are left with no Brain, and why one stays as it is.
+    def agents
+      going, taking = @agents.select(&:renames?), @agents.select(&:takes?)
+      [ *named(:agents_go, names_of(going)), *named(:agents_take, names_of(taking)), *named(:agents_alone, names_of(taking - going)),
+        *@agents.select(&:left).map { say(:agents_left, agent: it.place.name, why: Gate::Line.say("brain2_switch.agents.why.#{it.left}")) },
+        *(@agents.any?(&:act) ? [ say(:agents_open), say(:agents_permissions) ] : [ say(:agents_none) ]) ]
+    end
+
+    def names_of(findings) = findings.map { it.place.name }
 
     def named(key, names)
       names.any? ? [ say(key, count: names.size), say(:names, names:).under ] : []
