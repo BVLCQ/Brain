@@ -2,7 +2,7 @@
 
 **Status:** accepted (owner rulings N-01 … N-12 of 2026-12-11, [QUESTIONS](../plan/QUESTIONS.md) Q-10). The extension-point
 list, the manifest's shape, the slugs, the `extension` name in code and the evaluator and template choices are
-*interpretations* the owner may overrule. The contract is [spec/11](../spec/11-extensions.md).
+*interpretations* the owner may overrule. The contract is [spec/11](../spec/11-extensions.md). Amended by issue 288: the last section.
 
 ## Context
 
@@ -55,3 +55,22 @@ backticks get past any static scan, and a third party's Rails engine can read `m
 - **Risk: the switch waits longer.** The owner chose to ship the runtime, the kit, the store and the catalog before
   leaving Brain 2 (N-08).
 - New dependencies (a Liquid gem, a formula evaluator) are justified in the task that adds them, as STYLE requires.
+
+## Amendment (issue 288, interpretation, 2026-12-29)
+
+What P8-06 built of N-06 covered a native extension that raises, exits or kills the process as it loads. One that hangs did none of these, and Brain never came up.
+
+1. **A start that loads native code has a limit, and past it starts again in its own place.** From the first `require` until the start is done, 90 seconds. The process replaces itself (`exec`) with the
+   command, folder, environment and descriptors it began with, read before any code of an extension's ran. The crash marks of P8-06 are on the disk, so that start leaves the extensions out. A terminal, a service manager
+   and `brain open` see one process that took longer, and nothing has to restart it.
+   - All that were on are left out, as after any crash mark: the one whose `require` hung is named, and of the others nobody can tell. He turns each back on.
+   - *Fallback:* the process killed, and the service manager left to start it: in a terminal, and in the demo, nothing would.
+2. **A small process beside it ends one that no thread of Ruby's can.** Code in C that keeps Ruby's lock stops the watchdog's thread too. Ten seconds after the limit the process beside it kills the server, by its own parent's number and
+   only while it is still its parent. launchd and systemd start Brain again; in a terminal the command ends, and the next one comes up without the extension.
+   - *Fallback:* the thread alone, and a hang in C that lasts until he kills it.
+3. **The seconds are those it was awake, counted one at a time,** so a laptop closed in the middle of a start turns nothing off. The limit comes from real starts in production mode on a busy Mac (load 40 to 110): 3 s from the first `require` to the end, 14 s
+   with cold caches, and 68 s with cold caches and the process held back by the system (`taskpolicy -b`), which the service never is. It stays under the 120 s that `brain open` waits. `BRAIN_NATIVE_START_LIMIT` gives a slower machine more.
+   - *Fallback:* a limit for each extension, which would not see a hang in Rails' own initialization.
+4. **`validate` runs a native extension to know whether it loads**, since reading says little of code. It says so before, runs a copy with no network, data or variable of the terminal's, and says after what that does not promise. It is not a sandbox: the code runs as him, as it will
+   once it is on. A folder with code that also declares a package is read as a package, and nothing of it runs.
+   - *Fallback:* a flag without which a folder with code is only refused.

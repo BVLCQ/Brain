@@ -1,0 +1,73 @@
+# frozen_string_literal: true
+
+require "rbconfig"
+
+module Brain
+  module NativeExtensions
+    # Bounds a start that loads native code (issue 288, ADR-0010's amendment): from the first `require` until the start is done
+    # (`booted!`), LIMIT seconds. One that is not done by then is hung in an extension's code, and this process starts again in its own place, by `exec`: the
+    # same command, folder, environment and descriptors it began with. The crash marks are on the disk already, so that start leaves the
+    # extensions out and comes up on the Core alone, and HUNG in its environment has it say that they never finished.
+    #
+    # The thread that does it runs beside a `sleep`, a wait or a loop of Ruby's, however tight. Code in C that never gives Ruby's lock back
+    # stops every thread, so a small process beside this one (deadline.rb) waits GRACE seconds more and kills it. The service manager then
+    # starts Brain again, as after any death, and the crash marks do the rest; in a terminal, the command ends.
+    #
+    # Both count seconds they were awake, one at a time, never the clock: a laptop closed during a start is not a hang.
+    class Watchdog
+      # Real starts took 3 s from the first `require`, 14 s with cold caches, and 68 s with cold caches and the system holding the process back on a
+      # busy Mac. A hang still ends within the 120 s that `brain open` waits.
+      LIMIT = 90
+      GRACE = 10
+      # A slower machine than any that was measured may ask for more.
+      LIMIT_VARIABLE = "BRAIN_NATIVE_START_LIMIT"
+      HUNG = "BRAIN_NATIVE_HUNG"
+      DEADLINE = File.expand_path("deadline.rb", __dir__)
+
+      def self.limit = ENV[LIMIT_VARIABLE].to_s[/\A[1-9]\d{0,3}\z/]&.to_i || LIMIT
+
+      # What this process was started with is read now, before any code of an extension's can change it.
+      def initialize(limit: self.class.limit, grace: GRACE)
+        @limit, @grace = limit, grace
+        @environment = ENV.to_h.merge(HUNG => "1")
+        @command = [ RbConfig.ruby, File.expand_path($PROGRAM_NAME), "server", *ARGV ].map(&:dup)
+        @folder = Dir.pwd
+      end
+
+      def start
+        @thread = Thread.new { wait }
+        beside, @line = IO.pipe
+        @beside = Process.detach(Process.spawn({}, RbConfig.ruby, "--disable=gems", DEADLINE, (@limit + @grace).to_s,
+          unsetenv_others: true, close_others: true, pgroup: true, in: beside, out: File::NULL))
+        self
+      rescue SystemCallError => error
+        warn "brain: a native extension that hangs in C would not be ended in this start (#{error.class})"
+        self
+      ensure
+        beside&.close
+      end
+
+      # The start is done, or is given up: neither of the two acts any more.
+      def stop
+        @thread&.kill unless @thread == Thread.current
+        # A word, and not the end of the line alone: a process the extension left running may hold the other end.
+        @line&.write(".")
+        @line&.close
+        @beside&.join(1)
+      rescue SystemCallError, IOError
+        nil # it is gone already
+      end
+
+      private
+        def wait
+          @limit.times { sleep 1 }
+          warn "brain: the start did not finish in #{@limit} s with the native extensions; starting again on the Core alone"
+          stop
+          exec(@environment, *@command, chdir: @folder, unsetenv_others: true, close_others: false)
+        rescue SystemCallError => error
+          warn "brain: could not start again (#{error.class})"
+          exit!(1)
+        end
+    end
+  end
+end

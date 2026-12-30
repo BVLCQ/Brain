@@ -5,6 +5,7 @@ require "json"
 require "rbconfig"
 require "securerandom"
 require "tmpdir"
+require "yaml"
 require_relative "failure"
 require_relative "terminal"
 require_relative "../demo/environment"
@@ -31,6 +32,13 @@ module Brain
       DRAFTS_KEPT = 10
       CHECK_TIME = 180
       POLL = 0.25
+      MANIFEST_READ = 256 * 1024
+      # What the check of a native does not promise, in the answer itself.
+      NOT_CHECKED = [
+        "se ela é segura: ligada, o código dela roda dentro do Brain, com acesso a tudo, e as garantias ficam suspensas",
+        "se ela usa o que não é da API pública do Brain, ou muda o código dele",
+        "as migrações, os dados e a rede: a checagem não teve nenhum dos três, nem fez a checagem que ela mesma declara"
+      ].freeze
       # Whose demos these are (Demo::Folder.key): the previews', never a Brain's own.
       KEY = Demo::Folder::COMMAND
 
@@ -104,9 +112,15 @@ module Brain
         folder
       end
 
-      # What the package is, or a refusal in Brain's words.
-      def validate(path)
-        Dir.mktmpdir("brain-extension-") { |scratch| judge(path, scratch) }
+      # What the package is, or a refusal in Brain's words. A native extension, which is code (spec/11 §8), is said before it runs (`native`), because
+      # the only way to know whether it loads is to run it: a throwaway process does, and never this one.
+      def validate(path, native: -> { })
+        Dir.mktmpdir("brain-extension-") do |scratch|
+          folder = existing(path)
+          next judge(folder, scratch) unless native?(folder)
+
+          load_native(folder, File.realpath(scratch), native)
+        end
       end
 
       # Opens it in a demo of its own and stays until the demo ends: when this process is told to, or dies, or the demo's time is up.
@@ -116,8 +130,10 @@ module Brain
 
         # The scratch folder is gone before the demo opens, so a preview that is killed leaves the demo's folder alone, which goes by itself.
         opened = Dir.mktmpdir("brain-extension-") do |scratch|
-          copy = File.join(scratch, "copy")
-          package = judge(path, scratch, copy:)
+          copy, folder = File.join(scratch, "copy"), existing(path)
+          raise Failure.new("validation", "A prévia é só de uma extensão declarativa. Esta é nativa: o dono a liga em Modo desenvolvedor, no Brain dele.") if native?(folder)
+
+          package = judge(folder, scratch, copy:)
           raise Failure.new("validation", "A prévia só tem o que vem com o Brain, e esta extensão precisa de: #{package["missing"].join(", ")}.") if package["missing"].any?
 
           folder, lock = Demo::Folder.create(base: @base, key: KEY)
@@ -153,10 +169,56 @@ module Brain
           raise Failure.new("validation", "Não consegui criar #{Terminal.clean(folder)} (#{error.class.name}).")
         end
 
-        def judge(path, scratch, copy: nil)
-          folder = absolute(path)
-          raise Failure.new("not_found", "Não há uma pasta em #{Terminal.clean(folder)}.") unless File.directory?(folder)
+        def existing(path)
+          absolute(path).tap { raise Failure.new("not_found", "Não há uma pasta em #{Terminal.clean(it)}.") unless File.directory?(it) }
+        end
 
+        # A folder with code and a manifest that declares no package. One that has both is a package with something it may not have, and is
+        # read as one, so nothing of it runs.
+        def native?(folder)
+          manifest = File.join(folder, "extension.yml")
+          return false unless File.directory?(File.join(folder, "lib"))
+
+          !File.exist?(manifest) || (File.lstat(manifest).file? && !File.binread(manifest, MANIFEST_READ).to_s.match?(/(?:^|[{,])\s*["']?declarative["']?\s*:/n))
+        end
+
+        # The throwaway check of a native (NativeExtensions::Check, `load`), as an update runs it: a process of its own and its group, with a
+        # limit, no network, an empty data folder and nothing of the terminal's. It loads a copy, so the author's folder is not written in.
+        def load_native(folder, scratch, about_to_run)
+          require_relative "../native_extensions"
+          name = File.basename(folder)
+          problem = NativeExtensions::Folder.new(File.dirname(folder)).alone(name).problem
+          raise Failure.new("validation", native_words("problems", problem)) if problem
+
+          about_to_run.call
+          root = File.join(scratch, NativeExtensions::FOLDER)
+          Dir.mkdir(root, 0o700)
+          FileUtils.cp_r(folder, File.join(root, name))
+          result = NativeExtensions::Check.new(release: @release, root:, data_dir: scratch, env: native_environment(scratch), timeout: CHECK_TIME, ruby: @ruby).call("load", name)
+          raise Failure.new("validation", why_not_loaded(result)) unless result.ok?
+
+          manifest = YAML.safe_load(File.read(File.join(root, name, "extension.yml"), encoding: Encoding::UTF_8))
+          { "kind" => "native", "name" => name, "title" => Terminal.clean(manifest["title"] || name)[0, 60], "version" => manifest["version"], "not_checked" => NOT_CHECKED }
+        end
+
+        def native_environment(scratch)
+          Brain::Demo::Environment.passed.merge("HOME" => scratch, "TMPDIR" => scratch, "RAILS_ENV" => "production", "BOOTSNAP_CACHE_DIR" => File.join(scratch, "cache"),
+            "SECRET_KEY_BASE" => SecureRandom.hex(64), "SECRET_KEY_BASE_DUMMY" => nil)
+        end
+
+        def why_not_loaded(result)
+          return native_words("problems", result.detail) if result.reason == "refused"
+
+          [ native_words("reasons", result.reason), ("Erro: #{Terminal.clean(result.detail)}" if result.detail) ].compact.join(" ")
+        end
+
+        # As Modo desenvolvedor says it: the release's own words, read only when there is something to refuse.
+        def native_words(kind, key)
+          words = YAML.safe_load_file(File.join(@release, "config/locales/pt-BR.yml"), aliases: true).dig("pt-BR", "native_extensions", kind)
+          words[key.to_s] || words["unknown"] || "Algo inesperado aconteceu."
+        end
+
+        def judge(folder, scratch, copy: nil)
           answer = ask(folder, scratch, copy)
           raise Failure.new("validation", answer["refusal"].to_s) unless answer["ok"]
 

@@ -468,7 +468,9 @@ module BrainCli
       folder = draft ? kit.new_draft(target, data_dir) : kit.new_package(target, **options)
       say_done({ "folder" => folder }, "Criei #{folder}, o esqueleto de uma extensão. Valide a pasta já, que é quem diz se o nome está livre, e troque os campos, as telas e as palavras pelos seus.#{" O dono acompanha este rascunho em Configurações › Extensões › Criar com seu agente." if draft}", args)
     when "validate"
-      package = kit.validate(target)
+      package = kit.validate(target, native: -> { warn "Esta extensão é nativa: o código dela vai rodar agora, num processo à parte, sem rede, sem os dados do Brain e com hora para acabar." })
+      return say_native(package, args) if package["kind"] == "native"
+
       say_done(package, [ "“#{package["title"]}” #{package["version"]} é um pacote válido, pelas regras do Brain e do catálogo. Se outra extensão já instalada tem o mesmo nome, prefixo ou endereço, só o Brain que a receber confere.", *notes_on(package) ].join(" "), args)
     when "preview"
       warn "Preparando a prévia: um Brain descartável com a padaria demo. Leva cerca de um minuto."
@@ -477,6 +479,11 @@ module BrainCli
         $stdout.flush
       end
     end
+    0
+  end
+
+  def say_native(extension, args)
+    say_done(extension, "O código de “#{extension["title"]}” #{extension["version"]} carrega nesta versão do Brain, com o manifesto e o registro em ordem. Isto não confere: #{extension["not_checked"].join("; ")}. O dono a liga em Configurações › Extensões › Modo desenvolvedor, onde a checagem roda as migrações e a que ela declara, nos dados dele.", args)
     0
   end
 

@@ -36,7 +36,32 @@ class Brain::NativeExtensions::StartTest < ActiveSupport::TestCase
     assert_no_match(/translation missing/i, after.to_json)
   end
 
+  # Issue 288. The process is the same before and after, so whoever started it, a service manager or a terminal, sees no end.
+  { "sleeps" => "sleep", "never yields" => "loop { }" }.each do |how, code|
+    test "a native that #{how} as it is required leaves a start on the Core alone, and both his screens say so" do
+      write_native("forno_preso", top: code)
+      data = child_brain.join("data").tap(&:mkpath)
+      FileUtils.cp_r(native_root, data.join(Brain::NativeExtensions::FOLDER), preserve: true)
+      state = Brain::NativeExtensions::State.new(data)
+      state.update { it.merge!("developer_mode" => true, "on" => %w[ forno_preso ]) }
+
+      start_server(data, Brain::NativeExtensions::Watchdog::LIMIT_VARIABLE => "2") { |port| up?(port) }
+
+      assert_equal [ [], nil, [], { "forno_preso" => { "reason" => "hung_loading" } } ], state.read.values_at("on", "loading", "booting", "failed")
+      after = child_result(AFTER_THE_START, development(data))
+      says = I18n.t("native_extensions.reasons.hung_loading")
+      assert_equal says, after["rows"]["forno_preso"]
+      after["pages"].each { |status, text| assert_equal [ 200, true ], [ status, text.include?(says) ] }
+    end
+  end
+
   private
+    def up?(port)
+      Net::HTTP.get_response("127.0.0.1", "/up", port).is_a?(Net::HTTPOK)
+    rescue SystemCallError
+      false
+    end
+
     # What the job after the start does (Extension::NativesJob), then the owner's two screens.
     AFTER_THE_START = <<~'RUBY'
       Rails.cache = ActiveSupport::Cache::MemoryStore.new # Saúde's last report is this checkout's otherwise
@@ -70,13 +95,13 @@ class Brain::NativeExtensions::StartTest < ActiveSupport::TestCase
     end
 
     # Starts it, waits until the block says the start is done, and stops the process it started, and only that one.
-    def start_server(data)
+    def start_server(data, **more)
       port = TCPServer.open("127.0.0.1", 0) { it.addr[1] }
       log = child_brain.join("server.log")
-      pid = Process.spawn(development(data).merge("PIDFILE" => nil, "SOLID_QUEUE_IN_PUMA" => nil), "bin/rails", "server", "-b", "127.0.0.1", "-p", port.to_s,
+      pid = Process.spawn(development(data).merge("PIDFILE" => nil, "SOLID_QUEUE_IN_PUMA" => nil, **more), "bin/rails", "server", "-b", "127.0.0.1", "-p", port.to_s,
         "-P", child_brain.join("server.pid").to_s, chdir: Rails.root.to_s, in: File::NULL, out: log.to_s, err: [ :child, :out ])
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + START_WITHIN
-      until yield
+      until yield(port)
         ended = Process.wait(pid, Process::WNOHANG)
         pid = nil if ended
         flunk "the server did not start: #{log.read.last(3_000)}" if ended || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline

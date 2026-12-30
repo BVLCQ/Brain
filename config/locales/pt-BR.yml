@@ -6625,6 +6625,8 @@ pt-BR:
       crashed: "O processo da checagem parou sem responder."
       crashed_loading: "O Brain parou enquanto carregava o código dela e iniciou sem ela."
       crashed_booting: "O Brain não terminou de iniciar da última vez com ela ligada, e iniciou sem ela."
+      hung_loading: "O código dela não terminou de carregar quando o Brain iniciou, e travava o início. O Brain iniciou de novo, sem ela."
+      hung_booting: "O início do Brain travou com ela ligada, por causa dela ou de outra ligada junto. O Brain iniciou de novo, sem ela."
       not_loaded: "Estava ligada, mas o código dela não carregou na última vez que o Brain iniciou."
       developer_mode_off: "O modo desenvolvedor foi desligado."
       refused: "A pasta dela foi recusada."

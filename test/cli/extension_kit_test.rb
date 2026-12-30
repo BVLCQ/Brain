@@ -102,6 +102,63 @@ class ExtensionKitTest < ActiveSupport::TestCase
     assert_empty release.join("storage").children
   end
 
+  # Issue 288: a native extension is code, so it is run to know, and never in this process, nor with what this process has.
+  test "loads a native extension in a process of its own, with nothing of the owner's, and says what that does not promise" do
+    ran = @base.join("rodou")
+    dir = write_code("forno_demo", "File.write(#{ran.to_s.inspect}, [ Process.pid, ENV.to_h, begin; TCPSocket.new('127.0.0.1', 9); rescue => e; e.class.name; end ].to_json)")
+    before = everything_in(dir)
+
+    out, err, status = run_cli("extensions", "validate", dir.to_s, "ANTHROPIC_API_KEY" => "do-dono") # secret-scan: allow
+    assert_predicate status, :success?, out
+    said = JSON.parse(out)
+    assert_equal [ "native", "forno_demo", "Forno de lenha", "1.0.0" ], said["data"].values_at("kind", "name", "title", "version")
+    assert_match(/O código de “Forno de lenha” 1\.0\.0 carrega.*Isto não confere: se ela é segura.*API pública.*migrações/, said["summary"])
+    assert_match(/o código dela vai rodar agora, num processo à parte/, err)
+
+    _, environment, network = JSON.parse(ran.read)
+    assert_not environment.key?("ANTHROPIC_API_KEY")
+    assert_not_includes environment.values.join("\n"), @owner.to_s
+    assert_equal "Brain::NativeExtensions::Offline::Refused", network
+    assert_equal before, everything_in(dir)
+  end
+
+  test "says why a native extension does not load, in the words of Modo desenvolvedor, and outlives it" do
+    ran = @base.join("rodou")
+    dir = write_code("forno_demo", "File.write(#{ran.to_s.inspect}, Process.pid.to_s); raise \"\\e[2Jfalta lenha em #{@base}/forno/a.rb\"")
+
+    refused = assert_raises(Brain::Cli::Failure) { Brain::Cli::ExtensionKit.new.validate(dir.to_s) }
+    assert_match(/\ANão carregou\. Erro: RuntimeError: .*falta lenha em a\.rb \(forno_demo\/lib\/forno_demo\/engine\.rb:1/, refused.message)
+    assert_no_match(/\e/, refused.message)
+    assert_not_equal Process.pid, ran.read.to_i
+    assert_not Object.const_defined?(:FornoDemo)
+  end
+
+  test "runs nothing of a native folder that Brain would not load, nor of a package with code in it, nor for a preview" do
+    ran = @base.join("rodou")
+    code = "File.write(#{ran.to_s.inspect}, 'x')"
+    told = []
+    refuse = ->(dir, **options) { assert_raises(Brain::Cli::Failure) { Brain::Cli::ExtensionKit.new(built: true).public_send(options[:do] || :validate, dir.to_s, **options.except(:do)) }.message }
+
+    { "Gemfile" => /gems novas/, "lib/forno_demo/engine.rb" => /Falta o engine/, "extension.yml" => /Falta o manifesto/ }.each do |file, why|
+      dir = write_code("forno_demo", code)
+      dir.join(file).then { file == "Gemfile" ? it.write("x") : it.delete }
+      assert_match why, refuse.(dir, native: -> { told << file }), file
+    end
+    dir = write_code("forno_demo", code)
+    dir.join("fora.rb").make_symlink(@owner.join("diario"))
+    assert_match(/atalho/, refuse.(dir, native: -> { told << "link" }))
+    assert_match(/Esta é nativa/, refuse.(write_code("forno_demo", code), do: :preview))
+
+    both = write_code("forno_demo", code)
+    whole = both.join("extension.yml").read
+    [ "#{whole}declarative: {}\n", YAML.load(whole).merge("declarative" => {}).to_json ].each do |manifest|
+      both.join("extension.yml").write(manifest)
+      assert_match(/algo que não pode ter: “lib”/, refuse.(both, native: -> { told << "both" }), manifest)
+    end
+    assert_empty told
+    assert_not ran.exist?
+  end
+
   test "refuses a name no extension may have before it writes anything" do
     [ "Forno", "a", "../fora", "forno-demo", "forno/demo", "1forno", "x" * 41, "forno\nx", "pagina_html", "forné" ].each { assert_equal [ "usage", 1 ], refusal("extensions", "new", it, "--in", @packages.to_s), it }
     assert_empty @packages.children
@@ -284,6 +341,16 @@ assert(told.none? { it.key?("SECRET_KEY_BASE_DUMMY") })
       place.join("storage").mkpath
       %w[ bin lib ].each { FileUtils.cp_r(Rails.root.join(it), place) }
       place
+    end
+
+    # A native extension in a folder of its author's: `code` runs as its engine is required.
+    def write_code(name, code)
+      dir = @packages.join(name)
+      FileUtils.rm_rf(dir)
+      dir.join("lib", name).mkpath
+      dir.join("extension.yml").write({ "name" => name, "version" => "1.0.0", "requires_brain" => ">=3.0 <4", "title" => "Forno de lenha" }.to_yaml)
+      dir.join("lib", name, "engine.rb").write("#{code}\nmodule #{name.camelize}\n  class Engine < ::Rails::Engine\n    def self.register_points(ext)\n    end\n  end\nend\n")
+      dir
     end
 
     def standard_data_dir = Brain::Launcher::Instance.new(env: {}, home: @home).data_dir

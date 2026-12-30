@@ -79,6 +79,9 @@ module Brain
         judge(dir) if entry_folder?(dir) || dir.symlink?
       end
 
+      # One folder judged alone, wherever it stands: where the author keeps it is no place code loads from, so nothing is asked of that.
+      def alone(name) = judge(root.join(name))
+
       private
         def entry_folder?(path)
           path.lstat.directory? || path.lstat.symlink?

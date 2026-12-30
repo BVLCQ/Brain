@@ -653,7 +653,7 @@ declarative extension is `reports`.
 - One that declares `egress` has its hosts and his yes on its row there, and the same dialog (§4), over this screen and in words of its own: Brain connects it only where he allowed and lists only that, and its code may connect
   by itself and read its key.
 - No new gems: only the gems in Brain's own bundle, so the install stays compiler-free (ADR-0008).
-- A boot error starts Brain in safe mode without it, with a notice.
+- A boot error starts Brain in safe mode without it, with a notice, and so does one that hangs the start (issue 288).
 - **How it is built (P8-06).** Native code is required only at a start of the server, before Rails initializes, so Rails
   sets each engine up as it does an official one; which ones comes from the boot file `<data>/extensions-dev.json`
   (`Brain::NativeExtensions::State`: written whole, flushed and renamed, under a lock), not from the database, which
@@ -668,6 +668,11 @@ declarative extension is `reports`.
   when it is read (`Brain::NativeExtensions.retold`), or says to turn the extension on again when its values were not
   kept. Nothing else is reworded: a check's words, and a text the extension itself misses in `pt-BR`, stay as they are,
   since turning it on again would say the same.
+  **One that hangs** (issue 288, [ADR-0010](../adr/0010-extensions.md), amendment) is bounded from the first `require` until the start is done, by
+  `Brain::NativeExtensions::Watchdog`: past 90 seconds the process starts again in its own place, with the command and the environment it began
+  with, finds its crash marks and comes up on the Core alone, saying that the extension never finished. Code in C that stops every thread of Ruby's is
+  ended 10 seconds later by a small process beside it, and the service manager starts Brain again. `BRAIN_NATIVE_START_LIMIT` gives a slower
+  machine more seconds. Only a server's start is bounded, since nothing else loads native code: not the CLI, a job of its own process, `db:prepare`, nor the updater's runs.
   After each start the rows follow what really loaded, and the file follows the rows (`Extension::Natives.sync_now`). A
   move that puts code in writes the row first and the file after it; a move that takes code out (turning one off,
   developer mode off) writes the file first and the row after it; so a crash between them leaves a row on whose code
@@ -695,7 +700,10 @@ declarative extension is `reports`.
   holds a top-level block of a page the extension registers to the column (`[data-extension-page]` in `brain.css`), so a
   template written before the rule still lines up; an empty state keeps its card's width. A width set deeper in the
   template, or a screen the extension draws outside a registered page, is the extension's to fix.
-- `brain extensions validate` warns, without blocking, on private API use or monkeypatching.
+- `brain extensions validate <folder>` runs the throwaway check of an update (`load`, below) on a copy of a native extension's folder, in a process of its own with its limit,
+  no network and an empty data folder. The command says first that the code is about to run, and its answer says what that does not promise: that the extension is safe, that it keeps to
+  the public API, and that its migrations and its own smoke check pass. Nothing of it is loaded by the command or by the Brain that is running, and a folder Brain would not load (a link, a gem, no engine) is refused before
+  any of it runs. A warning on private API use or monkeypatching is not built.
 - **Updates** (B-08):
   1. Before the update, Brain saves each native extension's state: whether it is on, its settings and the extension
      API version it uses. The code and the data are untouched.
@@ -830,7 +838,7 @@ Built by P7-04, P7-06d and P7-06f ([checklist](../plan/checklists/P7-04.md), [AD
   one type of record, sound as it is when the name is free, which `validate` tells. It writes over nothing.
 - **`brain extensions validate <folder>`** says the first problem: its file, its place, what is wrong there and what would be right (P7-04b), or what the package is: name, version, digest,
   page, commands, what it asks for, what it needs that does not ship with Brain. What another installed extension has already, only the Brain that receives it tells. It is the reader of every start (§7), then the catalog's
-  own rules (§9). Nothing of the folder runs, and no Brain has to be running. The sentence is the same wherever the refusal shows: the answer in
+  own rules (§9). Nothing of a package runs (a native extension is the exception, and is told: §8), and no Brain has to be running. The sentence is the same wherever the refusal shows: the answer in
   text and in JSON, the draft's page, an install from the catalog, a folder or a Git address, and Saúde.
 - **`brain extensions preview <folder>`** validates and opens the demo of [`08`](08-install-and-operations.md) §4 with the package on, on
   a free loopback port. It answers with a link that signs in once, and another each time one is used, and stays until it is ended; the

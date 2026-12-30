@@ -5,6 +5,7 @@ require "pathname"
 require_relative "native_extensions/state"
 require_relative "native_extensions/folder"
 require_relative "native_extensions/check"
+require_relative "native_extensions/watchdog"
 
 module Brain
   # Native local extensions, in developer mode (N-06, spec/11 §8): Rails engines the owner writes for himself, loaded only
@@ -14,7 +15,7 @@ module Brain
   #
   # Native code loads only at a start of the server, before Rails initializes, so Rails sets each engine up as it does an
   # official one (config/environment.rb): which ones comes from State, and each is judged by Folder first. A failure
-  # (a refused folder, an error at `require`, at registration, or the process dying there) leaves that extension out and
+  # (a refused folder, an error at `require`, at registration, or the process dying or hanging there) leaves that extension out and
   # Brain starts without it (safe mode), saying why on Saúde and on the Modo desenvolvedor screen. Turning one on or back
   # on is checked in a throwaway process first (Check) and loads at the next start, which Brain asks for itself
   # (`restart`). Plain Ruby: the boot reads it before Rails starts, so Zeitwerk leaves it alone (config/application.rb).
@@ -77,12 +78,17 @@ module Brain
       # It writes only when there is something to recover or to load, and a disk that refuses the file (ENOSPC, EIO,
       # EACCES) never stops the start (a non-zero exit would have the service manager start Brain again and again): it
       # comes up on the Core alone, and requires no code whose crash mark could not be written.
-      def boot
+      #
+      # `bound` is what ends one that hangs, from the first `require` until the start is done (Watchdog): the server's start gives it, and
+      # begins again on its own; this then finds the crash marks, and HUNG says what they are of.
+      def boot(bound: nil)
+        hung = !ENV.delete(Watchdog::HUNG).nil?
         current = state.read
-        current = state.update { recover(it) } if crash_mark?(current)
+        current = state.update { recover(it, hung:) } if crash_mark?(current)
         return unless current["developer_mode"] && current["on"].any?
 
         state.update { it["booting"] = current["on"] }
+        @bound = bound&.start
         current["on"].each { require_one(it) }
       rescue SystemCallError => error
         warn "brain: native extensions left out of this start: the data folder refused #{State::FILE} (#{error.class})"
@@ -112,6 +118,8 @@ module Brain
       # The start is done: the crash marks are cleared. One the disk refuses to clear stays, and the next start leaves
       # those extensions out, which is the safe way.
       def booted!
+        @bound&.stop
+        @bound = nil
         state.update { it["booting"] = [] } if state.read["booting"].any?
       rescue SystemCallError => error
         warn "brain: the native extensions' crash marks were not cleared (#{error.class}); the next start leaves them out"
@@ -188,10 +196,11 @@ module Brain
 
         def crash_mark?(state) = !state["loading"].nil? || state["booting"].any?
 
-        def recover(state)
+        def recover(state, hung:)
+          loading, booting = hung ? %w[ hung_loading hung_booting ] : %w[ crashed_loading crashed_booting ]
           crashed = [ state["loading"], *state["booting"] ].compact.uniq
           crashed.each do |name|
-            state["failed"][name] = { "reason" => name == state["loading"] ? "crashed_loading" : "crashed_booting" }
+            state["failed"][name] = { "reason" => name == state["loading"] ? loading : booting }
           end
           state["on"] -= crashed
           state["loading"] = nil

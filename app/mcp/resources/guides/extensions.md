@@ -26,6 +26,10 @@ Uma recusa fala de um problema só, o primeiro: conserte e valide de novo, até 
 campos dentro do arquivo, e a lista que vem com ele é tudo o que cabe ali.
 O `validate` não vê o que o dono já instalou: se outra extensão tem o mesmo nome, prefixo ou endereço, quem diz é o Brain que recebe o pacote.
 
+Uma extensão **nativa** (código Ruby do próprio dono, em `lib/`, sem `declarative` no manifesto) não é deste guia, mas o `validate` a aceita: roda uma cópia
+dela num processo à parte, sem rede e sem dados, e diz se carrega. O código roda de verdade: nunca valide assim uma pasta de outra pessoa. Carregar não diz que
+ela é segura, que só usa a API pública, nem que as migrações dela passam. Ela não tem prévia, e só o dono a liga, em Modo desenvolvedor.
+
 No Windows, trabalhe na pasta pessoal do Linux dentro do WSL (`~`), nunca em `/mnt/c`: ali toda pasta aparece aberta para qualquer um
 gravar, e o Brain recusa um pacote assim.
 

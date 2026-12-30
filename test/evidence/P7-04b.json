@@ -1,0 +1,21 @@
+{
+  "name": "P7-04b",
+  "description": "What a refusal says now, on the page of the agent's draft, and what is said of a native extension that never finished loading: Modo desenvolvedor and Saúde after a start that hung and began again on the Core alone. Nothing is typed, so both viewports find the same state.",
+  "seed": "On the head server's checkout, with its server stopped, after bin/rails demo:reset: umask 022; bin/brain extensions new broas_demo --draft, and in its records.yml the first type: text as type: texto; d=storage/extensions-dev/forno_preso; mkdir -p $d/lib/forno_preso; printf '%s\\n' 'name: forno_preso' 'version: 1.0.0' 'requires_brain: \">=3.0 <4\"' 'title: Forno preso' > $d/extension.yml; printf '%s\\n' 'sleep' 'module FornoPreso' '  class Engine < ::Rails::Engine' '  end' 'end' > $d/lib/forno_preso/engine.rb; bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Preference.current.turn_on_developer_mode(typed: \"ok\") }; Extension.create!(name: \"forno_preso\", kind: \"native_local\", version: \"1.0.0\", enabled: true); Brain::NativeExtensions.state.update { it[\"on\"] = [ \"forno_preso\" ] }'; then start the server with BRAIN_NATIVE_START_LIMIT=5 and SOLID_QUEUE_IN_PUMA=1 (the queue brings the rows in line after a start) and wait for its second start.",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/extensoes/criar?rascunho=broas_demo"},
+    {"wait_for": "[data-draft-reading=refused]"},
+    {"expect_text": "“texto” não vale aqui. Cabe um destes: text, integer, money, boolean, date, choice, link, person."},
+    {"screenshot": "p7-04b-rascunho"},
+    {"goto": "/configuracoes/extensoes/modo-desenvolvedor"},
+    {"wait_for": "[data-native=forno_preso]"},
+    {"expect_text": "O código dela não terminou de carregar quando o Brain iniciou, e travava o início. O Brain iniciou de novo, sem ela."},
+    {"screenshot": "p7-04b-nativa-presa"},
+    {"goto": "/configuracoes/saude"},
+    {"expect_text": "O código dela não terminou de carregar quando o Brain iniciou"},
+    {"screenshot": "p7-04b-saude"}
+  ]
+}

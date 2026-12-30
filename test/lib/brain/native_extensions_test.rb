@@ -89,6 +89,30 @@ class Brain::NativeExtensionsTest < ActiveSupport::TestCase
     assert_empty natives.required
   end
 
+  # Issue 288: the watchdog began this start in the place of one that hung.
+  test "a start in the place of one that hung says so of each, once, and is bounded only when it loads something" do
+    loading, booting = nn("trava"), nn("junto")
+    [ loading, booting ].each { write_native(it) }
+    native_state.update { it.merge!("developer_mode" => true, "on" => [ loading, booting ], "loading" => loading, "booting" => [ loading, booting ]) }
+    bound = Class.new { attr_reader(:seen) && def start = tap { (@seen ||= []) << :start }; def stop = @seen << :stop }.new
+    ENV[natives::Watchdog::HUNG] = "1"
+
+    natives.boot(bound:)
+    assert_equal %w[ hung_loading hung_booting ], [ loading, booting ].map { native_state.read.dig("failed", it, "reason") }
+    assert_not ENV.key?(natives::Watchdog::HUNG)
+    natives.booted!
+    assert_nil bound.seen
+
+    native_state.update { it["on"] = [ booting ] }
+    natives.boot(bound:)
+    assert_equal [ booting ], natives.required
+    natives.booted!
+    natives.booted!
+    assert_equal %i[ start stop ], bound.seen
+  ensure
+    ENV.delete(natives::Watchdog::HUNG)
+  end
+
   # The disk refuses the boot file (ENOSPC, EIO, EACCES): a start must never fail for it, or the service manager starts
   # Brain again and again (review-pitfalls 15). It writes nothing when there is nothing to recover or to load, and when it
   # cannot write it starts on the Core alone, never requiring code whose crash mark was not written.
@@ -225,8 +249,8 @@ class Brain::NativeExtensionsTest < ActiveSupport::TestCase
 
   test "loads native code only at a server's start: never in a task, a test, a check or the updater's Core-only runs" do
     assert_not natives.boot?, "a test, or a task, is no server"
-    assert_match(/Brain::NativeExtensions\.boot if Brain::NativeExtensions\.boot\?\n.*\nRails\.application\.initialize!/m,
-      Rails.root.join("config/environment.rb").read, "before Rails initializes, and only then")
+    assert_match(/Brain::NativeExtensions\.boot\(bound: Brain::NativeExtensions::Watchdog\.new\) if Brain::NativeExtensions\.boot\?\n.*\nRails\.application\.initialize!/m,
+      Rails.root.join("config/environment.rb").read, "before Rails initializes, bounded, and only then")
     assert_includes Rails.root.join("bin/brain-updater").read, %("BRAIN_CORE_ONLY" => "1"), "the new release's migration and health check judge the Core alone"
     assert_includes Rails.root.join("bin/brain-native-check").read, %(ENV["BRAIN_CORE_ONLY"] = "1")
   end

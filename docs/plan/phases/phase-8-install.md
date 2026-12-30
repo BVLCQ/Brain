@@ -246,8 +246,10 @@ B of `cfg-privacidade`, D of `cfg-saude`):
   network call, a grandchild left running and an Engine that raises inside its own body), the folder's refusals, the
   crash marks, a disk that refuses the boot file, and the kill-point rows of every move (row then file on, file then
   row off).
-- [ ] Left to later tasks: `brain extensions validate`'s warnings on private API use or monkeypatching (spec/11 §8, §10;
-  the agent kit), and a real machine's run of an update with a native extension (#239's list).
+- [x] `brain extensions validate` on a native extension's folder: the throwaway check, in a process of its own, and what it does not promise (issue 288)
+- [x] A native extension that hangs the start: Brain starts again on the Core alone within a bound, and says so (issue 288)
+- [ ] Left to later tasks: `validate`'s warnings on private API use or monkeypatching (spec/11 §8), and a real machine's run of an update with a native
+  extension (#239's list).
 
 **P8-03 checklist** (rulings B-03, Q-12, read with B-10; [spec/08](../../spec/08-install-and-operations.md) §3;
 [ADR-0008](../../adr/0008-packaging-and-distribution.md) and its P8-03 Amendment):
