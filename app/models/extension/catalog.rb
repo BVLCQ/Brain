@@ -69,6 +69,13 @@ module Extension::Catalog
       raise Brain::Extensions::Refused.new(:catalog_removed, field: "name", extension: name, words: words(reason)) if name
     end
 
+    # Of these events, each of an extension that went off, those whose undo would bring back a listed one: it, or what it needs.
+    def holding_off(events)
+      names = events.to_h { [ it.id, it.particulars.values_at("extension", "dependency").compact ] }
+      listed = removed_among(names.values.flatten.uniq).keys
+      events.select { names[it.id].intersect?(listed) }
+    end
+
     # `on` is one that is on all the same: turning it off failed, and is tried again at the next tick.
     def words(reason, on: false)
       return I18n.t(on ? "removed_on_silent" : "removed_silent", scope: "extensions.catalog") unless reason

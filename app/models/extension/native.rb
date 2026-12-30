@@ -23,15 +23,20 @@ module Extension::Native
       end
     end
 
-    # A native that went off comes back by its own switch alone, with its check (Event::Undoable.held_up).
+    # A native that went off comes back by its own switch alone, with its check (Event::Undoable.held_up), and one the catalog removed by
+    # nothing while it is listed: its Desfazer, which could only refuse, is not offered.
     def undo_held_up(events, **)
       off = events.select { it.action.extension_disabled? }
-      off.any? ? off.select { native.ids.include?(it.eventable_id) } : []
+      off.any? ? natives_among(off) | Extension::Catalog.holding_off(off) : []
     end
 
+    # A removed one is refused by its turn_on, in the catalog's words.
     def refuse_undo_of(event, **)
-      raise Brain::Extensions::Refused.new(:native_unchecked, field: "name", extension: event.particulars["extension"]) if undo_held_up([ event ]).any?
+      raise Brain::Extensions::Refused.new(:native_unchecked, field: "name", extension: event.particulars["extension"]) if event.action.extension_disabled? && natives_among([ event ]).any?
     end
+
+    private
+      def natives_among(events) = events.select { native.ids.include?(it.eventable_id) }
   end
 
   def native?

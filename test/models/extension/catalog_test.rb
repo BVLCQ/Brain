@@ -47,11 +47,14 @@ class Extension::CatalogTest < ActiveSupport::TestCase
       assert_raises(Brain::Extensions::Refused) { acting_as(:agent) { Extension.turn_on("pedidos_demo", **provenance_of(:agent)) } }
       assert_match WHY, Extension::Activation.new("rota_demo").refusal
       assert_empty Extension.on
+      offs = Event.where(action: "extension_disabled").to_a
+      assert_equal [ nil, nil ], offs.map(&:undo_state), "no Desfazer that could only refuse, its dependent's included"
 
       removed({})
       travel 25.hours
       look
       assert_empty Extension.on, "nothing comes back by itself"
+      assert_equal [ :undoable, :undoable ], offs.map(&:undo_state), "off the list, the way back is offered again"
       turn_on_package
       assert Brain::Extensions.on?("pedidos_demo")
     end
