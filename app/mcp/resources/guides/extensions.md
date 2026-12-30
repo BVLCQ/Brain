@@ -289,6 +289,6 @@ Publicar é decisão do dono: não crie repositório, não envie e não abra ped
 
 1. O pacote fica num repositório público do GitHub, da conta do próprio dono (o de uma organização é recusado), com as pastas e os arquivos deste guia e nenhum outro dentro da pasta dele. Envie, e guarde os 40 caracteres do commit.
 2. Num fork do catálogo, `bin/entry https://github.com/<conta>/<repositório> <commit> <pasta do pacote>` confere o pacote e grava `catalog/<nome da extensão>.yaml`. Não mude esse arquivo à mão.
-3. Abra um pedido (pull request) com esse arquivo e mais nada. Verde, ele entra sozinho; vermelho, o registro da conferência diz o que corrigir.
+3. Abra um pedido (pull request) com esse arquivo e mais nada. Na primeira contribuição de uma conta, o GitHub espera alguém do catálogo liberar a conferência. Verde, ele entra sozinho; vermelho, o registro da conferência diz o que corrigir.
 
 Uma versão nova é o mesmo caminho: suba `version`, envie e rode `bin/entry` com o commit novo. Quem já tem a extensão vê que há outra versão, e decide.

@@ -60,6 +60,20 @@ class Extension::CatalogTest < ActiveSupport::TestCase
     end
   end
 
+  test "offers no Desfazer for one he turned off himself, while the list names what it needs" do
+    write_package("rota_demo", skill: nil, manifest: { "requires" => { "pedidos_demo" => ">=1.0" } })
+    on_demo do
+      turn_on_package("rota_demo")
+      in_person { Extension.find_by!(name: "rota_demo").turn_off }
+      off = Event.where(action: "extension_disabled").sole
+      assert_equal [ nil, :undoable ], [ off.particulars["dependency"], off.undo_state ]
+
+      removed "pedidos_demo" => WHY
+      look
+      assert_nil off.undo_state
+    end
+  end
+
   test "holds the last list with no network, over whatever turned a removed one back on" do
     on_demo do
       removed "pedidos_demo" => WHY
