@@ -805,7 +805,7 @@ there is no compiler either; a Mac runner has Apple's in `/usr/bin`, which canno
 then installs again, which must keep the key and the port, and the link the installer hands the browser goes through the
 whole setup. On macOS and under WSL2, Brain must then be running as the system's login service. Then Brain is stopped and the window's
 address is called through the system (§3), which must start it and mint no code (P8-03c). Last, an extension goes from the installed command to the
-records it leaves (P7-07b, [`11`](11-extensions.md) §10): made, judged and previewed by `brain3 extensions`, which must leave nothing running and the installed Brain as it was; then "Ver a
+records it leaves (P7-07b, [`11`](11-extensions.md) §10): made, judged and previewed by `brain3 extensions`, which must leave no process running, and the installed Brain's rows and files the same but for what an idle one writes by itself; then "Ver a
 demo", and the extension installed from its folder, used, removed and found again with its record, on the pages, also after Brain stops and starts. The job uploads the install
 log, a picture of each step and the video, once no sign-in code, session or instance's key is found in them. That check reads
 text: what a picture or the video shows is not searched. The browser has no address bar, so no address can be seen there.

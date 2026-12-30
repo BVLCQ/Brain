@@ -49,6 +49,26 @@ class InstallWizardTest < ActiveSupport::TestCase
     end
   end
 
+  # CI=true is exported on some developers' computers, where `run` would install over their Brain and `extension` stop it.
+  test "refuses a machine that says CI and is not the job's: no release of its own, or no `run` before `extension`" do
+    install_that "touch '#{@dir}/installed'"
+    [ nil, "", "https://exemplo.test/dist" ].each do |release|
+      out, status = wizard("run", "BRAIN_RELEASE_URL" => release)
+
+      assert_not status.success?, release.inspect
+      assert_includes out, "BRAIN_RELEASE_URL is no folder of one"
+    end
+    assert_not @dir.join("installed").exist?
+
+    install_an_extension_kit
+    @root.join("tmp/install-code").delete
+    out, status = wizard("extension")
+    assert_not status.success?
+    assert_includes out, "extension goes after run"
+    assert_empty %w[turns asked browsed].select { @dir.join(it).exist? }, "Brain was touched"
+    assert_not @root.join("tmp/install-check").exist?
+  end
+
   test "hands the browser the launcher's own link, in a file that is the user's alone, and prints it nowhere" do
     install_that "exec #{RbConfig.ruby} #{Rails.root.join("bin/brain")} open --no-update-check --no-focus"
 
@@ -131,23 +151,40 @@ class InstallWizardTest < ActiveSupport::TestCase
     assert_equal [ "new forno_demo", "validate #{package}", "validate broken/forno_demo", "preview #{package}" ], @dir.join("asked").readlines(chomp: true)
     assert_equal "", @dir.join("kit-environment").read, "nothing of this shell's reaches the kit"
     assert_predicate @dir.join("ended"), :exist?, "the preview was told to end"
+    assert_equal %w[running stopped], @dir.join("turns").readlines(chomp: true), "Brain was stopped between the two walks"
+    assert_operator @dir.join("listings").readlines.size, :>, 2, "it waited for the program that Brain itself had started"
+    assert_match(/Not compared, since an idle Brain writes them: the tables .*\bevents\b.*\bruns\b.*, and log\/\* .*update\/\*/, out)
     assert_includes out, "both records stayed"
     assert_not_includes out, CODE
   end
 
-  test "is red at each step of an extension that goes wrong" do
-    { "new" => nil, "validate-sound" => "validate refused the package that new made", "validate-broken" => "validate ended with 0, and not 4",
-      "validate-silent" => "does not name the file that is wrong", "preview-dead" => "the preview did not open", "preview-left" => "the preview left behind: ",
-      "preview-wrote" => "the preview changed the installed Brain: extension_records", "preview-file" => "the preview changed the installed Brain: ./extensions/forno_demo", "preview-red" => "the preview did not end well", "preview-deaf" => "the preview did not end in a minute",
-      "preview-answers" => "the preview's Brain still answers", "preview-runs" => "a process of the preview is still running",
-      "browser-install-extension-preview" => "the preview's page did not do", "browser-install-extension" => nil, "browser-install-extension-restarted" => nil,
-      "forgets-1" => "does not keep the 1 record", "forgets-2" => "does not keep the 2 record", "open" => "brain3 open handed the browser no link" }.each do |fault, message|
+  test "starts a Brain that went to sleep before the extension's step" do
+    install_an_extension_kit
+    @dir.join("stopped").write("")
+    out, status = wizard("extension")
+
+    assert status.success?, out
+    assert_equal %w[stopped running stopped], @dir.join("turns").readlines(chomp: true)
+  end
+
+  test "is red, by a message of its own, at each step of an extension that goes wrong" do
+    { "new" => "new made no package", "validate-sound" => "validate refused the package that new made", "validate-broken" => "validate ended with 0, and not 4",
+      "validate-code" => "validate ended with 1, and not 4", "validate-silent" => "does not name the file that is wrong", "validate-other" => "does not name the file that is wrong",
+      "preview-dead" => "the preview did not open", "preview-mute" => "the preview did not open", "preview-left" => "the preview left behind: ",
+      "preview-wrote" => "the preview changed the installed Brain: extension_records", "preview-task" => "the preview changed the installed Brain: tasks",
+      "preview-file" => "the preview changed the installed Brain: ./extensions/forno_demo", "preview-red" => "the preview did not end well", "preview-deaf" => "the preview did not end in a minute",
+      "preview-answers" => "the preview's Brain still answers", "preview-runs" => "a process of the preview is still running: 4242 solid-queue-worker(1)",
+      "browser-install-extension-preview" => "the preview's page did not do", "preview-stuck" => "the preview's page did not do",
+      "browser-install-extension" => "the pages did not take the extension in", "browser-install-extension-restarted" => "the pages did not go on with the extension",
+      "forgets-1" => "does not keep the 1 record", "forgets-2" => "does not keep the 2 record", "exports-1" => "exported no record FORNO-0001", "exports-2" => "exported no record FORNO-0002",
+      "open" => "brain3 open handed the browser no link" }.each do |fault, message|
       install_an_extension_kit(fault)
       out, status = wizard("extension")
 
       assert_not status.success?, fault
-      assert_includes out, message.to_s, fault
+      assert_includes out, message, fault
       assert_not_includes out, "both records stayed", fault
+      assert_not @dir.join("outlived").exist?, "#{fault}: it waited for as long as the preview liked"
     end
   end
 
@@ -226,9 +263,9 @@ class InstallWizardTest < ActiveSupport::TestCase
       %w[Library/Logs/Brain .local/state/brain].each { @home.join(it, "install-0.log").write("#{line}\n") }
     end
 
-    def wizard(command)
-      env = { "CI" => "true", "HOME" => @home.to_s, "BRAIN_DATA_DIR" => @data.to_s, "BRAIN_APP_DIR" => @dir.join("app").to_s,
-              "XDG_STATE_HOME" => nil, "BRAIN_OPEN_CODE_WAIT" => "20", "PATH" => "#{@bin}:/usr/bin:/bin:/usr/sbin:/sbin" }
+    def wizard(command, more = {})
+      env = { "CI" => "true", "BRAIN_RELEASE_URL" => "file://#{@dir}/dist", "HOME" => @home.to_s, "BRAIN_DATA_DIR" => @data.to_s, "BRAIN_APP_DIR" => @dir.join("app").to_s,
+              "XDG_STATE_HOME" => nil, "BRAIN_OPEN_CODE_WAIT" => "20", "PATH" => "#{@bin}:/usr/bin:/bin:/usr/sbin:/sbin", **more }
       Open3.capture2e(env, @root.join("script/evidence/install-wizard").to_s, command)
     end
 
@@ -252,7 +289,8 @@ class InstallWizardTest < ActiveSupport::TestCase
     # the command's own line leads to.
     def install_an_extension_kit(fault = nil)
       serve
-      FileUtils.rm_rf([ package.dirname, @data.join("extensions"), *%w[browsed asked kit-environment ended stopped pressed].map { @dir.join(it) } ])
+      FileUtils.rm_rf([ package.dirname, @data.join("extensions"), @data.join("exports"), *%w[browsed asked kit-environment ended stopped pressed turns listings outlived naps].map { @dir.join(it) } ])
+      @root.join("tmp").tap(&:mkpath).join("install-code").write("#{CODE}\n") # `run` was here
       @root.join("test/evidence").tap(&:mkpath).join("install-extension.json").write(%(    {"fill": "#extension-source", "value": "#{package}"},\n))
       database = @data.join("storage").tap(&:mkpath).join("production.sqlite3").tap { FileUtils.rm_f(it) }
       sql(database, "CREATE TABLE extension_records (code TEXT)", "CREATE TABLE tasks (title TEXT)")
@@ -262,14 +300,24 @@ class InstallWizardTest < ActiveSupport::TestCase
       @home.join(".local/bin").mkpath
       # Ruby, as the real one: a shell cannot trap an interrupt that the shell which put it in the background had it ignore.
       @dir.join("preview.rb").write(<<~RUBY)
-        trap("INT") { File.write("#{@dir}/ended", ""); exit!(#{fault == "preview-red" ? 1 : 0}) } unless #{fault == "preview-deaf"}
+        # What a wait with no bound of its own would see in the end: after more turns than the script's three hundred, however slow this computer
+        # is now; or after five minutes, for a wait that takes no turns.
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        later = -> {
+          sleep 0.1 until File.size?("#{@dir}/naps").to_i > 400 || (#{fault != "preview-mute"} && Process.clock_gettime(Process::CLOCK_MONOTONIC) - started > 300)
+          File.write("#{@dir}/outlived", "")
+        }
+        %w[INT TERM].each { |signal| trap(signal) { File.write("#{@dir}/ended", ""); exit!(#{fault == "preview-red" ? 1 : 0}) } } unless #{fault.in?(%w[preview-deaf preview-stuck])}
+        %w[INT TERM].each { |signal| trap(signal, "IGNORE") } if #{fault.in?(%w[preview-deaf preview-stuck])}
+        later.call if #{fault == "preview-mute"}
         $stdout.puts '{"ok":true,"data":{"link":"http://127.0.0.1:#{fault == "preview-answers" ? port : 1}/session/new?code=#{CODE}","page":"/forno_demo"}}'
         $stdout.flush
-        sleep
+        later.call
       RUBY
       program(@home.join(".local/bin/brain3"), <<~SH)
         fault='#{fault}'
         if [ "$1" = open ]; then
+          if curl -fsS -o /dev/null --max-time 5 'http://127.0.0.1:#{port}/up' 2>/dev/null; then echo running; else echo stopped; fi >>'#{@dir}/turns'
           rm -f '#{@dir}/stopped'; touch '#{@dir}/pressed'
           [ "$fault" = open ] && exit 0
           #{open_the_link}
@@ -284,28 +332,43 @@ class InstallWizardTest < ActiveSupport::TestCase
             mkdir "$2" && echo '  texts: [dia]' >"$2/screens.yml" ;;
           validate:broken/*)
             [ "$fault" = validate-broken ] && exit 0
+            [ "$fault" = validate-other ] && echo 'O arquivo “manifest.yml” está errado.' >&2 && exit 4
             [ "$fault" = validate-silent ] || echo 'O arquivo “screens.yml” está errado.' >&2
+            [ "$fault" = validate-code ] && exit 1
             grep -q 'texts: \[dia\]' "$2/screens.yml" || exit 4 ;;
           validate:*) [ "$fault" != validate-sound ] || exit 4 ;;
           preview:*)
             [ "$fault" = preview-dead ] && exit 1
+            echo x >'#{@data}/memory-runtime.0123456789abcdef' # Brain's own, on its way to memory-runtime.json
             [ "$fault" = preview-left ] && mkdir "$TMPDIR/brain-demo-1"
             [ "$fault" = preview-file ] && mkdir -p '#{@data}/extensions' && echo x >'#{@data}/extensions/forno_demo'
             [ "$fault" = preview-wrote ] && #{insert(database)}
-            [ "$fault" = preview-runs ] && /bin/sh -c '/bin/sleep 3; :' "$TMPDIR/brain-demo-1" >/dev/null 2>&1 &
+            [ "$fault" = preview-task ] && #{insert(database, "tasks")}
             exec '#{RbConfig.ruby}' '#{@dir}/preview.rb' ;;
         esac
         exit 0
         exec '#{RbConfig.ruby}' '#{@dir}/release/bin/brain' "$@"
       SH
-      program(@bin.join("sleep"), "exec /bin/sleep 0.05")
+      # Three hundred turns of a wait are a few seconds when nothing is to come of them.
+      program(@bin.join("sleep"), fault.in?(%w[preview-mute preview-deaf preview-stuck]) ? "printf . >>'#{@dir}/naps'" : "exec /bin/sleep 0.05")
+      # The user's processes: the installed Brain's; once the preview ended, a program that Brain runs for a moment, and what a demo left, by the name it gives itself.
+      program(@bin.join("ps"), <<~SH)
+        echo x >>'#{@dir}/listings'
+        echo '  311 puma 8.2.0 (tcp://127.0.0.1:1) [brain-3.0.0]'
+        [ -e '#{@dir}/ended' ] || exit 0
+        [ "$(wc -l <'#{@dir}/listings')" -gt 3 ] || echo ' 4141 /usr/bin/ruby bin/brain-reads-something'
+        echo ' 4343 [ruby] <defunct>'
+        [ '#{fault}' != preview-runs ] || echo ' 4242 solid-queue-worker(1): waiting for jobs'
+      SH
       program(@root.join("script/evidence/capture"), <<~SH)
         name=$(basename "$1" .json)
         echo "$name" >>'#{@dir}/browsed'
         case "$name:#{fault}" in
-          "${name}:browser-$name") exit 1 ;;
+          "${name}:browser-$name" | install-extension-preview:preview-stuck) exit 1 ;;
           install-extension:forgets-1 | install-extension-restarted:forgets-2 | install-extension-preview:*) exit 0 ;;
         esac
+        case "$name" in install-extension) number=1 ;; *) number=2 ;; esac
+        [ '#{fault}' = "exports-$number" ] || { mkdir -p '#{@data}/exports' && echo "FORNO-000$number" >'#{@data}/exports/brain-records-forno_demo.html'; }
         #{insert(database)}
       SH
     end
@@ -316,35 +379,32 @@ class InstallWizardTest < ActiveSupport::TestCase
       RUBY_PLATFORM.include?("darwin") ? %(echo 'sharedWorkspace.openURL($.NSURL.URLWithString("#{link}"))' | osascript -) : "xdg-open '#{link}'"
     end
 
-    def insert(database) = "'#{RbConfig.ruby}' -I'#{sqlite_library}' -rsqlite3 -e 'SQLite3::Database.new(ARGV[0]).execute(%q(INSERT INTO extension_records VALUES (1)))' '#{database}'"
+    def insert(database, table = "extension_records") = "'#{RbConfig.ruby}' -I'#{sqlite_library}' -rsqlite3 -e 'SQLite3::Database.new(ARGV[0]).execute(%q(INSERT INTO #{table} VALUES (1)))' '#{database}'"
     def sqlite_library = Pathname(Gem.loaded_specs.fetch("sqlite3").full_gem_path).join("lib")
     def sql(database, *statements) = SQLite3::Database.new(database.to_s).tap { |db| statements.each { db.execute(it) } }.close
 
-    # A Brain that answers any page with the link to its address, on the port the installer recorded, until it is stopped: by
-    # the service manager's stand-in, or by its pid, which is a process of its own here.
+    # A Brain that answers any page with the link to its address, on the port the installer recorded, until it is stopped, which
+    # `stopped` says: the service manager's stand-in writes it, or the process whose pid it left, when it is told to end.
     def serve
       @page ||= %(<a href="#{ADDRESS}:">)
-      @pid = spawn("/bin/sleep", "60").tap { Process.detach(it) } unless @pid && alive?(@pid) # On Linux the last check killed it.
-      @data.join("tmp/server.pid").write(@pid.to_s)
+      @pid ||= spawn(RbConfig.ruby, "--disable-gems", "-e", <<~RUBY, @dir.to_s, @data.join("tmp/server.pid").to_s).tap { Process.detach(it) }
+        trap("TERM") { File.write(File.join(ARGV[0], "stopped"), "") }
+        File.write(ARGV[1], Process.pid.to_s)
+        sleep 1 while File.exist?(ARGV[1])
+      RUBY
+      sleep 0.02 until @data.join("tmp/server.pid").size?
       @server ||= TCPServer.new("127.0.0.1", 0)
       @brain ||= Thread.new do
         loop do
           client = @server.accept
           client.gets
-          client.write("HTTP/1.1 200 OK\r\nContent-Length: #{@page.bytesize}\r\nConnection: close\r\n\r\n#{@page}") unless stopped?
+          client.write("HTTP/1.1 200 OK\r\nContent-Length: #{@page.bytesize}\r\nConnection: close\r\n\r\n#{@page}") unless @dir.join("stopped").exist?
           client.close
         end
       rescue IOError, SystemCallError
         nil
       end
       @data.join("port").write("#{port}\n")
-    end
-
-    # On Linux the check kills the pid; the address' stand-in leaves `pressed`, and Brain is back from then on.
-    def stopped?
-      return true if @dir.join("stopped").exist?
-
-      !RUBY_PLATFORM.include?("darwin") && !alive?(@pid) && (@dir.join("deaf").exist? || !@dir.join("pressed").exist?)
     end
 
     def alive?(pid)

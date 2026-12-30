@@ -21,7 +21,9 @@
 # osascript, first on the installer's PATH. It goes from there to the browser in a file only this user reads, and it is
 # never printed. The code in it works once, for this Brain, on this machine's loopback.
 #
-# It installs into the standard folders, so it refuses to run anywhere but in CI: never on a person's machine.
+# It installs into the standard folders, and stops the Brain that is there, so it refuses to run anywhere but in CI: never on a
+# person's machine. CI=true may be exported on one, so `run` also asks for a release in a folder, which only the jobs give, and
+# `extension` for the mark that `run` leaves in this checkout.
 set -euo pipefail
 
 if [ "${CI:-}" != true ]; then
@@ -33,7 +35,7 @@ EVIDENCE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$EVIDENCE/../.." && pwd)"
 RAW="$ROOT/tmp/install-check"
 CHECKED="$ROOT/tmp/install-evidence"
-SPENT="$ROOT/tmp/install-code" # the code the browser used up, for `logs` to look for; never kept
+SPENT="$ROOT/tmp/install-code" # the code the browser used up, for `logs` to look for; never kept. It is also the mark of `run`
 
 fail() {
   echo "install-wizard: $*" >&2
@@ -90,8 +92,15 @@ SH
   esac
 }
 
-run() { held run; }
-extension() { held extension; }
+run() {
+  case "${BRAIN_RELEASE_URL:-}" in file://*) ;; *) fail "run installs the release that its job built: BRAIN_RELEASE_URL is no folder of one." ;; esac
+  held run
+}
+
+extension() {
+  [ -s "$SPENT" ] || fail "extension goes after run, in the same checkout: this Brain is not one that run installed."
+  held extension
+}
 
 # held part: does the part in a process of its own, and prints what it said once that was checked.
 held() {
@@ -245,10 +254,10 @@ stop_brain() {
 # the owner's in person, and has no command: that is the browser's, on his pages, signed in by the launcher's link.
 #
 #   1. `new` makes it; `validate` takes it, and refuses a broken copy, naming the file;
-#   2. `preview` opens it in a demo, where the browser uses its page; then nothing of the demo is left, and no row or file
-#      of the installed Brain changed;
+#   2. `preview` opens it in a demo, where the browser uses its page; then no folder, port or process of the demo is left, and
+#      the installed Brain's rows and files are the same, but for what an idle one writes by itself (IDLE_TABLES, IDLE_FILES);
 #   3. the browser opens "Ver a demo" and closes it, installs the extension from its folder, makes a record, removes the
-#      extension, and installs it again, which finds the record (install-extension.json);
+#      extension, which exports it, and installs it again, which finds the record (install-extension.json);
 #   4. Brain stops and starts. The extension is on and its record there; the browser makes another and removes the
 #      extension, and both records are still kept (install-extension-restarted.json).
 #
@@ -269,13 +278,13 @@ make_and_install() {
   preview_it
 
   open_brain
-  browse install-extension "$port" "$RAW/extension"
+  browse install-extension "$port" "$RAW/extension" || fail "the pages did not take the extension in, out and in again."
   kept_records 1
   echo "Installed from its folder, used, removed and installed again: its record stayed"
 
   stop_brain "$port"
   open_brain
-  browse install-extension-restarted "$port" "$RAW/extension-restarted"
+  browse install-extension-restarted "$port" "$RAW/extension-restarted" || fail "the pages did not go on with the extension after Brain started again."
   kept_records 2
   echo "The same after Brain stopped and started: both records stayed"
 }
@@ -290,7 +299,7 @@ open_brain() {
 
 make_a_package() {
   local status=0
-  "${KIT[@]}" new "${PACKAGE##*/}"
+  "${KIT[@]}" new "${PACKAGE##*/}" || fail "new made no package."
   "${KIT[@]}" validate "$PACKAGE" || fail "validate refused the package that new made."
 
   mkdir broken
@@ -305,6 +314,7 @@ make_a_package() {
 preview_it() {
   local left pid port tries=0
   what_he_has >"$PRIVATE/before"
+  brains_processes >"$PRIVATE/running"
   : >"$PRIVATE/preview" # there before the process that fills it is
   "${KIT[@]}" preview "$PACKAGE" >"$PRIVATE/preview" 2>"$PRIVATE/preview.err" &
   pid=$!
@@ -319,52 +329,92 @@ preview_it() {
   done
   (umask 077 && sed -n 's/.*"link": *"\([^"]*\)".*/\1/p' "$PRIVATE/preview" | head -n 1 >"$PRIVATE/link")
   port="$(sed 's|^http://127\.0\.0\.1:\([0-9]*\)/.*|\1|' "$PRIVATE/link")"
-  browse install-extension-preview "$port" "$RAW/extension-preview" || { kill "$pid"; wait "$pid" || true; fail "the preview's page did not do."; }
+  if ! browse install-extension-preview "$port" "$RAW/extension-preview"; then
+    ends_in_a_minute "$pid" TERM || true
+    fail "the preview's page did not do."
+  fi
 
-  kill -INT "$pid" # as Ctrl-C does
-  tries=0
-  while kill -0 "$pid" 2>/dev/null; do
-    tries=$((tries + 1))
-    if [ "$tries" -ge 60 ]; then kill -KILL "$pid"; fail "the preview did not end in a minute."; fi
-    sleep 1
-  done
+  ends_in_a_minute "$pid" INT || fail "the preview did not end in a minute." # INT, as Ctrl-C does
   wait "$pid" || fail "the preview did not end well when it was told to: $(cat "$PRIVATE/preview.err")"
   ! answers "$port" || fail "the preview's Brain still answers after its command ended."
   left="$(find "$PRIVATE/tmp" -maxdepth 1 -name 'brain-*')"
   [ -z "$left" ] || fail "the preview left behind: $left"
-  ! pgrep -f "$(basename "$PRIVATE")/tmp/brain-demo-" >/dev/null || fail "a process of the preview is still running."
+  nothing_started_since "$PRIVATE/running"
   what_he_has >"$PRIVATE/after"
   diff "$PRIVATE/before" "$PRIVATE/after" >/dev/null ||
     fail "the preview changed the installed Brain: $(diff "$PRIVATE/before" "$PRIVATE/after" | sed -n 's/^[<>] \([^ ]*\) .*/\1/p' | sort -u | tr '\n' ' ')"
-  echo "The preview opened, answered and ended, and the installed Brain is as it was"
+  echo "The preview opened, answered and ended, with no folder, port or process of it left"
+  echo "The installed Brain has the same rows and files. Not compared, since an idle Brain writes them: the tables ${IDLE_TABLES[*]}, and ${IDLE_FILES[*]}"
 }
 
-# A line for each table and each file of the installed Brain, with how many rows and a sum of what is in it. Left out is what an
-# idle Brain writes by itself, some of it every five minutes (config/recurring.yml), and the launcher's code, which goes by itself.
+# ends_in_a_minute pid signal: tells it to end and waits; one that stays is killed, and that is a no.
+ends_in_a_minute() {
+  local tries=0
+  kill -s "$2" "$1" 2>/dev/null || true
+  while kill -0 "$1" 2>/dev/null; do
+    tries=$((tries + 1))
+    if [ "$tries" -ge 60 ]; then kill -KILL "$1" 2>/dev/null || true; return 1; fi
+    sleep 1
+  done
+}
+
+# This user's processes that are a Ruby's or Brain's, a line each, by pid. The demo's server and queue name themselves (puma …,
+# solid-queue-…) and say no folder, so nothing in a line tells them from the installed Brain's: only that they were not there before.
+# One that ended and that nobody collected, as in a container with no init, is not running.
+brains_processes() {
+  ps -ww -U "$(id -u)" -o pid= -o command= >"$PRIVATE/processes"
+  grep -E 'ruby|puma|solid-queue|brain' "$PRIVATE/processes" | grep -v -e install-wizard -e '<defunct>' | sed 's/^ *//' || true
+}
+
+# nothing_started_since list: the installed Brain may run a program of its own meanwhile, which ends by itself.
+nothing_started_since() {
+  local left tries=0
+  while :; do
+    brains_processes >"$PRIVATE/running-now"
+    left="$(awk 'FILENAME == ARGV[1] { was[$1]; next } !($1 in was)' "$1" "$PRIVATE/running-now")"
+    [ -n "$left" ] || return 0
+    tries=$((tries + 1))
+    [ "$tries" -lt 15 ] || fail "a process of the preview is still running: $left"
+    sleep 1
+  done
+}
+
+# What an idle Brain writes by itself, some of it every five minutes (config/recurring.yml), and the launcher's code, which goes by
+# itself. The databases are compared by the rows of the first; the others are the queue's, the cache's and the cable's.
+# A file goes to its place by a draft beside it (memory-runtime.<hex>), which may come or go in the middle of the look.
+IDLE_TABLES=(connections_probes egress_entries events harnesses memory_usages run_steps runs sqlite_sequence)
+IDLE_FILES=('log/*' 'tmp/*' 'update/*' 'storage/production*' 'memory-runtime.*' 'launch-*')
+
+# A line for each table and each file of the installed Brain, but for those, with how many rows and a sum of what is in it.
 what_he_has() {
-  local ruby release
+  local ruby release it others=()
   # A clean machine has no SQLite to ask: the Ruby and the library are those that the installed command runs.
   ruby="$(sed -n "s/^exec '\([^']*\)' .*/\1/p" "$HOME/.local/bin/brain3")"
   release="$(sed -n "s/^exec '[^']*' '\([^']*\)\/bin\/brain' .*/\1/p" "$HOME/.local/bin/brain3")"
-  "$ruby" - "$DATA/storage/production.sqlite3" "$release"/vendor/bundle/ruby/*/gems/sqlite3-*/lib <<'RUBY'
-file, library = ARGV
+  "$ruby" - "$DATA/storage/production.sqlite3" "$release"/vendor/bundle/ruby/*/gems/sqlite3-*/lib "${IDLE_TABLES[@]}" <<'RUBY'
+file, library, *idle = ARGV
 $LOAD_PATH.unshift(library)
 require "sqlite3"
 require "digest"
 database = SQLite3::Database.new(file, readonly: true)
 tables = database.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").flatten
-(tables - %w[connections_probes egress_entries events harnesses memory_usages run_steps runs sqlite_sequence]).each do |table|
+(tables - idle).each do |table|
   rows = database.execute(%(SELECT * FROM "#{table}")).map(&:inspect).sort
   puts "#{table} #{rows.size} #{Digest::SHA256.hexdigest(rows.join("\n"))}"
 end
 RUBY
-  (cd "$DATA" && find . -type f ! -path './log/*' ! -path './tmp/*' ! -path './update/*' ! -path './storage/production*' \
-    ! -name memory-runtime.json ! -name 'launch-*' -exec cksum {} + | awk '{ print $3, $2, $1 }' | sort)
+  # Not even gone into: a file of log/ or tmp/ may go while `find` is there, which would be an error.
+  for it in "${IDLE_FILES[@]}"; do others+=(-path "./${it%/\*}" -prune -o); done
+  (cd "$DATA" && find . "${others[@]}" -type f -exec cksum {} + | awk '{ print $3, $2, $1 }' | sort)
 }
 
+# kept_records N: the N records are still in the database, and the removal exported the last of them.
 kept_records() {
+  local code
   what_he_has >"$PRIVATE/now"
   grep -q "^extension_records $1 " "$PRIVATE/now" || fail "the installed Brain does not keep the $1 record(s) of the extension that was removed."
+  code="$(basename "$PACKAGE" | cut -d_ -f1 | tr '[:lower:]' '[:upper:]')-000$1"
+  grep -rq "$code" "$DATA/exports" 2>/dev/null || fail "removing the extension exported no record $code."
 }
 
 logs() {

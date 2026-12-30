@@ -1,6 +1,6 @@
 <%# What a removed extension of this name left (Extension::Kept), inside the form: of the same place it is told, and of any other his press needs the box, which only he ticks. %>
 <% if kept.same_place? %>
-  <p class="text-sm" data-records-kept="same"><%= t("configurations.extension_stores.kept.same", count: kept.count) %></p>
+  <p class="text-sm" data-records-kept="same" data-records-count="<%= kept.count %>"><%= t("configurations.extension_stores.kept.same", count: kept.count) %></p>
 <% else %>
   <div role="note" class="flex flex-col gap-2 rounded-box border border-warning/50 p-3 text-sm" data-records-kept="another">
     <p class="wrap-anywhere"><%= t("configurations.extension_stores.kept.another", count: kept.count, from: kept_from(kept.earlier)) %></p>

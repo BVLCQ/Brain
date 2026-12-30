@@ -10,7 +10,7 @@
     {"goto": "/forno_demo"},
     {"wait_for": "[data-package-form]", "timeout": 20000},
     {"fill": "[data-package-form] input[type=text]", "value": "Fornada da prévia", "timeout": 20000},
-    {"click": "[data-command=package-create]", "timeout": 20000},
+    {"click": "[data-package-form] [data-command=package-create]", "timeout": 20000},
     {"wait_for": ":text('FORNO-0001')", "timeout": 20000},
     {"screenshot": "install-extension-previa"}
   ]

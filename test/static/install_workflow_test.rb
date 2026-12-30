@@ -154,6 +154,16 @@ class InstallWorkflowTest < ActiveSupport::TestCase
 
     assert_equal %w[demo-open offer-read store-confirm package-create extension-remove-open extension-remove offer-read store-confirm], clicked.(before)
     assert_equal %w[package-create extension-remove-open extension-remove offer-read], clicked.(after)
+
+    # What shows that the record came back: it is read after the extension is in again, and after Brain started again before anything is
+    # written; and the offer counts what is kept, each time.
+    record = before.find { it["fill"].to_s.start_with?("[data-package-form]") }["value"]
+    again = before.drop(before.rindex { it["click"] == "#extension-offer [data-command=store-confirm]" })
+    assert_equal [ record ], again.filter_map { it["expect_text"] }
+    assert_equal [ { "sign_in" => "/" }, { "goto" => "/forno_demo" }, { "expect_text" => record } ], after.first(3).map { it.except("timeout") }
+    counted = ->(steps) { steps.drop(steps.rindex { it["click"].to_s.end_with?("[data-command=offer-read]") }).filter_map { it["wait_for"]&.[](/\A\[data-records-kept=same\]\[data-records-count='(\d)'\]\z/, 1) } }
+    assert_equal [ %w[1], %w[2] ], [ counted.(before), counted.(after) ]
+
     assert_equal [ "/tmp/forno-demo/forno_demo" ], (before + after).filter_map { it["value"] if it["fill"] == "#extension-source" }.uniq
 
     copied = step(@windows, "A clean Ubuntu under WSL2, with a plain user")["run"].scan(%r{test/evidence/(\S+)\.json})
@@ -184,7 +194,7 @@ class InstallWorkflowTest < ActiveSupport::TestCase
       assert_equal [ "config/**", "!config/locales/**", "config/locales/pt-BR/setup*.yml" ], paths.grep(/config/), "the last pattern that matches decides"
 
       %w[script/install script/release lib/brain/** lib/tasks/install.rake config/** app/controllers/setup/** app/views/setup/**
-         script/evidence/** test/evidence/install-*.json bin/brain*].each { assert_includes paths, it, path }
+         script/evidence/** test/evidence/install-*.json bin/brain* app/models/demo.rb].each { assert_includes paths, it, path }
       assert_equal events.include?("schedule"), paths.include?("script/release-ruby"), "Intel's Ruby is built on GitHub alone"
     end
   end

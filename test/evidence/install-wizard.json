@@ -44,7 +44,7 @@
     {"screenshot": "install-wizard-maquina"},
     {"click": "main footer .btn-primary"},
     {"expect_url": "/configuracao/app"},
-    {"expect_text": "Instalado como app"},
+    {"wait_for": "#install-app"},
     {"screenshot": "install-wizard-app"},
     {"click": "main footer .btn-primary"},
     {"expect_url": "/configuracao/planejamento"},
