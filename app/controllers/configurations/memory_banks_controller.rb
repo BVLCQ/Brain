@@ -3,6 +3,8 @@
 # line in the egress register as `local`. A server that does not answer says so in words — never a blank, never a
 # zero in its place. Only reads, the owner's on both faces.
 class Configurations::MemoryBanksController < Configurations::BaseController
+  include AsksMemoryProvider
+
   def show
     @banks = Memory::Overview.new.banks
     @facts = facts_by_bank

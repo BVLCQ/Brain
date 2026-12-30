@@ -5359,6 +5359,13 @@ pt-BR:
         egress: "O que sai da máquina"
         egress_line: "%{slot}: %{what}, para %{where}"
         egress_none: "Nada da memória sai desta máquina."
+      # The extension that gives the memory is on and does not work.
+      broken:
+        title: "A extensão que dá a memória não está funcionando."
+        text: "O Brain não consegue falar com ela, então a memória fica parada. Seus registros estão a salvo, e as buscas respondem só por eles. Em Extensões você pode desligá-la, atualizá-la ou ligar outra."
+        open: "Abrir Extensões"
+      broken_tiles:
+        note: "a extensão da memória não responde"
       tiles:
         label: "Os quatro números da memória"
         mode: "Modo"

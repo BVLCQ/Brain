@@ -9,7 +9,7 @@
 # read, what leaves and to where. The server is asked what the bank has that Brain does not know before the gate's transaction, as no
 # call runs inside one (Outbound).
 class Configurations::MemoryRebuildsController < Configurations::BaseController
-  include RefusedOnPage
+  include AsksMemoryProvider, RefusedOnPage
 
   skip_around_action :hold_gate
 

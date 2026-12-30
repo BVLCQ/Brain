@@ -3,6 +3,8 @@
 # already does). Only reads, the owner's on both faces: the agents have `memory.cost` for the cost, and the server's
 # state is no agent's business.
 class Configurations::MemoryStatusesController < Configurations::BaseController
+  include AsksMemoryProvider
+
   def show
     @overview = Memory::Overview.new
 

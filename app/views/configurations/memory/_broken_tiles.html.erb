@@ -1,0 +1,8 @@
+<%# Custo do mês and Servidor while the extension that gives the memory does not work: nobody can be asked for either. %>
+<% [ t("configurations.memory.tiles.cost"), t("configurations.memory.tiles.server") ].each do |title| %>
+  <div class="stat" data-memory-tile="broken">
+    <div class="stat-title"><%= title %></div>
+    <div class="stat-value text-2xl text-muted">—</div>
+    <div class="stat-desc text-xs whitespace-normal"><%= t(".note") %></div>
+  </div>
+<% end %>

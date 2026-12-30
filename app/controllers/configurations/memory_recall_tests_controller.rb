@@ -7,7 +7,7 @@
 # answer); a question present but blank, or over the cap, is refused on both faces: the page comes back with the
 # refusal beside the field (422), the JSON with the one error envelope.
 class Configurations::MemoryRecallTestsController < Configurations::BaseController
-  include RefusedOnPage
+  include AsksMemoryProvider, RefusedOnPage
 
   def show
     if params.key?(:pergunta)

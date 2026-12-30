@@ -5,6 +5,8 @@
 # It shows what is, and decides nothing: the port repair's offering stays Saúde's (Q-46). Only reads, the
 # owner's on both faces.
 class Configurations::MemoryServersController < Configurations::BaseController
+  include AsksMemoryProvider
+
   def show
     overview = Memory::Overview.new
     @server = overview.server

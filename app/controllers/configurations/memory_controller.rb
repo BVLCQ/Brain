@@ -8,6 +8,7 @@ class Configurations::MemoryController < Configurations::BaseController
     @slots = MemorySetup::Catalog.slots
     @keys_set = Credential.defined_among(@slots.map { MemorySetup.credential_key(it) })
     @overview = Memory::Overview.new
+    @broken = Memory::Provider.broken?(Memory.provider)
     @runs = Memory::SetupJobs.visible
   end
 end

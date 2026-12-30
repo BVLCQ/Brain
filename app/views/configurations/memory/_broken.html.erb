@@ -1,0 +1,4 @@
+<%# The extension that gives the memory does not work here (Memory::Provider.broken?): what that means, and the way out. %>
+<div role="status" class="alert alert-soft alert-warning items-start text-sm" data-memory-broken>
+  <p><strong class="block"><%= t(".title") %></strong> <%= t(".text") %> <%= link_to t(".open"), settings_extensions_path, class: "link" %></p>
+</div>

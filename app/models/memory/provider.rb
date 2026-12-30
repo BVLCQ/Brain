@@ -12,6 +12,16 @@ class Memory::Provider
   # Of the registry's entry (Memory.provider), or nil with none on.
   def self.of(entry) = entry && new(entry.extension, entry.attributes.fetch(:provider).constantize)
 
+  # Whether the extension that gives the memory is here and cannot be asked anything: its class does not load, or fails at the first
+  # question. The extension may be anybody's, and the screen that leads out of it must open all the same.
+  def self.broken?(entry)
+    of(entry).respond_to?(:recall)
+    false
+  rescue StandardError, ScriptError => error
+    Rails.error.report(error, handled: true)
+    true
+  end
+
   def initialize(extension, contract)
     @extension, @contract = extension, contract
   end

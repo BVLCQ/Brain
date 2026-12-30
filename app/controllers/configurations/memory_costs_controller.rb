@@ -3,6 +3,8 @@
 # presence, as it only reads. The number is the model's (Memory::CostMeter): usage the server recorded, times the
 # provider's measured price, with a row that has no price saying so.
 class Configurations::MemoryCostsController < Configurations::BaseController
+  include AsksMemoryProvider
+
   command "memory.cost", on: :show, kind: :read, ui: true, example: {}
 
   def show

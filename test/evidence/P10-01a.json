@@ -1,0 +1,36 @@
+{
+  "name": "P10-01a",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "seed": "An installed extension whose provider breaks, on the demo: the server is started from a rackup file outside the repository that loads the app, calls acting_as(owner) Extension.turn_on(\"hindsight\") and MemorySetup.current.update!(mode: \"embed\"), and makes Hindsight::Provider.respond_to? raise.",
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "[data-memory-broken]"
+    },
+    {
+      "expect_text": "A extensão que dá a memória não está funcionando."
+    },
+    {
+      "screenshot": "P10-01a-memoria"
+    },
+    {
+      "click": "role=link[name='Abrir Extensões']"
+    },
+    {
+      "expect_url": "/configuracoes/extensoes"
+    },
+    {
+      "screenshot": "P10-01a-extensoes"
+    }
+  ]
+}
