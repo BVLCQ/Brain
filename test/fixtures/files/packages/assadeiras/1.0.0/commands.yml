@@ -1,0 +1,6 @@
+emprestar: { act: create, record: emprestimo }
+corrigir: { act: revise, record: emprestimo }
+dar_baixa: { act: move, record: emprestimo, move: dar_baixa }
+cobrar: { act: move, record: emprestimo, move: cobrar }
+listar: { act: list, record: emprestimo }
+abrir: { act: show, record: emprestimo }

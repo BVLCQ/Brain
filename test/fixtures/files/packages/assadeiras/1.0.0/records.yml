@@ -1,0 +1,20 @@
+emprestimo:
+  prefix: ASSA
+  schema_version: 1
+  title: cafe
+  fields:
+    cafe: { type: text, required: true, max: 80 }
+    quantidade: { type: integer, required: true, min: 1, max: 300 }
+    saida: { type: date, required: true }
+    volta: { type: date, required: true }
+    combinou: { type: person }
+    preco: { type: money }
+    observacao: { type: text, max: 500 }
+  states: [no_cafe, devolvido, cobrado]
+  moves:
+    dar_baixa: { from: [no_cafe], to: devolvido }
+    cobrar: { from: [no_cafe], to: cobrado, gate: owner }
+  computed:
+    atrasado: { type: boolean, formula: "AND(volta < TODAY(), state = 'no_cafe')" }
+    valor: { type: money, formula: "quantidade * preco" }
+    dias_fora: { type: number, formula: "TODAY() - saida" }

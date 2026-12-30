@@ -1,0 +1,11 @@
+board:
+  record: emprestimo
+  beside: volta
+  texts: [combinou, valor]
+  chips: [atrasado]
+  order: volta
+detail:
+  fields: [cafe, quantidade, saida, volta, combinou, preco, valor, faltaram, dias_fora, observacao]
+form:
+  create: emprestar
+  edit: corrigir

@@ -1,0 +1,7 @@
+Assadeiras emprestadas até {{ today }}.
+
+## No café
+
+| Café | Assadeiras | Volta em |
+{% for e in records.emprestimo %}{% if e.state == "no_cafe" %}| {{ e.cafe }} | {{ e.quantidade }} | {{ e.volta }} |
+{% endif %}{% endfor %}

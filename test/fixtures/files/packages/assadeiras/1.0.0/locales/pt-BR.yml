@@ -1,0 +1,10 @@
+assadeiras:
+  records:
+    emprestimo:
+      name: Empréstimo
+      fields: { cafe: Café parceiro, quantidade: Assadeiras, saida: Saiu em, volta: Volta em, combinou: Quem combinou, preco: Preço de cada uma, observacao: Observação }
+      states: { no_cafe: No café, devolvido: Devolvido, cobrado: Cobrado }
+      moves: { dar_baixa: Dar baixa, cobrar: Cobrar }
+      computed: { atrasado: Atrasado, valor: Valor, dias_fora: Dias fora }
+  templates:
+    lista: Lista de segunda

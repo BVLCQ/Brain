@@ -182,6 +182,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P7-02 | Relatórios como primeira extensão declarativa | semana, recap e relatórios iguais ao Brain 2 |
 | P7-03 | Regras rígidas aplicadas | uma extensão maliciosa recusada por regra |
 | P7-04 | Kit para agentes criarem extensões | agente cria uma extensão só com o kit |
+| P7-04b | O kit diz o que está errado no pacote | cada recusa diz o que falta e como consertar |
 | P7-05 | Repositório do catálogo | entrada válida entra sozinha; removida desliga |
 | P7-06 | Loja de extensões | instala no commit fixado, mostrando o que a extensão faz |
 | P7-06b | Extensão de uma pasta ou de um endereço Git | instala marcada como local, não listada |

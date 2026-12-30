@@ -1,0 +1,11 @@
+name: assadeiras
+version: 1.0.0
+requires_brain: ">=3.0 <4"
+title: Assadeiras emprestadas
+summary: "As assadeiras que estão com os cafés parceiros, quando voltam e o que se cobra."
+category: operations
+declarative:
+  records: [emprestimo]
+  commands: [emprestar, corrigir, dar_baixa, cobrar, listar, abrir]
+  screens: [board, detail, form]
+  templates: [lista]
