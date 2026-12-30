@@ -226,6 +226,9 @@ it is. So on one shared port, a device in the network could write `Host: localho
 
 - **A phone that was in is told that it is not** (item 11). Its dead cookie brings it, from whatever page it asked for, to `/celular/acesso`, which anybody may read and which says nothing of the owner's. What a page asks for by itself still gets
   the empty 404, and so does a stranger, who learns no address. That 404 empties the caches and leaves the dead cookie, or the next page he opened would be a stranger's: an empty one. *Fallback:* the pairing page, as before.
+- **It is told so until it asks for the field of the code** (item 11, 2026-12-30). The secret leaves the phone with the first page he asks for, and the cookie says `over` in its place, a fixed word that opens nothing, for thirty days or until
+  `/celular` is opened. Without it the browser's Voltar was a stranger's, an empty 404 at an address with a task's code. It tells who holds the phone that it was in once, as the page of the ended access already does. *Fallback:* no cookie,
+  and that 404.
 - **An open page leaves by itself.** When its live socket goes, while it has none, or when the phone wakes, it asks the door for a file that only a phone of his gets. Refused, it goes to that page. With no answer, or with the way off, it stays: nothing was taken. *Fallback:* at its next press.
 - **"Faça no computador" is a page of Brain's like any other**, with its menu, since only a phone that is in reads it. The pages of a phone that is not in, and of a computer that does not answer, ask for no file, so their colours are written in them, read from
   `themes.css`, and follow the system: which theme he chose is his.

@@ -207,12 +207,15 @@ class PhoneTest < ApplicationSystemTestCase
     assert_no_text "forno"
     assert_accessible_in_both_themes
     assert_equal [ {}, 0, 0 ], [ evaluate_async(CACHED), evaluate_script("sessionStorage.length"), evaluate_script("localStorage.length") ]
-    # The browser's own page then, which repeats the address and has nothing of Brain's.
-    [ -> { page.go_back }, -> { at_the_phone "/tarefas/TASK-0901" } ].each do |way|
+    # The same page at every address of the history, and no address of a task is left in the bar.
+    [ -> { page.go_back }, -> { at_the_phone "/tarefas/TASK-0901" }, -> { at_the_phone "/" } ].each do |way|
       way.call
-      assert_no_selector "main"
+      assert_current_path "/celular/acesso"
+      assert_selector "h1", text: "Este celular não entra mais"
       assert_no_text(/forno/i)
     end
+    click_on "Tenho um código"
+    assert_field "Código do computador"
     at_the_phone "/"
     assert_selector "h1", text: "Este celular ainda não entrou no Brain"
   end

@@ -12,9 +12,13 @@ class Phone::Door
 
   # Where a phone that was in, and is not any more, is told so.
   ENDED = "/celular/acesso"
+  # What its cookie says from then on, with nothing secret in it, until he asks for the field of the code: the browser's Voltar goes to the
+  # addresses he was at, and a phone with no cookie would find none of them there, with a record's code still written in the bar.
+  OVER = "over"
+  PAIRING = "/celular"
 
   # What anyone who reaches the address may ask for: the pairing page, and what a browser asks for with no cookie.
-  FOR_ANYONE = { "/celular" => %w[ GET POST ], ENDED => %w[ GET ], "/parado" => %w[ GET ], "/manifest.json" => %w[ GET ], "/icon.png" => %w[ GET ], "/icon.svg" => %w[ GET ] }.freeze
+  FOR_ANYONE = { PAIRING => %w[ GET POST ], ENDED => %w[ GET ], "/parado" => %w[ GET ], "/manifest.json" => %w[ GET ], "/icon.png" => %w[ GET ], "/icon.svg" => %w[ GET ] }.freeze
   # What a device of his may ask for that is no page and no command. Those say so themselves (Phone::Reach).
   FOR_A_DEVICE = { "/cable" => %w[ GET ], "/service-worker.js" => %w[ GET ] }.freeze
   ASSET = %r{\A/assets(/[\w-]+)*/[\w-]+(\.[\w-]+)+\z}
@@ -120,7 +124,7 @@ class Phone::Door
     def turned_away
       if dead? && asked_by_a_page? then answered(404, **FORGET)
       elsif dead? then answered(303, "location" => ENDED, **leaving)
-      elsif env["PATH_INFO"] == "/" then answered(303, "location" => "/celular")
+      elsif env["PATH_INFO"] == "/" then answered(303, "location" => PAIRING)
       else answered(404)
       end
     end
@@ -146,7 +150,7 @@ class Phone::Door
       headers.reject { |name, _| INSIDE.include?(name.downcase) }.merge("cache-control" => "no-store")
     end
 
-    # The cookie the pairing gave, the same one again while the phone is used, or none any more.
+    # The cookie the pairing gave, the same one again while the phone is used, or the one that says it is over.
     def handed(visit)
       if visit.secret then cookie(visit.secret, KEPT_FOR)
       elsif @renewed then cookie(@cookie, KEPT_FOR)
@@ -154,7 +158,11 @@ class Phone::Door
       end
     end
 
-    def leaving = dead? ? { **FORGET, **cookie("", 0.seconds) } : {}
+    def leaving
+      return {} unless dead?
+
+      { **FORGET, **(env["PATH_INFO"] == PAIRING ? cookie("", 0.seconds) : cookie(OVER, Device::Access::UNUSED_FOR)) }
+    end
 
     def cookie(value, lasts)
       { "set-cookie" => "#{COOKIE}=#{value}; path=/; max-age=#{lasts.to_i}; secure; httponly; samesite=strict" }

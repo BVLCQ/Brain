@@ -172,10 +172,26 @@ class PhoneDoorTest < ActionDispatch::IntegrationTest
     page, asset_answer = door("GET", "/", cookie: secret), door("GET", "/assets/#{asset}", cookie: secret)
     assert_equal [ 303, 404 ], [ page.status, asset_answer.status ]
     assert_equal [ %("cache", "storage"), nil ], [ asset_answer["clear-site-data"], asset_answer["set-cookie"] ], "the next page is to say why"
-    [ page, door("GET", "/celular", cookie: secret) ].each do |answer|
-      assert_equal %("cache", "storage"), answer["clear-site-data"]
-      assert_match(/\A__Host-brain_phone=; path=\/; max-age=0;/, answer["set-cookie"])
+    ended, field = door("GET", "/celular/acesso", cookie: secret), door("GET", "/celular", cookie: secret)
+    [ page, ended, field ].each { assert_equal %("cache", "storage"), it["clear-site-data"] }
+    [ page, ended ].each { |answer| assert_match(/\A__Host-brain_phone=over; path=\/; max-age=2592000; secure; httponly; samesite=strict\z/, answer["set-cookie"]) }
+    assert_match(/\A__Host-brain_phone=; path=\/; max-age=0;/, field["set-cookie"])
+  end
+
+  test "Voltar after the access ended is told so at each address he was at, until he asks for the field of the code" do
+    open_way
+    2.times do
+      [ "/", "/tarefas/TASK-0901", "/configuracoes/privacidade" ].each do |path|
+        answer = door("GET", path, cookie: "over")
+        assert_equal [ 303, "/celular/acesso" ], [ answer.status, answer["location"] ], path
+        assert_empty answer.body
+      end
     end
+    assert_equal 404, door("GET", "/tarefas.json", cookie: "over").status
+
+    field = door("GET", "/celular", cookie: "over")
+    assert_match "name=\"code\"", field.body
+    assert_match(/\A__Host-brain_phone=; path=\/; max-age=0;/, field["set-cookie"])
   end
 
   test "a phone taken away is told so wherever it was going, by a page that says nothing of his, and a stranger is told nothing" do
