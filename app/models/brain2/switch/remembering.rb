@@ -1,4 +1,4 @@
-# This Brain's memory in the switch from Brain 2 (H-02, P9-03d, ADR-0036 items 24 to 28). It is made from the records here alone, by the
+# This Brain's memory in the switch from Brain 2 (H-02, P9-03d, ADR-0036 items 26 to 30). It is made from the records here alone, by the
 # memory's own sync (Memory::Sync), whatever extension provides it: the import has asked for that already, so the switch only asks for what
 # is still missing, and never clears nor sends again what the memory has. Of Brain 2's memory nothing is read, stopped or touched.
 #

@@ -27,7 +27,7 @@ module Soro
   end
 end
 
-# This Brain's memory in the switch (P9-03d, H-02, ADR-0036 items 24 to 28), on the fake Hindsight in its worst case (`llm_reads`): it is fed from the
+# This Brain's memory in the switch (P9-03d, H-02, ADR-0036 items 26 to 30), on the fake Hindsight in its worst case (`llm_reads`): it is fed from the
 # records here alone, never twice, and by the LLM only after a yes to a cost that had them in it. No state of the memory stops the switch.
 class Brain2::RememberingTest < ActiveSupport::TestCase
   include Switching

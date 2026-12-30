@@ -917,3 +917,8 @@ runs the three probes before the push.
 277. **A recursive delete is many moves.** Killed in the middle, it leaves something with no mark, that nobody knows as ours. Rename it to a hidden name,
      then delete; and a test that cuts a job cuts at `unlink` and `rmdir` too.
 278. **PowerShell with `-Command -` reads its input as if typed**: a block of several lines runs only once an empty line follows it.
+279. **A permission that ended is ended in every saved copy of it.** The import ended his yes to the LLM's cost in the table, and a state file wrote the
+     old row back. Ask of each copy that is restored what it brings back to life.
+280. **A state change that must not undo another process's has its condition in the `UPDATE`**, never a read followed by `update!`.
+281. **"No fault of X stops this" is about each question asked of X**, the ones of the gate and of the page too, and a class that does not load is a
+     `ScriptError`, not a `StandardError`.

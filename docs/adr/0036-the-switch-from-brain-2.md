@@ -1,6 +1,6 @@
 # 0036 — The switch from Brain 2, and the way back
 
-**Status:** accepted (interpretation of B-10, C-07, C-08, H-02, N-02, N-10, spec/09 §4; P9-03a, P9-03b for items 9 to 16, P9-03c for items 17 to 23, and P9-03d for items 24 to 28). The owner may overrule any item; each names its fallback. The options
+**Status:** accepted (interpretation of B-10, C-07, C-08, H-02, N-02, N-10, spec/09 §4; P9-03a, P9-03b for items 9 to 16, P9-03c for items 17 to 25, and P9-03d for items 26 to 30). The owner may overrule any item; each names its fallback. The options
 of each are in [the checklist](../plan/checklists/P9-03.md).
 
 ## Context
@@ -86,18 +86,18 @@ the maps of Brain 2 ([`../reference/v2/`](../reference/v2/README.md)) do not set
 25. **The gate looks at the icon before it promises.** Ours is looked for in the system's Applications as in his, and in each place of a Linux desktop, and takes the name where it is. In a folder that is closed to this Brain it stays
     "Brain 3": the gate, the step and the page say so and why, and the switch is not complete. One he gave a name of his own keeps it.
     - *Fallback:* a second icon in his own folder, beside the one that stays.
-24. **The memory's step asks for what is missing, and no more.** The import already asks this Brain's memory for its records, as every record written here does. The step counts what the memory has not, by Brain's own account, and asks the
+26. **The memory's step asks for what is missing, and no more.** The import already asks this Brain's memory for its records, as every record written here does. The step counts what the memory has not, by Brain's own account, and asks the
     usual sync for it; with nothing missing it says so. It clears nothing and sends nothing again. It names no extension: any memory provider is asked the same way (N-02). It waits for nothing, and no state or fault of the memory stops the switch.
     - *Fallback:* a whole rebuild at each switch, which in full mode is a second bill for the same reading.
-25. **A yes to the LLM's cost does not cover an import** (Q-145's reasoning; amends ADR-0027 item 29). Given on an almost empty Brain, it would have let the LLM read years of history at a cost nobody had shown. The import ends it in its own
+27. **A yes to the LLM's cost does not cover an import** (Q-145's reasoning; amends ADR-0027 item 29). Given on an almost empty Brain, it would have let the LLM read years of history at a cost nobody had shown. The import ends it in its own
     transaction, and its gate says so. An import and a job that sends the whole memory again refuse each other, and a renewal cut before an import and taken up after it reads by no LLM.
     An ended yes comes back from no saved copy of the memory's account (a renewal's way back, a kept Brain): it is judged where the copy is written back, by this Brain's own row, by the moment the import brought its records, and by a restore since.
     - *Fallback:* the yes covers it, and the import's gate gives the estimate.
-26. **The switch never carries the money's yes.** The gate says that it is not one, the step says how many documents wait and the estimate, and the page shows "Abrir Memória" for as long as the yes is missing. The estimate and the yes are Memória's, where the exact payload is bound.
+28. **The switch never carries the money's yes.** The gate says that it is not one, the step says how many documents wait and the estimate, and the page shows "Abrir Memória" for as long as the yes is missing. The estimate and the yes are Memória's, where the exact payload is bound.
     - *Fallback:* a second gate at the end of the switch, the same preview in two places.
-27. **On the way back this Brain's memory stays**, as everything done here does, and Brain 2 goes on with its own. A rebuild at work goes to its end, since a step never stops halfway, and what enters this Brain later is still read under a yes that stands, or under the rebuild's own. The gate says each apart, and both when both are so.
+29. **On the way back this Brain's memory stays**, as everything done here does, and Brain 2 goes on with its own. A rebuild at work goes to its end, since a step never stops halfway, and what enters this Brain later is still read under a yes that stands, or under the rebuild's own. The gate says each apart, and both when both are so.
     - *Fallback:* the way back ends the yes, and he pays the rest by a new one.
-28. **The page reads the memory as it is now**, so who switched before this part is told the same, and "Completar a troca" is not offered for the memory alone: the sync has done it by itself, or it waits for something that a switch cannot give. The memory has nothing in the journal, because nothing of Brain 2's was moved.
+30. **The page reads the memory as it is now**, so who switched before this part is told the same, and "Completar a troca" is not offered for the memory alone: the sync has done it by itself, or it waits for something that a switch cannot give. The memory has nothing in the journal, because nothing of Brain 2's was moved.
     An extension whose provider does not load, or fails at a question, leaves the memory "unseen": both gates, the step and the page say so, and the switch and the way back go on.
     - *Fallback:* offered until the step has run once.
 
