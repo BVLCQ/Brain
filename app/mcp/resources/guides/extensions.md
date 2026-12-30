@@ -11,7 +11,7 @@ Rodam no terminal do computador do dono, sem um Brain aberto, e nenhum lê nem g
 | Comando | O que faz |
 |---|---|
 | `{{comando}} extensions new nome_da_extensao` | Cria a pasta `nome_da_extensao/` aqui, com um esqueleto pronto para mudar. Valide-o antes de tudo: é o `validate` que diz se o nome está livre. `--in PASTA` cria dentro de outra pasta. |
-| `{{comando}} extensions validate PASTA` | Confere o pacote com o mesmo leitor que o instala e com as regras do catálogo público. Diz o primeiro problema, com o arquivo e o lugar dele, ou o que a extensão pede e o seu `digest`. |
+| `{{comando}} extensions validate PASTA` | Confere o pacote com o mesmo leitor que o instala e com as regras do catálogo público. Diz o primeiro problema: o arquivo, o lugar, o que está errado ali e o que caberia. Sem problema, diz o que a extensão pede e o seu `digest`. |
 | `{{comando}} extensions preview PASTA` | Valida, abre um Brain descartável com a padaria demo e a extensão ligada, e responde com um link que entra uma vez. Usado o link, sai outro. O Brain da prévia e o que se gravou nele somem quando o comando termina. |
 
 **Um rascunho do Brain** é o melhor lugar: com `--draft` depois do nome, o `new` cria a pasta onde o Brain guarda os rascunhos e responde com o
@@ -22,6 +22,8 @@ dentro da pasta do seu, e em nada mais dos dados do Brain.
 O `preview` fica aberto até ser interrompido (ou por 4 horas): rode-o em segundo plano, abra o link num navegador e termine o comando
 quando acabar. Mudou um arquivo? Termine, valide e abra outra prévia. Todos respondem em JSON, com `--quiet` só os dados e com
 `--md` em texto; o `preview` escreve uma linha de JSON por link. O código de saída é 0 quando deu certo e 4 quando o pacote foi recusado.
+Uma recusa fala de um problema só, o primeiro: conserte e valide de novo, até passar. Um lugar como `emprestimo.fields.volta.type` é o caminho dos
+campos dentro do arquivo, e a lista que vem com ele é tudo o que cabe ali.
 O `validate` não vê o que o dono já instalou: se outra extensão tem o mesmo nome, prefixo ou endereço, quem diz é o Brain que recebe o pacote.
 
 No Windows, trabalhe na pasta pessoal do Linux dentro do WSL (`~`), nunca em `/mnt/c`: ali toda pasta aparece aberta para qualquer um

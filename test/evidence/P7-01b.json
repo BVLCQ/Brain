@@ -10,7 +10,7 @@
     {"wait_for": "[data-extension=vitrine_demo] [data-extension-error=package]"},
     {"expect_text": "Pedidos da padaria"},
     {"expect_text": "Traz 1 skill, um texto que o agente segue: pedidosdemo"},
-    {"expect_text": "O pacote tem algo que não pode ter: “app.js”. Ele traz só o manifesto, as skills, os registros, os comandos, os modelos, as telas e os textos deles."},
+    {"expect_text": "O pacote tem algo que não pode ter: “app.js”. Tire-o. Um pacote só tem o manifesto (extension.yml), records.yml, commands.yml, screens.yml, os textos (pt-BR.yml, na pasta locales), as skills (.md, na pasta prompts de mcp) e os modelos (.liquid, na pasta templates)."},
     {"expect_text": "O texto da skill dela não é um que você já aceitou: mudou, ou chegou depois."},
     {"screenshot": "p7-01b-extensoes"},
     {"click": "[data-extension=caderno_demo] [role=switch]"},

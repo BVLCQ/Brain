@@ -86,6 +86,29 @@ class ExtensionPathTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # P7-04b: whoever wrote it, and the owner, read the same sentence wherever the package stops.
+  test "says a mistake in the same words in the kit, on the draft's page, as it is installed from a folder and in Saúde" do
+    says = "No arquivo “records.yml”, em “emprestimo.fields.quantidade.type”: “number” não vale aqui. Cabe um destes: text, integer, money, boolean, date, choice, link, person."
+
+    a_brain do
+      wrong = write_version("1.0.0", drafts.join(NAME).tap(&:mkpath))
+      drafts.chmod(0o700)
+      wrong.join("records.yml").then { it.write(it.read.sub("quantidade: { type: integer", "quantidade: { type: number")) }
+
+      kit = Brain::Cli::ExtensionKit.new(base: @repositories.to_s)
+      assert_equal says, assert_raises(Brain::Cli::Failure) { kit.validate(wrong.to_s) }.message
+      get "#{LIST_PAGE}/criar?rascunho=#{NAME}"
+      assert_select "[data-draft-refusal]", text: says
+      post OFFERS, params: { extension_source: wrong.to_s }
+      follow_redirect! if response.redirect?
+      assert_select "[data-offer-refusal]", text: says
+
+      FileUtils.cp_r(wrong, @packages)
+      with_packages { get "/configuracoes/saude" }
+      assert_select "article[data-check='#{NAME}.package'] p", text: says
+    end
+  end
+
   private
     # A Brain with the demo and nothing installed. What it writes is taken back at the end, its rows and its packages, so that the next one is another.
     def a_brain

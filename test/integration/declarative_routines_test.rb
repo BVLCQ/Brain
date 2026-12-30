@@ -66,7 +66,7 @@ class DeclarativeRoutinesTest < ActionDispatch::IntegrationTest
       with_list_as(kind) { refused ? assert_reason(:package_routine, kind, routines: { "conferir" => "list" }) : read(write_records(routines: { "conferir" => "list" })) }
     end
     error = assert_reason(:package_routine, "it writes", routines: { "conferir" => "create" })
-    assert_equal "A rotina “conferir” não serve. Uma rotina roda sozinha no Auto-sync (in: auto_sync) e chama um comando do pacote que não peça nenhum campo e que só leia, ou que possa escrever sem você.", error.message
+    assert_equal "A rotina “conferir” do manifesto não serve: ela roda sozinha, então 'command' é um comando do pacote que só lê e não pede nada (act: list). Cabe um destes: list.", error.message
   end
 
   # Two processes of a real start each look at the schedule, hours after a time the machine slept through.

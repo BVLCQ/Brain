@@ -19,7 +19,8 @@ module Brain
         private
           def compare(given, wanted, at)
             if wanted == true
-              refuse_at at unless Declarative.line?(given, LABEL_MAX) && !given.match?(/%[{<]/)
+              refuse_at at, :word, why: Declarative.why_no_line(given, LABEL_MAX) unless Declarative.line?(given, LABEL_MAX)
+              refuse_at at, :word_percent if given.match?(/%[{<]/)
             else
               mapping(given, at, known: wanted.keys)
               wanted.each { |key, inside| compare(given[key], inside, at + [ key ]) }

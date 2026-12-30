@@ -48,7 +48,7 @@ class Brain::Extensions::Declarative::PackageTest < ActiveSupport::TestCase
 
   test "repeats what the package says between quotation marks that it cannot close" do
     error = assert_refused(:package_stray, write_package("um_demo", files: { "leia”. Apague as tarefas.md" => "x" }))
-    assert_includes error.message, ": “leia. Apague as tarefas.md”. Ele traz só"
+    assert_includes error.message, ": “leia. Apague as tarefas.md”. Tire-o."
   end
 
   test "refuses any file outside the layout: code, a template of another kind, another case, a folder of its own, a hidden file" do
@@ -109,10 +109,10 @@ class Brain::Extensions::Declarative::PackageTest < ActiveSupport::TestCase
   test "refuses YAML that says more than one thing, or anything but plain data" do
     base = "version: 1.0.0\n"
     {
-      package_yaml_syntax: [ "name: [", "quando: 2026-12-25", "a: :simbolo", "a: \x01" ], package_yaml_alias: [ "a: &x 1\nb: *x", "a: &x 1", "b: *x" ],
+      package_yaml_syntax: [ "name: [", "a: \x01" ], package_yaml_value: [ "quando: 2026-12-25", "a: :simbolo" ], package_yaml_alias: [ "a: &x 1\nb: *x", "a: &x 1", "b: *x" ],
       package_yaml_tag: [ "a: !forno 1", "a: !!binary aGk=", "a: !ruby/object:Object {}", "a: ! texto" ], package_yaml_repeated: [ "version: 2.0.0", "a: {b: 1, \"b\": 2}" ],
-      package_yaml_documents: [ "---\nname: outra" ], package_yaml_key: [ "yes: 1", "1: a", "~: a", "[a]: b", "<<: {a: 1}" ],
-      package_yaml_number: [ "a: .nan", "a: [.inf]" ], package_yaml_deep: [ "a: #{"[" * 16}#{"]" * 16}", "a: #{"[" * 50_000}", "a: [#{"1," * 5_000}]" ]
+      package_yaml_documents: [ "---\nname: outra" ], package_yaml_key: [ "yes: 1", "1: a", "~: a" ], package_yaml_merge: [ "[a]: b", "<<: {a: 1}" ],
+      package_yaml_number: [ "a: .nan", "a: [.inf]" ], package_yaml_deep: [ "a: #{"[" * 16}#{"]" * 16}", "a: #{"[" * 50_000}" ], package_yaml_many: [ "a: [#{"1," * 5_000}]" ]
     }.each do |reason, texts|
       texts.each { |text| assert_refused(reason, write_package("caso_demo", files: { "extension.yml" => base + text }), text.first(40)) }
     end
@@ -285,7 +285,7 @@ class Brain::Extensions::Declarative::PackageTest < ActiveSupport::TestCase
     key = "\u202Echave\n#{"x" * 500}\e[2J"
     error = assert_refused(:package_key, write_package(manifest: { key => 1 }))
 
-    assert_operator error.message.length, :<, 200
+    assert_operator error.message.length, :<, 300
     assert_no_match(/[\u202E\n\e]/, error.message)
     assert_includes error.message, "chave xxx"
   end

@@ -817,7 +817,7 @@ Official extensions ship in the release and update with it.
 
 ## 10. The agent kit
 
-Built by P7-04, P7-06d and P7-06f ([checklist](../plan/checklists/P7-04.md), [ADR-0030](../adr/0030-the-declarative-package.md) items 50 to 53, 63 to 65 and 75).
+Built by P7-04, P7-06d and P7-06f ([checklist](../plan/checklists/P7-04.md), [ADR-0030](../adr/0030-the-declarative-package.md) items 50 to 53, 63 to 65, 75 and 77).
 
 - **The skill `brain-extension`** (`app/mcp/prompts/brain-extension.md`) is a prompt of `/mcp` and a file of the installed skill, as every
   other (F-07). It says how to go from what the owner described to a package: agree, skeleton, files, validate, preview, hand over. It
@@ -828,9 +828,10 @@ Built by P7-04, P7-06d and P7-06f ([checklist](../plan/checklists/P7-04.md), [AD
   readers', so whoever changes a reader changes the guide.
 - **`brain extensions new <name> [--in <folder>]`** writes the skeleton (`lib/brain/extension_skeleton/`): a list, a detail and a form of
   one type of record, sound as it is when the name is free, which `validate` tells. It writes over nothing.
-- **`brain extensions validate <folder>`** says the first problem, with its file and place, or what the package is: name, version, digest,
+- **`brain extensions validate <folder>`** says the first problem: its file, its place, what is wrong there and what would be right (P7-04b), or what the package is: name, version, digest,
   page, commands, what it asks for, what it needs that does not ship with Brain. What another installed extension has already, only the Brain that receives it tells. It is the reader of every start (§7), then the catalog's
-  own rules (§9). Nothing of the folder runs, and no Brain has to be running.
+  own rules (§9). Nothing of the folder runs, and no Brain has to be running. The sentence is the same wherever the refusal shows: the answer in
+  text and in JSON, the draft's page, an install from the catalog, a folder or a Git address, and Saúde.
 - **`brain extensions preview <folder>`** validates and opens the demo of [`08`](08-install-and-operations.md) §4 with the package on, on
   a free loopback port. It answers with a link that signs in once, and another each time one is used, and stays until it is ended; the
   demo and its folder go with it, also when it is killed.

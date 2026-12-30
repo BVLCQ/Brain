@@ -47,6 +47,10 @@ module Brain
             environment.strainer_template = Class.new(Liquid::StrainerTemplate).tap { it.add_filter(Filters) }
           end
 
+          # What goes inside a tag's own, and is none by itself.
+          PARTS = %w[ elsif else endif endunless endfor endcomment ].freeze
+          FILTERS = Filters.public_instance_methods(false).map(&:to_s).sort.freeze
+
           MAX_DEPTH = 10
           NUMBERS = %i[ number money ].freeze
           TEXTS = %i[ text code link ].freeze
@@ -58,7 +62,7 @@ module Brain
 
           def initialize(source, file:, types:, of: nil)
             @source, @file, @types, @reads, @line = source.delete("\r"), file, types, [], 1
-            Declarative.refuse :package_hidden, file: file unless Cli::Terminal.clean(@source) == @source
+            Declarative.refuse :package_hidden, file: file, line: Declarative.hidden_at(@source) unless Cli::Terminal.clean(@source) == @source
             refuse_the_hidden_tag
 
             @root = parse
@@ -76,7 +80,20 @@ module Brain
               Liquid::Template.parse(@source, environment: ENVIRONMENT, line_numbers: true).root
             rescue Liquid::Error, SystemStackError => error
               @line = error.try(:line_number) || 1
-              refuse the_line
+              refuse(*unread(error.message))
+            end
+
+            # What Liquid could not read: a tag that is none here, one that never ends, or what stands on the line.
+            def unread(message)
+              tag = message[/Unknown tag '([^']*)'/, 1] || message[/'([^']*)' is not a valid delimiter/, 1] || message[/Unexpected outer '([^']*)' tag/, 1]
+              open = message[/'([^']*)' tag was never closed/, 1]
+
+              if message.include?("too deep") then [ the_line, :template_deep, { max: MAX_DEPTH } ]
+              elsif tag && (TAGS.keys + PARTS).exclude?(tag) then [ tag, :template_tag, { known: TAGS.keys.join(", ") } ]
+              elsif tag then [ tag, :template_tag_alone ]
+              elsif open then [ open, :template_open, { tag: open } ]
+              else [ the_line, :template_syntax ]
+              end
             end
 
             def the_line = @source.lines[@line - 1].to_s
@@ -85,19 +102,19 @@ module Brain
             def refuse_the_hidden_tag
               if (at = @source =~ /\{%-?\s*liquid\b/)
                 @line = @source[..at].count("\n") + 1
-                refuse "liquid"
+                refuse "liquid", :template_tag, known: TAGS.keys.join(", ")
               end
             end
 
             def nodes(list, names, depth)
-              refuse the_line if depth > MAX_DEPTH
+              refuse the_line, :template_deep, max: MAX_DEPTH if depth > MAX_DEPTH
 
               list.each do |node|
                 next if node.is_a?(String)
 
                 @line = node.line_number
                 case node
-                when Liquid::Variable then refuse node.raw unless printed?(answer(node, names))
+                when Liquid::Variable then refuse node.raw, :template_printed unless printed?(answer(node, names))
                 when Liquid::If then questions(node, names, depth)
                 when Liquid::For then loop_over(node, names, depth)
                 when Liquid::Assign then assign(node, names, depth)
@@ -117,9 +134,9 @@ module Brain
               until asked.nil? || asked.else?
                 left = kind(asked.left, names)
                 if asked.operator.nil?
-                  refuse said(asked.left) unless printed?(left)
+                  refuse said(asked.left), :template_printed unless printed?(left)
                 else
-                  refuse "#{said(asked.left)} #{asked.operator} #{said(asked.right)}" unless compared?(left, asked.operator, kind(asked.right, names))
+                  refuse "#{said(asked.left)} #{asked.operator} #{said(asked.right)}", :template_compared unless compared?(left, asked.operator, kind(asked.right, names))
                 end
                 asked = asked.child_condition
               end
@@ -127,10 +144,10 @@ module Brain
 
             def loop_over(node, names, depth)
               records = kind(node.collection_name, names)
-              refuse said(node.collection_name) unless records in [ :records, type ]
-              refuse "offset" if node.from
-              refuse "limit" unless node.limit.nil? || (node.limit.is_a?(Integer) && node.limit.positive?)
-              refuse node.variable_name unless free?(node.variable_name, names)
+              refuse said(node.collection_name), :template_loop, known: collections unless records in [ :records, type ]
+              refuse "offset", :template_offset if node.from
+              refuse "limit", :template_limit unless node.limit.nil? || (node.limit.is_a?(Integer) && node.limit.positive?)
+              refuse node.variable_name, :template_name unless free?(node.variable_name, names)
 
               *read, otherwise = node.nodelist if node.nodelist.many?
               nodes((read || node.nodelist).first.nodelist, names.merge(node.variable_name => [ :record, type ]), depth + 1)
@@ -139,7 +156,8 @@ module Brain
 
             # Once each name, and never inside a loop or a question: what a template keeps does not grow, and is there or is not.
             def assign(node, names, depth)
-              refuse node.to unless depth.zero? && free?(node.to, names)
+              refuse node.to, :template_assign unless depth.zero?
+              refuse node.to, :template_name unless free?(node.to, names)
               names[node.to] = answer(node.from, names)
             end
 
@@ -147,10 +165,11 @@ module Brain
 
             # What a value with its filters is.
             def answer(variable, names)
-              refuse variable.raw if variable.name.nil?
+              refuse variable.raw, :template_blank if variable.name.nil?
 
               variable.filters.reduce(kind(variable.name, names)) do |given, (filter, taken, named)|
-                refuse filter if named
+                refuse [ filter, *taken.map { said(it) } ].join(" "), :template_filter, known: FILTERS.join(", ") if FILTERS.exclude?(filter)
+                refuse filter, :template_filter_takes, usage: Declarative.why("filter_usage.#{filter}") if named
                 filtered(given, filter, taken, names)
               end
             end
@@ -167,7 +186,7 @@ module Brain
               when [ "where", 2 ] then given if field && compared?(field, "==", kind(taken.last, names))
               when [ "default", 1 ] then other(given, kind(taken.first, names))
               end
-              result || refuse([ filter, *taken.map { said(it) } ].join(" "))
+              result || refuse([ filter, *taken.map { said(it) } ].join(" "), :template_filter_takes, usage: Declarative.why("filter_usage.#{filter}"))
             end
 
             # A text may stand for any value that is not there.
@@ -201,8 +220,8 @@ module Brain
               when true, false then :boolean
               when Integer then :number
               when String then [ :literal, expression ]
-              when Liquid::VariableLookup then looked_up([ expression.name, *expression.lookups ], names) || refuse(said(expression))
-              else refuse(said(expression))
+              when Liquid::VariableLookup then looked_up([ expression.name, *expression.lookups ], names) || unknown(expression, names)
+              else refuse said(expression), :template_value
               end
             end
 
@@ -214,6 +233,18 @@ module Brain
               else nil
               end
             end
+
+            # A name that is not there, with those that are at that place.
+            def unknown(expression, names)
+              known = case names[expression.name]
+              in :all then collections
+              in [ :record, type ] then Declarative.listed(fields_of(type).keys)
+              else Declarative.listed(names.keys)
+              end
+              refuse said(expression), :template_unknown, known:
+            end
+
+            def collections = Declarative.listed(@types.map { "records.#{it.name}" })
 
             def fields_of(type)
               { "code" => :code, **type.fields.transform_values { kind_of(it) }, **(type.moves ? { "state" => [ :names, type.moves.states ] } : {}),
@@ -236,8 +267,8 @@ module Brain
               end
             end
 
-            def refuse(near)
-              Declarative.refuse :package_template, file: @file, line: @line, near: Declarative.quote(near).presence || "…"
+            def refuse(near, why, values = {})
+              Declarative.refuse :package_template, file: @file, line: @line, near: Declarative.quote(near).presence || "…", why: Declarative.why(why, **values)
             end
         end
       end

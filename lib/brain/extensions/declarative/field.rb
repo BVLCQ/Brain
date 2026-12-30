@@ -39,19 +39,21 @@ module Brain
 
         def initialize(name, declared, at:)
           @name = name
-          refuse_at at if self.class.kept?(name) || !declared.is_a?(Hash) || !TYPES.key?(declared["type"])
+          refuse_at at, :field_reserved, value: name if self.class.kept?(name)
+          mapping(declared, at, known: [ "type", "required", *TYPES.values.flatten.uniq ])
+          refuse_outside at + [ "type" ], declared["type"], TYPES.keys unless TYPES.key?(declared["type"])
 
           Declarative.refuse(:package_field_of_form, file:, key: place(at)) if OF_FORM.include?(name)
 
           @type = declared["type"]
           mapping(declared, at, known: [ "type", "required", *TYPES.fetch(type) ])
           @required = declared.fetch("required", false)
-          refuse_at at + [ "required" ] unless required.in?([ true, false ])
+          refuse_at at + [ "required" ], :yes_or_no unless required.in?([ true, false ])
           take_bounds(declared, at)
           @options = declared["options"]
-          refuse_at at + [ "options" ] if type == "choice" && !options?
+          refuse_at at + [ "options" ], :options, max: MAX_OPTIONS if type == "choice" && !options?
           @to = declared["to"]
-          refuse_at at + [ "to" ] if type == "link" && !(to.is_a?(String) && Points::PREFIX.match?(to))
+          refuse_at at + [ "to" ], :link_to, known: Declarative.listed(Links::CORE.keys) if type == "link" && !(to.is_a?(String) && Points::PREFIX.match?(to))
           @judge = JSONSchemer.schema(property)
           freeze
         end
@@ -133,8 +135,8 @@ module Brain
             low, high = type == "integer" ? [ -INTEGER_MAX, INTEGER_MAX ] : [ 1, Commands::Declaration::MAX_LENGTH ]
             @min = declared.fetch("min", (low if type == "integer"))
             @max = declared.fetch("max", { "text" => TEXT_MAX, "integer" => high, "person" => PERSON_MAX }.fetch(type, LINK_MAX))
-            refuse_at at + [ "max" ] unless max.is_a?(Integer) && max.between?(low, high)
-            refuse_at at + [ "min" ] if type == "integer" && !(min.is_a?(Integer) && min.between?(low, max))
+            refuse_at at + [ "max" ], :number, min: low, max: high unless max.is_a?(Integer) && max.between?(low, high)
+            refuse_at(at + [ "min" ], :number, min: low, max:) if type == "integer" && !(min.is_a?(Integer) && min.between?(low, max))
           end
 
           def options?

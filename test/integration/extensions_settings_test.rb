@@ -340,7 +340,7 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
 
     assert_select "article[data-check='vitrine_demo.package']" do
       assert_select ".badge", text: "extensão vitrine_demo"
-      assert_select "p", text: "O pacote tem algo que não pode ter: “app.js”. Ele traz só o manifesto, as skills, os registros, os comandos, os modelos, as telas e os textos deles."
+      assert_select "p", text: "O pacote tem algo que não pode ter: “app.js”. Tire-o. Um pacote só tem o manifesto (extension.yml), records.yml, commands.yml, screens.yml, os textos (pt-BR.yml, na pasta locales), as skills (.md, na pasta prompts de mcp) e os modelos (.liquid, na pasta templates)."
     end
   end
 

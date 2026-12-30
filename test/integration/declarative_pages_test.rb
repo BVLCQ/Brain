@@ -494,7 +494,7 @@ class DeclarativePagesTest < ActionDispatch::IntegrationTest
 
   test "refuses a screen that is not Brain's, or names what the package does not have" do
     {
-      { "board" => nil, "detail" => {} } => /“screens\.yml” tem um campo inválido.*“board”/, SCREENS.merge("matrix" => {}) => /“matrix”.*ainda não pode usar/, SCREENS.merge("list" => {}) => /abre com uma só destas/,
+      { "board" => nil, "detail" => {} } => /“screens\.yml”, em “board”: falta/, SCREENS.merge("matrix" => {}) => /“matrix”.*ainda não pode usar/, SCREENS.merge("list" => {}) => /abre com uma destas telas, e uma só/,
       SCREENS.except("detail") => /não formam uma página/, SCREENS.merge("mapa" => {}) => /não formam uma página/,
       changed("board", "record" => "outro") => /board\.record/, changed("board", "html" => "x") => /board\.html/, changed("board", "beside" => "nada") => /board\.beside/,
       changed("board", "texts" => %w[ cliente ]) => /board\.texts/, changed("board", "texts" => "recado") => /board\.texts/, changed("board", "texts" => %w[ recado paes total falta ]) => /board\.texts/,

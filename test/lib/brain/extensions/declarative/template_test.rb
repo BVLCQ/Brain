@@ -96,7 +96,7 @@ class Brain::Extensions::Declarative::TemplateTest < ActiveSupport::TestCase
       sources.each do |source|
         error = assert_raises(Brain::Extensions::Refused, "#{why}: #{source.first(80)}") { template_of("Pedidos\n\n#{source}\n") }
         assert_equal :package_template, error.reason, source.first(80)
-        assert_match(/\AO modelo “templates\/resumo\.liquid” para na linha \d+, em “[^“”]+”/, error.message)
+        assert_match(/\ANo modelo “templates\/resumo\.liquid”, linha \d+, em “[^“”]+”: /, error.message)
         assert_includes error.message, "linha 3," unless source.include?("\n") || source.exclude?("%}") || why == "what does not read"
         assert_no_match(/translation missing|Liquid/, error.message)
       end

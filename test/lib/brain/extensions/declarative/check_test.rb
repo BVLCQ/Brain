@@ -19,7 +19,7 @@ class Brain::Extensions::Declarative::CheckTest < ActiveSupport::TestCase
     ran = @packages.join("rodou")
     hostile = {
       /tem um link/ => ->(dir) { dir.join("records.yml").make_symlink(outside) },
-      /não faz parte|traz só/ => ->(dir) { dir.join("run.rb").write("File.write(#{ran.to_s.inspect}, 'x')") },
+      /algo que não pode ter: “run\.rb”/ => ->(dir) { dir.join("run.rb").write("File.write(#{ran.to_s.inspect}, 'x')") },
       /YAML|etiqueta|tag/ => ->(dir) { dir.join("extension.yml").write("--- !ruby/object:Gem::Installer\ni: x\n") },
       /maior|KB/ => ->(dir) { dir.join("extension.yml").write("#" * 70.kilobytes) }
     }
@@ -65,7 +65,7 @@ class Brain::Extensions::Declarative::CheckTest < ActiveSupport::TestCase
     dir = write_package("oculto_demo")
     dir.join("extension.yml").write("# a\u200Bb\n", mode: "a")
 
-    assert_match(/caracteres invisíveis/, check(dir).refusal)
+    assert_match(/caractere invisível na linha \d+/, check(dir).refusal)
   end
 
   test "refuses a name that is kept for the catalog or that reads as an extension that comes with Brain" do

@@ -77,7 +77,7 @@ leaves out the catalog's scripts, which its own repository tests, and the previe
 | Turned off by the catalog, an extension offered a Desfazer in Atividade that could only be refused, and so did what depended on it | fixed |
 | The page's request to publish sends the agent to the skill and the guide, and neither said where the catalog is or how an entry is made | fixed in the guide |
 | The guide did not say that a formula with `TODAY()` goes on counting after the last state. The package had that error, and 1.1.0 repairs it | fixed in the guide |
-| A refusal of `validate` names the file and the place, and not what is wrong there. Nine likely mistakes were tried, and each was found with the guide in hand | open: P7-04b |
+| A refusal of `validate` names the file and the place, and not what is wrong there. Nine likely mistakes were tried, and each was found with the guide in hand | fixed after the run, by P7-04b: each refusal says what is wrong and what would be right |
 | Small things on the pages: money on a card has no name and no R$; before the install, the store cannot say which records a package keeps; an empty catalog says "ainda não há nenhuma extensão" also after one left it | open, no row |
 
 ## 6. The hard rules

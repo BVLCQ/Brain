@@ -11,12 +11,12 @@ module Brain
       # Numbers are exact (Rational), so an answer is the same on every machine. An empty value makes a sum or a comparison of
       # order empty, is skipped by a function over many, and counts as a no in a condition.
       class Formula
-        # What does not read, and where it stops.
+        # What does not read: where it stops, and `why`, a key of extensions.refusals.why with what its words need.
         class Invalid < StandardError
-          attr_reader :near
+          attr_reader :near, :why, :values
 
-          def initialize(near)
-            @near = near
+          def initialize(near, why, **values)
+            @near, @why, @values = near, why, values
             super("a formula stops at #{near.inspect}")
           end
         end
@@ -49,6 +49,8 @@ module Brain
         LEVELS = [ %w[ = != < <= > >= ], %w[ + - ], %w[ * / % ] ].freeze
         CONSTANTS = { "TRUE" => true, "FALSE" => false }.freeze
         ORDERED = %i[ number date ].freeze
+        # Each has how it is written among the words of the refusals (`formula_usage`).
+        FUNCTIONS = %w[ IF AND OR NOT EMPTY COUNT SUM AVG MIN MAX ABS ROUND CONCAT TODAY ].freeze
 
         Token = Data.define(:kind, :text, :at)
         Node = Data.define(:type, :op, :args)
@@ -60,16 +62,20 @@ module Brain
             sign = "-" if number.negative? && (whole.positive? || rest.positive?)
             "#{sign}#{whole}#{".#{rest.to_s.rjust(places, "0")}" if places.positive?}"
           end
+
+          # A type as a sentence says it ("um número"); a list of them is said as a list.
+          def word(type) = Declarative.why("formula_types.#{type.is_a?(Array) ? "list" : type}")
         end
 
         def initialize(text, names:)
-          raise Invalid, "" unless text.is_a?(String) && text.length <= MAX_LENGTH
+          raise Invalid.new("", :formula_absent) unless text.is_a?(String)
+          too_large text if text.length > MAX_LENGTH
 
           @names = names
           @tokens = read(text)
           @depth = 0
           @tree = expression
-          raise Invalid, text[@tokens.first.at..] if @tokens.any?
+          raise Invalid.new(text[@tokens.first.at..], :formula_misplaced) if @tokens.any?
           freeze
         end
 
@@ -85,15 +91,20 @@ module Brain
           def read(text)
             tokens, at = [], 0
             while at < text.length
-              match = TOKEN.match(text, at) || raise(Invalid, text[at..])
+              raise Invalid.new(text[at..], :formula_equals) if text[at, 2] == "=="
+              raise Invalid.new(text[at..], :formula_quotes) if text[at].match?(Declarative::MARKS)
+              match = TOKEN.match(text, at) || raise(Invalid.new(text[at..], :formula_mark))
 
               kind = match.named_captures.compact.keys.first.to_sym
-              raise Invalid, text[at..] if tokens.size == MAX_TOKENS || (kind == :text && !literal?(match[0][1..-2]))
+              too_large text[at..] if tokens.size == MAX_TOKENS
+              raise Invalid.new(text[at..], :formula_text, max: LITERAL_MAX) if kind == :text && !literal?(match[0][1..-2])
               tokens << Token.new(kind:, text: match[0], at:) unless kind == :space
               at = match.end(0)
             end
             tokens
           end
+
+          def too_large(near) = raise(Invalid.new(near, :formula_large, length: MAX_LENGTH, parts: MAX_TOKENS, depth: MAX_DEPTH))
 
           def literal?(text) = text.delete(" ").empty? ? text.length <= LITERAL_MAX : Declarative.line?(text, LITERAL_MAX)
 
@@ -120,20 +131,22 @@ module Brain
           end
 
           def term
-            token = @tokens.shift || raise(Invalid, "")
+            token = @tokens.shift || raise(Invalid.new("", :formula_ends))
 
             case token.kind
             when :number then Node.new(:number, "literal", [ token.text.to_r ])
             when :text then Node.new(:text, "literal", [ (token.text[1..-2] unless token.text == "''") ])
-            when :name then Node.new(@names.fetch(token.text) { raise Invalid, token.text }, "name", [ token.text ])
+            when :name then Node.new(@names.fetch(token.text) { raise Invalid.new(token.text, :formula_name, known: Declarative.listed(@names.keys)) }, "name", [ token.text ])
             when :word then CONSTANTS.key?(token.text) ? Node.new(:boolean, "literal", [ CONSTANTS[token.text] ]) : function(token)
             else
-              raise Invalid, token.text unless token.text == "("
+              raise Invalid.new(token.text, :formula_misplaced) unless token.text == "("
               expression.tap { take ")" }
             end
           end
 
           def function(token)
+            raise Invalid.new(token.text, :formula_function, known: FUNCTIONS.join(", ")) unless FUNCTIONS.include?(token.text)
+
             take "("
             args = []
             until @tokens.first&.text == ")"
@@ -161,9 +174,8 @@ module Brain
             when "MIN", "MAX" then node(token, each.first, token.text, args, (types if each.uniq.one? && ORDERED.include?(each.first)))
             when "ROUND"
               digits = args.last&.args&.first if args.last&.op == "literal"
-              raise Invalid, token.text unless digits.is_a?(Rational) && digits.denominator == 1 && digits <= MAX_DIGITS
+              misused token unless digits.is_a?(Rational) && digits.denominator == 1 && digits <= MAX_DIGITS
               node(token, :number, "ROUND", args, [ :number, :number ])
-            else raise Invalid, token.text
             end
           end
 
@@ -182,18 +194,30 @@ module Brain
 
           # What an operation is, once what it was given is what it takes.
           def node(token, type, op, args, wanted)
-            raise Invalid, token.text unless args.map(&:type) == wanted
+            misused token, args unless args.map(&:type) == wanted
 
             Node.new(type, op, args.freeze)
           end
 
+          # How a function is written, or what a sign takes and what it was given.
+          def misused(token, args = [])
+            raise Invalid.new(token.text, :formula_takes, usage: Declarative.why("formula_usage.#{token.text}")) if token.kind == :word
+
+            why = if args.one? then :formula_negative
+            elsif %w[ = != ].include?(token.text) then :formula_alike
+            elsif LEVELS.first.include?(token.text) then :formula_order
+            else :formula_count
+            end
+            raise Invalid.new(token.text, why, left: self.class.word(args.first.type), right: self.class.word(args.last.type))
+          end
+
           def take(mark)
-            raise Invalid, @tokens.first&.text.to_s unless @tokens.first&.text == mark
+            raise Invalid.new(@tokens.first&.text.to_s, :formula_expects, mark:) unless @tokens.first&.text == mark
             @tokens.shift
           end
 
           def deeper
-            raise Invalid, @tokens.first&.text.to_s if (@depth += 1) > MAX_DEPTH
+            too_large @tokens.first&.text.to_s if (@depth += 1) > MAX_DEPTH
             yield.tap { @depth -= 1 }
           end
       end

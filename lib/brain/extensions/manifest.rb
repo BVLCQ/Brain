@@ -123,7 +123,8 @@ module Brain
         end
 
         def refuse(field)
-          raise Refused.new(:manifest_invalid, field:, extension: @document["name"].to_s.presence || "?")
+          why = FIELDS.include?(field) ? Refused.text("extensions.refusals.manifest_why.#{field}", known: CATEGORIES.join(", ")) : Refused.text("extensions.refusals.manifest_why.unknown", known: FIELDS.join(", "))
+          raise Refused.new(:manifest_invalid, field:, extension: @document["name"].to_s.presence || "?", why:)
         end
 
         def range?(value)

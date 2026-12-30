@@ -14,8 +14,8 @@ module Brain
         super(reason.to_s, field:)
       end
 
-      # A value of the sentence that is a text itself, by its key.
-      def self.text(key) = ->(_values) { I18n.t(key) }
+      # A value of the sentence that is a text itself, by its key and with values of its own.
+      def self.text(key, **values) = ->(_values) { I18n.t(key, **values) }
 
       def to_s = I18n.t(reason, scope: "extensions.refusals", field: details[:field], **@values)
 

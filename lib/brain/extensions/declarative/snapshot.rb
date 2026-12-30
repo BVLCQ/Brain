@@ -38,11 +38,11 @@ module Brain
           @fields, @title = fields, title
           declared = mapping(declared, at, known: KEYS)
           @by, @day = declared.values_at("by", "day")
-          refuse_at at + [ "by" ] unless fields[by]&.then { it.type == "choice" && it.required }
-          refuse_at at + [ "day" ] unless fields[day]&.type == "date"
+          refuse_at at + [ "by" ], :snapshot_by, known: listed { it.type == "choice" && it.required } unless fields[by]&.then { it.type == "choice" && it.required }
+          refuse_at at + [ "day" ], :snapshot_day, known: listed { it.type == "date" } unless fields[day]&.type == "date"
 
           of = declared["of"]
-          refuse_at at + [ "of" ] unless of.is_a?(Hash) && of.keys.sort == fields[by].options.sort
+          refuse_at at + [ "of" ], :snapshot_of, by:, known: Declarative.listed(fields[by].options) unless of.is_a?(Hash) && of.keys.sort == fields[by].options.sort
           @readings = fields[by].options.index_with { reading(of[it], at + [ "of", it ]) }.freeze
           refuse_shared_ends at + [ "of" ]
           freeze
@@ -91,14 +91,22 @@ module Brain
           def reading(declared, at)
             declared = mapping(declared, at, known: %w[ read from to text ])
             name, from, to, text = declared.values_at("read", "from", "to", "text")
-            refuse_at at + [ "read" ] unless READINGS.key?(name)
+            refuse_outside at + [ "read" ], name, READINGS.keys unless READINGS.key?(name)
 
             known = READINGS.fetch(name)
-            refuse_at at + [ "from" ] unless fits?(from, known[:of])
-            refuse_at at + [ "to" ] unless fits?(to, (known[:of] if known[:ends])) && (to.nil? || to != from)
-            refuse_at at + [ "text" ] unless text.nil? || text == false || (text == true && known.key?(:text))
+            refuse_field at + [ "from" ], name, known[:of] unless fits?(from, known[:of])
+            refuse_field at + [ "to" ], name, (known[:of] if known[:ends]), but: from unless fits?(to, (known[:of] if known[:ends])) && (to.nil? || to != from)
+            refuse_at at + [ "text" ], :snapshot_text, known: READINGS.select { |_, reading| reading.key?(:text) }.keys.join(", ") unless text.nil? || text == false || (text == true && known.key?(:text))
             Reading.new(name:, from:, to:, text: (known[:text] if text))
           end
+
+          # A field that is asked for, or one where the reading asks for none.
+          def refuse_field(at, read, wanted, but: nil)
+            refuse_at(at, :snapshot_no_field, read:) if wanted.nil?
+            refuse_at at, :snapshot_field, type: [ wanted[:type], wanted[:to] ].compact.join(" to: "), known: listed { it.name != but && fits?(it.name, wanted) }
+          end
+
+          def listed(&) = Declarative.listed(@fields.values.select(&).map(&:name))
 
           # Whether the field says what the reading is of: none, for a reading that asks for none.
           def fits?(name, wanted)
@@ -111,7 +119,7 @@ module Brain
           # The days of a period are typed, and those of a week or a month chosen among the ones there are: no field is both.
           def refuse_shared_ends(at)
             readings.select { |_, reading| reading.to }.each do |option, reading|
-              refuse_at at + [ option ] if readings.except(option).values.flat_map(&:asked).intersect?(reading.asked)
+              refuse_at at + [ option ], :snapshot_shared if readings.except(option).values.flat_map(&:asked).intersect?(reading.asked)
             end
           end
 

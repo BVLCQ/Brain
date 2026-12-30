@@ -101,7 +101,8 @@ class DeclarativeQuotationTest < ActionDispatch::IntegrationTest
         said.any? { it.include?(ORDER) }
       end
     end
-    assert_equal [ "a text in a formula", "a type's name", "a field's name", "a move's name", "a computed value's name", "a formula", "a command's name", "a key of the manifest", "a key of the records", "a key of the commands", "a line of a template", "a filter of a template", "a screen's key", "a file's name" ], shown.keys, "the refusals that repeat what they refuse"
+    assert_equal [ "a text in a formula", "a type's name", "a field's name", "a field's type", "a move's name", "a move's gate", "a computed value's name", "a formula", "a command's move", "a command's name", "a command's act",
+      "a key of the manifest", "a key of the records", "a key of the commands", "a key of the words", "a line of a template", "a filter of a template", "a screen's name", "a screen's key", "a screen's field", "a file's name" ], shown.keys, "the refusals that repeat what they refuse"
 
     # The same places with a word that breaks nothing, in what an agent reads: there, and in its quotation.
     LINES.each do |place, write|

@@ -41,7 +41,8 @@ module Brain
 
         private
           def judge_text(file, text)
-            refuse :package_hidden, file: file if text.delete("\r\n\t").match?(UNSEEN)
+            unseen = text.tr("\r\n\t", " ").index(UNSEEN)
+            refuse :package_hidden, file: file, line: text[...unseen].count("\n") + 1 if unseen
             found = PRIVATE.find { |_, pattern| text.match?(pattern) }&.first
             refuse :catalog_private, file: file, what: I18n.t(found, scope: "extensions.refusals.catalog_private_kinds") if found
           end

@@ -79,8 +79,8 @@ module Brain
           @manifest = Manifest.parse({ **document.except("declarative"), **plain_routines(document) })
           texts_of_manifest(reserved)
           declared = document["declarative"]
-          refuse :package_declarative unless declared.is_a?(Hash)
-          known_keys(declared, [ *PARTS, "address" ])
+          refuse :package_declarative, key: "declarative", why: why(:group_absent, known: listed(PARTS)) unless declared.is_a?(Hash)
+          known_keys(declared, [ *PARTS, "address" ], at: "declarative")
           @skills = skills_of(declared, reserved)
           @types = types_of(declared, reserved)
           @commands = part(declared, "commands", Command::FILE, max: Command::MAX_COMMANDS).map { |command, spec| Command.new(command, spec, types:) }.freeze
@@ -109,15 +109,15 @@ module Brain
             refuse :package_name_taken, name: name if !official? && reserved.name?(name)
           end
 
-          def known_keys(document, known, later = [])
+          def known_keys(document, known, later = [], at: nil)
             if (key = document.keys.find { known.exclude?(it) })
-              refuse later.include?(key) ? :package_key_later : :package_key, key: Declarative.quote(key)
+              refuse later.include?(key) ? :package_key_later : :package_key, key: Declarative.place([ *at, key ]), known: listed(known)
             end
           end
 
           def texts_of_manifest(reserved)
-            refuse :package_text, key: "title", limit: TITLE_MAX unless line?(manifest.title, TITLE_MAX)
-            refuse :package_text, key: "summary", limit: TEXT_MAX unless manifest.summary.nil? || line?(manifest.summary, TEXT_MAX)
+            refuse :package_text, key: "title", why: Declarative.why_no_line(manifest.title, TITLE_MAX) unless line?(manifest.title, TITLE_MAX)
+            refuse :package_text, key: "summary", why: Declarative.why_no_line(manifest.summary, TEXT_MAX) unless manifest.summary.nil? || line?(manifest.summary, TEXT_MAX)
             refuse :package_title_taken if !official? && reserved.title?(manifest.title)
             refuse :package_mixed if Declarative.mixed?(manifest.title)
             LISTS.each { |list| refuse :package_list, key: list, limit: LIST_MAX if manifest.public_send(list).size > LIST_MAX }
@@ -129,18 +129,18 @@ module Brain
           # requires or enhances.
           def judge_scope(scope, reserved)
             area, part = scope.match(SCOPE)&.captures
-            refuse :package_reads_never, key: scope if NEVER.intersect?([ area, part ])
+            refuse :package_reads_never, key: Declarative.quote(scope) if NEVER.intersect?([ area, part ])
 
             own = READS.include?(area) && [ nil, "read" ].include?(part)
             others = part && READS.exclude?(area) && !reserved.core?(area) && [ manifest.requires, manifest.enhances ].any? { it.key?(area) }
-            refuse :package_reads, key: Declarative.quote(scope) unless own || others
+            refuse :package_reads, key: Declarative.quote(scope), known: listed(READS) unless own || others
           end
 
           # The skills it lists are the files it brings, no more and no fewer: nothing lies in the folder unsaid.
           def skills_of(declared, reserved)
             names = declared.fetch("skills", [])
-            refuse :package_declarative unless names.is_a?(Array) && names.all? { it.is_a?(String) && it.match?(/\A[a-z][a-z0-9]{0,39}\z/) }
-            refuse :package_skills_differ unless names.sort == brought(PROMPTS, ".md")
+            refuse_list "skills", :skill_names unless names.is_a?(Array) && names.all? { it.is_a?(String) && it.match?(/\A[a-z][a-z0-9]{0,39}\z/) }
+            refuse_differ :package_skills_differ, names, brought(PROMPTS, ".md")
 
             names.map { skill(it, reserved) }.freeze
           end
@@ -150,13 +150,15 @@ module Brain
             refuse :package_skill_taken, key: name if reserved.skill?(name)
 
             text = @files.fetch(file).delete("\r")
-            refuse :package_hidden, file: file unless Cli::Terminal.clean(text) == text
+            refuse :package_hidden, file: file, line: Declarative.hidden_at(text) unless Cli::Terminal.clean(text) == text
 
-            prompt = SkillPack.parse(text, name:, meta: -> { StrictYaml.load(it, file:) })
-            refuse :package_skill, file:, limit: TEXT_MAX unless [ prompt.description, *prompt.argument ].all? { line?(it, TEXT_MAX) }
+            prompt = SkillPack.parse(text, name:, meta: -> { StrictYaml.load("\n#{it}", file:) }) # its first line is the file's second
+            { "description" => prompt.description, "argument" => prompt.argument }.compact.each do |key, line|
+              refuse :package_skill, file:, why: why(:skill_line, key:, why: Declarative.why_no_line(line, TEXT_MAX)) unless line?(line, TEXT_MAX)
+            end
             prompt
           rescue SkillPack::Invalid
-            refuse :package_skill, file:, limit: TEXT_MAX
+            refuse :package_skill, file:, why: why(:skill_head, name:)
           end
 
           def types_of(declared, reserved)
@@ -176,7 +178,8 @@ module Brain
             return name unless declared.key?("address")
 
             address = declared["address"]
-            refuse :package_address, key: Declarative.quote(address) unless @screens && address.is_a?(String) && address.size <= ADDRESS_MAX && ADDRESS.match?(address)
+            refuse :package_address, key: Declarative.said(address), why: why(:address_page) unless @screens
+            refuse :package_address, key: Declarative.said(address), why: why(:address_shape, max: ADDRESS_MAX) unless address.is_a?(String) && address.size <= ADDRESS_MAX && ADDRESS.match?(address)
             refuse :package_address_taken, key: address if address != name && reserved.address?(address)
             address
           end
@@ -184,8 +187,8 @@ module Brain
           # The templates it lists are the files it brings, as its skills are.
           def templates_of(declared)
             names = declared.fetch("templates", [])
-            refuse :package_declarative unless names.is_a?(Array) && names.size <= Template::MAX_TEMPLATES && names.all? { it.is_a?(String) && Part::NAME.match?(it) }
-            refuse :package_templates_differ unless names.sort == brought(Template::FOLDER, Template::EXTENSION)
+            refuse_list "templates", :template_names, max: Template::MAX_TEMPLATES unless names.is_a?(Array) && names.size <= Template::MAX_TEMPLATES && names.all? { it.is_a?(String) && Part::NAME.match?(it) }
+            refuse_differ :package_templates_differ, names, brought(Template::FOLDER, Template::EXTENSION)
 
             names.map do |template|
               source = @files.fetch(Template.file(template))
@@ -198,11 +201,18 @@ module Brain
             names = declared.fetch("screens", [])
             if names.is_a?(Array) && names.any?
               (names & Screens::LATER).each { refuse :package_key_later, key: it }
-              refuse :package_screens unless Screens.page?(names)
+              refuse :package_screens, why: why_no_page(names) unless Screens.page?(names)
             end
 
             document = part(declared, "screens", Screens::FILE, max: Screens::KINDS.size)
             Screens.new(document, types:, commands:) if document.any?
+          end
+
+          def why_no_page(names)
+            if (other = (names - Screens::KINDS).first) then why(:outside, value: Declarative.said(other), known: listed(Screens::KINDS))
+            elsif names.include?("detail") then why(:screens_opening, known: listed(Screens::OPENINGS.keys))
+            else why(:screens_detail)
+            end
           end
 
           # The manifest's routines without the command each one calls, which the Manifest of an extension with code has no key for.
@@ -214,7 +224,11 @@ module Brain
           def routines_of(declared)
             declared.to_h do |routine|
               name, command = routine["name"], commands.find { it.name == routine["command"] }
-              refuse :package_routine, key: Declarative.quote(name) unless name.is_a?(String) && Part::NAME.match?(name) && routine["in"] == AutoSync::KIND && command&.alone?
+              wrong = if !name.is_a?(String) || !Part::NAME.match?(name) then why(:name)
+              elsif routine["in"] != AutoSync::KIND then why(:routine_in, known: AutoSync::KIND)
+              elsif !command&.alone? then why(:routine_command, known: listed(commands.select(&:alone?).map(&:name)))
+              end
+              refuse :package_routine, key: Declarative.said(name), why: wrong if wrong
               [ name, command ]
             end.freeze
           end
@@ -222,7 +236,7 @@ module Brain
           # The package's own words, for everything of it that has a name: no file of words without one, and none without its file.
           def give_words
             wanted = { "records" => types.to_h { [ it.name, it.wording ] }, "templates" => templates.to_h { [ it.name, true ] }, "routines" => routines.transform_values { true } }.compact_blank
-            refuse :package_parts_differ, file: Texts::FILE if wanted.any? != @files.key?(Texts::FILE)
+            refuse :package_parts_differ, file: Texts::FILE, why: why(wanted.any? ? :words_missing : :words_alone) if wanted.any? != @files.key?(Texts::FILE)
 
             @texts = wanted.any? ? Texts.read(StrictYaml.load(@files.fetch(Texts::FILE), file: Texts::FILE), name, wanted) : {}
             types.each { it.texts = texts.dig("records", it.name) }
@@ -256,24 +270,41 @@ module Brain
           # change a type one takes every field it requires: with none, a field that comes to be required closes the older ones.
           def judge_revises
             commands.select { it.act == "revise" }.group_by(&:type).each do |type, revises|
-              refuse :package_revise_short, key: type.name if revises.none? { (type.writable & type.required - it.fields).empty? }
+              needed = type.writable & type.required
+              refuse :package_revise_short, key: type.name, fields: listed(needed) if revises.none? { (needed - it.fields).empty? }
             end
           end
 
           # What a file of the package declares, by name. The manifest lists the names, and they are those of the file.
           def part(declared, key, file, max:)
             names = declared.fetch(key, [])
-            refuse :package_declarative unless names.is_a?(Array) && names.all?(String)
-            refuse :package_parts_differ, file: file unless names.any? == @files.key?(file)
+            refuse_list key, :part_names unless names.is_a?(Array) && names.all?(String)
+            refuse :package_parts_differ, file:, why: why(names.any? ? :file_missing : :file_unlisted, key:) unless names.any? == @files.key?(file)
             return {} if names.empty?
 
             document = StrictYaml.load(@files.fetch(file), file:)
-            refuse :package_part, file:, key: file unless document.is_a?(Hash) && document.size <= max
-            refuse :package_parts_differ, file: file unless names.sort == document.keys.sort
-            document.each_key { refuse :package_part, file:, key: Declarative.quote(it) unless Part::NAME.match?(it) }
+            refuse :package_part, file:, key: file, why: why(:names, max:) unless document.is_a?(Hash) && document.size <= max
+            refuse_differ :package_parts_differ, names, document.keys, file: file
+            document.each_key { refuse :package_part, file:, key: Declarative.quote(it), why: why(:name) unless Part::NAME.match?(it) }
+          end
+
+          # What the manifest lists under `key` is no list of names.
+          def refuse_list(key, reason, **) = refuse(:package_declarative, key: "declarative.#{key}", why: why(reason, **))
+
+          # The names the manifest lists are those that are there, no more, no fewer and each once.
+          def refuse_differ(reason, names, there, **)
+            return if names.sort == there.sort
+
+            alone, name = if (missing = (names - there).first) then [ :listed_alone, missing ]
+            elsif (unlisted = (there - names).first) then [ :found_alone, unlisted ]
+            else [ :listed_twice, names.tally.key(names.tally.values.max) ]
+            end
+            refuse reason, why: why(alone, name: Declarative.said(name)), **
           end
 
           def line?(text, max) = Declarative.line?(text, max)
+          def why(...) = Declarative.why(...)
+          def listed(...) = Declarative.listed(...)
 
           def refuse(reason, **values) = Declarative.refuse(reason, **values)
       end

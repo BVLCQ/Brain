@@ -29,11 +29,11 @@ module Brain
           @name, @extension, @official = name, extension, official
           declared = mapping(declared, [ name ], known: KEYS)
           @prefix, @schema_version, @title = declared.values_at("prefix", "schema_version", "title")
-          refuse_at [ name, "prefix" ] unless prefix.is_a?(String) && Points::PREFIX.match?(prefix)
-          refuse_at [ name, "schema_version" ] unless schema_version.is_a?(Integer) && schema_version.between?(1, 1_000_000)
+          refuse_at [ name, "prefix" ], :prefix unless prefix.is_a?(String) && Points::PREFIX.match?(prefix)
+          refuse_at [ name, "schema_version" ], :number, min: 1, max: 1_000_000 unless schema_version.is_a?(Integer) && schema_version.between?(1, 1_000_000)
 
           @fields = named(declared["fields"], [ name, "fields" ], max: MAX_FIELDS).to_h { |field, spec| [ field, Field.new(field, spec, at: [ name, "fields", field ]) ] }.freeze
-          refuse_at [ name, "title" ] unless fields[title]&.then { it.type == "text" && it.required }
+          refuse_at [ name, "title" ], :title_field, known: Declarative.listed(fields.values.select { titles?(it) }.map(&:name)) unless fields[title]&.then { titles?(it) }
           @moves = Moves.read(declared, at: [ name ])
           @computed = declared.key?("computed") ? computed_of(declared["computed"]) : {}.freeze
           @snapshot = Snapshot.new(declared["snapshot"], at: [ name, "snapshot" ], title:, fields:) if declared.key?("snapshot")
@@ -110,6 +110,8 @@ module Brain
         end
 
         private
+          def titles?(field) = field.type == "text" && field.required
+
           def kept_as(type, value)
             case type
             when "link" then ::Codes.parse(value) || value
@@ -126,7 +128,8 @@ module Brain
 
             named(declared, [ name, "computed" ], max: Computed::MAX_COMPUTED).to_h do |key, spec|
               at = [ name, "computed", key ]
-              refuse_at at if fields.key?(key) || Field.kept?(key)
+              refuse_at at, :computed_taken if fields.key?(key)
+              refuse_at at, :field_reserved, value: key if Field.kept?(key)
               [ key, Computed.new(key, spec, at:, names:) ]
             end.freeze
           end

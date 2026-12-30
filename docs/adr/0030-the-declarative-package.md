@@ -425,6 +425,12 @@ StandardError` does not catch.
     - A type or a field that went with an earlier update offers nothing again: the comparison is with the version he has. When that one is not loaded, nobody can compare. The dialog then says what is in the records and not in the new version, by the names it was written with, and offers the export whenever there is a record.
     - It is all his records of the extension, as before a removal (item 71). It is made before anything changes, and the records are looked at again inside the transaction of the update: one that changed meanwhile stops it, and the files that were written are named. The box is a choice, as item 72 has it: without it, or past 20 MB, the update goes on being possible, because the records stay.
     - *Fallback:* only for a type that is gone; or at every update that touches a type he has records of.
+77. **A refusal says where, what is wrong and what would be right, in one sentence, and it is the first problem alone** (P7-04b; N-03, R10, amends item 50). The reason codes are the ones there were; what a place has wrong is a second text (`extensions.refusals.why`), so
+    one place and one reason go on saying the same thing everywhere: the command's answer, the draft's page, an install, a folder or a Git address, Saúde. A closed list is said whole, up to 200 characters, and so are the names the package has for that place.
+    - Of the package it repeats a name or a value, cut at 40 or 60 characters, on one line, with no mark that closes Brain's quotation and nothing hidden; of a list or a group, only that it is one. A place keeps its end when it is long. The lists of names come from what was already judged as names.
+    - A reader stops at the first thing it cannot take, because what comes after is read by what came before (a formula by the fields, a screen by the commands). So one problem is told at a time, and the guide says to repair it and validate again.
+    - YAML is refused with its line. A day with no quotation marks, which is no value of a package, has a sentence of its own.
+    - *Fallback:* the file and the place alone, with the guide in hand; or every reader made to go on after an error, and a list of all of them.
 
 ## Consequences
 

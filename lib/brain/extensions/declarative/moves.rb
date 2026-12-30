@@ -26,7 +26,7 @@ module Brain
 
         def initialize(declared, at:)
           @states = declared["states"]
-          refuse_at at + [ "states" ] unless states.is_a?(Array) && states.size.between?(2, MAX_STATES) && states.uniq == states && states.all? { it.is_a?(String) && NAME.match?(it) }
+          refuse_at at + [ "states" ], :states, max: MAX_STATES unless states.is_a?(Array) && states.size.between?(2, MAX_STATES) && states.uniq == states && states.all? { it.is_a?(String) && NAME.match?(it) }
 
           @moves = named(declared["moves"], at + [ "moves" ], max: MAX_MOVES).to_h { |name, spec| [ name, move(name, spec, at + [ "moves", name ]) ] }.freeze
           freeze
@@ -44,10 +44,10 @@ module Brain
           # No two moves go from one state to the same other: the one with no gate would be the way around the other's.
           def move(name, declared, at)
             from, to, gate = mapping(declared, at, known: %w[ from to gate ]).values_at("from", "to", "gate")
-            refuse_at at + [ "to" ] unless states.include?(to)
-            refuse_at at + [ "from" ] unless from.is_a?(Array) && from.any? && from.uniq == from && (from - states).empty? && from.exclude?(to)
-            refuse_at at + [ "gate" ] if declared.key?("gate") && GATES.exclude?(gate)
-            refuse_at at + [ "from" ] if (@ways ||= Set.new).intersect?(ways = from.product([ to ]))
+            refuse_outside at + [ "to" ], to, states unless states.include?(to)
+            refuse_at at + [ "from" ], :move_from, known: Declarative.listed(states - [ to ]) unless from.is_a?(Array) && from.any? && from.uniq == from && (from - states).empty? && from.exclude?(to)
+            refuse_outside at + [ "gate" ], gate, GATES if declared.key?("gate") && GATES.exclude?(gate)
+            refuse_at at + [ "from" ], :move_twice if (@ways ||= Set.new).intersect?(ways = from.product([ to ]))
 
             @ways.merge(ways)
             Move.new(name:, from: from.freeze, to:, gate:)

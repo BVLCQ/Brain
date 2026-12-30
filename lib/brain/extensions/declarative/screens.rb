@@ -36,22 +36,23 @@ module Brain
           @commands = commands
           @opening = OPENINGS.keys.find { document.key?(it) }
           first = mapping(document[opening], [ opening ], known: OPENINGS.fetch(opening))
-          @type = types.find { it.name == first["record"] && (it.moves || !board?) } || refuse_at([ opening, "record" ])
+          @type = types.find { it.name == first["record"] && (it.moves || !board?) } ||
+            refuse_outside([ opening, "record" ], first["record"], types.select { it.moves || !board? }.map(&:name), board? ? :board_record : :outside)
           @beside = one(first, opening, "beside", shown)
           @texts = some(first, opening, "texts", shown - [ type.title ], max: MAX_TEXTS)
-          @chips = some(first, opening, "chips", yes_or_no + type.fields.values.select { it.type == "choice" }.map(&:name), max: MAX_CHIPS)
-          @order = one(first, opening, timeline? ? "date" : "order", type.fields.values.select { it.type == "date" }.map(&:name))
-          refuse_at [ opening, "date" ] if timeline? && order.nil?
+          @chips = some(first, opening, "chips", yes_or_no + type.fields.values.select { it.type == "choice" }.map(&:name), max: MAX_CHIPS, why: :chip)
+          @order = one(first, opening, day = timeline? ? "date" : "order", days = type.fields.values.select { it.type == "date" }.map(&:name), why: :day)
+          refuse_outside [ opening, day ], nil, days if timeline? && order.nil?
 
           detail = mapping(document["detail"], [ "detail" ], known: %w[ fields marks ])
           @fields = detail.key?("fields") ? some(detail, "detail", "fields", shown, max: shown.size) : shown
-          @marks = some(detail, "detail", "marks", own.select { marks?(it) }.map(&:name), max: MAX_MARKS).map { named_command(it) }.freeze
+          @marks = some(detail, "detail", "marks", own.select { marks?(it) }.map(&:name), max: MAX_MARKS, why: :mark).map { named_command(it) }.freeze
 
           form = document.key?("form") ? mapping(document["form"], [ "form" ], known: %w[ create edit ]) : {}
-          @create, @edit = %w[ create edit ].zip([ %w[ create generate ], %w[ revise ] ]).map do |key, acts|
-            one(form, "form", key, own.select { acts.include?(it.act) }.map(&:name))&.then { named_command(it) }
+          @create, @edit = [ [ "create", %w[ create generate ], :form_create ], [ "edit", %w[ revise ], :form_edit ] ].map do |key, acts, why|
+            one(form, "form", key, own.select { acts.include?(it.act) }.map(&:name), why:)&.then { named_command(it) }
           end
-          refuse_at [ "form" ] if document.key?("form") && create.nil? && edit.nil?
+          refuse_at [ "form" ], :form_empty if document.key?("form") && create.nil? && edit.nil?
           @pages = document.key?("pages") ? pages_of(document["pages"]) : {}.freeze
           freeze
         end
@@ -116,8 +117,8 @@ module Brain
           # Each page named offers a command that makes a reading of what that page is of, so one press has all the command asks.
           def pages_of(declared)
             declared = mapping(declared, [ "pages" ], known: PAGES)
-            refuse_at [ "pages" ] if declared.empty?
-            declared.keys.index_with { |page| named_command(one(declared, "pages", page, own.select { it.act == "generate" && type.snapshot.asking(page, nil) }.map(&:name))) }.freeze
+            refuse_at [ "pages" ], :pages_empty, known: Declarative.listed(PAGES) if declared.empty?
+            declared.keys.index_with { |page| named_command(one(declared, "pages", page, own.select { it.act == "generate" && type.snapshot.asking(page, nil) }.map(&:name), why: :page)) }.freeze
           end
 
           # What a screen may show of a record: its fields and what Brain works out, by name.
@@ -127,13 +128,15 @@ module Brain
             type.fields.values.select { it.type == "boolean" }.map(&:name) + type.computed.values.select { it.type == "boolean" }.map(&:name)
           end
 
-          def one(document, screen, key, known)
-            document[key].tap { refuse_at [ screen, key ] if document.key?(key) && known.exclude?(it) }
+          # `why` says what a name that is none of the `known` had to be.
+          def one(document, screen, key, known, why: :outside)
+            document[key].tap { refuse_outside [ screen, key ], it, known, why if document.key?(key) && known.exclude?(it) }
           end
 
-          def some(document, screen, key, known, max:)
+          def some(document, screen, key, known, max:, why: :outside)
             names = document.fetch(key, [])
-            refuse_at [ screen, key ] unless names.is_a?(Array) && names.size <= max && names.uniq == names && (names - known).empty?
+            refuse_at([ screen, key ], :list, max:) unless names.is_a?(Array) && names.size <= max && names.uniq == names
+            refuse_outside [ screen, key ], (names - known).first, known, why if (names - known).any?
             names.dup.freeze
           end
 

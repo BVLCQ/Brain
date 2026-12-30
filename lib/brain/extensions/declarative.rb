@@ -6,7 +6,11 @@ module Brain
       FOLDER = "extensions"
       # How much of what a package says a refusal repeats, and how long a refusal gets.
       QUOTE_MAX = 60
-      MESSAGE_MAX = 400
+      MESSAGE_MAX = 600
+      # How much a refusal says of a list of what would be right, and of a place in a file: names, each cut as one is (Part::NAME).
+      LISTED_MAX = 200
+      PLACE_MAX = 130
+      NAME_MAX = 40
       # What closes a quotation, or opens one: the marks Brain's sentences wrap a package's words in, and those that look
       # like them. An apostrophe is not one (“pão d'água”): Brain wraps no free text in it.
       MARKS = /["`“”„‟«»‹›＂″〝〞〟❝❞]/
@@ -87,7 +91,47 @@ module Brain
 
         # What a package says, as a refusal may repeat it, between “ ”: short, on one line, with nothing a reader cannot see and
         # nothing that closes the quotation.
-        def quote(text) = one_line(text).gsub(MARKS, "").truncate(QUOTE_MAX, omission: "…")
+        def quote(text, max: QUOTE_MAX) = one_line(text).gsub(MARKS, "").truncate(max, omission: "…")
+
+        # A place in a file, as the path to it (`pedido.fields.total`): a long name in it never hides the end of the path.
+        def place(at) = quote(at.map { quote(it, max: NAME_MAX) }.join("."), max: PLACE_MAX)
+
+        # A value of the package's as a refusal repeats it: a word or a number, and of anything else only that it is a list or a group.
+        def said(value)
+          case value
+          when Hash then "{…}"
+          when Array then "[…]"
+          else quote(value).presence || "…"
+          end
+        end
+
+        # The names that would be right, as many as fit, or that there is none.
+        def listed(names)
+          return why(:none) if names.empty?
+
+          names = names.map { quote(it, max: NAME_MAX) }
+          fit = names.each_index.take_while { |last| names[..last].sum { it.length + 2 } <= LISTED_MAX }.size
+          [ *names.first(fit), *("…" if fit < names.size) ].join(", ")
+        end
+
+        # What is wrong at a place and what would be right, worded when it is read, as the sentence it goes in is.
+        def why(key, **values) = Refused.text("extensions.refusals.why.#{key}", **values)
+
+        # Why a text is no line somebody can read whole (`line?`), or nil when it is one.
+        def why_no_line(text, max)
+          if text.nil? || text == "" then why(:line_absent, max:)
+          elsif !text.is_a?(String) then why(:line_text, max:)
+          elsif text.length > max then why(:line_long, max:, length: text.length)
+          elsif text.match?(/[\r\n]/) then why(:line_breaks, max:)
+          elsif text.match?(MARKS) then why(:line_marks)
+          elsif !line?(text, max) then why(:line_hidden, max:)
+          end
+        end
+
+        # The line of a file where the first character is that nobody sees, or that a terminal acts on.
+        def hidden_at(text, seen = Cli::Terminal.clean(text))
+          text.each_char.zip(seen.each_char).find_index { |was, is| was != is }.to_i.then { text[...it].count("\n") + 1 }
+        end
 
         def message(text) = one_line(text).truncate(MESSAGE_MAX, omission: "…")
 

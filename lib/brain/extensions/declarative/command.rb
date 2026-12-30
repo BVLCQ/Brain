@@ -41,14 +41,15 @@ module Brain
         def initialize(name, declared, types:)
           @name = name
           declared = mapping(declared, [ name ], known: KEYS)
-          refuse_at [ name ] if name == BrainMcp::Group::DESCRIBE
+          refuse_at [ name ], :command_reserved if name == BrainMcp::Group::DESCRIBE
           @act = declared["act"]
-          refuse_at [ name, "act" ] unless ACTS.key?(act)
-          @type = types.find { it.name == declared["record"] } || refuse_at([ name, "record" ])
-          refuse_at [ name, "act" ] if act.in?(%w[ create generate ]) && (act == "generate") != !type.snapshot.nil?
+          refuse_outside [ name, "act" ], act, ACTS.keys unless ACTS.key?(act)
+          @type = types.find { it.name == declared["record"] } || refuse_outside([ name, "record" ], declared["record"], types.map(&:name))
+          refuse_at [ name, "act" ], type.snapshot.nil? ? :act_create : :act_generate if act.in?(%w[ create generate ]) && (act == "generate") != !type.snapshot.nil?
           @fields = fields_of(declared, [ name, "fields" ])
           @move = type.moves&.[](declared["move"])
-          refuse_at [ name, "move" ] if (act == "move") != declared.key?("move") || (act == "move" && move.nil?)
+          refuse_at [ name, "move" ], :move_not_here if act != "move" && declared.key?("move")
+          refuse_outside [ name, "move" ], declared["move"], type.moves&.names.to_a if act == "move" && move.nil?
           freeze
         end
 
@@ -92,9 +93,9 @@ module Brain
           def fields_of(declared, at)
             taken = act == "generate" ? type.snapshot.asked : act == "revise" ? type.writable : type.fields.keys
             names = declared.fetch("fields", taken)
-            refuse_at at unless names.is_a?(Array) && names.any? && names.uniq == names && (names - taken).empty?
-            refuse_at at if declared.key?("fields") && !act.in?(%w[ create revise ])
-            refuse_at at if act == "create" && (type.required - names).any?
+            refuse_at at, :fields_not_here if declared.key?("fields") && !act.in?(%w[ create revise ])
+            refuse_at at, :fields, known: Declarative.listed(taken) unless names.is_a?(Array) && names.any? && names.uniq == names && (names - taken).empty?
+            refuse_at at, :fields_required, known: Declarative.listed(type.required - names) if act == "create" && (type.required - names).any?
             names
           end
 

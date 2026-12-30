@@ -292,7 +292,7 @@ class DeclarativeRowsTest < ActionDispatch::IntegrationTest
     on(TIMELINE) { order "entrega" => day(0) }
     timeline, list = TIMELINE["timeline"], LIST["list"]
     {
-      TIMELINE.merge("list" => list) => /abre com uma só destas/, TIMELINE.except("detail") => /tem o detalhe/, TIMELINE.except("timeline") => /abre com uma só destas/, TIMELINE.merge("matrix" => {}) => /“matrix”.*ainda não pode usar/,
+      TIMELINE.merge("list" => list) => /abre com uma destas telas, e uma só/, TIMELINE.except("detail") => /falta o detalhe/, TIMELINE.except("timeline") => /abre com uma destas telas, e uma só/, TIMELINE.merge("matrix" => {}) => /“matrix”.*ainda não pode usar/,
       TIMELINE.merge("timeline" => nil) => /“timeline”/, TIMELINE.merge("timeline" => timeline.except("date")) => /timeline\.date/, TIMELINE.merge("timeline" => timeline.merge("date" => "total")) => /timeline\.date/,
       TIMELINE.merge("timeline" => timeline.merge("date" => [ "entrega" ])) => /timeline\.date/, TIMELINE.merge("timeline" => timeline.merge("record" => "outro")) => /timeline\.record/,
       TIMELINE.merge("timeline" => timeline.merge("order" => "entrega")) => /timeline\.order/, TIMELINE.merge("timeline" => timeline.merge("texts" => %w[ cliente ])) => /timeline\.texts/,

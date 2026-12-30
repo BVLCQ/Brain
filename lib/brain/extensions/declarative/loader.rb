@@ -115,11 +115,12 @@ module Brain
           # with nothing said.
           def lost_link(package, packages)
             own = package.types.map(&:prefix)
-            to = package.types.flat_map(&:links).map(&:to).find do |prefix|
+            link = package.types.flat_map(&:links).find do |field|
+              prefix = field.to
               owner = packages.find { |other| other.types.any? { it.prefix == prefix } }&.name || @registry.record_type_with_prefix(prefix)&.extension
               !Links::CORE.key?(prefix) && own.exclude?(prefix) && !package.manifest.requires.key?(owner)
             end
-            I18n.t("extensions.refusals.package_link_unknown", key: to) if to
+            I18n.t("extensions.refusals.package_link_unknown", key: link.to, name: link.name, known: Links::CORE.keys.join(", ")) if link
           end
 
           # Two skills, types of record, code prefixes, kinds of export or steps of the round of one name: the first package's, in
