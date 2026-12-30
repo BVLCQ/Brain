@@ -48,7 +48,12 @@ module Switching
   def go_back!(run = start_back) = switch!(run)
   def start_switch = on_a_mac { acting_as(:owner) { Brain2::Switch.start(Brain2::Switch.plan) } }
   def start_back = on_a_mac { acting_as(:owner) { Brain2::Switch.start_back(Brain2::Switch.way_back) } }
-  def standing = on_a_mac { Brain2::Switch::Standing.new.tap { [ it.state, it.away, it.on ] unless it.aside.nil? || it.state == "unread" } }
+  # All of it is read on that Mac: what the page reads later would be asked of the system that runs the tests, where a Linux has no such icon.
+  def standing
+    on_a_mac do
+      Brain2::Switch::Standing.new.tap { [ it.state, it.away, it.on, it.agents, it.names, it.names_owed ] unless it.aside.nil? || it.state == "unread" }
+    end
+  end
 
   # A run of the kind waiting in the queue, as far as anybody can tell.
   def queue(kind)
