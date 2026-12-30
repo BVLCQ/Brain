@@ -888,3 +888,13 @@ runs the three probes before the push.
 257. **What one extension declares as a text is a text for all** where names are judged together: say `code: true` where it is a code.
 258. **`caches.open(name)` makes the cache when it is not there.** A test that lists the caches while a worker takes the old one away brings it back,
      empty, for good. Wait on `caches.keys()` alone, and open them once it has settled.
+259. **A process's number is not the process.** Between the look and the signal the system may give it to another program. Look again just before,
+     and match the number and the command.
+260. **A program's folder is where its address leads, not what `ps` prints.** A link in `~/.local/bin` hides it: resolve it, and what does not
+     resolve is unknown, not somebody else's.
+261. **A step that is done does not run again when its job is taken up.** What must hold for a later step (nobody else at work) that step makes
+     sure of itself, each time.
+262. **A guard whose test has nothing to refuse** (`assert_nil tick` when nothing is due) passes with the guard gone. Make something due first.
+263. **`$!` after a shell function in the background is the subshell's number.** The stop missed the server, which kept its port, and the next one
+     moved to a port of the owner's. Start the program itself, set every port, and refuse to start while one is taken.
+264. **daisyUI's `alert` is a grid of columns**: sentences side by side go in one child.
