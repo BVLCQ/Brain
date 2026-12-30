@@ -3,7 +3,7 @@
 There is no calendar estimate (A-03). Progress is measured in tasks: every task below is one row of the work list
 ([`ROADMAP-TASKS.md`](ROADMAP-TASKS.md), A-14 as amended on 2026-12-19) and one card in the owner's tracker
 ([`jira-cards.md`](jira-cards.md)). Tasks ship batched by scope, one PR per scope and one commit per
-task (A-14), and every PR title starts with its task IDs. The plan has **133 tasks** in 11 phases (a task built in
+task (A-14), and every PR title starts with its task IDs. The plan has **135 tasks** in 11 phases (a task built in
 parts counts once).
 
 **The phase number is the order of execution** (N-13). A task depends only on tasks of its own phase or of an earlier
@@ -22,7 +22,7 @@ screen in Phase 3, its agent and service points and the extension matrix in Phas
 | [2 App, read-only](phases/phase-2-app-read.md) | every page in the browser, read-only; the UI extension point | the route sweep is clean in both themes, with a test extension on and off; render targets set | 15 | 1 |
 | [3 App, writing](phases/phase-3-app-write.md) | the whole day in the browser; the command catalog and its extension point; Configurações › Extensões | catalog parity, presence and keyboard suites green | 16 | 2 |
 | [4 Agents](phases/phase-4-agents.md) | CLI, MCP, pipeline, Auto-sync; the agent and service extension points; the extension matrix | a real agent processes the demo inbox; Auto-sync runs restricted and without an agent; the matrix is green on macOS, Linux and Windows | 15 | 3 |
-| [5 Memory](phases/phase-5-memory.md) | Hindsight (the `hindsight` extension) installed, fed and recalled from the app; the decider | "memória pronta" with no terminal; eval green | 11 | 4 |
+| [5 Memory](phases/phase-5-memory.md) | Hindsight (the `hindsight` extension) installed, fed and recalled from the app; the decider | "memória pronta" with no terminal; eval green | 13 | 4 |
 | [6 Doors](phases/phase-6-doors.md) | Foco, exports, backup, one-pagers (feedback dropped by P-07) | every door works on fakes and in a manual run; the privacy suite is complete | 8 | 5, P0-07 |
 | [7 Declarative extensions, kit, store and catalog](phases/phase-7-store-and-catalog.md) | anyone extends Brain with their agent, with no approval step | the P7-07 end to end on the three platforms | 7 | 6 |
 | [8 Install and operations](phases/phase-8-install.md) | one-command install, the installable app, wizard, updates, developer mode, Health, the owner's phone (N-14) | user 2's acceptance run | 19 | 7 |

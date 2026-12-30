@@ -140,6 +140,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P5-10 | Tela de Memória e avaliação | casos L-14 e avaliação verdes |
 | P5-11 | Relatório da fase 5 | números de recall e tempos de instalação |
 | P5-12 | Memória no Mac com processador Intel | só o que funciona nele é oferecido, com o porquê |
+| P5-13 | O modo completo da memória, de verdade | os fatos são extraídos, o preço aparece antes, e "Leitura atual" pode ser ligada |
 
 ## Fase 6 — Portas
 

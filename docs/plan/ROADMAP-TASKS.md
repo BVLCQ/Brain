@@ -159,8 +159,9 @@ How to change it:
 | P5-10h | 5 | The memory server's update, part 2: the command's birth, the button, the gate and the evidence (`memory.update`, `ui: true`, `gate: :confirm` binding the two images and the counts; Atualizar on the Servidor card with the key `u` (`a` is every gate's Aceitar, keyboard.md §1); the snapshots, the gates table, the one-press matrix, the sweeps, the system tests, the evidence scenario, spec/05 §7, ADR-0027's amendment) ([checklist](checklists/P5-10.md)) | UI | Sim — cfg-memoria C | P5-10g | ADR-0003, ADR-0027 |
 | P5-10i | 5 | The eval, live: `bin/rails memory:eval` against a development Hindsight, and the recordings P5-10d lacks (the 10 questions of P0-05 whose answers were not kept, and some that nothing answers); recording needs `bge-m3` loaded in LM Studio by the owner ([checklist](checklists/P5-10.md)) | test | — | P5-10d | — |
 | P5-10j | 5 | Recall says "Não consta" when the banks hold no answer: the knowledge bank is asked only when the memory leg answered or the question asks for a document, the same in the router, the CLI, the MCP tool, the hook, the recall test and /ask ([checklist](checklists/P5-10.md)) | model | — | P5-10i | K-04, ADR-0013 |
-| P5-11 | 5 | Report | docs | — | P5-10b P5-10c P5-10d P5-10e P5-10f P5-10h P5-10g | — |
+| P5-11 | 5 | Report ([checklist](checklists/P5-11.md)) | docs | — | P5-10b P5-10c P5-10d P5-10e P5-10f P5-10h P5-10g | — |
 | P5-12 | 5 | Memória on an Intel Mac, where LM Studio does not exist: the setup and Configurações offer only what works there, and say why ([checklist](checklists/P5-12.md)) | UI | Sim — cfg-memoria C, wz-memoria F | P5-04 P5-10a | N-10, H-07 |
+| P5-13 | 5 | Full mode, in full: the bank draws facts, observations and consolidation as its mode says, and the switch of the mental models | UI | Sim — cfg-memoria C | P5-07c P5-10b | H-01, H-02, H-07, D-10 |
 | P6-01a | 6 | Google through the agent, part A: the `google` extension — the probe that reads the agent's Google tools' inputs (not the connector's name), the owner's tool list per door (calendar, drive, docs), availability with reason and the Conexões screen ([checklist](checklists/P6-01.md); part B is P6-01b) | UI | Sim — cfg-conexoes C | P0-07 P4-08 P4-11b P4-12 | J-01, J-03, J-05, F-08 |
 | P6-01b | 6 | Google through the agent, part B: the door run end to end — the approved payload handed over exactly, the result stored as data, the Drive read-back compared with the payload, `falhou` with a retry, a refused tool recorded (its table ships alone, first) ([checklist](checklists/P6-01.md); part C is P6-01c) | code | — | P6-01a P4-12 | J-01, J-03, J-05, F-08 |
 | P6-01c | 6 | Google through the agent, part C: the egress register for door runs and the consent fingerprint ([checklist](checklists/P6-01.md)) | code | — | P6-01a P6-01b P4-12 | J-01, J-03, J-05, F-08 |
@@ -258,7 +259,7 @@ How to change it:
 | P9-01c | 9 | Import in the app: into a Brain that has records, and the import again, with the way back ([checklist](checklists/P9-01.md)) | UI | Sim — imp-origem A, imp-relatorio D | P9-01b P6-05c | C-07, C-08 |
 | P9-01d | 9 | Import in the app: Brain 2's own numbers for the goals in the report (Q-111 A: on a temporary copy, deleted once the import matches; his yes is given, [checklist](checklists/P9-01.md)) | UI | Sim — imp-relatorio D | P9-01b | C-07 |
 | P9-02 | 9 | Settings and secrets ([checklist](checklists/P9-02.md)) | code | — | P9-01b | B-12, M-05 |
-| P9-03 | 9 | The switch and the way back | UI | Sim — imp-origem A, imp-relatorio D, imp-troca A | P9-02 P7-07 P8-13 P8-14 P8-14b P8-15 P8-15b P8-16 P8-17 P8-18 | B-10, C-07, H-02, N-08, N-14 |
+| P9-03 | 9 | The switch and the way back | UI | Sim — imp-origem A, imp-relatorio D, imp-troca A | P9-02 P5-13 P7-07 P8-13 P8-14 P8-14b P8-15 P8-15b P8-16 P8-17 P8-18 | B-10, C-07, H-02, N-08, N-14 |
 | P9-04 | 9 | OWNER: user 1 | owner | — | P9-03 | A-06 |
 | P9-05 | 9 | Report | docs | — | P9-04 | — |
 | P10-01 | 10 | Hardening | code | — | P9-01a P9-01b P9-01c P9-01d P9-02 P9-03 P9-04 P9-05 | M-06 |
@@ -266,7 +267,7 @@ How to change it:
 | P10-03 | 10 | User guide | docs | — | P9-01a P9-01b P9-01c P9-01d P9-02 P9-03 P9-04 P9-05 | L-07, U5 |
 | P10-04 | 10 | Performance at scale | code | — | P9-01a P9-01b P9-01c P9-01d P9-02 P9-03 P9-04 P9-05 | E-19 |
 | P10-05 | 10 | OWNER: retire Brain 2 locally | owner | — | P9-04 | A-04, A-05 |
-| P10-06 | 10 | Final report | docs | — | P0-08 P0-09 P1-17 P1-21 P3-16 P4-15 P5-11 P6-09 P8-06 P8-07 P8-10 P8-19 P10-01 P10-02 P10-03 P10-04 P10-05 | M-07 |
+| P10-06 | 10 | Final report | docs | — | P0-08 P0-09 P1-17 P1-21 P3-16 P4-15 P5-11 P5-13 P6-09 P8-06 P8-07 P8-10 P8-19 P10-01 P10-02 P10-03 P10-04 P10-05 | M-07 |
 
 ## Reconciliation with the Forgejo issues (2026-12-19)
 
