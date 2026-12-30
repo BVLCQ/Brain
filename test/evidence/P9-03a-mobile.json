@@ -1,0 +1,182 @@
+{
+  "name": "P9-03a-mobile",
+  "description": "A troca e a volta (P9-03a), as a drill on a scratch computer: the page before a report, the report's way to it, the page ready, the gate, the job's steps, a service the system does not let go once, Tentar de novo, only Brain 3 on, the card on Instância, Desinstalar's warning, the way back with its gate, Brain 2 back, and the offer to import again once Brain 2 wrote something.",
+  "seed": "A scratch Brain as installed (production, a data folder with its own keys, an app folder with versions/ and current holding this branch with its assets built, its own HOME), with no record in it, the extension Importar do Brain 2 on, and the text evidencia-p9-03a in the data folder's launch-code (mode 0600), which signs in once. The folder is the fictional one, written by `ruby test/support/brain2_folder.rb /tmp/brain-P9-03/drill/padaria`; never point it at another. In the scratch HOME, three services of that Brain 2 (nightly, idle and watchdog, the last one off), a crontab with its line, and a program of its own that answers `brain serve`. First on the PATH, stand-ins for launchctl, crontab, ps, kill, systemctl and docker that know only those: bootout takes 2 seconds and refuses the nightly once, bootstrap writes a document in the folder as a round of Brain 2 would, and ps shows that one program. Made anew before each run; no tool of the computer may be reached.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03a"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "expect_text": "Primeiro importe e confira."
+    },
+    {
+      "screenshot": "p9-03a-1-antes-do-relatorio"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar"
+    },
+    {
+      "fill": "#import-folder",
+      "value": "/tmp/brain-P9-03/drill/padaria"
+    },
+    {
+      "click": "[data-command=brain2-import]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-import-verdict]",
+      "timeout": 60000
+    },
+    {
+      "expect_text": "Usar o Brain 3…"
+    },
+    {
+      "screenshot": "p9-03a-2-relatorio"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "expect_text": "O Brain 2 para de rodar neste computador"
+    },
+    {
+      "screenshot": "p9-03a-3-pronta"
+    },
+    {
+      "click": "[data-command=brain2-switch]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "Param 3 rotinas do Brain 2"
+    },
+    {
+      "screenshot": "p9-03a-4-portao"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "li[data-step=stop][data-state=rodando]",
+      "timeout": 30000
+    },
+    {
+      "screenshot": "p9-03a-5-trocando"
+    },
+    {
+      "wait_for": "li[data-step=stop][data-state=falhou]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "O sistema não deixou parar uma rotina do Brain 2"
+    },
+    {
+      "screenshot": "p9-03a-6-parou-no-meio"
+    },
+    {
+      "click": "[data-command=run-retry]"
+    },
+    {
+      "wait_for": "[data-switch-standing=alone]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "Só o Brain 3."
+    },
+    {
+      "screenshot": "p9-03a-7-trocado"
+    },
+    {
+      "goto": "/configuracoes/instancia"
+    },
+    {
+      "expect_text": "Brain 2 parado"
+    },
+    {
+      "screenshot": "p9-03a-8-instancia"
+    },
+    {
+      "goto": "/configuracoes/instancia/desinstalar"
+    },
+    {
+      "expect_text": "volte para o Brain 2 antes de desinstalar"
+    },
+    {
+      "screenshot": "p9-03a-9-desinstalar"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "click": "[data-command=brain2-back]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "Voltam ao lugar 3 rotinas"
+    },
+    {
+      "screenshot": "p9-03a-10-volta-portao"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-switch-standing=returned]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 30000
+    },
+    {
+      "screenshot": "p9-03a-11-voltou"
+    },
+    {
+      "click": "[data-command=brain2-switch]"
+    },
+    {
+      "wait_for": "[data-switch-wrote]",
+      "timeout": 30000
+    },
+    {
+      "screenshot": "p9-03a-12-gravou-depois"
+    },
+    {
+      "click": "[data-switch-wrote] [data-command=brain2-switch]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "isso não está aqui"
+    },
+    {
+      "screenshot": "p9-03a-13-gravou-portao"
+    }
+  ]
+}

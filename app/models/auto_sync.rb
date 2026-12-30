@@ -40,11 +40,12 @@ module AutoSync
       end
     end
 
-    # What keeps a round from going to work now, in words, or nil: another round, or the import of a Brain 2, which holds the
-    # database until it ends.
+    # What keeps a round from going to work now, in words, or nil: another round, the import of a Brain 2, which holds the
+    # database until it ends, or the switch from it, after which one of the two works by itself.
     def busy(but: nil)
       if Run.at_work(KIND, but:) then I18n.t("auto_sync.refusals.running")
       elsif Brain2::Import.at_work? then I18n.t("auto_sync.refusals.importing")
+      elsif Brain2::Switch.at_work? then I18n.t("auto_sync.refusals.switching")
       end
     end
 

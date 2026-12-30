@@ -27,7 +27,7 @@ class AutoSync::Schedule
     # system.
     def tick(now: Current.time, settings: AutoSync::Settings.current, shifts: Shift.ordered.to_a)
       Run::Lock.hold_kind(AutoSync::KIND) do
-        return if Run.at_work(AutoSync::KIND) || Brain2::Import.at_work?
+        return if Run.at_work(AutoSync::KIND) || Brain2::Import.at_work? || Brain2::Switch.at_work?
 
         if (slot, catch_up = new(settings, shifts).due(now))
           Run.start(AutoSync::KIND.to_sym, arguments: { "date" => now.to_date.iso8601, "slot" => slot, "catch_up" => catch_up }, prov: "sistema")

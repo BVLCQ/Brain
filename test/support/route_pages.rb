@@ -120,7 +120,7 @@ module RoutePages
   }.freeze
 
   # A page of the Core that an extension opens: it is one only while that extension is on, and a 404 otherwise.
-  OPENED_BY = { "configurations/imports#show" => "brain2_import", "configurations/imports#report" => "brain2_import" }.freeze
+  OPENED_BY = { "configurations/imports#show" => "brain2_import", "configurations/imports#report" => "brain2_import", "configurations/import_switches#show" => "brain2_import" }.freeze
 
   # An extension's page with records: the record each sweep opens, by the page's root.
   EXTENSION_RECORDS = {

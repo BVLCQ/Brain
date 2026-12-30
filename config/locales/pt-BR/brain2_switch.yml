@@ -1,0 +1,156 @@
+# The switch from Brain 2 and the way back (P9-03a, spec/09 §4): the owner's words.
+pt-BR:
+  brain2_switch:
+    gate:
+      act: "Usar o Brain 3 no lugar do Brain 2"
+      when: "Começa ao confirmar. Dá para voltar a qualquer momento, nesta mesma página."
+      act_back: "Voltar para o Brain 2"
+      when_back: "Começa ao confirmar. Dá para trocar de novo depois, nesta mesma página."
+    plan:
+      wrote: "O Brain 2 gravou algo depois da importação, e isso não está aqui. Fica só na pasta dele."
+      copy: "Primeiro, um backup deste Brain na sua pasta de backups. Sem ele, nada mais acontece."
+      services:
+        one: "Para 1 rotina do Brain 2 que este computador liga sozinho. O arquivo dela fica guardado à parte."
+        other: "Param %{count} rotinas do Brain 2 que este computador liga sozinho. Os arquivos delas ficam guardados à parte."
+      names: "%{names}"
+      crontab:
+        one: "Sai 1 linha do Brain 2 da agenda deste computador (crontab), guardada também."
+        other: "Saem %{count} linhas do Brain 2 da agenda deste computador (crontab), guardadas também."
+      screen: "Fecha a tela do Brain 2, que está aberta."
+      nothing_on: "O Brain não encontrou nada do Brain 2 ligado neste computador."
+      mentions:
+        one: "Fica como está 1 rotina que cita a pasta do Brain 2 e não foi ele que fez. Se ela liga o Brain 2, desligue-a você."
+        other: "Ficam como estão %{count} rotinas que citam a pasta do Brain 2 e não foi ele que fez. Se elas ligam o Brain 2, desligue-as você."
+      others:
+        one: "Fica como está 1 rotina de outro Brain 2, em outra pasta."
+        other: "Ficam como estão %{count} rotinas de outro Brain 2, em outra pasta."
+      auto_sync_on: "O Auto-sync deste Brain está ligado: depois da troca, só ele trabalha sozinho."
+      auto_sync_off: "O Auto-sync deste Brain está desligado: depois da troca, nada roda sozinho até você ligá-lo em Rotina."
+      agents: "Seus agentes e o nome do app não mudam. Um agente que você conectou ao Brain 2 ainda lê de lá."
+      memory: "O servidor de memória do Brain 2, se está ligado, continua ligado."
+      intact: "O Brain não escreve na pasta do Brain 2, nem apaga nada dela."
+      way_back: "Voltar para o Brain 2 põe tudo de volta no lugar."
+    way_back:
+      auto_sync: "Primeiro, o Auto-sync deste Brain é desligado, para os dois não trabalharem ao mesmo tempo."
+      services:
+        one: "Volta ao lugar 1 rotina do Brain 2, como estava."
+        other: "Voltam ao lugar %{count} rotinas do Brain 2, como estavam."
+      names: "%{names}"
+      crontab:
+        one: "Volta 1 linha para a agenda deste computador (crontab)."
+        other: "Voltam %{count} linhas para a agenda deste computador (crontab)."
+      screen: "A tela do Brain 2 não abre sozinha: abra-a pelo ícone dele."
+      stays: "O que você fez no Brain 3 fica no Brain 3."
+      not_there: "O Brain 2 não fica sabendo do que você fez aqui depois da importação."
+      again: "Usar o Brain 3 faz a troca de novo, quando você quiser."
+    notes:
+      wrote_after: "O Brain 2 parou, mas gravou algo depois do seu sim. Isso ficou só na pasta dele: se fizer falta, volte e importe de novo."
+      quiet_already: "O Auto-sync deste Brain já estava desligado."
+      differs:
+        one: "Já havia outro arquivo no lugar de 1 rotina, e o Brain não mexeu nele: %{names}."
+        other: "Já havia outros arquivos no lugar de %{count} rotinas, e o Brain não mexeu neles: %{names}."
+      waits:
+        one: "1 rotina voltou ao lugar, mas o sistema não a ligou agora. Ela liga quando você entrar de novo no computador: %{names}."
+        other: "%{count} rotinas voltaram ao lugar, mas o sistema não as ligou agora. Elas ligam quando você entrar de novo no computador: %{names}."
+    refusals:
+      no_report: "Primeiro importe e confira. A troca só aparece depois de um relatório de conferência que bate."
+      report_off: "O relatório de conferência não bate com o Brain 2. Importe de novo e confira antes de trocar."
+      not_installed: "A troca só funciona num Brain instalado, e este não foi instalado neste computador."
+      nothing_kept: "Não há nada do Brain 2 guardado aqui: ele está como estava."
+      kept_unread: "O Brain não consegue ler o registro do que guardou do Brain 2. Os arquivos continuam na pasta de dados dele, em brain2-switch. Peça ajuda ao seu agente antes de tentar de novo."
+      folder_gone: "A pasta do Brain 2 não está onde estava. Se ela fica num disco externo, confira se ele está ligado, e tente de novo."
+    failures:
+      services_unread: "O Brain não conseguiu ler a pasta das rotinas deste computador."
+      service_unread: "Uma rotina do Brain 2 não diz de qual pasta ela é, e o Brain não mexe no que não reconhece: “%{name}”. Desligue-a no Brain 2 e tente de novo."
+      service_stays: "O sistema não deixou parar uma rotina do Brain 2: “%{name}”. Tente de novo."
+      service_unknown: "O sistema não disse se uma rotina do Brain 2 está ligada: “%{name}”. Tente de novo."
+      crontab_unread: "O Brain não conseguiu ler a agenda deste computador (crontab), onde o Brain 2 pode ter uma rotina."
+      crontab_changed: "A agenda deste computador (crontab) mudou enquanto o Brain a lia. Tente de novo."
+      crontab_stays: "O sistema não deixou mudar a agenda deste computador (crontab). Ela está como estava."
+      processes_unread: "O Brain não conseguiu ver os programas abertos neste computador."
+      screen_unsure: "Há uma tela do Brain 2 aberta, e o Brain não sabe de qual pasta ela é. Feche-a você e tente de novo."
+      screen_stays: "A tela do Brain 2 não fechou. Feche-a você e tente de novo."
+      round_at_work: "O Brain 2 está no meio da rotina dele. Espere ela terminar e tente de novo."
+      round_here: "O Auto-sync deste Brain está no meio de uma rodada. Ele não começa outra: espere essa terminar e tente de novo."
+      still_on: "Algo do Brain 2 ligou de novo enquanto o Brain o parava. Tente de novo."
+      folder_gone: "A pasta do Brain 2 não está onde estava. Se ela fica num disco externo, confira se ele está ligado, e tente de novo."
+      other_kept: "O Brain ainda guarda as rotinas de outro Brain 2. Volte para ele antes de trocar este."
+      copy_broken: "O Brain guardou uma rotina do Brain 2, e a cópia não está como ele a deixou. Nada foi posto no lugar dela. Refaça o agendamento no Brain 2."
+      file: "O Brain não conseguiu mudar um arquivo deste computador: “%{name}”. Ele está como estava."
+      copy: "O backup não terminou, e nada do Brain 2 mudou. Veja o motivo em Backup e tente de novo."
+  gates:
+    submits:
+      brain2:
+        switch: "Usar o Brain 3"
+        back: "Voltar para o Brain 2"
+  runs:
+    kinds:
+      brain2_switch:
+        title: "Usar o Brain 3"
+        steps:
+          copy: "Backup deste Brain"
+          stop: "Parar as rotinas e a tela do Brain 2, com os arquivos guardados à parte"
+          record: "Registrar a troca no histórico"
+      brain2_return:
+        title: "Voltar para o Brain 2"
+        steps:
+          quiet: "Desligar o Auto-sync deste Brain"
+          put_back: "Pôr as rotinas do Brain 2 de volta no lugar"
+          record: "Registrar a volta no histórico"
+  configurations:
+    import_switches:
+      show:
+        title: "A troca e a volta"
+        purpose: "A troca é um job ao vivo, com volta. O Brain 2 continua intacto na pasta dele."
+        use: "Usar o Brain 3"
+        use_note: "O Brain 2 para de rodar neste computador, e o Brain 3 fica no lugar dele. Na ordem:"
+        steps:
+          copy: "Um backup deste Brain."
+          stop: "As rotinas e a tela do Brain 2 param. Os arquivos das rotinas ficam guardados à parte."
+          record: "A troca entra no histórico."
+        not_yet: "Seus agentes, o nome do app e a memória ficam como estão: a troca deles ainda não está pronta."
+        submit: "Usar o Brain 3"
+        submit_again: "Parar o Brain 2 de novo"
+        submit_note: "Primeiro o Brain olha o Brain 2 como ele está agora, e só troca com o seu sim."
+        to_report: "Ir para o relatório"
+        wrote: "O Brain 2 gravou algo depois da importação"
+        wrote_note: "Isso não está aqui, e não vem com a troca. O melhor é importar de novo e conferir antes de trocar. Se trocar assim mesmo, fica só na pasta do Brain 2."
+        import_again: "Importar de novo"
+        anyway: "Trocar assim mesmo"
+        running: "Pode sair desta tela: o job continua sozinho."
+        back: "Voltar depois"
+        back_before: "Depois da troca, este botão põe as rotinas do Brain 2 de volta como estavam. Ele funciona a qualquer momento, mesmo se a troca parar no meio."
+        back_open: "O Brain põe as rotinas do Brain 2 de volta como estavam, e desliga o próprio Auto-sync antes."
+        back_busy: "Espere o job acima terminar."
+        back_keeps: "O que você fez no Brain 3 fica no Brain 3. Cada backup leva o histórico em texto (JSONL)."
+        back_submit: "Voltar para o Brain 2"
+        backup_open: "Abrir Backup"
+      standing:
+        title: "Quem está ligado agora"
+        alone: "Só o Brain 3. As rotinas e a tela do Brain 2 estão paradas."
+        again: "O Brain 2 está ligado de novo, no todo ou em parte."
+        halfway: "A troca não terminou."
+        returned: "O Brain 2. As rotinas dele voltaram ao lugar em %{at}."
+        unseen: "O Brain não consegue ver agora se o Brain 2 está ligado."
+        unread: "O Brain não consegue ler o registro do que guardou do Brain 2. Os arquivos continuam na pasta de dados dele, em brain2-switch."
+        away: "Guardado à parte: %{what}."
+        still_on: "Ligado do Brain 2: %{what}."
+        nothing_on: "Nada do Brain 2 está ligado."
+        what:
+          services:
+            one: "1 rotina"
+            other: "%{count} rotinas"
+          lines:
+            one: "1 linha da agenda"
+            other: "%{count} linhas da agenda"
+          screens:
+            one: "a tela"
+            other: "%{count} telas"
+        auto_sync_on: "O Auto-sync deste Brain está ligado."
+        auto_sync_off: "O Auto-sync deste Brain está desligado: ele não roda nada sozinho."
+        both: "O Auto-sync deste Brain também está ligado: os dois trabalham ao mesmo tempo."
+      card:
+        title: "Brain 2 parado"
+        note: "As rotinas do Brain 2 estão guardadas à parte, e dá para voltar a qualquer momento."
+        open: "Ver a troca e a volta"
+        uninstalling: "O Brain 2 está parado, e só este Brain põe as rotinas dele de volta. Se você quer continuar com ele, volte para o Brain 2 antes de desinstalar."

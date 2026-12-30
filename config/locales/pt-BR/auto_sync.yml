@@ -9,6 +9,7 @@ pt-BR:
     refusals:
       running: "Uma rodada do Auto-sync já está rodando: espere ela terminar."
       importing: "A importação do Brain 2 está em andamento: espere ela terminar para sincronizar."
+      switching: "A troca com o Brain 2 está em andamento: espere ela terminar para sincronizar."
     agent:
       token_name: "Auto-sync %{run}"
       unavailable: "agente indisponível: %{reason}"

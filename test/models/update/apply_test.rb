@@ -35,11 +35,14 @@ class Update::ApplyTest < ActiveSupport::TestCase
     assert_empty enqueued_jobs
   end
 
-  test "waits for the import of a Brain 2" do
-    acting_as(:owner) { Run.create!(kind: Brain2::Import::KIND, arguments: {}, presence: "owner", actor_kind: "user") }
+  test "waits for the import of a Brain 2, and for the switch from it" do
+    { Brain2::Import::KIND => :importing, Brain2::Switch::KIND => :switching, Brain2::Switch::BACK => :switching }.each do |kind, reason|
+      run = acting_as(:owner) { Run.create!(kind:, arguments: {}, presence: "owner", actor_kind: "user") }
 
-    assert_equal I18n.t("update.errors.importing"), assert_raises(Brain::Error::Validation) { acting_as(:owner) { Update::Apply.new.save } }.message
-    assert_nil Update.job.read
+      assert_equal I18n.t(reason, scope: "update.errors"), assert_raises(Brain::Error::Validation) { acting_as(:owner) { Update::Apply.new.save } }.message
+      assert_nil Update.job.read
+      run.delete
+    end
   end
 
   test "waits while a restore switches the folders, and starts the program that does either" do

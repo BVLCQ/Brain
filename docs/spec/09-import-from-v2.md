@@ -191,20 +191,38 @@ replaces the imported database and keeps the one before, until it matches. Only 
 
 ## 4. The switch
 
-The switch is one confirmed live job:
+"Usar o Brain 3" is one confirmed live job, on the third tab of Importar do Brain 2, offered in an installed Brain once a check report matches
+(anything left out is named and does not stop it; records that differ, or a folder that changed under the comparison, do). It is built in four parts
+([checklist](../plan/checklists/P9-03.md), [ADR-0036](../adr/0036-the-switch-from-brain-2.md)):
 
-1. Back up, both locally and as Brain 3's first backup.
-2. Stop Brain 2's routine units and its bridge. Keep their files aside so they can be restored.
+1. Back up this Brain in the owner's backup folder. Without it nothing else happens. (P9-03a)
+2. Stop Brain 2's own services, its lines of the crontab and its bridge. Each file is copied into Brain's data folder and flushed, then named in a
+   journal, then let go by the system, then taken out of its place. (P9-03a)
 3. Re-register the agents: the MCP server `brain3` becomes `brain`, and Brain 2's registrations are removed (with
-   confirmation).
-4. Rename the app from "Brain 3" to "Brain", and take over the agent-facing names (B-10).
+   confirmation). (P9-03b)
+4. Rename the app from "Brain 3" to "Brain", and take over the agent-facing names (B-10). (P9-03c)
 5. Rebuild memory (H-02). In full mode the screen first shows the cost estimate described in
-   [`05`](05-memory.md) §2, and until the owner's yes the LLM reads nothing: the records are kept whole.
-6. Record the switch in history.
+   [`05`](05-memory.md) §2, and until the owner's yes the LLM reads nothing: the records are kept whole. (P9-03d)
+6. Record the switch in history. (P9-03a)
 
-**Going back** is possible after the switch: Configurações › Instância › "Voltar para o Brain 2" restores Brain 2's
-units and registrations, and Brain 2 runs on its untouched folder. Anything done in Brain 3 after the switch stays
-in Brain 3, and a JSONL export is available.
+Until a part is built, the page says that what it changes stays as it is.
+
+**Before his yes** Brain looks at Brain 2 as it is now. When Brain 2 wrote something since the import, the first press starts nothing: it offers
+"Importar de novo", and "Trocar assim mesmo" beside it. The gate names what stops and what stays: a service of his own that names the folder, another Brain 2's. What
+Brain cannot tell stops the switch, in words: a service of Brain 2's that does not say whose it is, a bridge whose command does not name its folder, a crontab or a process list
+that does not read. While Brain 2 is in its daily round, the switch waits for it. What is written after his yes is said by the step.
+
+**Going back** is possible at any moment, after any step, a cut or a restart, with the importer's extension off and on a restored database: "Voltar para o
+Brain 2", on the same page and from a card on Configurações › Instância while something is kept. It is a live job too: this Brain's Auto-sync goes off first, so there are never two; then
+each file goes back with its bytes and its mode, on if it was on, and the crontab as it was. A file that took the place of a kept one stays, and is
+named. The bridge opens with Brain 2, by its icon. Brain 2 runs on its untouched folder. Anything done in Brain 3 stays in Brain 3, and every
+backup has the history as JSONL.
+
+**Which one is on** is what the page says first, read from the disk and from this computer and not from what a job came to: Brain 2 turned on again by itself, or a switch that
+stopped halfway, is seen there. Nothing of this computer is read before the first press.
+
+Both are the owner's in person, at the computer: no command, tool or phone has them. Neither runs beside an import, a backup, a restore, an update, a door's send or a round
+of Auto-sync. Desinstalar does not delete the data folder while Brain 2's files are kept in it.
 
 ## 5. Import parity (the safety net)
 

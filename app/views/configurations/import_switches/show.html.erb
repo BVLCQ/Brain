@@ -1,0 +1,63 @@
+<%# Importar do Brain 2 › A troca e a volta, the owner's pick A of `imp-troca` ("Passos ao vivo"): which of the two is on, the live job with
+    its steps, "Usar o Brain 3", and below, always in sight, how to go back (P9-03a). With the importer off only the way back is here. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+<% if @importer %>
+  <%= render "configurations/imports/tabs", here: :switch %>
+<% else %>
+  <%= hotkey_link_to t("configurations.imports.tabs.back"), settings_instance_path, key: "i", class: "link link-hover self-start text-sm" %>
+<% end %>
+
+<% if @refusal %>
+  <div role="alert" class="alert alert-soft alert-error text-sm" data-switch-refusal><span class="min-w-0 wrap-anywhere"><%= @refusal %></span></div>
+<% end %>
+
+<%= render "configurations/import_switches/standing", standing: @standing if @standing.state %>
+<%= render "runs/run", run: @run, note: (t(".running") if @run.active? && !@run.interrupted?) if @run %>
+
+<% if @wrote %>
+  <section class="card border border-warning bg-base-100" aria-labelledby="switch-wrote" data-switch-wrote>
+    <div class="card-body gap-3">
+      <h2 id="switch-wrote" class="font-semibold"><%= t(".wrote") %></h2>
+      <p class="text-sm"><%= t(".wrote_note") %></p>
+      <div class="flex flex-wrap items-center gap-2">
+        <%= hotkey_link_to t(".import_again"), settings_instance_import_path, key: "n", class: "btn btn-primary" %>
+        <%= hotkey_button_to t(".anyway"), settings_instance_import_switch_path, key: "mod+enter", class: "btn", params: { anyway: true }, form: { class: "contents" }, data: { command: "brain2-switch" } %>
+      </div>
+    </div>
+  </section>
+<% elsif @importer && !@under_way && @standing.state != "alone" && @standing.state != "unread" %>
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="switch-use" data-switch-use>
+    <div class="card-body gap-3">
+      <h2 id="switch-use" class="font-semibold"><%= t(".use") %></h2>
+      <% if @held %>
+        <p class="text-sm" data-switch-held="<%= @held %>"><%= t(@held, scope: "brain2_switch.refusals") %></p>
+        <%= hotkey_link_to t(".to_report"), report_settings_instance_import_path, key: "g", class: "btn btn-sm self-start" unless @held == :not_installed %>
+      <% else %>
+        <p class="text-sm"><%= t(".use_note") %></p>
+        <ol class="list-decimal pl-5 text-sm">
+          <% t(".steps").each_value do |step| %><li><%= step %></li><% end %>
+        </ol>
+        <p class="text-sm text-muted"><%= t(".not_yet") %></p>
+        <div class="flex flex-wrap items-center gap-2">
+          <%= hotkey_button_to (@standing.switched? ? t(".submit_again") : t(".submit")), settings_instance_import_switch_path, key: "mod+enter", class: "btn btn-primary", disabled: @busy,
+            form: { class: "contents" }, data: { command: "brain2-switch" } %>
+          <span class="text-xs text-muted"><%= t(".submit_note") %></span>
+        </div>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="switch-back" data-switch-back>
+  <div class="card-body gap-3">
+    <h2 id="switch-back" class="font-semibold"><%= t(".back") %></h2>
+    <% back = @standing.open? && @standing.state != "unread" %>
+    <p class="text-sm"><%= if !back then t(".back_before") elsif @busy then t(".back_busy") else t(".back_open") end %></p>
+    <p class="text-sm text-muted"><%= t(".back_keeps") %></p>
+    <div class="flex flex-wrap items-center gap-2">
+      <%= hotkey_button_to t(".back_submit"), settings_instance_import_switch_path, method: :delete, key: "v", class: "btn", disabled: !back || @busy, form: { class: "contents" }, data: { command: "brain2-back" } %>
+      <%= hotkey_link_to t(".backup_open"), settings_backup_path, key: "b", class: "btn btn-ghost" %>
+    </div>
+  </div>
+</section>

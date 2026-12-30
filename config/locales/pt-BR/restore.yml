@@ -11,6 +11,7 @@ pt-BR:
       updating: "Uma atualização está em andamento: espere ela terminar para restaurar."
       copying: "Um backup está em andamento: espere ele terminar para restaurar."
       importing: "A importação do Brain 2 está em andamento: espere ela terminar para restaurar."
+      switching: "A troca com o Brain 2 está em andamento: espere ela terminar para restaurar."
       sending: "Um envio ao Drive ou à agenda está em andamento: espere ele terminar para restaurar."
       removing: "O Auto-sync está tirando da agenda blocos de tarefas fechadas: espere ele terminar para restaurar."
       letting_go_restoring: "Uma restauração está em andamento, ou acabou de terminar: espere um instante para apagar o Brain guardado."

@@ -41,6 +41,7 @@ module Curioso
       def keys(_folder, hosts:) = { "name" => Hand.reach("import_keys"), "stamp" => "1", "usable" => [ KEY ], "others" => {}, "hidden" => 0, "unread" => 0 }
       def key_values(_folder, stamp:, names:) = names.index_with { Hand.reach("import_key_values") }
       def state(_folder) = Hand.reach("import_state")
+      def running(_folder, **) = { "services" => [ Hand.reach("import_running") ], "unread" => [] }
     end
   end
 end

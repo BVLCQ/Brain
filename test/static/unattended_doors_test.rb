@@ -19,8 +19,9 @@ class UnattendedDoorsTest < ActiveSupport::TestCase
   end
 
   # What may start a run with nobody there under the one yes of his that stays (J-05), and what calls it; and who may give that yes.
+  # The switch from Brain 2 starts a copy inside a step of its own, which he started in person.
   STANDING = { "public_send(of_a_round? ? :standing : :call" => %w[ app/models/doors/folder/sending.rb ], "AgentRun.standing" => [], "Folder::Round.new" => %w[ lib/brain/extensions/drive.rb ],
-    "Drive.make_missing" => %w[ extensions/opportunity_drive/app/models/opportunity_drive/make_missing.rb ], "Run.start_inside" => %w[ app/models/doors/folder/round.rb ],
+    "Drive.make_missing" => %w[ extensions/opportunity_drive/app/models/opportunity_drive/make_missing.rb ], "Run.start_inside" => %w[ app/models/brain2/switch.rb app/models/doors/folder/round.rb ],
     "let_folders(" => %w[ app/models/door_setting.rb lib/brain/extensions/drive.rb ], "Drive.let(" => %w[ extensions/opportunity_drive/app/models/opportunity_drive/let_sync.rb ] }.freeze
 
   test "the one yes that stays is of the action J-05 names, given and used in one place each" do

@@ -1,6 +1,7 @@
-<%# The import's two parts, as the owner's picks number them; the switch is P9-03's. %>
+<%# The import's three parts, as the owner's picks number them: the last is the switch, which waits for the report (P9-03a). %>
 <%= hotkey_link_to t(".back"), settings_instance_path, key: "i", class: "link link-hover self-start text-sm" %>
 <nav class="tabs tabs-border flex-wrap" aria-label="<%= t(".label") %>">
   <%= hotkey_link_to t(".origin"), settings_instance_import_path, key: "o", class: class_names("tab", "tab-active": here == :origin, "text-muted": here != :origin), aria: { current: ("page" if here == :origin) } %>
   <%= hotkey_link_to t(".report"), report_settings_instance_import_path, key: "r", class: class_names("tab", "tab-active": here == :report, "text-muted": here != :report), aria: { current: ("page" if here == :report) } %>
+  <%= hotkey_link_to t(".switch"), settings_instance_import_switch_path, key: "s", class: class_names("tab", "tab-active": here == :switch, "text-muted": here != :switch), aria: { current: ("page" if here == :switch) } %>
 </nav>

@@ -55,6 +55,7 @@ class Update::Apply
     raise Brain::Error::Validation.new(I18n.t("update.errors.running"), field: "base") if Update.job.running?
     raise Brain::Error::Validation.new(I18n.t("update.errors.restoring"), field: "base") if Backup::Restore.under_way?
     raise Brain::Error::Validation.new(I18n.t("update.errors.importing"), field: "base") if Brain2::Import.at_work?
+    raise Brain::Error::Validation.new(I18n.t("update.errors.switching"), field: "base") if Brain2::Switch.at_work?
 
     plan = { "version" => found["version"], "name" => Update.release_name(found["version"]), "from" => Update.installed_version,
       "package" => found["package"], "package_url" => found["package_url"], "sums_url" => found["sums_url"],

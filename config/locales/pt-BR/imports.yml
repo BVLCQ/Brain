@@ -201,6 +201,7 @@ pt-BR:
       no_room: "Falta espaço no disco: a importação pede cerca de %{needed} e há %{free} livres. Libere espaço e tente de novo."
       extension_off: "A extensão Importar do Brain 2 está desligada."
       running: "Uma importação já está em andamento: espere ela terminar."
+      switching: "A troca com o Brain 2 está em andamento: espere ela terminar e tente de novo."
       copying: "Um backup está em andamento: espere ele terminar e tente de novo."
       restoring: "Uma restauração está em andamento, ou acabou agora: espere ela terminar e tente de novo."
       updating: "Uma atualização está em andamento: espere ela terminar e tente de novo."
@@ -382,6 +383,7 @@ pt-BR:
         back: "Voltar para Instância"
         origin: "1. Origem"
         report: "2. Relatório de conferência"
+        switch: "3. A troca e a volta"
       show:
         title: "Importar do Brain 2"
         purpose: "Importa de uma vez, e nunca mistura com o que já está aqui. O Brain 2 fica intacto."
@@ -464,6 +466,7 @@ pt-BR:
         source: "Pasta %{folder}, versão %{version}, importada em %{at}."
         source_unknown: "Pasta %{folder}, importada em %{at}."
         home: "Ir para o Início"
+        switch: "Usar o Brain 3…"
         setup: "Continuar a configuração"
         open: "Itens abertos"
         records: "Registros"

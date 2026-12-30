@@ -56,6 +56,7 @@ class Brain2::Import
     # What an import may not work beside, in words, or nil: each of them copies, replaces or writes what the import is writing.
     def busy(but: nil)
       reason = if Run.at_work(KIND, but:) then :running
+      elsif Run.at_work(Brain2::Switch::KINDS, but:) then :switching
       elsif Run.at_work(Backup::KIND) then :copying
       elsif Backup::Restore.under_way? || Backup::Restore.unsettled? then :restoring
       elsif Update.job.running? || Update.job.unsettled? then :updating
@@ -81,6 +82,9 @@ class Brain2::Import
     def report
       imported_run&.then { Report.new(it.arguments["report"], at: it.updated_at, ended: it.finished?) }
     end
+
+    # The folder it was made from, as it was then: what the switch compares Brain 2 with (Brain2::Switch).
+    def origin = imported_run&.arguments&.slice("folder", "fingerprint")
 
     # "Apagar a cópia", his act (Q-111 A): on record first, since a file deleted does not come back. Answers how many stayed.
     def delete_copy

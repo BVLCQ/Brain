@@ -9,6 +9,7 @@ class RunReadersTest < ActiveSupport::TestCase
   OTHERS = {
     /\Abackup\z/ => "copies files, and no agent works in it",
     /\Abrain2_import\z/ => "brings originals in, and no agent works in it",
+    /\Abrain2_(switch|return)\z/ => "stops and starts the routines of a Brain 2, and no agent works in it",
     /\A(connection_probe|harness_connect|harness_test)\z/ => "asks the agent whether it answers, and hands it nothing",
     /\A(calendar|folder|page|copy|export)_send\z/ => "a door: the agent gets the approved payload and that door's tools alone",
     /\A(memory|decider)_/ => "Brain's own servers: the memory gets each note again when it changes",

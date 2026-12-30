@@ -232,9 +232,10 @@ class AskedExtensionsTest < ActionDispatch::IntegrationTest
         Brain2::Import.look(typed)
         MemorySetup.current.update_columns(mode: "off") if MemorySetup.current.persisted?
         assert_equal [ "import_key_values" ], Brain2::Import::Keys.look(typed).choices.values.pluck("key")
+        assert_equal [ "import_running" ], Brain2::Switch.running(typed, computer: Struct.new(:reading).new({}))["services"]
       end
     end
-    assert_asked %w[ import_look import_keys import_key_values ]
+    assert_asked %w[ import_look import_keys import_key_values import_running ]
   end
 
   test "reads the portfolio for an agent as the extension whose tool it is" do

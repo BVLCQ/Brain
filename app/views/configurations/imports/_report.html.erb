@@ -10,6 +10,7 @@
 <div class="flex flex-wrap gap-2">
   <%= hotkey_link_to t("configurations.imports.report_body.home"), root_path, key: "h", class: "btn btn-sm btn-primary" %>
   <%= hotkey_link_to t("configurations.imports.report_body.setup"), setup_path, key: "c", class: "btn btn-sm" %>
+  <%= hotkey_link_to t("configurations.imports.report_body.switch"), settings_instance_import_switch_path, key: "u", class: "btn btn-sm" unless Brain2::Switch.held %>
 </div>
 <%= render("configurations/imports/copy", copy:, altered: report.altered?) if copy %>
 

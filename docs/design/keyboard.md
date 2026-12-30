@@ -219,6 +219,10 @@ Relatório de conferência), `i` (Voltar para Instância) and ⌘↵ (Conferir e
 `h` (Ir para o Início) and `c` (Continuar a configuração, which gives way to the live job's `c` while there is no report), and, after an import that took this Brain's place, `v` (Voltar para a anterior) and `b` (Abrir Backup), and `x` (Apagar a cópia) while the temporary copy of a Brain 2 that does not match is there (P9-01d; a comparison that was cut has its live job there too, whose Continuar is `t`). In the
 setup, the import's own step has `i` (Importar do Brain 2).
 
+The import's third tab, A troca e a volta (P9-03a, the owner's pick A of `imp-troca`), has `s` on the three pages, and the report `u` (Usar o Brain 3…). On it: ⌘↵ (Usar o
+Brain 3, or Parar o Brain 2 de novo, or Trocar assim mesmo), `n` (Importar de novo), `g` (Ir para o relatório), `v` (Voltar para o Brain 2) and `b` (Abrir Backup); the live job keeps `t`, `c` and `x`. Instância has
+`v` (Ver a troca e a volta) while something of Brain 2's is kept.
+
 Extensões has `n` (Criar com seu agente) and `m` (Abrir o modo desenvolvedor), and Criar com seu agente (P7-04) has `c` (Copiar o pedido). At a draft (P7-06d) it has
 also `p` (Abrir prévia, or Entrar na prévia; P7-06f), `x` (Cancelar or Fechar e apagar the preview, or the demo in its way), `i` (Instalar como local, or Atualizar a instalada), `u` (Publicar no catálogo…, whose dialog has `c`),
 `n` (Pedir outra) and `d` (Apagar o rascunho…). From one of the drafts, when there are more, j/k and ↵ walk them.

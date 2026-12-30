@@ -245,7 +245,10 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P9-01c | Importar num Brain que já tem dados, e importar de novo | o Brain de antes fica guardado e dá para voltar |
 | P9-01d | Números do próprio Brain 2 no relatório | progresso e saúde lado a lado |
 | P9-02 | Configurações e segredos na importação | segredos nunca exibidos; mapeamento testado |
-| P9-03 | Virada e volta para o Brain 2 (depois da fase 7) | ensaio de volta no demo |
+| P9-03a | Virada: parar o Brain 2, com a volta | ensaio de ida e volta no demo |
+| P9-03b | Virada: os agentes passam a usar o nome `brain` | registros de antes voltam iguais |
+| P9-03c | Virada: nome do app, ícone, comando e celular | tudo volta com a volta |
+| P9-03d | Virada: memória refeita, com a prévia de custo, e o ensaio inteiro | ensaio de volta no demo |
 | P9-04 | (DONO) Usuário 1: importar e virar | dono usando o Brain 3 no dia a dia |
 | P9-05 | Relatório da fase 9 | publicado |
 

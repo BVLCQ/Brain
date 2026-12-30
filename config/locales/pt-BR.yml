@@ -489,6 +489,8 @@ pt-BR:
         health_moves_repaired: "o arquivo já está de volta com o nome dele, e o Brain segue com a cópia"
         health_memory_repaired: "o conserto é um job ao vivo: Cancelar o job o para antes do próximo passo, e o que cada passo fez fica feito"
         run_import_copy_deleted: "a cópia era temporária, e tudo o que havia nela veio da pasta do Brain 2"
+        run_brain2_set_aside: "ela mexeu em rotinas de outro programa; para voltar, use Voltar para o Brain 2, em Instância, que pede o seu sim"
+        run_brain2_put_back: "ela ligou rotinas de outro programa; para trocar de novo, use Usar o Brain 3, em Instância, que pede o seu sim"
         uninstall_started: "instalar de novo traz de volta o serviço, o ícone, o comando e as versões; os dados apagados só voltam de um backup"
         update_started: "voltar à versão anterior perderia o que foi escrito depois da atualização; a versão anterior e uma cópia dos dados de antes dela ficam guardadas até a próxima atualização dar certo, e Configurações › Atualização e Novidades conta o que houve"
     undos:
@@ -2241,6 +2243,7 @@ pt-BR:
       running: "Já há uma atualização em andamento."
       restoring: "Uma restauração está em andamento: espere ela terminar para atualizar."
       importing: "A importação do Brain 2 está em andamento: espere ela terminar para atualizar."
+      switching: "A troca com o Brain 2 está em andamento: espere ela terminar para atualizar."
     refusals:
       agent: "Atualizar é só do dono, na tela Atualização: um agente não atualiza o Brain, nem repassando o pedido do dono."
       unattended: "Atualizar é só do dono, na tela Atualização: nada atualiza o Brain sem ele presente."
@@ -2270,6 +2273,7 @@ pt-BR:
       service_needed: "Para remover as versões ou apagar os dados, remova também o serviço: ele abriria um Brain sem nada para rodar."
       service_unreadable: "O Brain não consegue ler o arquivo do serviço de login, então não se desinstala: o sistema poderia ligar este Brain de novo. Peça ao seu agente para reinstalar o Brain, que refaz esse arquivo, e tente de novo."
       restoring: "Uma restauração ou importação está em andamento e troca os dados deste Brain. Espere ela terminar para desinstalar."
+      brain2_kept: "As rotinas do Brain 2 estão guardadas na pasta de dados deste Brain. Volte para o Brain 2 antes de apagá-la, em Instância › Ver a troca e a volta."
       folder_name: "Para apagar os dados, digite o nome da pasta de dados: %{name}."
     unavailable: "Este Brain não foi instalado nesta máquina: não há serviço, ícone ou versões a remover."
     refusals:
@@ -4109,6 +4113,8 @@ pt-BR:
       run_canceled: "cancelou %{record}"
       run_failed: "parou num erro em %{record}"
       run_import_copy_deleted: "mandou apagar a cópia temporária do Brain 2 que a importação guardou"
+      run_brain2_set_aside: "trocou o Brain 2 pelo Brain 3: as rotinas e a tela do Brain 2 pararam, com volta"
+      run_brain2_put_back: "voltou para o Brain 2: as rotinas dele estão de novo no lugar"
       run_launched: "iniciou %{record}"
       run_resumed: "retomou %{record}"
       run_retried: "tentou de novo %{record}"

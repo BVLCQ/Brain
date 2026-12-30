@@ -67,6 +67,7 @@ Q-132 came up building the install from a Git address (P7-06b), is the owner's, 
 Q-144 came up planning the phone (N-14), is the owner's, and blocks no row but the list in P8-15: it decides what a phone may do.
 Q-145 came up building full mode (P5-13), is the owner's, and blocks no row: it decides whether the memory's LLM starts to read by itself.
 Q-147 came up building the release for Intel Macs (P8-11), is the owner's, and blocks no row: it decides what becomes of them in November 2027.
+Q-148 came up building the switch from Brain 2 (P9-03a), is the owner's, and blocks no row: it decides whether Brain 2's memory server stops too.
 On 2026-12-28 the owner was also shown what these built, to say only what he wanted changed, and he changed nothing: Q-44, Q-47,
 Q-48, Q-52, Q-59, Q-62, Q-65, Q-66, Q-73, Q-74, Q-75, Q-78, Q-91, Q-93, Q-99, Q-103, Q-105, Q-110, Q-113, Q-115 and Q-121.
 Each says so in its entry, and stands as built. The ones he was not shown (Q-33, Q-42, Q-43, Q-45, Q-46, Q-49 to Q-51, Q-53 to Q-58, Q-60,
@@ -1623,3 +1624,17 @@ Intel altogether around then. Apple no longer makes these Macs. From that day a 
 **Recommendation: A.** **Default until the owner answers: A's first half, built in P8-11:** Intel versions come out with the others, on the machine that ends in
 November 2027. If nobody moves it before that, no version comes out for any system, since a release waits for all four. The move and the notice are a
 small row of their own, for the first half of 2027. If D: the platform leaves the release, and the refusal comes back.
+
+### Q-148 When you switch, does Brain 2's memory server stop too? (2026-12-30)
+
+Brain 2's memory runs in a container of its own. The switch stops what Brain 2 does by itself and closes its screen, and leaves this server as it is. When it is on it
+takes memory of the computer.
+
+| Option | Trade-off |
+|---|---|
+| **A** It stays on, and the switch says so before your yes | nothing of the memory is touched, and going back is at once; it goes on using the computer until you turn it off ← **recommended** |
+| **B** The switch stops it, and going back starts it | the computer rests; one more thing to put back, and Brain would command a container it did not make |
+| **C** The switch asks, with a box in the same window | your choice each time; one more thing to read |
+| **D** Brain offers to stop it a month after the switch, if you did not go back | rests in the end; a notice about something you may have forgotten |
+
+**Recommendation: A.** **Default until the owner answers: A, built in P9-03a.** If B or C: a step of the switch, with its way back, in P9-03d, which works on memory.

@@ -265,13 +265,16 @@ How to change it:
 | P9-01c | 9 | Import in the app: into a Brain that has records, and the import again, with the way back ([checklist](checklists/P9-01.md)) | UI | Sim — imp-origem A, imp-relatorio D | P9-01b P6-05c | C-07, C-08 |
 | P9-01d | 9 | Import in the app: Brain 2's own numbers for the goals in the report (Q-111 A: on a temporary copy, deleted once the import matches; his yes is given, [checklist](checklists/P9-01.md)) | UI | Sim — imp-relatorio D | P9-01b | C-07 |
 | P9-02 | 9 | Settings and secrets ([checklist](checklists/P9-02.md)) | code | — | P9-01b | B-12, M-05 |
-| P9-03 | 9 | The switch and the way back | UI | Sim — imp-origem A, imp-relatorio D, imp-troca A | P9-02 P5-13 P7-07 P8-13 P8-14 P8-14b P8-15 P8-15b P8-16 P8-17 P8-18 | B-10, C-07, H-02, N-08, N-14 |
-| P9-04 | 9 | OWNER: user 1 | owner | — | P9-03 | A-06 |
+| P9-03a | 9 | The switch, part 1: a copy, Brain 2's routines and bridge set aside, the History, and "Voltar para o Brain 2" ([checklist](checklists/P9-03.md)) | UI | Sim — imp-origem A, imp-relatorio D, imp-troca A | P9-02 P5-13 P7-07 P8-13 P8-14 P8-14b P8-15 P8-15b P8-16 P8-17 P8-18 | B-10, C-07, N-08, N-14 |
+| P9-03b | 9 | The switch, part 2: the agents (`brain3` → `brain`), Brain 2's own registration kept aside, both ways, and the steps that came later offered to who already switched ([checklist](checklists/P9-03.md)) | UI | Sim — imp-troca A | P9-03a | B-10, C-07 |
+| P9-03c | 9 | The switch, part 3: the names — the app, the icon, the command, the installed window and the phone's address ([checklist](checklists/P9-03.md)) | UI | Sim — imp-troca A | P9-03b | B-10, N-10, N-14 |
+| P9-03d | 9 | The switch, part 4: memory made again, with the cost preview in full mode, and the drill of the whole, there and back ([checklist](checklists/P9-03.md)) | UI | Sim — imp-troca A | P9-03c | H-02, N-08 |
+| P9-04 | 9 | OWNER: user 1 | owner | — | P9-03a P9-03b P9-03c P9-03d | A-06 |
 | P9-05 | 9 | Report | docs | — | P9-04 | — |
-| P10-01 | 10 | Hardening | code | — | P9-01a P9-01b P9-01c P9-01d P9-02 P9-03 P9-04 P9-05 | M-06 |
-| P10-02 | 10 | Accessibility pass | code | — | P9-01a P9-01b P9-01c P9-01d P9-02 P9-03 P9-04 P9-05 | E-01, E-19 |
-| P10-03 | 10 | User guide | docs | — | P9-01a P9-01b P9-01c P9-01d P9-02 P9-03 P9-04 P9-05 | L-07, U5 |
-| P10-04 | 10 | Performance at scale | code | — | P9-01a P9-01b P9-01c P9-01d P9-02 P9-03 P9-04 P9-05 | E-19 |
+| P10-01 | 10 | Hardening | code | — | P9-01a P9-01b P9-01c P9-01d P9-02 P9-03a P9-03b P9-03c P9-03d P9-04 P9-05 | M-06 |
+| P10-02 | 10 | Accessibility pass | code | — | P9-01a P9-01b P9-01c P9-01d P9-02 P9-03a P9-03b P9-03c P9-03d P9-04 P9-05 | E-01, E-19 |
+| P10-03 | 10 | User guide | docs | — | P9-01a P9-01b P9-01c P9-01d P9-02 P9-03a P9-03b P9-03c P9-03d P9-04 P9-05 | L-07, U5 |
+| P10-04 | 10 | Performance at scale | code | — | P9-01a P9-01b P9-01c P9-01d P9-02 P9-03a P9-03b P9-03c P9-03d P9-04 P9-05 | E-19 |
 | P10-05 | 10 | OWNER: retire Brain 2 locally | owner | — | P9-04 | A-04, A-05 |
 | P10-06 | 10 | Final report | docs | — | P0-08 P0-09 P1-17 P1-21 P3-16 P4-15 P5-11 P5-13 P5-13b P7-04b P7-07b P6-09 P8-06 P8-07 P8-10 P8-19 P10-01 P10-02 P10-03 P10-04 P10-05 | M-07 |
 

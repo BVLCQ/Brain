@@ -47,6 +47,9 @@ module Brain2Import
       # What tells the folder as it is now from any other state of it, the program and the file of his keys included.
       def state(folder) = Folder.new(folder).state
 
+      # What of this computer is this Brain 2's, of what the Core read there (Running#sort): for the switch, which stops it.
+      def running(folder, **computer) = Running.new(folder).sort(**computer)
+
       # Which keys his Brain 2 has, by name: what each one opened there, whether its two files say the same of it, and how many
       # lines are not shown. Never a value. `hosts` are each provider's own; `stamp` binds his yes to it.
       def keys(folder, hosts:)

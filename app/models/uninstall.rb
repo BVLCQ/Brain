@@ -41,7 +41,7 @@ class Uninstall
   attribute :confirmation, :string
 
   validate :service_readable, :nothing_switching
-  validate :something_chosen, :service_goes_with_versions_and_data, :folder_named, unless: :blocked?
+  validate :something_chosen, :service_goes_with_versions_and_data, :folder_named, :brain2_not_kept_there, unless: :blocked?
 
   class << self
     # Its event's declaration, as Eventable's act_of answers for a model, so Event#undo refuses it with the reason.
@@ -141,6 +141,11 @@ class Uninstall
 
     def service_goes_with_versions_and_data
       errors.add(:base, I18n.t("uninstalls.errors.service_needed")) if ((items & offered).include?("versions") || delete_data) && items.exclude?("service")
+    end
+
+    # The routines of a Brain 2 that he switched from are kept in the data folder alone (Brain2::Aside).
+    def brain2_not_kept_there
+      errors.add(:base, I18n.t("uninstalls.errors.brain2_kept")) if delete_data && Brain2::Aside.current&.open?
     end
 
     def folder_named

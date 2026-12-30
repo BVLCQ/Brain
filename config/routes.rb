@@ -214,6 +214,8 @@ Rails.application.routes.draw do
         resource :keys, only: :create, path: "chaves", controller: "import_keys"
         # The temporary copy of his Brain 2, kept while the import does not match (P9-01d).
         resource :copy, only: :destroy, path: "copia", controller: "import_copies"
+        # The switch from Brain 2, and the way back (P9-03a).
+        resource :switch, only: %i[ show create destroy ], path: "troca", controller: "import_switches"
       end
     end
 

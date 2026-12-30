@@ -55,6 +55,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # So is naming the folder or the address one comes from (P7-06b): a skill of the package may be what asks the agent.
   # So is the folder a goal's exports go to (P6-04), and the one they go to when a goal has none (P6-08): an agent names no folder of his computer.
   # So is the temporary copy of his Brain 2 that an import kept (P9-01d): an agent neither reads where it is nor takes it away.
+  # So are the switch from Brain 2 and the way back (P9-03a): each stops or starts another program on his computer.
   # So is turning a native extension on, whose code runs inside Brain with all it can do (N-06, ADR-0002, P3-16b's amendment).
   # So is Atualizar agora, which replaces the program (B-16, spec/08 §5), and so is the support bundle, a file his browser hands him
   # (spec/08 §9): what is in it goes through no command (P3-16e).
@@ -67,7 +68,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     configurations/phone_programs#create configurations/phone_ways#create configurations/phone_ways#destroy configurations/phone_devices#update configurations/phone_devices#destroy configurations/phone_accesses#destroy
     configurations/agent_connections#create configurations/agent_connections#destroy configurations/agent_probes#create
     configurations/agent_config_folders#update configurations/agent_scopes#update configurations/connection_probes#create
-    configurations/backup#update configurations/backup_reveals#create configurations/restores#create configurations/restores#destroy configurations/imports#create configurations/import_keys#create configurations/import_copies#destroy
+    configurations/backup#update configurations/backup_reveals#create configurations/restores#create configurations/restores#destroy configurations/imports#create configurations/import_keys#create configurations/import_copies#destroy configurations/import_switches#create configurations/import_switches#destroy
     configurations/extension_store_readings#create configurations/extensions/installations#create
     configurations/extension_offers#create configurations/extension_offers/installations#create
     configurations/extension_drafts/previews#create configurations/extension_drafts/previews#destroy configurations/extension_drafts/removals#create configurations/extensions/removals#create

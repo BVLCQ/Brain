@@ -37,6 +37,9 @@ class Run < ApplicationRecord
   acts :launched, as: :fact, undo: ->(_event, **provenance) { cancel(**provenance) }
   # What he did with what an import left (P9-01d), and not the job's own.
   acts :import_copy_deleted, as: :owner_act, irreversible: "the copy was a temporary one, and all that was in it came from his Brain 2's folder"
+  # The switch from Brain 2 and its way back (Brain2::Switch, P9-03a), each a job with a gate of its own.
+  acts :brain2_set_aside, as: :owner_act, irreversible: "it stopped another program's routines: Voltar para o Brain 2 puts them back, a job with its own yes"
+  acts :brain2_put_back, as: :owner_act, irreversible: "it started another program's routines: Usar o Brain 3 sets them aside again, a job with its own yes"
   acts :retried, :resumed, :canceled, :step_started, :step_done, :step_failed, :failed, :succeeded, as: :fact
 
   validates :status, inclusion: { in: STATUSES.values }
@@ -273,6 +276,15 @@ class Run < ApplicationRecord
   # "Apagar a cópia" (Brain2::Import.delete_copy), on record before the disk is asked. Its line names no folder.
   def record_copy_deletion
     transaction { track_event :import_copy_deleted }
+  end
+
+  # What the switch from Brain 2, and its way back, came to, in numbers alone (Brain2::Switch): once for a run, cut or not.
+  def record_brain2_set_aside(**numbers)
+    transaction { track_event :brain2_set_aside, prov: "declarado", source: "painel", particulars: numbers unless events.exists?(action: "run_brain2_set_aside") }
+  end
+
+  def record_brain2_put_back(**numbers)
+    transaction { track_event :brain2_put_back, prov: "declarado", source: "painel", particulars: numbers unless events.exists?(action: "run_brain2_put_back") }
   end
 
   # Keeps the seals of the events a send is about to ask the agent to write (Doors::Calendar::Sending), before it asks: under one yes
