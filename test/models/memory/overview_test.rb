@@ -65,8 +65,8 @@ class Memory::OverviewTest < ActiveSupport::TestCase
   # P5-10b: the Bancos card's rows, from Brain's own record — the documents confirmed, the work not confirmed yet
   # (queued, waiting, failed), and when the last sync was.
   test "counts each bank's documents, pending work and last sync from its own record" do
-    memory_row = Memory::Document.create!(bank: "memory", document_id: "SRC-0901", signature: "a")
-    memory_row.confirm
+    synced = 3.hours.ago.floor
+    Memory::Document.create!(bank: "memory", document_id: "SRC-0901", signature: "a").confirm(now: synced)
     Memory::Document.create!(bank: "memory", document_id: "DEC-0146", signature: "b")
     Memory::Document.create!(bank: "knowledge", document_id: "SRC-0905", signature: "c", state: "failed")
 
@@ -74,7 +74,7 @@ class Memory::OverviewTest < ActiveSupport::TestCase
 
     assert_equal 1, banks.fetch("memory").documents
     assert_equal 1, banks.fetch("memory").pending
-    assert_in_delta Time.current, banks.fetch("memory").last_sync_at, 2
+    assert_equal synced, banks.fetch("memory").last_sync_at
     assert_not_predicate banks.fetch("memory"), :empty?
 
     assert_equal 0, banks.fetch("knowledge").documents
