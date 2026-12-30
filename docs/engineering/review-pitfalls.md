@@ -862,3 +862,9 @@ runs the three probes before the push.
 238. **"Nothing changed" over everything an app keeps.** An idle Brain writes at five-minute marks. Name what is left out, in the log too.
 239. **A process looked for by the folder in its command line.** Puma and Solid Queue rename themselves. Compare the pids of before and after.
 240. **`CI=true` as the only guard of a script that installs or stops a service.** Some people export it. Ask for what only the job gives.
+241. **An open form where only a closed list is sure.** "Any verb after não" read half of his sentences wrong. Name the few words that say it,
+     and read the rest as before.
+242. **"Não consta" for what was not read.** Nothing told is not nothing found. Say that the question was not understood.
+243. **A new reading judged by its own examples.** Run hundreds of ordinary questions on the base and on the head, and defend each one that
+     changed.
+244. **`Timeout.timeout` around a browser call.** It cuts the driver's connection, and every later call of the test fails with it.
