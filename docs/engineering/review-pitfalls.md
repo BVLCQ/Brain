@@ -898,3 +898,8 @@ runs the three probes before the push.
 263. **`$!` after a shell function in the background is the subshell's number.** The stop missed the server, which kept its port, and the next one
      moved to a port of the owner's. Start the program itself, set every port, and refuse to start while one is taken.
 264. **daisyUI's `alert` is a grid of columns**: sentences side by side go in one child.
+265. **An undo that calls the row's own method skips what the switch does around it.** Undo by the road the button takes.
+266. **A cookie cleared on the redirect makes the next address a stranger's.** Leave a word that says what ended, with no secret in it.
+267. **A rule about age reddens the tests that move the clock between the press and the job.** Look for `travel` in the whole test folder.
+268. **A test helper that asks this machine what it has** (a program in the `PATH`) passes on the Mac and fails in the CI's container. Hand it, as
+     the runner is handed.
