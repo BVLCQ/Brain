@@ -10,7 +10,7 @@ module Extension::Switchable
     # still asks its own consent. An unattended run never does (D-10).
     owner_acts :enabled
     brain2_words none: "Brain 2 had no extensions"
-    acts :enabled, as: :fact, opposite: :disabled, withdraws: true, undo: ->(_event, prov: nil, source: nil, **) { turn_off(prov:, source:) }
+    acts :enabled, as: :fact, opposite: :disabled, withdraws: true, undo: ->(_event, prov: nil, source: nil, **) { native? ? Extension::Natives.turn_off(name, prov:, source:) : turn_off(prov:, source:) }
     acts :disabled, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { Extension::Activation.new(name).refuse_unseen; turn_on(prov:, source:, skills: self.class.accepted_skills(name).values, reads: accepted_reads.to_a.map { "#{name}@#{it}" }) }
     acts :skills_accepted, as: :owner_act, irreversible: "he read the text; turning the extension off stops serving it"
 

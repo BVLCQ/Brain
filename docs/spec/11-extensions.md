@@ -486,7 +486,8 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
   requirement, or the last provider of its capability. What only enhanced it stays on. Each switch records
   `extension_disabled`, naming the dependency that caused it. Every presence can turn extensions off, so the kill
   switch can run unattended (R15). Nothing is deleted (R14). By command it is `settings.extension_off`, and `settings.native_off` for a
-  native, whose code is out only by its own switch.
+  native, whose code is out only by its own switch. Desfazer on the event that turned a native on is that
+  same switch: the boot file, the points and the start again go with the row.
 - **Doors** (O-07). A door an extension declares is open only while its extension is on and the owner has consented
   to it (`DoorSetting#open?`, which `Outbound::Policy` reads for a door's purpose; a saved door whose extension is no
   longer loaded is closed, and still turns off and back), which is turning its switch on (`DoorSetting#turn_on`, an owner act: the owner in person or relayed, never an

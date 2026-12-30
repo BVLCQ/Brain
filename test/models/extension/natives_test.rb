@@ -100,6 +100,22 @@ class Extension::NativesTest < ActiveSupport::TestCase
     assert_equal restarts + 2, @restarts
   end
 
+  test "undoing the event that turned one on does all that its switch does, once the undo is committed" do
+    acting_as(:owner) { Extension::Natives.turn_on("forno_painel") }
+    Brain::NativeExtensions.required << "forno_painel"
+    restarts, asked_inside = @restarts, nil
+    event = Extension.find_by!(name: "forno_painel").events.where(action: "extension_enabled").sole
+
+    Event.transaction do
+      acting_as(:owner) { event.undo }
+      asked_inside = @restarts
+    end
+
+    assert_not Extension.find_by!(name: "forno_painel").enabled
+    assert_empty native_state.read["on"]
+    assert_equal [ restarts, restarts + 1 ], [ asked_inside, @restarts ]
+  end
+
   test "turning developer mode off turns every native extension off, drops a pending restore, and loads nothing next" do
     acting_as(:owner) { Extension::Natives.turn_on("forno_painel") }
     native_state.update { it["restore"] = { "id" => "abc", "names" => [ "forno_painel" ] } }

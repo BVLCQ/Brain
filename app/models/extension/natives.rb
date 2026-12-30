@@ -104,13 +104,13 @@ module Extension::Natives
 
     # Turns one off, open to every presence like any extension's switch (R15), with whatever native needs it. The boot file
     # first, then the rows; its pages and commands leave this process at once, and Brain starts again so its code leaves
-    # memory too, once nothing would be cut when it was not him who pressed it (restart_waits?).
+    # memory too, once nothing would be cut when it was not him who pressed it (restart_waits?). The undo of turning it on is this too.
     def turn_off(name, prov: nil, source: nil)
       row = Extension.native.find_by!(name: name.to_s)
       going, awaited = going_off_with(row), leaving?
       write_file { it["on"] -= going }
       row.turn_off_native(prov:, source:)
-      unload(going, awaited:)
+      ActiveRecord.after_all_transactions_commit { unload(going, awaited:) }
       row.reload
     end
 
