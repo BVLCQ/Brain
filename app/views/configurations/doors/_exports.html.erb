@@ -5,11 +5,7 @@
 <div class="flex min-w-0 flex-col gap-2">
   <h3 class="text-xs uppercase tracking-wider text-muted"><%= t(".folder") %></h3>
   <p class="text-sm wrap-anywhere" data-export-folder><%= folder.default? ? t(".own") : theirs(folder.path.basename.to_s.scrub) %></p>
-  <% if (service = folder.synced) %>
-    <p class="text-xs text-warning" data-export-synced><%= t(".synced", service:) %></p>
-  <% elsif folder.whereabouts == :unknown %>
-    <p class="text-xs text-warning" data-export-unknown><%= t("configurations.privacy.show.unsure") %></p>
-  <% end %>
+  <%= render "exports/whereabouts", folder: %>
   <%= form_with url: settings_export_folder_path, method: :patch, scope: :exports, id: "exports_folder", class: "flex min-w-0 flex-col gap-1",
         data: { live_until_asked: refusal.present? || nil } do |form| %>
     <%= form.label :export_folder, t(".other"), for: "exports_folder_path", class: "label text-sm" %>

@@ -1,0 +1,8 @@
+<%# What Brain knows of where the files of an export's folder may go (LocalFolder#whereabouts), beside each place that writes there: Portas,
+    a goal's page and the panel of any extension's. Nothing is said of Brain's own folder. %>
+<% case folder.whereabouts %>
+<% when :synced %>
+  <p class="text-xs text-warning" data-export-synced><%= t("exports.panel.synced", service: folder.synced) %></p>
+<% when :unknown %>
+  <p class="text-xs text-warning" data-export-unknown><%= t("exports.panel.unknown") %></p>
+<% end %>

@@ -72,6 +72,20 @@ class GoalExportTest < ActionDispatch::IntegrationTest
     assert_select "[data-export-synced]", text: /Google Drive/
   end
 
+  test "says that nobody can tell where a folder's files go, his or the general one, and nothing of Brain's own" do
+    get PAGE
+    assert_select "[data-export-synced], [data-export-unknown]", 0
+
+    goal.update_columns(export_folder: File.join(Dir.home, "Documents"))
+    get PAGE
+    assert_select "[data-export-unknown]", text: /não sabe se algo copia os arquivos para fora/
+
+    goal.update_columns(export_folder: nil)
+    Preference.current.tap { it.export_defaults = { "exports" => { "folder" => "/Volumes/nas" } } }.save!
+    get PAGE
+    assert_select "[data-export-unknown]", 1
+  end
+
   test "lets no agent name a folder of the computer or a new one of Drive, by any door" do
     %i[ relay write unattended ].each do |kind|
       patch FOLDER, params: { goal: { export_folder: his.to_s }, quote: "põe nessa pasta" }.to_json, headers: mcp_headers(mcp_token(kind)).merge("Accept" => "application/json")

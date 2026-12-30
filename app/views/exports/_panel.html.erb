@@ -3,6 +3,7 @@
 <section class="card card-border bg-base-100" aria-labelledby="export-panel-title" data-export-panel="<%= panel.kind.key %>">
   <div class="card-body gap-3">
     <h2 id="export-panel-title" class="text-lg font-semibold"><%= t("exports.panel.title") %></h2>
+    <%= render "exports/whereabouts", folder: panel.place.folder %>
     <%= render "exports/form", panel:, submit:, key: "e" %>
     <p class="text-xs text-muted"><%= t("exports.panel.about") %></p>
   </div>

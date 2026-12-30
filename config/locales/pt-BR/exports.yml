@@ -57,6 +57,8 @@ pt-BR:
       title: "Exportar"
       destination: "Destino"
       local: "Pasta de exportação"
+      synced: "A pasta de exportação parece ser do %{service}: o que é gravado nela pode sair deste computador."
+      unknown: "O Brain grava na pasta de exportação e não sabe se algo copia os arquivos para fora. Mesa e Documentos podem ir para o iCloud ou o OneDrive, e uma pasta de rede fica em outro computador."
       local_note: "Vai sempre para lá: o Drive recebe o mesmo texto."
       drive: "Google Drive (pelo agente)"
       drive_closed: "Para usar, ligue o Google e a porta Docs."

@@ -10,9 +10,7 @@
     <div class="flex min-w-0 flex-col gap-2">
       <p class="text-xs uppercase tracking-wider text-muted"><%= t("planning.goal.export.folder") %></p>
       <p class="text-sm wrap-anywhere" data-export-folder><%= panel.place.own? ? theirs(folder.path.basename.to_s.scrub) : t("planning.goal.export.general") %></p>
-      <% if (service = folder.synced) %>
-        <p class="text-xs text-warning" data-export-synced><%= t("planning.goal.export.synced", service:) %></p>
-      <% end %>
+      <%= render "exports/whereabouts", folder: %>
       <%= form_with url: goal_export_folder_path(goal.code), method: :patch, scope: :goal, id: "goal_export_folder", class: "flex min-w-0 flex-col gap-1",
             data: { live_until_asked: folder_refusal.present? || nil } do |form| %>
         <%= form.label :export_folder, t("planning.goal.export.other"), for: "goal_export_folder_path", class: "label text-sm" %>

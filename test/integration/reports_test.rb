@@ -300,6 +300,19 @@ class ReportsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "says beside Exportar what Brain knows of where the folder's files go" do
+    ask tipo: "projeto", projeto: "PROJ-91"
+    get "/relatorios/REL-0001"
+    assert_select "[data-export-panel]", 1
+    assert_select "[data-export-synced], [data-export-unknown]", 0
+
+    { "/Volumes/nas" => [ "unknown", /não sabe se algo copia os arquivos para fora/ ], "/casa/Google Drive/Brain" => [ "synced", /parece ser do Google Drive/ ] }.each do |folder, (kind, said)|
+      Preference.current.tap { it.export_defaults = { "exports" => { "folder" => folder } } }.save!
+      get "/relatorios/REL-0001"
+      assert_select "[data-export-panel] [data-export-#{kind}]", { count: 1, text: said }, folder
+    end
+  end
+
   test "says of a report exported another day when it was exported, and of which day its numbers are, and no more" do
     made = Current.today
     ask tipo: "projeto", projeto: "PROJ-91"

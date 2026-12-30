@@ -240,7 +240,7 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
   - Optionally, a **Google Drive folder**, given by its link and written with the agent's Drive tools.
 
   The choice is remembered for each export kind (J-03), and for each goal; an agent names no new folder, of the computer or of Drive. The local folder is chosen by the owner in person, and it is none of
-  Brain's own, the system's or a repository's; one a cloud service syncs is accepted, and named.
+  Brain's own, the system's or a repository's; one a cloud service syncs is accepted, and named. Beside every Exportar, as on Portas, the page says when the folder is such a one or when nobody can tell where its files go.
 - **Replace.** A new export of the same kind and subject replaces the older file at each destination. The replaced
   version is kept (locally in `.previous/`, on Drive as a file revision), so Desfazer can restore it.
   - **Locally, only a file with the bytes Brain wrote is replaced or taken back.** One he edited, or that was already there, stops
