@@ -130,18 +130,222 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
     end
   end
 
+  test "signals only the program that is Brain 2's at that moment, by its number and its command" do
+    vim = "/usr/bin/vim /home/voce/receitas.txt"
+    after = ->(argv) { @machine.calls.index { argv === it }&.then { |at| @machine.calls.drop(at + 1) } }
+    # The number goes to another program while the routines are let go; or between the look at the screens and the signal.
+    { "while the routines go" => -> { after.(->(argv) { argv[1] == "bootout" }) }, "after the look" => -> { after.(%w[ crontab - ])&.then { it if it.count { |argv| argv.first == "ps" } > 1 } } }.each do |moment, came|
+      install_brain2
+      @machine.before = -> { @machine.processes[4242] = vim if came.call }
+      run = switch!
+      assert_equal [ [], { 4242 => vim }, "concluido" ], [ @machine.calls.select { it.first == "kill" }, @machine.processes, run.status ], moment
+    end
+  end
+
+  test "a number used again as the screen closes is not the screen" do
+    @machine.heir = "/usr/bin/vim /home/voce/receitas.txt"
+    assert_equal "concluido", switch!.status
+    assert_equal({ 4242 => @machine.heir }, @machine.processes)
+  end
+
+  test "a screen and a round started through a link are Brain 2's" do
+    link = @workspace.join("bin").tap(&:mkpath).join("brain").tap { File.symlink(@brain2.join("brain"), it) }
+    @machine.open_bridge(command: "/opt/homebrew/bin/python3 #{link} serve --port 8787")
+    assert_includes plan.lines.map(&:to_s), I18n.t("brain2_switch.plan.screen")
+    assert_equal "concluido", switch!.status
+    assert_empty @machine.processes
+
+    install_brain2
+    @machine.open_bridge(pid: 7, command: "python3 #{link} nightly")
+    assert_equal I18n.t("brain2_switch.failures.round_at_work"), assert_raises(Brain::Error::Validation) { plan }.message
+  end
+
+  test "reads the accents of a command as ps prints them with no language" do
+    folder = write_bakery(@workspace.join("maçã pão à")).tap { it.join("brain").write("#!\n") }
+    printed = "#{folder}/brain".gsub(/[^\x00-\x7F]/) { |letter| letter.bytes.map { it == 0xA0 ? "\\240" : it < 0xA0 ? "M^#{(it - 0x80 + 64).chr}" : "M-#{(it & 0x7F).chr}" }.join }
+    assert_includes printed, "M-CM-'"
+    @machine.processes.replace(7 => "#{printed} serve", 8 => "/bin/echo M-C")
+    assert_equal [ "#{folder}/brain serve", "/bin/echo M-C" ], Brain2::Computer.new.processes.map { it["command"] }
+    assert_equal [ 7 ], on_a_mac { Brain2::Switch.running(folder.to_s) }["screens"]
+  end
+
+  test "the way back turns this Brain's Auto-sync off again when he turned it on since it stopped" do
+    { "failed" => :retry, "cut" => :resume }.each do |how, take_up|
+      install_brain2
+      switch!
+      run = start_back
+      kept = Brain2::Aside.place.glob("0001/*idle.plist").first
+      bytes = kept.binread
+      if how == "failed"
+        kept.write("torto")
+        go_back!(run)
+        kept.binwrite(bytes)
+      else
+        @machine.before = -> { raise Switching::Cut }
+        assert_raises(Switching::Cut) { go_back!(run) }
+        @machine.before = nil
+      end
+      assert_equal "pulado", run.reload.steps.find_by(key: "quiet").state, how
+      acting_as(:owner) { Preference.current.change_auto_sync(enabled: true) }
+      acting_as(:owner) { on_a_mac { assert run.public_send(take_up) } }
+
+      queue(AutoSync::KIND) do
+        go_back!(run)
+        assert_empty @machine.loaded, "#{how}: nothing goes back beside a round of this Brain"
+        assert_equal [ "falhou", I18n.t("brain2_switch.failures.round_here") ], [ run.status, run.steps.find(&:failed?)&.message ], how
+      end
+      acting_as(:owner) { Preference.current.change_auto_sync(enabled: true) }
+      acting_as(:owner) { on_a_mac { run.retry } }
+      assert_equal "concluido", go_back!(run).status, how
+      assert_equal [ false, @before ], [ AutoSync::Settings.current.enabled?, @machine.picture ], how
+      assert_match(/O Auto-sync deste Brain tinha sido ligado de novo/, run.steps.find_by(key: "put_back").message, how)
+    end
+  end
+
+  test "a switch taken up after Brain 2 came back on does not say that only this one is on" do
+    run = start_switch
+    just_before(Brain2::Switch, :numbers) { raise Switching::Cut }
+    assert_raises(Switching::Cut) { switch!(run) }
+    @machine.install "com.segundo-cerebro.idle"
+    acting_as(:owner) { on_a_mac { assert run.reload.resume } }
+
+    assert_equal "concluido", switch!(run).status
+    assert_equal [ "again", { "services" => 1 } ], standing.then { [ it.state, it.on ] }
+  end
+
+  test "a crontab that comes empty on the way back is not written over" do
+    switch!
+    left, run = @machine.crontab, start_back
+    @machine.refuse << /\Acrontab -l/
+    @machine.code = 1
+    go_back!(run)
+    assert_equal [ "falhou", I18n.t("brain2_switch.failures.crontab_empty") ], [ run.status, run.steps.find(&:failed?).message ]
+    assert_equal left, @machine.crontab
+
+    @machine.refuse.clear
+    acting_as(:owner) { on_a_mac { run.retry } }
+    assert_equal "concluido", go_back!(run).status
+    assert_equal @before, @machine.picture
+  end
+
+  test "a crontab that had only Brain 2's line gets it back" do
+    install_brain2(crontab: "#{@machine.line}\n")
+    switch!
+    assert_equal "", @machine.crontab
+    assert_equal "concluido", go_back!.status
+    assert_equal @before, @machine.picture
+  end
+
+  test "writes nothing over a crontab that is not the one it read" do
+    computer = Brain2::Computer.new
+    refused = assert_raises(Brain2::Computer::Refused) { computer.write_crontab("outra\n", was: "a de antes\n") }
+    assert_equal [ :crontab_changed, @before[:crontab] ], [ refused.reason, @machine.crontab ]
+  end
+
+  test "a file that changed while the system let it go is not deleted, and comes back on" do
+    run, file, novo = start_switch, @machine.agents.join("com.segundo-cerebro.idle.plist"), @machine.plist("com.segundo-cerebro.idle") + "<!-- novo -->"
+    changed = false
+    @machine.before = -> { changed ||= file.write(novo) if @machine.calls.last[1] == "bootout" }
+    switch!(run)
+    assert_equal [ "falhou", novo ], [ run.status, file.read ]
+
+    @machine.before = nil
+    acting_as(:owner) { on_a_mac { run.retry } }
+    assert_equal "concluido", switch!(run).status
+    go_back!
+    assert_equal [ novo, @before[:loaded] ], [ file.read, @machine.loaded ]
+  end
+
+  test "a service is known to the system by the label inside its file" do
+    @machine.install "com.segundo-cerebro.nightly", @machine.plist("com.segundo-cerebro.nightly.antiga")
+    @before = @machine.picture
+    assert_equal "concluido", switch!.status
+    assert_empty @machine.loaded
+    go_back!
+    assert_equal @before, @machine.picture
+  end
+
+  test "the copy, then the journal, are on the disk before the system lets a service go" do
+    log = []
+    was, Brain2::Aside.disk = Brain2::Aside.disk, DurableSpy.new(log)
+    @machine.before = -> { log << [ :run, @machine.calls.last[1] ] }
+    switch!
+    first = log.first(log.index([ :run, "bootout" ])).select { it.first == :file }.map { File.basename(it.last) }
+    assert_equal %w[ 1-com.segundo-cerebro.idle.plist journal.json ], first.last(2)
+  ensure
+    Brain2::Aside.disk = was
+  end
+
+  test "does not mix the routines of two Brain 2s" do
+    switch!
+    journal = Brain2::Aside.place.join("0001/journal.json")
+    journal.write(JSON.generate(JSON.parse(journal.read).merge("folder" => write_bakery(@workspace.join("outra")).to_s)))
+    @machine.install "com.segundo-cerebro.idle"
+    before = @machine.picture
+    run = switch!
+    assert_equal [ "falhou", I18n.t("brain2_switch.failures.other_kept") ], [ run.status, run.steps.find(&:failed?).message ]
+    assert_equal before, @machine.picture
+  end
+
+  test "each job is in the History once, however many times its last step runs" do
+    { switch! => :record_brain2_set_aside, go_back! => :record_brain2_put_back }.each do |run, record|
+      assert_no_difference(-> { Event.count }) { acting_as(:owner) { run.public_send(record, **Brain2::Switch.numbers) } }
+    end
+  end
+
+  test "nobody can tell while a screen does not say whose it is" do
+    switch!
+    @machine.open_bridge(pid: 7, command: "python3 ./brain serve")
+    assert_equal [ "unseen", nil ], standing.then { [ it.state, it.on ] }
+  end
+
+  test "after the way back, says what of Brain 2 is not in place or not on" do
+    switch!
+    go_back!
+    assert_equal [ "returned", {} ], standing.then { [ it.state, it.lost ] }
+    @machine.loaded.delete("com.segundo-cerebro.idle")
+    assert_equal [ "returned_short", { "services" => 1 } ], standing.then { [ it.state, it.lost ] }
+    @machine.agents.children.each(&:delete)
+    @machine.crontab = ""
+    assert_equal [ "returned_short", { "services" => 3, "lines" => 1 } ], standing.then { [ it.state, it.lost ] }
+    @machine.refuse << /\Acrontab -l/
+    @machine.code = 2
+    assert_equal "unseen", standing.state
+  end
+
+  test "a checkout, or a Brain that is not installed, asks this computer for nothing, with something kept too" do
+    switch!
+    @machine.calls.clear
+    @health_machine.installed = false
+    assert_equal [ "unseen", {}, nil ], standing.then { [ it.state, it.away, it.on ] }
+    assert_equal I18n.t("brain2_switch.refusals.not_installed"), assert_raises(Brain::Error::Validation) { start_back }.message
+    assert_empty @machine.calls
+  end
+
+  test "Desinstalar waits for either job" do
+    messages = -> { Uninstall.new(items: %w[ service ]).tap(&:valid?).errors.full_messages }
+    [ -> { start_switch }, -> { start_back } ].each do |start|
+      run = start.call
+      assert_includes messages.call, I18n.t("uninstalls.errors.switching")
+      switch!(run)
+      assert_not_includes messages.call, I18n.t("uninstalls.errors.switching")
+    end
+  end
+
   test "waits for a round of Brain 2, and says what it cannot tell, with nothing changed" do
     { round_at_work: -> { @machine.open_bridge(pid: 7, command: "python3 #{@brain2}/brain nightly") },
       screen_unsure: -> { @machine.open_bridge(pid: 7, command: "python3 ./brain serve") },
       service_unread: -> { @machine.install("com.segundo-cerebro.decider", "<plist>", load: false) },
       crontab_unread: -> { @machine.refuse << /\Acrontab -l/; @machine.code = 2 },
+      line_unread: -> { @machine.crontab = "0 9 * * * cd ~/padaria && ./brain nightly # segundo-cerebro nightly\n" },
       processes_unread: -> { @machine.refuse << /\Aps / } }.each do |reason, break_it|
       install_brain2
       run = start_switch
       break_it.call
       before = @machine.picture
 
-      assert_equal I18n.t(reason, scope: "brain2_switch.failures", name: "com.segundo-cerebro.decider.plist"), assert_raises(Brain::Error::Validation) { plan }.message
+      name = reason == :line_unread ? @machine.crontab.chomp : "com.segundo-cerebro.decider.plist"
+      assert_equal I18n.t(reason, scope: "brain2_switch.failures", name:), assert_raises(Brain::Error::Validation) { plan }.message
       assert_equal "falhou", switch!(run).status, reason
       assert_equal before, @machine.picture, reason
       assert_nil Brain2::Aside.current, reason
@@ -205,9 +409,10 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
     other = @workspace.join("outra").tap(&:mkpath)
     @machine.install "com.segundo-cerebro.nightly.outra-11111111", @machine.plist("x", folder: other)
     @machine.install "com.voce-demo.forno", @machine.plist("x")
-    @machine.crontab += "#{@machine.line(other)}\n"
+    @machine.crontab += "#{@machine.line(other)}\n0 7 * * * cd #{@brain2} && ./brain digest\n"
 
     said = plan.lines.map(&:to_s).join("\n")
+    assert_match(/1 linha da agenda deste computador que cita a pasta.*cd .*padaria && \.\/brain digest/m, said)
     assert_match(/1 rotina que cita a pasta.*com\.voce-demo\.forno\.plist.*2 rotinas de outro Brain 2/m, said)
     switch!
     assert_equal %w[ com.segundo-cerebro.nightly.outra-11111111.plist com.voce-demo.forno.plist ], @machine.picture[:files].keys.sort
@@ -221,6 +426,7 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
 
     assert_equal "de outra pessoa", @machine.agents.join("com.segundo-cerebro.idle.plist").read
     assert_match(/Já havia outro arquivo no lugar de 1 rotina.*com\.segundo-cerebro\.idle\.plist/, back.steps.find_by(key: "put_back").message)
+    assert_not_includes @machine.loaded, "com.segundo-cerebro.idle", "nor turns it on"
   end
 
   test "keeps what he changed in his crontab meanwhile, and gives back only its lines" do
@@ -272,6 +478,17 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
     just.steps.first.fail_with("x")
     %i[ agent relay unattended ].each { |who| assert_raises(Brain::Error, who.to_s) { acting_as(who) { just.retry } } }
     assert_equal @before, @machine.picture
+
+    acting_as(:owner) { on_a_mac { run.reload.retry } }
+    switch!(run)
+    way_back = on_a_mac { acting_as(:owner) { Brain2::Switch.way_back } }
+    %i[ agent relay unattended system ].each { |who| assert_raises(Brain::Error, who.to_s) { acting_as(who) { Brain2::Switch.start_back(way_back) } } }
+    assert_raises(Brain::Error::ForbiddenPresence) { Current.set(presence: "owner", via: "phone") { Brain2::Switch.start_back(way_back) } }
+    back = start_back
+    back.update!(status: Run::STATUSES[:failed])
+    back.steps.first.fail_with("x")
+    %i[ agent relay unattended ].each { |who| assert_raises(Brain::Error, who.to_s) { acting_as(who) { back.retry } } }
+    assert_empty @machine.loaded
   end
 
   test "is not offered before a report that matches, nor in a Brain that is not installed" do
@@ -289,7 +506,7 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
   end
 
   test "never works beside an import, a copy, a round of Auto-sync or another switch, both ways round" do
-    seen = plan
+    seen, available = plan, Backup::Restore.availability
     queue(Backup::KIND) { assert_busy(:copying) { Brain2::Switch.start(seen) } }
     queue(AutoSync::KIND) { assert_busy(:syncing) { Brain2::Switch.start(seen) } }
     queue(Brain2::Import::KIND) { assert_busy(:running) { Brain2::Switch.start(seen) } }
@@ -297,8 +514,13 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
       assert_busy(:switching) { Brain2::Switch.start(seen) }
       assert_equal I18n.t("auto_sync.refusals.switching"), AutoSync.busy
       assert_equal I18n.t("imports.refusals.switching"), Brain2::Import.busy
-      assert_nil AutoSync::Schedule.tick
-      available, Backup::Restore.availability = Backup::Restore.availability, -> { true }
+      assert_equal I18n.t("backups.refusals.switching"), Backup.busy
+      assert_equal I18n.t("exports.refusals.drive_switching"), Export::Drive.busy
+      assert_equal I18n.t("doors.calendar.sending.switching"), Doors::Calendar::Sending.busy
+      assert_equal I18n.t("doors.folder.sending.switching"), Doors::Folder::Sending.busy
+      assert_no_difference(-> { Run.count }) { Backup::Schedule.tick(schedule: Struct.new(:settings) { def due?(_) = true }.new(Backup::Settings.current)) }
+      assert_no_difference(-> { Run.count }, "with a round due") { due_round }
+      Backup::Restore.availability = -> { true }
       refused = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Current.set(via: "ui") { Backup::Restore.send(:start, nil, by: Backup::InPerson.now) } } }
       assert_match(/A troca com o Brain 2 está em andamento/, refused.message)
     ensure
@@ -360,6 +582,12 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
   end
 
   private
+    # The schedule's look at the very time of a round.
+    def due_round
+      acting_as(:owner) { Preference.current.arrange_auto_sync(AutoSync::Settings.current.with(enabled: true, times: [ "05:00" ])) }
+      acting_as(:system) { AutoSync::Schedule.tick(now: Current.zone.parse("#{Current.today} 05:01")) }
+    end
+
     def plan = on_a_mac { acting_as(:owner) { Brain2::Switch.plan } }
     def events(action, run = nil) = Event.where({ action:, eventable_id: run&.id }.compact)
 

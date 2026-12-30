@@ -1,0 +1,62 @@
+{
+  "name": "P9-03a-depois",
+  "description": "After the way back (P9-03a): the page when a routine that went back is gone, and the card on Instância while a new switch is stopped halfway.",
+  "seed": "Right after P9-03a.json, on the same scratch Brain: remove com.segundo-cerebro.idle.plist from the scratch HOME and let the stand-in refuse the nightly once more, with the text evidencia-p9-03a-depois in the data folder's launch-code (mode 0600). Made anew, with P9-03a.json, before each run.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03a-depois"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "wait_for": "[data-switch-standing=returned_short]"
+    },
+    {
+      "expect_text": "nem todas estão no lugar e ligadas agora"
+    },
+    {
+      "expect_text": "Falta: 1 rotina"
+    },
+    {
+      "screenshot": "p9-03a-14-voltou-incompleto"
+    },
+    {
+      "click": "[data-command=brain2-switch]"
+    },
+    {
+      "wait_for": "[data-switch-wrote]"
+    },
+    {
+      "click": "[data-switch-wrote] [data-command=brain2-switch]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "li[data-step=stop][data-state=falhou]",
+      "timeout": 30000
+    },
+    {
+      "goto": "/configuracoes/instancia"
+    },
+    {
+      "expect_text": "Troca do Brain 2"
+    },
+    {
+      "expect_text": "A troca não terminou."
+    },
+    {
+      "screenshot": "p9-03a-15-instancia-no-meio"
+    }
+  ]
+}

@@ -16,7 +16,7 @@ module Switching
     setup do
       empty_the_brain
       acting_as(:owner) { Extension.turn_on("brain2_import") }
-      @brain2 = write_bakery(@workspace.join("padaria"))
+      @brain2 = write_bakery(@workspace.join("padaria")).tap { it.join("brain").write("#!/usr/bin/env python3\n") }
       @health_machine.installed = true
       acting_as(:owner) { Preference.current.arrange_backup({ "folder" => folder.to_s, "weekday" => 7, "time" => "03:00", "keep" => 4 }) }
       install_brain2

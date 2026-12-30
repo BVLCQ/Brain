@@ -24,7 +24,7 @@ class Backup::Schedule
         Backup::Restore::Outcome.ask_again
         next if Backup::Restore::Packages.start_again
         Backup::Restore::Outcome.settle
-        next if Run.at_work(Backup::KIND) || Backup::Restore.under_way? || Brain2::Import.at_work?
+        next if Run.at_work(Backup::KIND) || Backup::Restore.under_way? || Brain2::Import.at_work? || Brain2::Switch.at_work?
 
         folder = Backup::Folder.current(schedule.settings)
         sweep(folder)

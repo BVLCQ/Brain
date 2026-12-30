@@ -151,7 +151,62 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     import_brain2
     switch!
     get "/configuracoes/instancia/desinstalar"
-    assert_select "[data-uninstall-brain2]", text: /volte para o Brain 2 antes de desinstalar/
+    assert_select "[data-uninstall-brain2]", text: /guarda rotinas do Brain 2.*volte para ele antes de desinstalar/m
+  end
+
+  test "Instância says that Brain 2 is stopped only while it is" do
+    import_brain2
+    card = -> { on_a_mac { get "/configuracoes/instancia" }; css_select("[data-instance-switch]").text.squish }
+    switch!
+    assert_match(/Brain 2 parado/, card.call)
+
+    @machine.install "com.segundo-cerebro.idle"
+    assert_match(/Troca do Brain 2.*está ligado de novo/, card.call)
+    @health_machine.installed = false
+    assert_match(/Troca do Brain 2.*não consegue ver agora/, card.call)
+  end
+
+  test "Desinstalar says nothing of routines when none is kept" do
+    install_nothing_but_the_screen
+    import_brain2
+    switch!
+    assert_predicate Brain2::Aside.current, :open?
+    get "/configuracoes/instancia/desinstalar"
+    assert_select "[data-uninstall-brain2]", 0
+  end
+
+  test "after the way back says when what went back is gone or off" do
+    import_brain2
+    switch!
+    go_back!
+    @machine.agents.children.each(&:delete)
+    visit
+    assert_select "[data-switch-standing=returned_short]", text: /voltaram.*mas nem todas estão no lugar e ligadas agora.*Falta: 3 rotinas/m
+  end
+
+  test "a checkout with something kept opens the page, asks this computer for nothing and offers no yes" do
+    import_brain2
+    switch!
+    @health_machine.installed = false
+    @machine.calls.clear
+    visit
+    assert_select "[data-switch-standing=unseen]"
+    press :delete
+    assert_select "input[name='gate[ticket]']", 0
+    assert_select "[data-switch-refusal]", text: /só funciona num Brain instalado/
+    assert_empty @machine.calls
+  end
+
+  test "no copy and no restore begins between what the ticket is compared with and the start" do
+    import_brain2
+    { post: :start, delete: :start_back }.each do |verb, start|
+      press verb
+      held = nil
+      just_before(Brain2::Switch, start) { held = Run::Lock.kind_held?(Backup::KIND) }
+      confirm verb
+      assert held, verb
+      switch!(jobs.last)
+    end
   end
 
   test "no token presses either, whoever speaks, nor reads the page" do
@@ -166,6 +221,12 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def install_nothing_but_the_screen
+      @machine.agents.children.each(&:delete)
+      @machine.loaded.clear
+      @machine.crontab = nil
+    end
+
     def visit = on_a_mac { get(PAGE) }.tap { assert_no_broken_text if response.successful? }
     def jobs = Run.where(kind: Brain2::Switch::KINDS).order(:id)
     def shown = gate_lines_shown.join("\n")

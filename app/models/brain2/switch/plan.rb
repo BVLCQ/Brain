@@ -26,7 +26,7 @@ class Brain2::Switch::Plan
 
     # What names Brain 2 and is not taken: his own, and another Brain 2's.
     def stays
-      [ *named(:mentions, @running["mentions"]), (say(:others, count: @running["others"]) if @running["others"].positive?) ]
+      [ *named(:mentions, @running["mentions"]), *named(:cites, @running["cites"]), (say(:others, count: @running["others"]) if @running["others"].positive?) ]
     end
 
     def named(key, names)

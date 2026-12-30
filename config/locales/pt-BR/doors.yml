@@ -110,6 +110,7 @@ pt-BR:
         restoring: "Uma restauração está em andamento, ou acabou agora, e até o Brain contar no que deu nada vai à agenda. Tente de novo em alguns minutos."
         updating: "Uma atualização está em andamento, e o Brain vai parar por um instante. Nada foi à agenda: tente de novo quando ela terminar."
         importing: "A importação do Brain 2 está em andamento. Nada foi à agenda: tente de novo quando ela terminar."
+        switching: "A troca com o Brain 2 está em andamento. Nada foi à agenda: tente de novo quando ela terminar."
         too_long: "Um dos eventos é longo demais para o agente levar, ou são eventos demais para ele conferir. Nada foi à agenda."
         cut_short: "O envio parou no meio: o que você aprovou mudou, você retirou a aprovação ou a porta fechou. Uma parte pode já ter ido à agenda. Veja como ela está e aprove de novo."
         unrecorded: "O Brain só tira da agenda o evento que ele mesmo gravou e registrou. Nada foi à agenda."

@@ -70,11 +70,13 @@ module Backup
       raise Brain::Error::Validation.new(refused.message, field: "folder")
     end
 
-    # What keeps a copy from going to work now, in words, or nil: another copy, a restore, or the import of a Brain 2.
+    # What keeps a copy from going to work now, in words, or nil: another copy, a restore, the import of a Brain 2, or the switch from it, but
+    # for the copy the switch itself makes first.
     def busy(but: nil)
       if Run.at_work(KIND, but:) then I18n.t("backups.refusals.running")
       elsif Restore.under_way? then I18n.t("backups.refusals.restoring")
       elsif Brain2::Import.at_work? then I18n.t("backups.refusals.importing")
+      elsif Brain2::Switch.at_work?(but: Current.run) then I18n.t("backups.refusals.switching")
       end
     end
 

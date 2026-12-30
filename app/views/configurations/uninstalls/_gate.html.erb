@@ -9,7 +9,7 @@
     <% else %>
       <%= form_with model: uninstall, url: settings_instance_uninstall_path, method: :post, scope: :uninstall, class: "flex flex-col gap-3" do |form| %>
         <p class="text-sm"><%= t(".intro") %></p>
-        <% if @aside&.open? %>
+        <% if @brain2&.open? && @brain2.aside.keeps? %>
           <div role="note" class="alert alert-soft alert-warning text-sm" data-uninstall-brain2><%= t("configurations.import_switches.card.uninstalling") %></div>
         <% end %>
 

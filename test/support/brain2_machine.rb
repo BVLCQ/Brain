@@ -5,7 +5,7 @@ class FakeBrain2Machine
   PREFIX = "com.segundo-cerebro"
 
   attr_reader :calls, :loaded, :processes
-  attr_accessor :crontab, :refuse, :deaf, :stubborn, :before, :code
+  attr_accessor :crontab, :refuse, :deaf, :stubborn, :heir, :before, :code
 
   def initialize(home:, brain2:)
     @home, @brain2 = Pathname(home), Pathname(brain2)
@@ -17,7 +17,7 @@ class FakeBrain2Machine
 
   def install(name, text = plist(name), mode: 0o644, load: true)
     agents.mkpath
-    agents.join("#{name}.plist").tap { it.write(text); it.chmod(mode) }.tap { @loaded << name if load }
+    agents.join("#{name}.plist").tap { it.write(text); it.chmod(mode) }.tap { @loaded << label_in(it) if load }
   end
 
   def install_all
@@ -52,6 +52,9 @@ class FakeBrain2Machine
   end
 
   private
+    # The system knows a service by the Label inside its file, and not by the file's name.
+    def label_in(file) = file.binread.scrub[%r{<key>Label</key><string>(.*?)</string>}, 1] || file.basename(".plist").to_s
+
     def serve(argv, stdin)
       return answer(false, "", code == :none ? nil : code || 1) if refuse.any? { it.match?(argv.join(" ")) }
 
@@ -60,11 +63,11 @@ class FakeBrain2Machine
       case argv
       in [ "launchctl", "print", %r{\Agui/\d+/(.+)\z} ] then answer(loaded.include?($1))
       in [ "launchctl", "bootout", %r{\Agui/\d+/(.+)\z} ] then answer(loaded.delete?($1).present?)
-      in [ "launchctl", "bootstrap", %r{\Agui/\d+\z}, path ] then answer(File.file?(path) && loaded.add?(File.basename(path, ".plist")).present?)
+      in [ "launchctl", "bootstrap", %r{\Agui/\d+\z}, path ] then answer(File.file?(path) && loaded.add?(label_in(Pathname(path))).present?)
       in [ "crontab", "-l" ] then crontab ? answer(true, crontab) : answer(false, "", 1)
       in [ "crontab", "-" ] then @crontab = stdin; answer(true)
       in [ "ps", "xww", "-o", "pid=,command=" ] then answer(true, processes.map { |pid, command| "#{pid.to_s.rjust(5)} #{command}\n" }.join)
-      in [ "kill", "-TERM", pid ] then processes.delete(pid.to_i) unless stubborn; answer(true)
+      in [ "kill", "-TERM", pid ] then (heir ? processes[pid.to_i] = heir : processes.delete(pid.to_i)) unless stubborn; answer(true)
       end
     end
 

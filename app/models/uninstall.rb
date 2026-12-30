@@ -130,9 +130,11 @@ class Uninstall
       errors.add(:base, I18n.t("uninstalls.errors.service_unreadable")) if blocked?
     end
 
-    # A restore, or an import into this Brain, stops and starts it and moves its data folder's insides, by a program of its own.
+    # A restore, or an import into this Brain, stops and starts it and moves its data folder's insides, by a program of its own. The switch from
+    # Brain 2, or the way back, cut by this would leave him with half of each.
     def nothing_switching
       errors.add(:base, I18n.t("uninstalls.errors.restoring")) if Backup::Restore.under_way?
+      errors.add(:base, I18n.t("uninstalls.errors.switching")) if Brain2::Switch.at_work?
     end
 
     def something_chosen
@@ -145,7 +147,7 @@ class Uninstall
 
     # The routines of a Brain 2 that he switched from are kept in the data folder alone (Brain2::Aside).
     def brain2_not_kept_there
-      errors.add(:base, I18n.t("uninstalls.errors.brain2_kept")) if delete_data && Brain2::Aside.current&.open?
+      errors.add(:base, I18n.t("uninstalls.errors.brain2_kept")) if delete_data && Brain2::Aside.current&.then { it.open? && it.keeps? }
     end
 
     def folder_named

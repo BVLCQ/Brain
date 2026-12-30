@@ -21,6 +21,9 @@ pt-BR:
       mentions:
         one: "Fica como está 1 rotina que cita a pasta do Brain 2 e não foi ele que fez. Se ela liga o Brain 2, desligue-a você."
         other: "Ficam como estão %{count} rotinas que citam a pasta do Brain 2 e não foi ele que fez. Se elas ligam o Brain 2, desligue-as você."
+      cites:
+        one: "Fica como está 1 linha da agenda deste computador que cita a pasta do Brain 2 e não foi ele que fez. Se ela liga o Brain 2, desligue-a você."
+        other: "Ficam como estão %{count} linhas da agenda deste computador que citam a pasta do Brain 2 e não foi ele que fez. Se elas ligam o Brain 2, desligue-as você."
       others:
         one: "Fica como está 1 rotina de outro Brain 2, em outra pasta."
         other: "Ficam como estão %{count} rotinas de outro Brain 2, em outra pasta."
@@ -46,6 +49,7 @@ pt-BR:
     notes:
       wrote_after: "O Brain 2 parou, mas gravou algo depois do seu sim. Isso ficou só na pasta dele: se fizer falta, volte e importe de novo."
       quiet_already: "O Auto-sync deste Brain já estava desligado."
+      quiet_again: "O Auto-sync deste Brain tinha sido ligado de novo, e o Brain o desligou antes."
       differs:
         one: "Já havia outro arquivo no lugar de 1 rotina, e o Brain não mexeu nele: %{names}."
         other: "Já havia outros arquivos no lugar de %{count} rotinas, e o Brain não mexeu neles: %{names}."
@@ -66,7 +70,9 @@ pt-BR:
       service_unknown: "O sistema não disse se uma rotina do Brain 2 está ligada: “%{name}”. Tente de novo."
       crontab_unread: "O Brain não conseguiu ler a agenda deste computador (crontab), onde o Brain 2 pode ter uma rotina."
       crontab_changed: "A agenda deste computador (crontab) mudou enquanto o Brain a lia. Tente de novo."
-      crontab_stays: "O sistema não deixou mudar a agenda deste computador (crontab). Ela está como estava."
+      crontab_stays: "A agenda deste computador (crontab) não ficou como o Brain a escreveu: o sistema não deixou, ou outro programa a mudou junto. Tente de novo."
+      crontab_empty: "A agenda deste computador (crontab) veio vazia, e não estava assim depois da troca. O Brain não escreveu nada nela. Tente de novo; se foi você que a esvaziou, ponha nela uma linha qualquer antes."
+      line_unread: "Uma linha do Brain 2 na agenda deste computador (crontab) não diz com clareza de qual pasta ela é, e o Brain não mexe no que não reconhece: “%{name}”. Tire essa linha e tente de novo."
       processes_unread: "O Brain não conseguiu ver os programas abertos neste computador."
       screen_unsure: "Há uma tela do Brain 2 aberta, e o Brain não sabe de qual pasta ela é. Feche-a você e tente de novo."
       screen_stays: "A tela do Brain 2 não fechou. Feche-a você e tente de novo."
@@ -76,7 +82,7 @@ pt-BR:
       folder_gone: "A pasta do Brain 2 não está onde estava. Se ela fica num disco externo, confira se ele está ligado, e tente de novo."
       other_kept: "O Brain ainda guarda as rotinas de outro Brain 2. Volte para ele antes de trocar este."
       copy_broken: "O Brain guardou uma rotina do Brain 2, e a cópia não está como ele a deixou. Nada foi posto no lugar dela. Refaça o agendamento no Brain 2."
-      file: "O Brain não conseguiu mudar um arquivo deste computador: “%{name}”. Ele está como estava."
+      file: "O Brain não conseguiu mudar um arquivo deste computador, ou ele mudou enquanto o Brain o lia: “%{name}”. Tente de novo."
       copy: "O backup não terminou, e nada do Brain 2 mudou. Veja o motivo em Backup e tente de novo."
   gates:
     submits:
@@ -131,11 +137,13 @@ pt-BR:
         again: "O Brain 2 está ligado de novo, no todo ou em parte."
         halfway: "A troca não terminou."
         returned: "O Brain 2. As rotinas dele voltaram ao lugar em %{at}."
+        returned_short: "As rotinas do Brain 2 voltaram em %{at}, mas nem todas estão no lugar e ligadas agora."
         unseen: "O Brain não consegue ver agora se o Brain 2 está ligado."
         unread: "O Brain não consegue ler o registro do que guardou do Brain 2. Os arquivos continuam na pasta de dados dele, em brain2-switch."
         away: "Guardado à parte: %{what}."
         still_on: "Ligado do Brain 2: %{what}."
         nothing_on: "Nada do Brain 2 está ligado."
+        lost: "Falta: %{what}."
         what:
           services:
             one: "1 rotina"
@@ -151,6 +159,7 @@ pt-BR:
         both: "O Auto-sync deste Brain também está ligado: os dois trabalham ao mesmo tempo."
       card:
         title: "Brain 2 parado"
+        title_other: "Troca do Brain 2"
         note: "As rotinas do Brain 2 estão guardadas à parte, e dá para voltar a qualquer momento."
         open: "Ver a troca e a volta"
-        uninstalling: "O Brain 2 está parado, e só este Brain põe as rotinas dele de volta. Se você quer continuar com ele, volte para o Brain 2 antes de desinstalar."
+        uninstalling: "Este Brain guarda rotinas do Brain 2, e só ele as põe de volta. Se você quer continuar com o Brain 2, volte para ele antes de desinstalar."

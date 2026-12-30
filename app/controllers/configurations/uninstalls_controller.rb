@@ -25,7 +25,7 @@ class Configurations::UninstallsController < Configurations::BaseController
     def set_instance
       @instance = Configurations::Instance.new(address: request.base_url)
       @importable = Brain2::Import.importer_name.present?
-      @aside = Brain2::Aside.current unless Demo.for_show?
+      @brain2 = Brain2::Switch::Standing.new unless Demo.for_show?
     end
 
     def uninstall_params

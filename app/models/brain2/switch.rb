@@ -37,6 +37,8 @@ class Brain2::Switch
     end
 
     def way_back
+      refuse :not_installed unless available?
+
       aside = Brain2::Aside.current
       refuse :nothing_kept unless aside&.open?
       refuse :kept_unread if aside.unread?
@@ -49,16 +51,22 @@ class Brain2::Switch
     def start_back(_way_back) = launch(BACK, {})
 
     # What of this computer is that Brain 2's now; refused while nobody can say.
-    def running(folder, computer: Brain2::Computer.new)
-      Brain2::Import.asking { it.running(folder, **computer.reading) }.tap do |found|
+    def running(folder, computer: Brain2::Computer.new, now: computer.reading)
+      look_at(folder, computer:, now:).tap do |found|
         raise Brain2::Computer::Refused.new(:service_unread, name: found["unread"].first) if found["unread"].any?
+        raise Brain2::Computer::Refused.new(:line_unread, name: found["untold"].first.chomp) if found["untold"]&.any?
         raise Brain2::Computer::Refused.new(:screen_unsure) if found["unsure"]
         raise Brain2::Computer::Refused.new(:round_at_work) if found["at_work"]
       end
     end
 
+    # The same, with what nobody can say named and not refused. The extension judges what the Core read, and where an address leads the Core says.
+    def look_at(folder, computer:, now: computer.reading)
+      Brain2::Import.asking { it.running(folder, **now) { |path| computer.real(path) } }
+    end
+
     def busy(but: nil) = Brain2::Import.busy(but:)
-    def at_work? = Run.at_work(KINDS).present?
+    def at_work?(but: nil) = Run.at_work(KINDS, but:).present?
     def last_run = Run.includes(:steps).where(kind: KINDS).order(id: :desc).first
 
     def define
@@ -129,7 +137,7 @@ class Brain2::Switch
 
       found["services"].each { aside.take(it, @computer) }
       aside.take_lines(found["lines"], @computer)
-      @computer.processes.select { found["screens"].include?(it["pid"]) }.each { @computer.close(it) }
+      close_screens(folder)
       raise Brain2::Computer::Refused.new(:still_on) if self.class.running(folder, computer: @computer).values_at("services", "lines", "screens").any?(&:any?)
 
       aside.switched
@@ -137,13 +145,9 @@ class Brain2::Switch
     end
   end
 
-  # Before Brain 2 is on again: there are never two that work by themselves, a round that began before this job among them.
+  # Before Brain 2 is on again: there are never two that work by themselves.
   def quiet
-    on = AutoSync::Settings.current.enabled?
-    Preference.current.change_auto_sync(enabled: false, prov: "declarado", source: "painel") if on
-
-    raise Run::Failure, I18n.t("brain2_switch.failures.round_here") if Run.at_work(AutoSync::KIND)
-    raise Run::Skipped, I18n.t("brain2_switch.notes.quiet_already") unless on
+    raise Run::Skipped, I18n.t("brain2_switch.notes.quiet_already") unless turn_auto_sync_off
   end
 
   def put_back
@@ -153,14 +157,32 @@ class Brain2::Switch
       raise Brain2::Computer::Refused.new(:folder_gone) unless File.directory?(aside.folder)
       next unless aside.open?
 
+      # This step may be taken up days after the one before it, with Auto-sync on again.
+      again = turn_auto_sync_off
       told = aside.put_back(@computer)
       aside.returned
       notes = told.filter_map { |key, names| I18n.t(key, scope: "brain2_switch.notes", names: names.to_sentence, count: names.size) if names.any? }
+      notes.unshift(I18n.t("brain2_switch.notes.quiet_again")) if again
       raise Run::Warning, notes.join(" ") if notes.any?
     end
   end
 
   private
+    # Those that are Brain 2's in a look of now: since the first one the routines were let go, and a number may be another program's.
+    def close_screens(folder)
+      now = @computer.reading
+      screens = self.class.running(folder, computer: @computer, now:)["screens"]
+      now[:processes].select { screens.include?(it["pid"]) }.each { @computer.close(it) }
+    end
+
+    # Whether it was on. A round that began before is waited for, and no other begins beside this job (AutoSync.busy).
+    def turn_auto_sync_off
+      AutoSync::Settings.current.enabled?.tap do |on|
+        Preference.current.change_auto_sync(enabled: false, prov: "declarado", source: "painel") if on
+        raise Run::Failure, I18n.t("brain2_switch.failures.round_here") if Run.at_work(AutoSync::KIND)
+      end
+    end
+
     def in_words
       yield
       nil

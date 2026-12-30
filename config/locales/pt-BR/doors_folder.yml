@@ -138,6 +138,7 @@ pt-BR:
         restoring: "Uma restauração está em andamento, ou acabou agora, e até o Brain contar no que deu nada vai ao Drive. Tente de novo em alguns minutos."
         updating: "Uma atualização está em andamento, e o Brain vai parar por um instante. Nada vai ao Drive agora: tente de novo quando ela terminar."
         importing: "A importação do Brain 2 está em andamento. Nada vai ao Drive agora: tente de novo quando ela terminar."
+        switching: "A troca com o Brain 2 está em andamento. Nada vai ao Drive agora: tente de novo quando ela terminar."
         unrecorded: "O Brain só põe na lixeira a pasta que ele mesmo criou e registrou. Nada foi ao Drive."
         unsure_unshown: "O Brain já pediu esta pasta e não sabe se ela foi criada, e isso não foi dito a você. Nada foi ao Drive."
         unseen: "Mostre ao dono o que vai ao Drive agora, e mande o digest do que ele viu junto com o sim dele. Nada foi ao Drive."

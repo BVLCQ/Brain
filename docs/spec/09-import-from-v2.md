@@ -208,21 +208,21 @@ replaces the imported database and keeps the one before, until it matches. Only 
 Until a part is built, the page says that what it changes stays as it is.
 
 **Before his yes** Brain looks at Brain 2 as it is now. When Brain 2 wrote something since the import, the first press starts nothing: it offers
-"Importar de novo", and "Trocar assim mesmo" beside it. The gate names what stops and what stays: a service of his own that names the folder, another Brain 2's. What
-Brain cannot tell stops the switch, in words: a service of Brain 2's that does not say whose it is, a bridge whose command does not name its folder, a crontab or a process list
-that does not read. While Brain 2 is in its daily round, the switch waits for it. What is written after his yes is said by the step.
+"Importar de novo", and "Trocar assim mesmo" beside it. The gate names what stops and what stays: a service or a line of the crontab of his own that names the folder, another Brain 2's. What
+Brain cannot tell stops the switch, in words: a service or a marked line of Brain 2's that does not say plainly whose it is, a bridge whose command leads to no Brain 2's folder (a link to its program is followed), a crontab or a
+process list that does not read. The bridge is looked for again once the routines are out, and only a program with that number and that command is asked to close. While Brain 2 is in its daily round, the switch waits for it. What is written after his yes is said by the step.
 
 **Going back** is possible at any moment, after any step, a cut or a restart, with the importer's extension off and on a restored database: "Voltar para o
-Brain 2", on the same page and from a card on Configurações › Instância while something is kept. It is a live job too: this Brain's Auto-sync goes off first, so there are never two; then
-each file goes back with its bytes and its mode, on if it was on, and the crontab as it was. A file that took the place of a kept one stays, and is
-named. The bridge opens with Brain 2, by its icon. Brain 2 runs on its untouched folder. Anything done in Brain 3 stays in Brain 3, and every
+Brain 2", on the same page and from a card on Configurações › Instância while something is kept. It is a live job too: this Brain's Auto-sync goes off first, so there are never two, and off again if he turned it on before the job was taken up; then
+each file goes back with its bytes and its mode, on if it was on, and the crontab as it was. A file that took the place of a kept one stays as it is, on or off, and is
+named. A crontab that comes empty and was not left so is not written over. The bridge opens with Brain 2, by its icon. Brain 2 runs on its untouched folder. Anything done in Brain 3 stays in Brain 3, and every
 backup has the history as JSONL.
 
 **Which one is on** is what the page says first, read from the disk and from this computer and not from what a job came to: Brain 2 turned on again by itself, or a switch that
-stopped halfway, is seen there. Nothing of this computer is read before the first press.
+stopped halfway, is seen there, and after the way back so are routines that are gone or off. Nothing of this computer is read before the first press, nor ever by a Brain that is not installed.
 
 Both are the owner's in person, at the computer: no command, tool or phone has them. Neither runs beside an import, a backup, a restore, an update, a door's send or a round
-of Auto-sync. Desinstalar does not delete the data folder while Brain 2's files are kept in it.
+of Auto-sync. Desinstalar waits for either, and does not delete the data folder while Brain 2's files are kept in it.
 
 ## 5. Import parity (the safety net)
 

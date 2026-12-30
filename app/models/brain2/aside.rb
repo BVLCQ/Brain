@@ -8,6 +8,9 @@
 class Brain2::Aside
   PLACE, JOURNAL = "brain2-switch", "journal.json"
 
+  # What a flush of a copy or of the journal is, so a test sees them come before the move.
+  class_attribute :disk, default: Brain::Updater::Durable.new
+
   class << self
     # The last switch's, or nil. One whose journal never came to be took nothing.
     def current = place.glob("[0-9]*/#{JOURNAL}").map { it.dirname.basename.to_s.to_i }.max&.then { new(it) }
@@ -42,19 +45,28 @@ class Brain2::Aside
   def services = @data["services"].keys
   def lines = @data.dig("crontab", "lines").to_a
 
+  # Whether something of Brain 2's is here, and maybe nowhere else.
+  def keeps? = unread? || services.any? || lines.any?
+
   # What is not in its place now, by name, and how many lines.
   def services_out(computer) = services.reject { File.exist?(computer.path(it)) }
+  # What is not in its place, or was on and is not now.
+  def services_off(computer)
+    @data["services"].reject { |name, kept| File.exist?(computer.path(name)) && (!kept["loaded"] || computer.loaded?(name, kept["label"])) }.keys
+  end
+
   def lines_out(computer) = lines.any? ? missing(lines, computer.crontab) : []
 
+  # A second time takes the file as it is now. Whether it was on is what the first time saw, as the system may have let it go since.
   def take(name, computer)
     path = computer.path(name)
     bytes = computer.home.read(path) or return
-    before = @data["services"][name].then { it if it && read_copy(it) == bytes }
-    kept = before || { "copy" => copy(name, bytes), "sha256" => Digest::SHA256.hexdigest(bytes), "mode" => computer.home.mode(path) }
+    before, label = @data["services"][name], computer.label(name, bytes)
+    kept = (before if before && read_copy(before) == bytes) || { "copy" => copy(name, bytes), "sha256" => Digest::SHA256.hexdigest(bytes), "mode" => computer.home.mode(path) }
 
-    @data["services"][name] = kept.merge("loaded" => before&.fetch("loaded") || computer.loaded?(name))
+    @data["services"][name] = kept.merge("label" => label, "loaded" => before&.fetch("loaded") || computer.loaded?(name, label))
     save
-    computer.unload(name)
+    computer.unload(name, label)
     computer.home.delete(path, was: bytes)
   end
 
@@ -73,7 +85,7 @@ class Brain2::Aside
   def switched = close(:switched)
   def returned = close(:returned)
 
-  # Puts each thing in its place, on if it was on. What is there already stays: `differs` names a file that is not the one kept, and `waits`
+  # Puts each thing in its place, on if it was on. What is there already stays as it is: `differs` names a file that is not the one kept, and `waits`
   # one the system did not turn on now.
   def put_back(computer)
     told = { differs: [], waits: [] }
@@ -81,9 +93,12 @@ class Brain2::Aside
       bytes, here = read_copy(kept), computer.home.read(computer.path(name))
       raise Brain2::Computer::Refused.new(:copy_broken, name:) if bytes.nil?
 
-      computer.home.write(computer.path(name), bytes, was: nil, mode: kept["mode"], folder_mode: 0o755) if here.nil?
-      told[:differs] << name if here && here != bytes
-      told[:waits] << name if kept["loaded"] && !computer.load(name)
+      if here && here != bytes
+        told[:differs] << name
+      else
+        computer.home.write(computer.path(name), bytes, was: nil, mode: kept["mode"], folder_mode: 0o755) if here.nil?
+        told[:waits] << name if kept["loaded"] && !computer.load(name, kept["label"])
+      end
     end
     put_lines_back(computer)
     told
@@ -104,10 +119,13 @@ class Brain2::Aside
       save
     end
 
+    # A crontab that comes empty and was left with something was not read, or he took all of it out: neither is written over.
     def put_lines_back(computer)
       now = computer.crontab
       gone = missing(lines, now)
       return if gone.empty?
+
+      raise Brain2::Computer::Refused.new(:crontab_empty) if now.empty? && @data.dig("crontab", "left") != Digest::SHA256.hexdigest("")
 
       kept = @data.dig("crontab", "copy")
       whole = @home.read(@place.join(kept).to_s)&.force_encoding(now.encoding) if kept && Digest::SHA256.hexdigest(now) == @data.dig("crontab", "left")
@@ -132,5 +150,5 @@ class Brain2::Aside
       @home.read(@place.join(kept["copy"]).to_s)&.then { it if Digest::SHA256.hexdigest(it) == kept["sha256"] }
     end
 
-    def flush(path) = Brain::Updater::Durable.new.then { |disk| disk.file(path) && disk.dir(File.dirname(path)) }
+    def flush(path) = disk.file(path) && disk.dir(File.dirname(path))
 end

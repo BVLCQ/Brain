@@ -17,14 +17,18 @@ the maps of Brain 2 ([`../reference/v2/`](../reference/v2/README.md)) do not set
 2. **Copy, journal, let go, take away, in that order, each flushed.** Whatever is out of its place is in the journal, and the way back finds each thing in place or
    puts it there. So a job is taken up, or given up for the other one, from any point.
    - *Fallback:* rename each file beside itself; nothing here proves that the system ignores it there.
-3. **The extension recognises, the Core acts.** `running` gets the texts the Core read and answers names (N-02). A service is Brain 2's by the start of its name **and** by the folder inside
-   it. One that has the name and does not say its folder stops the switch. One that only names the folder is his, is told, and stays.
+3. **The extension recognises, the Core acts.** `running` gets the texts the Core read and answers names (N-02); where the address of a program leads, through its links, it asks the Core. A
+   service is Brain 2's by the start of its name **and** by the folder inside it, and the system knows it by the `Label` inside the file. A path under another folder that holds Brain 2's program makes it another's. One that has the
+   name and says no folder stops the switch, and so does a marked line of the crontab whose folder is not plainly there. A service or a line that only names the folder is his, is told, and stays.
    - *Fallback:* the names alone, which would stop another instance's.
-4. **A bridge is closed only when its command names the folder**, with the system's polite signal, and never forced. `serve.json`, which holds its token, is not read.
+4. **A bridge is closed only when its command leads to the folder**, by its own address or through a link, with the system's polite signal, and never forced. Who they are is asked again once the routines are out, and a signal goes
+   only to the program that has, at that moment, that number **and** that command: the system gives a free number to another. A command that leads to no Brain 2 stops the switch. Between the last look and the signal there is still an instant that no tool of the system closes.
+   `serve.json`, which holds its token, is not read.
    - *Fallback:* the number in `serve.json`, which the system may have given to another program.
 5. **Two jobs, no undo in the drawer.** Each event says why, and names the other job. An undo there would start another program with no gate read.
    - *Fallback:* an undo that opens the gate.
-6. **The way back turns this Brain's Auto-sync off first, and the switch does not turn it on.** A round that is at work then is waited for. Between the two there may be nobody at work, and the page says so; there are
+6. **The way back turns this Brain's Auto-sync off first, and the switch does not turn it on.** The step that puts things back makes sure of it itself, each time it runs, since it may be taken up days after the
+   step before it, with Auto-sync on again. A round that is at work then is waited for. Between the two there may be nobody at work, and the page says so; there are
    never two.
    - *Fallback:* the switch turns it on, against what the import promised (P9-02).
 7. **What Brain 2 wrote since the import is offered before any gate**, by the fingerprint his import was bound to.
@@ -35,6 +39,7 @@ the maps of Brain 2 ([`../reference/v2/`](../reference/v2/README.md)) do not set
 
 ## Consequences
 
-- A computer whose `crontab -l` fails with the code it uses for "there is none" is read as having none: the program says which only in words.
+- A computer whose `crontab -l` fails with the code it uses for "there is none" is read as having none: the program says which only in words. On the way back, one that comes empty and was not left empty is never written over: he is told.
+- After the way back the page still looks: routines that are gone, or were on and are not, are said. An installed Brain alone looks; a checkout says that it cannot tell.
 - Extended attributes of a service's file are not kept: its bytes and its mode are.
 - The next parts (the agents, the names, memory) add their steps to the same two jobs and their entries to the same journal.

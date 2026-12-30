@@ -32,7 +32,7 @@ class Export::Drive
     # Auto-sync opens no door, and what it changes in the record is not in the text he approved. A door's agent reaches neither
     # Brain nor its memory, and has a config of its own, so neither the memory's work nor connecting an agent touches it.
     def busy(but: nil)
-      reason = Run.at_work(RUN, but:) ? :drive_at_work : { restoring: :drive_restoring, updating: :drive_updating, importing: :drive_importing }[Doors::Apart.trouble]
+      reason = Run.at_work(RUN, but:) ? :drive_at_work : { restoring: :drive_restoring, updating: :drive_updating, importing: :drive_importing, switching: :drive_switching }[Doors::Apart.trouble]
       I18n.t(reason, scope: "exports.refusals") if reason
     end
 

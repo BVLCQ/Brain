@@ -22,6 +22,13 @@ class Brain2::Computer
 
   def reading = { services:, crontab:, processes: }
 
+  # Where an address leads, through every link, or nil when it leads nowhere.
+  def real(path)
+    File.realpath(path)
+  rescue SystemCallError
+    nil
+  end
+
   # Every service of his, by name, with its text; none for a link or a file that does not read.
   def services
     names = Dir.children(folder).select { it.match?(macos? ? /\.plist\z/ : /\.(?:service|timer)\z/) }.sort
@@ -35,28 +42,34 @@ class Brain2::Computer
   def path(name) = File.join(folder, File.basename(name))
   def home = @home ||= Harness.machine.home
 
-  # A system that does not answer is not one that says no.
-  def loaded?(name)
-    answer = runner.run("launchctl", "print", "#{domain}/#{label(name)}")
+  # What the system calls the service of these bytes: the Label inside them, whatever its file's name is.
+  def label(name, bytes)
+    inside = bytes.dup.force_encoding(Encoding::UTF_8).scrub[%r{<key>\s*Label\s*</key>\s*<string>(.*?)</string>}m, 1]
+    inside ? CGI.unescapeHTML(inside.strip) : File.basename(name, ".plist")
+  end
+
+  # A system that does not answer is not one that says no. `name` is the file's, for him to read.
+  def loaded?(name, label)
+    answer = runner.run("launchctl", "print", "#{domain}/#{label}")
     raise Refused.new(:service_unknown, name:) if answer.code.nil?
 
     answer.ok?
   end
 
-  def unload(name)
-    return unless loaded?(name)
+  def unload(name, label)
+    return unless loaded?(name, label)
 
-    runner.run("launchctl", "bootout", "#{domain}/#{label(name)}", timeout: 30)
-    raise Refused.new(:service_stays, name:) unless comes_to_be? { !loaded?(name) }
+    runner.run("launchctl", "bootout", "#{domain}/#{label}", timeout: 30)
+    raise Refused.new(:service_stays, name:) unless comes_to_be? { !loaded?(name, label) }
   end
 
   # Whether the system has it on now, asked and not taken from the tool's exit code. One it does not take comes on at his next login, as its
   # file is in place.
-  def load(name)
-    return true if loaded?(name)
+  def load(name, label)
+    return true if loaded?(name, label)
 
     runner.run("launchctl", "bootstrap", domain, path(name), timeout: 30)
-    comes_to_be? { loaded?(name) }
+    comes_to_be? { loaded?(name, label) }
   end
 
   # Empty when he has none, or when this computer has no such program.
@@ -81,11 +94,14 @@ class Brain2::Computer
     answer = runner.run("ps", "xww", "-o", "pid=,command=")
     raise Refused.new(:processes_unread) unless answer.ok?
 
-    answer.out.scrub.lines.filter_map { |line| line.strip.match(/\A(\d+) (.+)\z/)&.then { { "pid" => it[1].to_i, "command" => it[2] } } }
+    answer.out.scrub.lines.filter_map { |line| plain(line.strip).match(/\A(\d+) (.+)\z/)&.then { { "pid" => it[1].to_i, "command" => it[2] } } }
   end
 
-  # Asks a program to end, and never forces it.
+  # Asks a program to end, and never forces it: the one of this number and this command, looked at again, as the system gives a number that
+  # is free to another program.
   def close(process)
+    return if processes.exclude?(process)
+
     runner.run("kill", "-TERM", process["pid"])
     raise Refused.new(:screen_stays) unless comes_to_be? { processes.exclude?(process) }
   end
@@ -93,8 +109,13 @@ class Brain2::Computer
   private
     def macos? = Brain::Platform.current.kind.in?(%w[ apple_silicon intel_mac ])
     def folder = home.join(*(macos? ? %w[ Library LaunchAgents ] : %w[ .config systemd user ]))
-    def label(name) = File.basename(name, ".plist")
     def domain = "gui/#{Process.uid}"
+
+    # `ps` with no language of his to print in, as a service has none, spells each byte of an accent (vis(3)): `M-C`, `M^@` or `\240`.
+    def plain(line)
+      bytes = line.b.gsub(/M-([!-~])|M\^([@-_?])|\\240/n) { ($1 ? $1.ord | 0x80 : $2 ? ($2.ord ^ 0x40) | 0x80 : 0xA0).chr }
+      bytes.force_encoding(Encoding::UTF_8).valid_encoding? ? bytes : line
+    end
 
     def text_of(name)
       home.read(path(name))
