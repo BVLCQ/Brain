@@ -420,7 +420,7 @@ Muda o provedor de um slot (llm, embeddings, reranker, decider), com o modelo e 
 
 ### `brain_memory.rebuild`
 
-Reconstrói os dois bancos: apaga o que o servidor tem e manda tudo de novo, com o digest do que o dono confirmou na prévia (o custo confirmado é o custo pago; um corpus que mudou é recusado). O events.undo o tira da fila enquanto o job não começa; depois, o que só o servidor tinha não volta. É do dono: um agente só repassa a fala dele.
+Reconstrói os dois bancos: apaga o que o servidor tem e manda tudo de novo, como a prévia mostrou. Se os documentos, o custo ou o banco mudaram desde a prévia, é recusado. No modo completo, é também o sim ao custo, que o LLM espera para ler os documentos. Desfazer tira o job da fila enquanto ele não começa; depois, o que só o servidor tinha não volta. É do dono: um agente só repassa a fala dele.
 
 - escopo write · ato do dono · portão: confirmar
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode

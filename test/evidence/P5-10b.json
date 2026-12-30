@@ -77,7 +77,7 @@
       "expect_text": "Reconstruir os dois bancos?"
     },
     {
-      "expect_text": "Custo estimado:"
+      "expect_text": "Custo do LLM:"
     },
     {
       "screenshot": "memoria-b-reconstruir-previa"

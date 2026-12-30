@@ -11,7 +11,11 @@
       <li><%= t(bank, scope: "configurations.memory_banks.show.names") %>: <%= t(".bank_documents", count: count) %></li>
     <% end %>
   </ul>
-  <p class="text-sm"><span class="text-muted"><%= t(".cost") %></span> <%= @preview.cost_label %></p>
+  <% @lines.each do |line| %>
+    <p class="text-sm"><%= line %></p>
+  <% end %>
+  <p class="text-sm" data-memory-rebuild-cost><span class="text-muted"><%= t(".cost") %></span> <%= @preview.cost_label %></p>
+  <% if @preview.cost_covers %><p class="text-xs text-muted"><%= @preview.cost_covers %></p><% end %>
   <%= form_with url: settings_memory_rebuild_path, method: :post, class: "flex flex-col gap-2",
     data: { turbo_frame: "_top" } do |form| %>
     <%= form.hidden_field :digest, value: @preview.digest %>

@@ -1,0 +1,5 @@
+<%# What the memory bank holds while it is not what the mode asks for (P5-13, Memory::Reading), by Brain's own record: on Bancos, beside
+    the button that changes it, and in the setup's step. Nothing when they agree. %>
+<% if (standing = Memory::Reading.new.standing) %>
+  <p role="status" class="alert alert-soft alert-warning py-2 text-sm" data-memory-reading><%= standing %></p>
+<% end %>

@@ -174,7 +174,7 @@ class MemoryScreenTest < ApplicationSystemTestCase
     find("[data-memory-rebuild] summary").click
     within "turbo-frame#memory_rebuild_preview" do
       assert_text "Reconstruir os dois bancos?", wait: 10
-      assert_text "Custo estimado:"
+      assert_text "Custo do LLM:"
       assert_selector "input[name=digest][value='#{Memory::Corpus.new.digest}']", visible: :hidden
       click_button "Cancelar"
     end

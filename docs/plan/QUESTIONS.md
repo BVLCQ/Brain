@@ -65,6 +65,7 @@ Q-131 came up building the closing of the folders (P6-06f), is the owner's, and 
 
 Q-132 came up building the install from a Git address (P7-06b), is the owner's, and blocks no row: it decides from which sites that address may be.
 Q-144 came up planning the phone (N-14), is the owner's, and blocks no row but the list in P8-15: it decides what a phone may do.
+Q-145 came up building full mode (P5-13), is the owner's, and blocks no row: it decides whether the memory's LLM starts to read by itself.
 Q-147 came up building the release for Intel Macs (P8-11), is the owner's, and blocks no row: it decides what becomes of them in November 2027.
 On 2026-12-28 the owner was also shown what these built, to say only what he wanted changed, and he changed nothing: Q-44, Q-47,
 Q-48, Q-52, Q-59, Q-62, Q-65, Q-66, Q-73, Q-74, Q-75, Q-78, Q-91, Q-93, Q-99, Q-103, Q-105, Q-110, Q-113, Q-115 and Q-121.
@@ -1589,6 +1590,22 @@ another phone, the keys, the backup, extensions, and removing Brain.
 
 **Recommendation: A.** What goes wrong in it comes back with one press. **Default until the owner answers: A, built in P8-15.** If B: the list is empty and the phone's
 pages have no buttons that write. If C: a task of its own, before P8-18, for the phone's lock; the list grows.
+
+### Q-145 In full mode, does the memory's LLM wait for your yes before it reads for the first time? (2026-12-29)
+
+In full mode, the LLM you chose reads your documents and draws facts from them, with your key. Brain now shows an estimate of what that costs.
+When there are documents already, nothing is read before you see it and say yes. What is open is a memory that starts in full mode, with
+nothing in it yet: right after the install, or after a move from Brain 2.
+
+| Option | Trade-off |
+|---|---|
+| **A** It always waits: Brain keeps your documents whole, and Memória asks for your yes, with the cost | no surprise on the bill; one more press before full mode does what it says ← **recommended** |
+| **B** It starts by itself when the memory is empty | full mode works from the first minute; with many documents, the first bill comes without a number before it |
+| **C** It starts by itself up to an amount you set, and asks above it | little costs pass, big ones ask; one more setting to keep |
+| **D** The form that turns full mode on shows the estimate, and its button is the yes | one press in all; the form takes longer to open, and gets longer to read |
+
+**Recommendation: A.** The yes is asked once, and from then on what you write is read as it comes. **Default until the owner answers: A, built in P5-13.** If B: an empty
+bank counts as said yes to. If C: a setting on Memória, by the month's cost. If D: the preview goes into the mode's form.
 
 ### Q-147 What becomes of Macs with an Intel processor when GitHub stops lending machines for them? (2026-12-29)
 

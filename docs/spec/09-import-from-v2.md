@@ -199,7 +199,7 @@ The switch is one confirmed live job:
    confirmation).
 4. Rename the app from "Brain 3" to "Brain", and take over the agent-facing names (B-10).
 5. Rebuild memory (H-02). In full mode the screen first shows the cost estimate described in
-   [`05`](05-memory.md) §2.
+   [`05`](05-memory.md) §2, and until the owner's yes the LLM reads nothing: the records are kept whole.
 6. Record the switch in history.
 
 **Going back** is possible after the switch: Configurações › Instância › "Voltar para o Brain 2" restores Brain 2's

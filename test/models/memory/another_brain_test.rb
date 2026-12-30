@@ -47,6 +47,7 @@ class Memory::AnotherBrainTest < ActiveSupport::TestCase
 
   test "the pages the server's LLM wrote of the other Brain go before anything is sent" do
     MemorySetup.create!(mode: "full", mental_models: true)
+    Credential.create!(key: "memory.llm", value: "chave-demo-0514") # secret-scan: allow
     @fake.banks["brain"][:mental_models] = %w[ mm-proj-91 modelo-do-servidor ].to_h { [ it, { "id" => it, "name" => it, "content" => "do outro Brain" } ] }
     Memory::Document.take_over(@theirs.map { it.merge("signature" => "de outro") }, another: true)
 
@@ -72,6 +73,7 @@ class Memory::AnotherBrainTest < ActiveSupport::TestCase
 
   test "asks nothing of a server nobody told it of, says so on Memória, and a rebuild clears what the server says it has" do
     MemorySetup.create!(mode: "full")
+    Credential.create!(key: "memory.llm", value: "chave-demo-0515") # secret-scan: allow
     @fake.banks["brain"][:documents]["TASK-9999"] = { text: "do outro Brain", tags: [] }
     @fake.banks["brain"][:mental_models] = { "mm-proj-91" => { "id" => "mm-proj-91", "name" => "mm-proj-91", "content" => "do outro Brain" } }
     2.times { Memory::Document.lose_track }
@@ -110,5 +112,5 @@ class Memory::AnotherBrainTest < ActiveSupport::TestCase
   end
 
   private
-    def rebuild = acting_as(:owner) { Memory::Sync.new.then { it.rebuild(digest: it.preview.digest) } }
+    def rebuild = acting_as(:owner) { Memory::Sync.new.then { it.rebuild(digest: it.preview(strangers: it.strangers).digest) } }
 end

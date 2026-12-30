@@ -19,6 +19,9 @@ class Memory::Document < ApplicationRecord
   # goes away when the server is made anew or emptied (Memory::Sync#rebuild).
   UNTOLD = { bank: "memory", document_id: "?" }.freeze
 
+  # The signature of a document a rebuild is to send again: the server's copy is still to go, or is gone (Memory::Sync#rebuild).
+  TO_CLEAR, CLEARED = "?", "-"
+
   scope :told, -> { where.not(document_id: UNTOLD[:document_id]) }
   scope :queued, -> { where(state: "queued") }
   scope :of_another, -> { where(stored_at: ANOTHERS) }
@@ -55,9 +58,14 @@ class Memory::Document < ApplicationRecord
   end
   private_class_method :whose
 
+  # The signature of the text, whichever way it was read (Memory::Reading).
+  def text_signature = Memory::Reading.text_of(signature)
+
+  def to_clear? = text_signature == TO_CLEAR && !of_another?
+
   # Sent again only when the bank never got this signature, or its last store failed, and never while it waits.
   def sendable?(signature, now = Time.current)
-    !waiting?(now) && (self.signature != signature || state == "failed" || (of_another? && state == "stored"))
+    !waiting?(now) && (text_signature != signature || state == "failed" || (of_another? && state == "stored"))
   end
 
   def of_another? = stored_at == ANOTHERS

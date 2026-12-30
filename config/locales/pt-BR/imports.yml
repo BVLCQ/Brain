@@ -42,7 +42,7 @@ pt-BR:
         auto_sync_times: "os horários do Auto-sync"
         auto_sync: "os outros ajustes do Auto-sync"
         doors: "os destinos escolhidos em Portas"
-      memory: "O que a memória sabe do Brain de hoje não responde no importado. Quando você ligar a memória nele, ela é refeita com os registros novos antes de responder."
+      memory: "O que a memória sabe do Brain de hoje não responde no importado. Quando você ligar a memória nele, ela é refeita com os registros novos antes de responder. No modo completo, o LLM só os lê depois do seu sim ao custo."
     found:
       folder: "Pasta: %{name}."
       version: "Versão do Brain 2: %{version}."

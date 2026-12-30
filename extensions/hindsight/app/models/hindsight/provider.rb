@@ -3,8 +3,8 @@ module Hindsight
   # facts are drawn from what is retained, and `brain-knowledge`, a knowledge bank that keeps reference documents as
   # written (H-04). Memory::Sync hands it documents; it reaches the server only through Hindsight::Client.
   #
-  # The memory bank is created on first use with the settings P0-05 verified for embed mode (chunks, no observations);
-  # P5-04 sets them for full mode. Retains to it are asynchronous: a store answers with its operation, and a document
+  # The memory bank is created on first use with the settings P0-05 verified for embed mode (chunks, no observations), and the Core
+  # says when it has another mode's (`settle_bank`, P5-13, BankSettings). Retains to it are asynchronous: a store answers with its operation, and a document
   # the bank holds as it was sent (its text and tags) is done, while one it lacks, or holds only in an older version, is
   # pending as long as the bank has operations pending, and failed after. Knowledge is ingested at once.
   #
@@ -76,6 +76,11 @@ module Hindsight
       # The server's own API version (P5-10b, spec/05 §7), for the Servidor card.
       def version
         new.version
+      end
+
+      # The memory bank with the settings of this mode, at the server the Core names (P5-13).
+      def settle_bank(mode, server: Brain::Extensions.memory_server_url, consolidate: true)
+        new(client: Client.new(base_url: server)).settle_bank(mode, consolidate:)
       end
 
       # The server's update (P5-10e, spec/05 §1): the archive of a bank and the way back from it, through the memory contract.
@@ -192,6 +197,20 @@ module Hindsight
       stats.fetch("nodes_by_fact_type", {}).sum { |_kind, count| count.to_i }
     rescue Client::Failed => error
       missing?(error) ? 0 : raise
+    end
+
+    # The memory bank, made where it is missing, with the settings the mode asks for (BankSettings). A server that refuses them, or
+    # answers yes and keeps its own, is Unavailable in words: nothing is stored under settings that are not the mode's. Without
+    # `consolidate`, the LLM is not set to go over what the bank has already.
+    def settle_bank(mode, consolidate: true)
+      bank, settings = BANKS.fetch("memory"), BankSettings.for(mode, consolidate:)
+      prepare_memory_bank(bank)
+      return true if settings.held_by?(settings_of(bank))
+
+      reachable { @client.configure_bank(bank, **settings.updates) }
+      settings.held_by?(settings_of(bank)) || raise(Unavailable, I18n.t("hindsight.settings.ignored"))
+    rescue Client::Failed => error
+      raise Unavailable, I18n.t("hindsight.settings.refused", status: error.status)
     end
 
     # The server's own API version (P5-10b, spec/05 §7).
@@ -460,6 +479,9 @@ module Hindsight
 
         reachable { @client.upsert_bank(bank, name: BANK_NAME, retain_extraction_mode: "chunks", enable_observations: false) }
       end
+
+      # The bank's own settings, from its template (recorded, bank_export_transfer.yml): one the bank does not set is nil.
+      def settings_of(bank) = reachable { @client.export_template(bank) }["bank"].to_h
 
       def ingest(documents)
         bank = BANKS.fetch("knowledge")

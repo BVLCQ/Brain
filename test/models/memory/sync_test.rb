@@ -287,29 +287,29 @@ class Memory::SyncTest < ActiveSupport::TestCase
     assert_nil preview.cost
     assert_equal "sem custo de LLM neste modo", preview.cost_label
 
+    assert_nil preview.cost_covers
+
     MemorySetup.create!(mode: "full")
     assert_equal "custo não estimado", Memory::Sync.new.preview.cost_label
-
-    priced = Memory::Sync.new.preview(price: 2.5)
-    assert_equal (BigDecimal(priced.tokens) * BigDecimal("2.5") / 1_000_000).round(2), priced.cost
-    assert_match(/\Acusto estimado: US\$ \d+,\d{2}\z/, priced.cost_label)
   end
 
-  # P5-09: the preview estimates at the LLM's measured price when no price is given, and not at all without one.
-  test "previews at the LLM's measured price when none is given" do
+  # P5-09: the preview estimates at the LLM's measured price, and not at all without one; what it counts is Memory::ReadingCost's.
+  test "previews at the LLM's measured price, saying what the cost counts" do
     MemorySetup.create!(mode: "full", providers: { "llm" => "anthropic" })
-    extensions(:hindsight).update!(enabled: true)
     preview = Memory::Sync.new.preview
 
-    assert_equal BigDecimal("0.1"), preview.price
-    assert_equal (BigDecimal(preview.tokens) * BigDecimal("0.1") / 1_000_000).round(2), preview.cost
-    assert_match(/\Acusto estimado: US\$ /, preview.cost_label)
+    assert_equal Memory::ReadingCost.new.of(Memory::Corpus.new.documents.select { it.bank == "memory" }.map(&:content)), preview.cost
+    assert_match(/\Acusto estimado: US\$ \d+,\d{2}\z/, preview.cost_label)
+    assert_match "modelos mentais", preview.cost_covers
 
     MemorySetup.current.update!(providers: { "llm" => "custom" }, base_urls: { "llm" => "https://llm.example.com/v1" }, models: { "default" => "modelo-proprio" })
     unpriced = Memory::Sync.new.preview
 
-    assert_nil unpriced.price
+    assert_nil unpriced.cost
     assert_equal "custo não estimado", unpriced.cost_label
+
+    MemorySetup.current.update!(base_urls: { "llm" => "http://localhost:1234/v1" })
+    assert_match "roda nesta máquina", Memory::Sync.new.preview.cost_label
   end
 
   test "rebuilds for the owner: forgets every document and sends everything again" do
@@ -331,7 +331,7 @@ class Memory::SyncTest < ActiveSupport::TestCase
     WebMock.reset_executed_requests!
 
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Memory::Sync.new.rebuild(digest: preview.digest) } }
-    assert_equal "Os documentos mudaram desde a prévia: veja a prévia de novo antes de reconstruir.", error.message
+    assert_equal I18n.t("memory.rebuild.stale"), error.message
 
     digest = Memory::Sync.new.preview.digest
     assert_raises(Brain::Error::ForbiddenPresence) { acting_as(:unattended) { Memory::Sync.new.rebuild(digest:) } }

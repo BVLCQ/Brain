@@ -156,7 +156,7 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "form[action=?][method=post]", settings_memory_rebuild_path
     assert_select "form[data-turbo-frame=_top] input[name=digest][value=?]", Memory::Corpus.new.digest
-    assert_select "p", text: /Custo estimado/
+    assert_select "p", text: /Custo do LLM: sem custo de LLM neste modo/
 
     post settings_memory_rebuild_path, params: { digest: Memory::Corpus.new.digest }
     assert_response :unprocessable_content
@@ -447,7 +447,8 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
 
     get settings_memory_banks_path(format: :json)
     assert_response :success
-    assert_equal %w[ banks facts ], response.parsed_body["data"].keys.sort
+    assert_equal %w[ banks facts reading ], response.parsed_body["data"].keys.sort
+    assert_nil response.parsed_body.dig("data", "reading"), "the bank is as embed reads it"
 
     get settings_memory_server_path
     assert_response :success

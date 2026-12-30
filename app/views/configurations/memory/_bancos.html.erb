@@ -8,6 +8,8 @@
   <div class="card-body gap-3">
     <h2 id="memory-bancos" class="text-lg font-semibold"><%= t(".title") %></h2>
 
+    <%= render "configurations/memory/reading" %>
+
     <%= turbo_frame_tag "memory_bancos", src: settings_memory_banks_path do %>
       <p class="text-sm text-muted"><%= t(".loading") %></p>
     <% end %>

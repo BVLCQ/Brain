@@ -52,6 +52,7 @@
                     action: "turbo:submit-end->dropdown-form#close" } do |form| %>
                   <p class="font-medium"><%= t(".full.title") %></p>
                   <p class="text-sm"><%= t(".full.sends", what: t("memory_setup.sends.llm")) %></p>
+                  <p class="text-sm"><%= t(".full.reading") %></p>
                   <% if (others = setup.leaving(mode:).but("llm")) %>
                     <p class="text-sm wrap-anywhere"><%= t(".full.others", parts: others) %></p>
                   <% end %>

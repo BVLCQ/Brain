@@ -172,3 +172,25 @@ fallback.
 22. **A line of the standard input names its secret when a command has more than one.** By place, one piped key went to the first secret, so the
     embeddings' key replaced the LLM's, which never comes back. A command with one secret is as it was (spec/03 §4).
     - *Fallback:* one secret in each command: the embeddings' key by `settings.credential_set` alone.
+
+## Amendment (P5-13, interpretation, 2026-12-29)
+
+23. **Entering full mode waits for the yes; leaving it does not.** With the LLM's settings on, Hindsight consolidates whatever the bank has, so putting
+    them on at once would spend on what he was not asked about. So the bank goes on as embed's until he confirms the rebuild. Leaving
+    full spends nothing, so its settings go at once.
+    - *Fallback:* what he writes after the change goes to the LLM at once, and only the old documents wait.
+24. **A new bank waits as well** (Q-145, the owner's). The mode's form cannot say what the first read costs, and the rebuild already does.
+    - *Fallback:* a bank with nothing in it starts with the LLM.
+25. **How each document was read is in its row's signature**, not in a column: an old row truly says embed, which is how every bank was made
+    before this, and a restore or an import carries it with no migration.
+    - *Fallback:* a column of `memory_documents`.
+26. **The rebuild's yes also covers what only the server knows.** Documents Brain has no record of are counted in the preview, cleared with
+    the rest, and bound to the digest. A foreign bank under Brain's name is taken over only by that yes.
+    - *Fallback:* they stay, and the LLM consolidates them with his.
+27. **The consent is not asked again apart.** What he agreed to in choosing the provider ("para extrair fatos, consolidar e refletir") is what
+    is sent now, but nothing was read by the LLM until this version. So the rebuild says again to whom the text goes and what for,
+    and its button is a yes to both.
+    - *Fallback:* the provider chosen again, for who was in full mode before this version.
+28. **The estimate is Brain 2's premises, not a measure**: per piece of 3,000 characters, what extraction and consolidation read and write. The meter
+    has the real figure after.
+    - *Fallback:* "custo não estimado" until a real month is measured.

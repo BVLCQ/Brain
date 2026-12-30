@@ -299,7 +299,10 @@ rules of its point:
   `forget(id, bank:)` counts a document the bank lacks as forgotten. A provider whose server runs on this machine also
   answers `check(name, server:)` for the runtime's verify sequence (`MemoryProvider::CHECKS`: `health`, `bank`,
   `store`, `recall`, `forget`, [`05`](05-memory.md) §1, P5-01) against the loopback address the Core's runtime picked,
-  and `Brain::Extensions.memory_server_url` gives its client that address. A provider whose manifest also provides
+  and `Brain::Extensions.memory_server_url` gives its client that address. A provider that reads documents in more than one way
+  answers `settle_bank(mode, server:, consolidate:)` (P5-13, [`05`](05-memory.md) §2): the memory bank gets the settings of `embed` or
+  `full`, read back from the server, or `Unavailable` says why not. The Core says `full` only after the owner's yes to the cost. One
+  without it has no modes: it keeps documents one way in every mode, and the Core never asks for a rebuild because of the mode. A provider whose manifest also provides
   `memory.reflect` (P5-07) answers, for the Core's full mode only, `reflect(question)` with a `Reflection` (the text its
   server's LLM wrote), and keeps the mental models the Core's catalog names: `mental_models` and `mental_model(id)`
   answer `MentalModel`s (`id`, `name`, `content`, `refreshed_at`, `refresh_failed`), `keep_mental_model(spec)` creates a

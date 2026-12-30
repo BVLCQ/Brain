@@ -19,7 +19,7 @@ class Configurations::MemoryModesController < Configurations::BaseController
 
   def update
     setup = change_memory(mode: params[:mode], slots: { **llm_choice, **embeddings_choice })
-    summary = t("configurations.memory_modes.update.done.#{setup.mode}", provider: told_provider(setup, "llm"), leaving: setup.leaving, server: setup.leaving.server, job: told_next(setup)).strip
+    summary = t("configurations.memory_modes.update.done.#{setup.mode}", provider: told_provider(setup, "llm"), leaving: setup.leaving, server: setup.leaving.server, reading: Memory::Reading.new.in_short, job: told_next(setup)).squish
 
     respond_to do |format|
       format.html { redirect_to back_to(settings_memory_path), status: :see_other, notice: summary }

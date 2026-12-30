@@ -388,13 +388,15 @@ class Memory::Runtime
   # --- verify
 
   # One check of the verify sequence (MemoryProvider::CHECKS), asked of the memory provider that is on, at the port
-  # the runtime picked.
+  # the runtime picked. The bank's also gives it the settings its documents are read with (Memory::Reading), so an apply that left
+  # full mode takes them off here.
   def check(name)
     entry = Memory.provider or raise Run::Failure, I18n.t("memory.runtime.failures.memory_off")
     provider = entry.attributes.fetch(:provider).constantize
     raise Run::Failure, I18n.t("memory.runtime.failures.provider_cannot_check") unless provider.respond_to?(:check)
 
-    provider.check(name.to_s, server: self.class.server_url(machine:))
+    server = self.class.server_url(machine:)
+    provider.check(name.to_s, server:).tap { Memory::Reading.new(provider:).settle(server:) if name.to_s == "bank" }
   rescue Brain::Extensions::MemoryProvider::Unavailable => error
     raise Run::Failure, error.message
   end

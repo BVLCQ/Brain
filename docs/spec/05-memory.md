@@ -34,7 +34,7 @@ ever appears.
 | detect | container runtime present and running? An existing Hindsight from Brain 2 on the same port? (coexistence, B-10) Is LM Studio installed, with its server up and `bge-m3` downloaded? (Q-03) |
 | install | OrbStack on macOS, Docker Engine on Linux/WSL2; LM Studio's headless runtime (`llmster`) and `bge-m3` (`lms get`). Announce the OS password prompt or Apple window before it appears. |
 | start | Brain's own Compose project (`config/brain/hindsight/compose.yaml`, project `brain3-memory`, container `brain3-hindsight`). The image is pinned by digest (`1.3.0-slim`, verified in P0-05). Bound to loopback (`127.0.0.1:8890` by default, so Brain 2's `:8888` is never disturbed; `HINDSIGHT_ENABLE_CP=false`). Only the exact `HINDSIGHT_API_*` slot variables are passed (never unrelated secrets). Container/volume ops hold an atomic `File#flock` lock. The port is the default, or the next free one when busy. |
-| verify | health → bank exists (create if missing) → store a test document → recall it → delete it. Full mode also checks the LLM call. Only then is memory "pronta". |
+| verify | health → bank exists (create if missing) → store a test document → recall it → delete it. Once the LLM reads the bank (§2), the store is its call too, which costs that one sentence. Only then is memory "pronta". |
 | repair | start the runtime; re-pull the image; recreate with the current settings; roll back to the previous image; pick a free port. The same repairs are offered on the Health screen (B-07). |
 
 **How it runs** (P5-01). The runtime is the Core's `Memory::Runtime`, because its pieces are the Core's (`Run`, the
@@ -191,7 +191,7 @@ The **failure causes** each have a plain message and an action:
 
 | Bank | Holds | How |
 |---|---|---|
-| memory (`brain`) | conversations: meeting transcripts and notes, Slack and e-mail snapshots, owner notes, plus short documents for decisions and wins | full mode: fact extraction, observations, consolidation; embed mode: chunks |
+| memory (`brain`) | conversations: meeting transcripts and notes, Slack and e-mail snapshots, owner notes, plus short documents for decisions and wins | full mode: fact extraction, observations, consolidation, once he says yes to the cost (below); embed mode: chunks |
 | knowledge (`brain-knowledge`) | reference documents: playbooks, guides, books, manuals, doc links | stored verbatim with no fact extraction via Hindsight 1.3 `/v1/default/knowledge-banks` (`ingest` uses `filename` + `text`); requires `HINDSIGHT_API_KB_EMBEDDINGS_PROVIDER=text` on `1.3.0-slim` so it reuses the memory bank's LM Studio embedder (verified in P0-05) |
 
 - The **routing** comes from the original's kind and a "referência" flag ([`02`](02-domain-model.md) §4), and is
@@ -207,7 +207,7 @@ The **failure causes** each have a plain message and an action:
   every project tag brings its goal's.
 - **Sync** (`Memory::Sync`, a job; Q-33). It lives in the Core and feeds the provider that is on through the memory
   contract ([`11`](11-extensions.md) §4: `store`, `status`, `forget`); `hindsight` maps the memory bank to `brain`
-  (created on first use with embed mode's `chunks` and no observations) and the knowledge bank to `brain-knowledge`.
+  (with the settings of how it reads, below) and the knowledge bank to `brain-knowledge`. One sync or rebuild works at a time.
   - Brain sends pending documents and has the provider forget removed ones, the memory bank first. A document whose
     bank changed (the reference flag) is forgotten from one and sent to the other.
   - Pending work is decided by a content signature (SHA-256 of the id, bank, title, content and sorted tags), kept per
@@ -220,16 +220,27 @@ The **failure causes** each have a plain message and an action:
     request in 30 seconds runs) and inside Auto-sync. It runs as the system, and its rows are bookkeeping: no event.
   - Sync never follows symlinks outside stored originals: a stored file is opened with `O_NOFOLLOW`, only inside the
     storage root, and one that is a symlink is skipped (the report lists it) and never read.
+- **How the memory bank reads** (P5-13, `Memory::Reading`; its readings are [ADR-0027](../adr/0027-the-readings-of-the-memoria-screen.md) items 23 to 28).
+  - Two ways. `embed`: `chunks`, no observations, no consolidation, no LLM. `full`: Brain 2's instructions (`custom`), observations and
+    consolidation. Brain says which to the provider before each batch, and the provider reads the settings back.
+  - Brain keeps how each document was read in its row's signature (`:full` at the end), so a restore and an import carry it.
+  - **Into full**, nothing is read by the LLM until the owner confirms the rebuild. Until then the bank goes on as `embed`, what he writes
+    is kept whole, and Memória, the setup's step and the notice say how many documents wait. A new bank waits too (Q-145).
+  - **Out of full**, the settings go at once and nothing new costs. What the LLM read stays as it is until a rebuild, and the screen says so.
+  - A server that refuses the settings, answers yes and keeps its own, or does not answer: nothing is cleared or sent, and it says why.
 - **After a restore** ([`06`](06-doors.md) §6) the server is not switched, so Brain takes its account of what the banks hold
   from the Brain that was there, and asks for one sync itself, which sends what differs and forgets what the restored Brain has
   not. Nothing is cleared, and nothing is asked while memory is off. Saúde says it until a sync ends with nothing left,
   and the five-minute look asks again until then. What only has to be forgotten waits longer after each try, as a store does.
 - **Rebuild** clears the banks and sends everything again. In full mode the screen shows the estimated cost before
   the owner confirms, from the provider's measured prices (P5-09: the LLM slot's model in `Hindsight::Prices`); when
-  there are no prices it says "custo não estimado".
+  there are no prices it says "custo não estimado". The estimate (`Memory::ReadingCost`) counts the extraction and the consolidation, each
+  at its own model's price, by Brain 2's premises per chunk; the pages of the mental models and the vectors of a cloud provider
+  are left out, and the screen says it.
   The preview counts documents and characters per bank and the memory bank's tokens (about four characters each); it
-  carries a digest of every signature, and the rebuild is refused when the corpus changed since, so the cost confirmed
-  is the cost paid. Only the owner rebuilds, in person or relayed; an unattended run is refused.
+  carries a digest of every signature, and the rebuild is refused when the corpus, the mode, the cost or what the bank has beyond Brain's
+  account changed since, so the cost confirmed is the cost paid. Those other documents are counted in the preview, and go too. The
+  settings change first; one cut after that is taken up by the next sync, under the same yes (P5-13). Only the owner rebuilds, in person or relayed; an unattended run is refused.
 
 ## 3. Setups and providers (H-01, H-06, H-07)
 

@@ -10,7 +10,7 @@ class Configurations::MemoryBanksController < Configurations::BaseController
     respond_to do |format|
       format.html
       format.json do
-        render json: { ok: true, data: { banks: @banks.transform_values { it.to_h }, facts: @facts },
+        render json: { ok: true, data: { banks: @banks.transform_values { it.to_h }, facts: @facts, reading: Memory::Reading.new.standing },
           summary: t("configurations.memory_banks.show.summary", documents: @banks.values.sum(&:documents)) }
       end
     end

@@ -13,6 +13,12 @@
 # download streams it with the headers the server sends. An import is recorded against the bank in the path, which must
 # exist, into a target that must not (the server's 400).
 #
+# What the server's LLM would read is kept in `llm_reads`, a document's id for each time, so a test can say that no key was spent: a
+# retain into a bank that extracts, and the consolidation. When the real server consolidates is a guess (P5-13): the fake takes the
+# worst case, that a bank whose settings consolidate has everything in it read at once, whatever it was stored under. Two more are
+# guesses: the server's answer to a setting it refuses (`refusing_settings`, a 422) and one that says yes and changes nothing
+# (`ignoring_settings`).
+#
 # An asynchronous retain is done at once, unless the fake is `holding`: then it waits, counted in the bank's
 # `pending_operations`, until `settle` applies it or `drop` loses it, as a failed operation does.
 class FakeHindsight
@@ -36,8 +42,8 @@ class FakeHindsight
   # When the fake writes a mental model's page.
   REFRESHED_AT = "2026-12-14T09:30:00+00:00"
 
-  attr_reader :banks, :knowledge_banks, :archives, :llm_requests, :operations
-  attr_accessor :holding, :retention_days, :now, :no_content_length, :size_drift
+  attr_reader :banks, :knowledge_banks, :archives, :llm_requests, :operations, :llm_reads
+  attr_accessor :refusing_settings, :ignoring_settings, :holding, :retention_days, :now, :no_content_length, :size_drift
 
   def initialize(nearest: false)
     @banks = {}
@@ -46,6 +52,7 @@ class FakeHindsight
     @exports = {}
     @operations = {}
     @held = []
+    @llm_reads = []
     @holding = false
     @nearest = nearest
     @llm_requests = {}
@@ -161,9 +168,24 @@ class FakeHindsight
       answer 200, bank_id: id, name: bank[:name], mission: "", background: ""
     end
 
+    # The bank's config as the server now has it, and what the bank sets of its own (`overrides`), as recorded.
     def configure_bank(id, body)
-      bank(id)[:config].merge!(body.fetch("updates"))
-      answer 200, bank_id: id, config: bank(id)[:config]
+      return answer(422, detail: "Unknown configuration field") if refusing_settings
+
+      config = bank(id)[:config]
+      config.merge!(body.fetch("updates")) unless ignoring_settings
+      consolidate(id)
+      answer 200, bank_id: id, config:, overrides: config
+    end
+
+    def consolidate(id)
+      bank = @banks.fetch(id)
+      return unless bank[:config].values_at("enable_observations", "enable_auto_consolidation") == [ true, true ]
+
+      bank[:documents].reject { |_, document| document[:consolidated] }.each do |document_id, document|
+        document[:consolidated] = true
+        @llm_reads << document_id
+      end
     end
 
     # A bank is created on first use, as Hindsight does. An asynchronous retain answers with its operation id, done at
@@ -478,7 +500,9 @@ class FakeHindsight
     def keep(id, items)
       items.each do |item|
         bank(id)[:documents][item.fetch("document_id")] = { text: item.fetch("content"), tags: item.fetch("tags", []) }
+        @llm_reads << item["document_id"] unless bank(id)[:config].fetch("retain_extraction_mode", "chunks") == "chunks"
       end
+      consolidate(id)
     end
 
     # Documents sharing a word with the query (every document, when `nearest`), the most shared first; accents and case

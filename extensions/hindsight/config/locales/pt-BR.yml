@@ -10,6 +10,9 @@ pt-BR:
       not_recalled: "O servidor guardou o documento de teste, mas não o encontrou de volta: a busca por vetores não respondeu. Confira se o LM Studio está ligado com o modelo bge-m3."
       failed: "O servidor de memória recusou a verificação (HTTP %{status})."
       probe: "Documento de teste do Brain (%{word}): o Brain guarda, encontra e apaga este texto para verificar a memória."
+    settings:
+      refused: "O servidor de memória recusou os ajustes do banco para este modo (HTTP %{status})."
+      ignored: "O servidor de memória disse que aceitou os ajustes do banco para este modo, mas continua com os de antes."
     transfer:
       failed: "O servidor de memória recusou o pedido de arquivo do banco (HTTP %{status})."
     decider:

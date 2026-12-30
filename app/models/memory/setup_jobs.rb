@@ -193,6 +193,9 @@ class Memory::SetupJobs
         Memory::Decider.new.check
         I18n.t("runs.kinds.memory_slot_test.results.decider")
       when "llm"
+        # A bank that keeps its texts whole calls no LLM as it stores: the test would pass on a key nobody tried.
+        raise Run::Skipped, I18n.t("runs.kinds.memory_slot_test.skips.llm") unless Memory::Reading.new.current == Memory::Reading::BY_LLM
+
         runtime.check("store")
         runtime.check("forget")
         I18n.t("runs.kinds.memory_slot_test.results.llm")

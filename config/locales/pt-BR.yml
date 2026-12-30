@@ -572,11 +572,30 @@ pt-BR:
     withheld: "Nada foi enviado: o servidor de memória ainda está configurado com um provedor que você não escolhe mais. Para recriá-lo: “Reparar”, em Configurações › Memória."
     another: "Nada foi enviado: o servidor de memória ainda tem o que era de outro Brain, o de antes da troca, e o Brain não pergunta nada a ele até a memória ser refeita com os registros daqui. Ela se refaz sozinha."
     untold: "Nada foi enviado: o Brain não conseguiu ler o que o servidor de memória tem do Brain de antes da troca, e não pergunta nada a ele. Para a memória voltar a responder: “Reconstruir…”, em Configurações › Memória."
+    # How the bank was read, while it is not how the mode reads (Memory::Reading).
+    bank_reading:
+      in_short:
+        full: "O LLM só lê os seus documentos depois do seu sim ao custo, em “Reconstruir…”, no cartão Bancos."
+        embed: "O que o LLM já leu fica como está até você reconstruir os bancos."
+      first: "O LLM só lê os seus documentos depois do seu sim ao custo, em “Reconstruir…”, em Configurações › Memória. Até lá, eles são guardados com o texto inteiro, sem gastar a sua chave."
+      full:
+        one: "O modo completo está ligado, mas 1 documento da memória ainda está guardado com o texto inteiro, como no embed. O LLM só o lê depois do seu sim ao custo, em “Reconstruir…”, em Configurações › Memória. Até lá, o que você escreve também entra inteiro, sem gastar a sua chave."
+        other: "O modo completo está ligado, mas %{count} documentos da memória ainda estão guardados com o texto inteiro, como no embed. O LLM só os lê depois do seu sim ao custo, em “Reconstruir…”, em Configurações › Memória. Até lá, o que você escreve também entra inteiro, sem gastar a sua chave."
+      embed:
+        one: "1 documento da memória ainda está como o LLM o leu no modo completo. O que você escreve agora entra com o texto inteiro, sem LLM. Para ficarem todos assim, “Reconstruir…”, em Configurações › Memória, manda tudo de novo."
+        other: "%{count} documentos da memória ainda estão como o LLM os leu no modo completo. O que você escreve agora entra com o texto inteiro, sem LLM. Para ficarem todos assim, “Reconstruir…”, em Configurações › Memória, manda tudo de novo."
     rebuild:
       no_cost: "sem custo de LLM neste modo"
       cost: "custo estimado: US$ %{cost}"
+      cost_here: "sem custo: o LLM do endereço que você deu roda nesta máquina"
+      cost_least: "custo estimado: menos de US$ 0,01"
       cost_unknown: "custo não estimado"
-      stale: "Os documentos mudaram desde a prévia: veja a prévia de novo antes de reconstruir."
+      cost_covers: "A conta é uma estimativa da leitura pelo LLM: extrair os fatos e consolidar as observações. Ficam de fora as páginas dos modelos mentais e os vetores, se forem de um provedor da nuvem. O gasto de verdade aparece no custo do mês."
+      stale: "Os documentos, o custo ou o banco mudaram desde a prévia: veja a prévia de novo antes de reconstruir."
+      no_key: "Nada foi apagado nem enviado: o modo completo precisa da chave do LLM, e ela não está neste computador. Dê a chave em “Provedores”, em Configurações › Memória."
+      busy: "Um sync está mandando documentos ao servidor de memória agora. Nada foi apagado nem enviado: tente de novo em um minuto."
+      not_begun: "Nada foi apagado nem enviado. %{why}"
+      cut: "O servidor de memória parou no meio da reconstrução. O que falta é mandado sozinho, com o sim que você já deu, quando ele voltar. %{why}"
       owner_required: "Reconstruir a memória exige você presente: confirme pela tela Memória."
       memory_off: "A memória está desligada: não há bancos para reconstruir."
     update:
@@ -4388,7 +4407,7 @@ pt-BR:
         provider_set: "Muda o provedor de um slot (llm, embeddings, reranker, decider), com o modelo e a chave dele — a chave vai pelo stdin, nunca por flag. Trocar apaga a chave anterior (H-06). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele."
         slot_test: "Faz a prova de um slot da memória num job ao vivo: o servidor responde onde o slot tem um (o decisor não passa por ele), e roda a prova que o slot realmente tem. Um slot que o modo não roda é recusado. Um job de memória por vez. É do dono: um agente só repassa a fala dele."
         sync: "Sincroniza os bancos agora: envia o que mudou (pela assinatura do conteúdo) e apaga o que saiu, num job ao vivo com a memória ligada. É do dono: um agente só repassa a fala dele."
-        rebuild: "Reconstrói os dois bancos: apaga o que o servidor tem e manda tudo de novo, com o digest do que o dono confirmou na prévia (o custo confirmado é o custo pago; um corpus que mudou é recusado). O events.undo o tira da fila enquanto o job não começa; depois, o que só o servidor tinha não volta. É do dono: um agente só repassa a fala dele."
+        rebuild: "Reconstrói os dois bancos: apaga o que o servidor tem e manda tudo de novo, como a prévia mostrou. Se os documentos, o custo ou o banco mudaram desde a prévia, é recusado. No modo completo, é também o sim ao custo, que o LLM espera para ler os documentos. Desfazer tira o job da fila enquanto ele não começa; depois, o que só o servidor tinha não volta. É do dono: um agente só repassa a fala dele."
         repair: "Repara a memória: roda o reparo que o diagnóstico do runtime nomeia e a sequência de verificação, num job ao vivo. Reparar nunca instala. Um job de memória por vez."
         update: "Atualiza o servidor de memória para a imagem fixada nesta versão do Brain: guarda um arquivo do banco de memória antes, baixa a imagem, recria o servidor e confere os documentos; se algo falhar, volta à versão anterior e restaura o banco do arquivo. O events.undo o tira da fila enquanto o job não começa; depois, a versão anterior não volta pelo Brain. É do dono: um agente só repassa a fala dele."
       runs:
@@ -4666,6 +4685,7 @@ pt-BR:
           probe: "Fazer a prova do slot"
         skips:
           server: "O decisor não passa pelo servidor: a prova é dele."
+          llm: "O LLM não foi testado: a memória só o chama para guardar depois do seu sim ao custo, em “Reconstruir…”, no cartão Bancos."
         results:
           server: "O servidor respondeu."
           decider: "O decisor respondeu um julgamento de verdade."
@@ -5212,6 +5232,7 @@ pt-BR:
         full:
           title: "Modo completo: o que sai e para onde"
           sends: "Com um provedor fora desta máquina, sai para ele %{what}, com a sua chave."
+          reading: "Ligar não manda nada ao LLM para guardar: ele só lê os seus documentos depois que você vir o custo e disser sim, em “Reconstruir…”."
           others: "Neste modo sai também: %{parts}."
           consent: "Escolher um provedor na nuvem já é o seu de acordo com o envio; fica registrado em Privacidade."
           provider: "Provedor do LLM"
@@ -5322,8 +5343,8 @@ pt-BR:
         embeddings_key_of_whom: "Falta dizer de que provedor é a chave dos embeddings. Nada foi guardado."
         done:
           none: "Memória no modo nenhuma: as respostas usam a busca, os documentos e os originais. %{server}"
-          embed: "Memória no modo embed. %{leaving} %{job}"
-          full: "Modo completo ligado com %{provider}. %{leaving} %{job}"
+          embed: "Memória no modo embed. %{leaving} %{reading} %{job}"
+          full: "Modo completo ligado com %{provider}. %{leaving} %{reading} %{job}"
     memory_providers:
       update:
         done: "%{slot}: provedor %{provider}. %{leaving} %{job}"
@@ -5369,7 +5390,15 @@ pt-BR:
         rebuild_knowledge:
           one: "Apaga o banco de conhecimento e manda 1 documento de novo."
           other: "Apaga o banco de conhecimento e manda %{count} documentos de novo."
-        rebuild_cost: "Custo estimado: %{cost}"
+        reads_full: "O LLM lê cada um dos documentos da memória, extrai os fatos e consolida o que eles somam."
+        reads_embed: "Cada documento entra com o texto inteiro, sem LLM."
+        leaves: "Sai texto desta máquina para %{names}."
+        leaves_llm: "Para o LLM vai o texto dos documentos da memória, para extrair fatos, consolidar e refletir, com a sua chave."
+        stays: "O texto deles não sai desta máquina."
+        strangers:
+          one: "O banco de memória tem também 1 documento que os registros do Brain não têm: ele é apagado, e não volta."
+          other: "O banco de memória tem também %{count} documentos que os registros do Brain não têm: eles são apagados, e não voltam."
+        rebuild_cost: "Custo do LLM: %{cost}"
         no_way_back: "Desfazer tira o job da fila enquanto ele não começa. Depois, não há volta: o que só o servidor tinha, e o custo do LLM no modo completo, não voltam."
       show:
         title: "Reconstruir os dois bancos?"
@@ -5379,7 +5408,7 @@ pt-BR:
         bank_documents:
           one: "1 documento"
           other: "%{count} documentos"
-        cost: "Custo estimado:"
+        cost: "Custo do LLM:"
         cancel: "Cancelar"
         confirm: "Reconstruir"
     memory_banks:
@@ -6130,7 +6159,7 @@ pt-BR:
         by_others:
           title: "O que sai sem entrar no registro"
           lead: "O registro abaixo tem só as chamadas do Brain e o que ele entrega ao seu agente por uma porta. O que mais sai desta máquina ele não conta:"
-          memory: "O servidor de memória: no modo completo ele manda os textos sozinho ao provedor que você escolheu, e no modo embed também, se os vetores ou a reordenação forem feitos fora."
+          memory: "O servidor de memória: no modo completo, ele manda sozinho ao provedor que você escolheu os textos que você deixou o LLM ler e os das reflexões, e no modo embed também, se os vetores ou a reordenação forem feitos fora."
           agents: "O seu agente de código: o que ele lê, no Brain também, vai para a empresa que o faz. É o conector dele que leva ao Google o que você aprova numa porta, e que lê as fontes."
           repositories: "O git: busca as novidades dos repositórios que você acompanha, no endereço que cada um já tem."
           phones: "Os seus celulares: com o acesso ligado em Celular, cada página que você abre neles sai daqui para eles."

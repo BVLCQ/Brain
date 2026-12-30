@@ -20,6 +20,7 @@
 <%= render "configurations/memory/mode", setup: @memory.setup, chosen: @memory.chosen?, return_to: @step.path %>
 
 <% if @memory.chosen? && !@memory.off? %>
+  <%= render "configurations/memory/reading" %>
   <%= render "configurations/memory/slots", setup: @memory.setup, slots: @slots, keys_set: @keys_set, return_to: @step.path, testable: false %>
   <%= render "configurations/memory/egress", leaving: @memory.leaving %>
 <% end %>

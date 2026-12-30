@@ -46,6 +46,13 @@ module Brain
     #   sequence against the server at `server` (the loopback address the Core's runtime picked), in CHECKS' order: the
     #   server answers, the memory bank exists (created when missing), a test document is stored synchronously, recalled
     #   and deleted. It raises Unavailable with a PT-BR cause the owner reads on the live job's card.
+    # - `settle_bank(mode, server:, consolidate: true)` (P5-13, spec/05 §2), from a provider with more than one way to read a document,
+    #   gives the memory bank the settings of that way, made or changed: `embed`, each kept as the text it is, no LLM called; `full`, the
+    #   owner's LLM draws facts from it and consolidates them. With `consolidate: false` the LLM is not yet set to go over what the bank
+    #   already has. It answers true only when the bank has them, read back from the server, and raises Unavailable in PT-BR words when
+    #   the server refuses them, keeps its own or does not answer. The Core asks it before each batch it stores, and says `full` only
+    #   once the owner said yes to the cost. A provider without it has no modes: it keeps documents one way, whatever the mode is, and
+    #   the Core asks for no rebuild and says nothing of how they were read. If that way calls an LLM, its own page has to say so;
     # - `usage(period:, setup:)` (P5-09, H-01) answers a UsageLog: every model call the provider's server recorded for
     #   the period (a Range of Times, end exclusive), folded into Usage lines by kind of call, operation and model, with
     #   the tokens it counted and the Price its catalog holds for the model (Price.local when the Setup runs that
