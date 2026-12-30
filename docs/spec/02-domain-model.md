@@ -929,6 +929,8 @@ by their codes (spec/11 §5.4).
     The database holds that, the three statuses, one pairing at a time and one phone for each session.
   - **Its acts**: `start_pairing` (a new code, in place of the one that waited), `let_in` (the event `device_authorized`) and `take_away` (`device_taken_away`, with no undo). The first two are the owner's in person; an agent
     may relay the third. A pairing that waits is no fact yet, so neither it nor a wrong try has an event, and the last use is Brain's own bookkeeping.
+  - `rename` (`device_renamed`, with its undo) is his in person too (P8-16): the name is what History says did it. With none given a phone is "iPhone", "Android" or "Celular", and "iPhone 2" when that one is taken.
+  - A pairing is authorised or refused by its id and its number together, so an older window touches no newer one; the way going off ends the one that waits.
   - Taking a phone away deletes the session's digest. One that a restore shut keeps its own, so it can still be taken away (ADR-0035's amendment).
   - A phone taken away keeps its row, so `events.device_id` still names it. That column is filled as the event is born, or never.
   - After a restore only a phone that got in in both Brains still does ([ADR-0025](../adr/0025-the-readings-of-the-backup.md) item 25). The row of one

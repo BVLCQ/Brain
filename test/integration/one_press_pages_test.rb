@@ -12,12 +12,13 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
   PROV = { prov: "observado", source: "SRC-0901" }.freeze
   # Texts kept and shown on no page, or only in an open form's own field.
   UNSHOWN = {
-    "is read as JSON, or by nobody, and is on no page" => %w[ areas.note artifacts.source conversations.previous_title devices.name
+    "is read as JSON, or by nobody, and is on no page" => %w[ areas.note artifacts.source conversations.previous_title
       doors_attempts.denials doors_attempts.read_back duplicate_pairs.reason
       exports.destinations exports.formats exports.links
       focus_plans.basis focus_plans.blocks focus_plans.left_out focus_plans.source focus_plans.zone narratives.body
       plan_changes.approval_actor plan_changes.approval_quote plan_changes.diff plan_changes.evidence
       plan_changes.reason runs.actor_name runs.arguments runs.quote ],
+    "is the name he gave his own phone, in person (Device#rename), on Celular" => %w[ devices.name ],
     "stands where a link's title does, when it has none" => %w[ doc_links.ref ],
     "is in the field of the form that edits it" => %w[ sources.read_tools ],
     "is in Atividade's lists, where the only press is Desfazer" => %w[ evidences.quote evidences.details ]

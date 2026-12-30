@@ -57,9 +57,10 @@ module Device::Pairing
       end
     end
 
-    # What waited is no longer good: another code took its place, he refused it, or Brain stopped, was copied or was restored.
-    def forget_pairing
-      where(status: "pareando").delete_all
+    # What waited is no longer good: another code took its place, he refused it, the way went off, or Brain stopped, was copied or was
+    # restored. By its `id`, only the one a page showed him: another window may have made a new one since.
+    def forget_pairing(id = nil)
+      where(status: "pareando").merge(id ? where(id:) : all).delete_all
     end
 
     def refuse_unless_in_person
@@ -76,9 +77,9 @@ module Device::Pairing
 
       def described(user_agent)
         case user_agent.to_s
-        when /iPhone/ then { kind: "iphone", name: "iPhone" }
-        when /Android/ then { kind: "android", name: "Android" }
-        else { kind: "outro", name: I18n.t("phones.unnamed") }
+        when /iPhone/ then { kind: "iphone", name: free_name("iPhone") }
+        when /Android/ then { kind: "android", name: free_name("Android") }
+        else { kind: "outro", name: free_name(I18n.t("phones.unnamed")) }
         end
       end
   end
@@ -104,8 +105,8 @@ module Device::Pairing
   end
 
   # The one act that lets a phone in: his, at the computer, for the number he was shown. An agent, relaying him or not, an
-  # unattended run, an extension and a phone never do it.
-  def let_in(number:)
+  # unattended run, an extension and a phone never do it. With no `name` it keeps the one it came with.
+  def let_in(number:, name: nil)
     self.class.refuse_unless_in_person
 
     with_lock do
@@ -113,8 +114,11 @@ module Device::Pairing
         raise Brain::Error::Validation.new(I18n.t("phones.refusals.pairing_over"), field: "number")
       end
 
+      self.name = name if self.class.new(name:).name
+      raise Brain::Error::Validation.new(I18n.t("phones.refusals.name", max: Device::NAME_MAX), field: "name") if self.name.size > Device::NAME_MAX
+
       update!(status: "autorizado", code_digest: nil, code_ends_at: nil, last_used_at: Time.current, session_ends_at: Device::Access::UNUSED_FOR.from_now)
-      track_event :authorized, particulars: { name:, kind: }
+      track_event :authorized, particulars: { name: self.name, kind: }
     end
   end
 end

@@ -12,7 +12,7 @@ class PhonePairingTest < ActionDispatch::IntegrationTest
 
   test "both screens show the same number, and only Autorizar at the computer lets the phone in" do
     code = new_code
-    assert_dom "#address", "#{ORIGIN}/celular##{code}"
+    assert_dom "#address", "#{HOST}/celular"
     assert_equal "no-store", response.headers["cache-control"]
     assert_match "location.hash", door("GET", "/celular").body
 
@@ -22,9 +22,9 @@ class PhonePairingTest < ActionDispatch::IntegrationTest
     number = Nokogiri::HTML5(door("GET", "/celular", cookie: secret).body).at("#number").text
     assert_equal 303, door("GET", "/", cookie: secret).status, "nothing yet"
 
-    get settings_phone_pairing_path
+    get settings_phones_path
     assert_dom "#number", number
-    post settings_phone_pairing_authorization_path, params: { number: }
+    post settings_phones_authorization_path, params: { id: Device.waiting.id, number: }
     follow_redirect!
     assert_match "iPhone autorizado.", response.body
 
@@ -34,7 +34,7 @@ class PhonePairingTest < ActionDispatch::IntegrationTest
 
   test "Não é o meu ends the pairing, and the phone is back at the field" do
     secret = secret_in(door("POST", "/celular", params: { code: new_code }))
-    delete settings_phone_pairing_path
+    delete settings_phones_pairing_path, params: { id: Device.waiting.id, refused: 1 }
 
     assert_empty Device.all
     answer = door("GET", "/celular", cookie: secret)
@@ -54,18 +54,18 @@ class PhonePairingTest < ActionDispatch::IntegrationTest
   test "the computer's page says why the code is gone, until he asks for another" do
     new_code
     5.times { Device.offer("ZZZZZZZZ") }
-    get settings_phone_pairing_path
+    get settings_phones_path
     assert_dom "#ended", /digitado errado cinco vezes.*outro aparelho/
     assert_dom "#code", count: 0
-    assert_dom "meta[http-equiv=refresh]", count: 0
+    assert_dom "[data-controller=update-job]", count: 0
 
     new_code
     assert_dom "#ended", count: 0
     travel 2.minutes + 1.second
-    get settings_phone_pairing_path
+    get settings_phones_path
     assert_dom "#ended", /os dois minutos passaram/
     travel 10.minutes
-    get settings_phone_pairing_path
+    get settings_phones_path
     assert_dom "#ended", count: 0
     assert_dom "button", text: "Autorizar um celular"
   end
@@ -99,10 +99,10 @@ class PhonePairingTest < ActionDispatch::IntegrationTest
     answer = door("POST", "/celular", params: { code: })
     secret, device = secret_in(answer), Device.waiting
     digests = [ device.code_digest, device.session_digest ]
-    post settings_phone_pairing_authorization_path, params: { number: device.number }
+    post settings_phones_authorization_path, params: { id: device.id, number: device.number }
     door("GET", "/", cookie: secret)
 
-    assert_includes log.string, "/configuracoes/celular/autorizar"
+    assert_includes log.string, "/configuracoes/celular/autorizacao"
     kept = [ log.string, Event.all.to_json, Run.all.to_json, device.reload.to_json, refused.body, answer["location"], answer.body ].join
     { code:, secret:, digests: }.each { |what, values| Array(values).each { |value| assert_not kept.include?(value), "#{what}: #{kept.lines.find { it.include?(value) }}" } }
   ensure
@@ -111,16 +111,16 @@ class PhonePairingTest < ActionDispatch::IntegrationTest
 
   test "with no way on, the computer's page makes no code" do
     in_person { Phone::Way.turn_off }
-    get settings_phone_pairing_path
+    get settings_phones_path
     assert_dom "button", text: "Autorizar um celular", count: 0
 
-    post settings_phone_pairing_path
+    post settings_phones_pairing_path
     assert_empty Device.all
   end
 
   private
     def new_code
-      post settings_phone_pairing_path
+      post settings_phones_pairing_path
       follow_redirect!
       css_select("#code").text.delete(" ")
     end

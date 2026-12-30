@@ -1,0 +1,4 @@
+<%# How long the code, or the number, still counts. The seconds go by themselves; what it says when they are over is the server's. %>
+<% left = [ (waiting.code_ends_at - Time.current).ceil, 0 ].max %>
+<p class="text-sm text-muted"><%= t(".lasts") %>
+  <span class="font-mono" role="timer" data-controller="countdown" data-countdown-ends-value="<%= (waiting.code_ends_at.to_f * 1000).ceil %>"><%= format("%d:%02d", *left.divmod(60)) %></span><%= waiting.offered? ? t(".after_number") : t(".after_code") %></p>

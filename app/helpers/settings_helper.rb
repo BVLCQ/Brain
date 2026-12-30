@@ -111,6 +111,7 @@ module SettingsHelper
     when :memory then settings_memory_path
     when :extensions then settings_extensions_path
     when :network then settings_extension_network_path(name)
+    when :phones then settings_phones_path(anchor: "device_#{name}")
     when :door then DoorSetting.page(name)&.path || settings_doors_path(porta: name)
     else settings_doors_path(porta: name)
     end

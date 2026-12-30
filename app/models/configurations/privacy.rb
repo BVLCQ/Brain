@@ -20,10 +20,12 @@ class Configurations::Privacy
   end
 
   def left = calls("remote").values.sum
+  # Whether a phone of his opened a page in that time: no register counts it, and the sentence above the page says so.
+  def phones_read? = Device.where.not(status: "pareando").where(last_used_at: SINCE.ago..).exists?
   def stayed = calls("local").values.sum
 
   def outside
-    @outside ||= grouped(@reach.outside, "remote") + doors.map { door_place(it) } + folders_that(:synced)
+    @outside ||= grouped(@reach.outside, "remote") + doors.map { door_place(it) } + [ phones_place ].compact + folders_that(:synced)
   end
 
   # The folders nobody can tell of: on neither side, and said before both.
@@ -35,7 +37,7 @@ class Configurations::Privacy
   end
 
   def consents
-    @consents ||= [ *door_consents, *memory_consents, *network_consents, *standing_consents ].sort_by { it.at || Time.at(0) }.reverse
+    @consents ||= [ *door_consents, *memory_consents, *network_consents, *phone_consents, *standing_consents ].sort_by { it.at || Time.at(0) }.reverse
   end
 
   def networks
@@ -89,6 +91,17 @@ class Configurations::Privacy
         count: calls("remote").fetch("door.#{door.door}", 0))
     end
 
+    # His phones, while they may come in: the pages they open go to them, and no register counts those.
+    def phones_place
+      way = Phone::Way.open or return
+      return if (count = phones.size).zero?
+
+      Place.new(key: "phones", name: say("places.phones.name"), goes: say("places.phones.goes"), by: say("places.phones.by", title: Extension::Natives.title_of(way.extension)),
+        where: say("places.phones.who", count:))
+    end
+
+    def phones = @phones ||= Device.listed.select(&:let_in?)
+
     def folders_that(whereabouts) = folders.filter_map { |place, said| said if place == whereabouts }
 
     # Each folder that Brain writes to for him, with what it knows of where that is (LocalFolder#whereabouts): the exports', the one a
@@ -126,6 +139,10 @@ class Configurations::Privacy
         at = Event.where(action: Extension::Network::YES, eventable: extension).maximum(:created_at)
         Consent.new(what: Extension::Natives.title_of(extension.name), how: how("network", on: extension.enabled), at:, page: [ :network, extension.name ], theirs: extension.kind != "official")
       end
+    end
+
+    def phone_consents
+      phones.map { |phone| Consent.new(what: phone.name, how: [ say("consents.phone"), (say("consents.phone_closed") unless Phone::Way.open) ].compact.join(" · "), at: phone.created_at, page: [ :phones, phone.id ], theirs: false) }
     end
 
     def standing_consents

@@ -173,3 +173,14 @@ it is. So on one shared port, a device in the network could write `Host: localho
   a second would need another place. A lock makes taking it and adding to it one step each: two acts before a page came are both said, each with its Desfazer. Two windows on one phone share it, so the other may show it. *Fallback:* the redirect carries nothing, and the record's page offers Desfazer, by the event.
 - **What Brain did because of a phone's act keeps that phone too** (`events.device_id`), or Desfazer could take back only half of it: a proposal settled by a task he closed. It still reads as "Sistema": only what is his says "Você, pelo iPhone".
 - **The computer's drawer is drawn for the computer**, whoever acted: the live entry of a phone's act has the buttons that work there.
+
+## Amendment (P8-16, interpretation, 2026-12-29): the page at the computer
+
+- **The way says how it stands, and the Core draws it** (item 14, N-02). The extension's class may have a `look` ([spec/11](../spec/11-extensions.md) §3): a problem, what he has to accept, what is worth knowing. It is read strictly, and an answer that cannot
+  be read is never "pronto". It is asked again as the way turns on, so a page left open turns nothing on that has a problem now. *Fallback:* an extension with no `look` is one step, on or off.
+- **What he accepted is kept in the event of the way that opened**, by the extension's own word for it, and asked again when that is another. *Fallback:* a column.
+- **The QR is drawn by Brain.** What it says is a secret for two minutes, and one mode of the standard is all it needs. *Fallback:* the gem `rqrcode`.
+- **A pairing is let in or refused by its id and its number** (item 7). Two digits alone are the same in one pairing of a hundred, and a window left open would act on another's. The way going off ends the pairing that waits.
+- **The phone's name is his to give, in person**, with Desfazer: it is what History says did it. An agent reads the phones (`settings.phones`) and names none.
+- **Tirar o acesso stays open to a relay in the model** (P8-14b), and no command offers it: from this page it is his alone. *Fallback:* a command of its own, the day he asks his agent for it.
+- **Privacidade counts what it can.** The pages a phone opens go to it by the way that is on, on the side that leaves; the register has none of them, and the sentences that said "nada" now leave those pages out in words.

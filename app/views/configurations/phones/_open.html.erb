@@ -1,0 +1,3 @@
+<%# A button that leads out, in a tab of its own, or to a page of Brain's. %>
+<% outside = open.outside? ? { target: "_blank", rel: "noopener noreferrer" } : {} %>
+<%= hotkey_link_to open.url, key: "o", class: "btn btn-primary", **outside do %><%= way_words(open.label) %><% if open.outside? %> <span aria-hidden="true">↗</span><span class="sr-only"><%= t(".new_tab") %></span><% end %><% end %>

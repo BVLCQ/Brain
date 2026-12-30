@@ -1,0 +1,57 @@
+<%# The third step: nothing yet, the code, the number both screens show, or why the code ended. While one waits, the page asks for its
+    signature and goes on by itself, with the live connection down too. %>
+<% if (waiting = phones.waiting) %>
+  <%= tag.div data: { controller: "update-job", update_job_url_value: settings_phones_path, update_job_signature_value: phones.signature, update_job_interval_value: 1500, update_job_live_value: true } %>
+<% end %>
+<% if waiting&.offered? %>
+  <div class="flex flex-col items-start gap-6 sm:flex-row" data-phones-compare>
+    <div class="flex-none rounded-box border-2 border-primary px-6 py-3 text-center font-mono text-2xl font-bold"><span class="sr-only"><%= t(".number") %> </span><span id="number"><%= waiting.number %></span></div>
+    <div class="flex w-full min-w-0 flex-1 flex-col gap-3">
+      <p class="font-semibold" role="status"><%= t(".compare.#{waiting.kind}") %></p>
+      <p><%= t(".stranger") %></p>
+      <%= form_with url: settings_phones_authorization_path, id: "authorize", class: "flex flex-col gap-3" do |form| %>
+        <%= form.hidden_field :id, value: waiting.id, id: nil %>
+        <%= form.hidden_field :number, value: waiting.number, id: nil %>
+        <label class="flex flex-col gap-1 text-sm"><%= t(".name") %>
+          <%= form.text_field :name, value: waiting.name, maxlength: Device::NAME_MAX, autocomplete: "off", class: "input w-full max-w-xs" %></label>
+      <% end %>
+      <div class="flex flex-wrap gap-2">
+        <%= tag.button t(".authorize"), type: "submit", form: "authorize", **hotkey_options("s", class: "btn btn-primary") %>
+        <%= hotkey_button_to t(".refuse"), settings_phones_pairing_path, key: "x", method: :delete, params: { id: waiting.id, refused: 1 }, class: "btn" %>
+      </div>
+      <%= render "configurations/phones/time_left", waiting: %>
+    </div>
+  </div>
+<% elsif waiting %>
+  <% address = phone_url(host: phones.way.host, port: phones.way.port, protocol: "https") %>
+  <div class="flex flex-col items-start gap-6 sm:flex-row" data-phones-code>
+    <%= phone_qr "#{address}##{waiting.pairing_code}" %>
+    <div class="flex min-w-0 flex-1 flex-col gap-3">
+      <p class="font-semibold"><%= t(".aim") %></p>
+      <ol class="flex list-decimal flex-col gap-1 pl-5">
+        <li><%= t(".way_there", title: way_name(phones.offer)) %></li>
+        <li><%= t(".open_it") %></li>
+        <li><%= t(".come_back") %></li>
+      </ol>
+      <p class="text-sm"><%= t(".no_camera") %> <span id="address" class="break-all font-mono"><%= address.delete_prefix("https://") %></span> <%= t(".and_type") %>
+        <span id="code" class="font-mono font-semibold whitespace-nowrap"><%= waiting.pairing_code.scan(/.{4}/).join(" ") %></span></p>
+      <%= render "configurations/phones/time_left", waiting: %>
+      <div><%= hotkey_button_to t(".cancel"), settings_phones_pairing_path, key: "esc", method: :delete, params: { id: waiting.id }, class: "btn btn-ghost btn-sm" %></div>
+    </div>
+  </div>
+<% elsif phones.ended %>
+  <div class="flex flex-col items-start gap-3">
+    <p class="font-semibold"><%= t(".ended.title") %></p>
+    <p id="ended" role="status"><%= t(".ended.#{phones.ended}") %></p>
+    <div class="flex flex-wrap gap-2">
+      <%= hotkey_button_to t(".another"), settings_phones_pairing_path, key: "n", class: "btn btn-primary" %>
+      <%= hotkey_button_to t(".not_now"), settings_phones_pairing_path, key: "esc", method: :delete, params: { id: phones.pairing_id }, class: "btn btn-ghost" %>
+    </div>
+  </div>
+<% else %>
+  <div class="flex flex-col items-start gap-3">
+    <p><%= t(".ready") %></p>
+    <%= render "configurations/phones/notices", notices: phones.look.notices %>
+    <%= hotkey_button_to t(".new"), settings_phones_pairing_path, key: "n", class: "btn btn-primary" %>
+  </div>
+<% end %>

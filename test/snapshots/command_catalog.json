@@ -5559,6 +5559,33 @@
       "ui": true
     },
     {
+      "name": "settings.phones",
+      "owner": "core",
+      "method": "GET",
+      "path": "/configuracoes/celular/aparelhos",
+      "summary": "Lista os celulares que o dono autorizou: nome, tipo, se entram, desde quando, o último uso e quando saem sozinhos. Nunca o código, o número nem o endereço. Autorizar, mudar o nome e ligar o acesso são do dono, no computador.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {},
+      "ui": "é a leitura do agente sobre os celulares autorizados: o dono os vê, e os autoriza, em Configurações › Celular"
+    },
+    {
       "name": "settings.profile_apply",
       "owner": "core",
       "method": "POST",

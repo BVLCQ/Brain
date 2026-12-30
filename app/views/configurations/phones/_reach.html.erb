@@ -1,0 +1,15 @@
+<%# What a phone may do, and what stays at the computer (Q-144 A, ADR-0035 item 9). %>
+<section class="card border border-base-300 bg-base-100" data-phones-reach>
+  <div class="<%= class_names("card-body gap-4", "sm:flex-row": !narrow) %>">
+    <% { "can" => "✓", "only_here" => "–" }.each do |side, mark| %>
+      <div class="min-w-0 flex-1">
+        <h2 class="mb-1 font-medium"><%= t(".#{side}.title") %></h2>
+        <ul class="flex flex-col gap-1 text-sm">
+          <% t(".#{side}.list").each do |line| %>
+            <li class="flex gap-2"><span class="<%= side == "can" ? "text-success" : "text-muted" %>" aria-hidden="true"><%= mark %></span><span><%= line %></span></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+  </div>
+</section>

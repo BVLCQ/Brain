@@ -22,23 +22,28 @@ class Phone::Way
     end
 
     # Turns the way of the extension `name` on, and any other off first. His act in person: no agent, relaying him or not, and no
-    # phone opens the door.
-    def turn_on(name)
+    # phone opens the door. The extension is asked again how it stands (Phone::Look), so what the page showed a while ago opens nothing:
+    # a problem, or a thing he has to accept and that is not the one he `accepted`, is refused.
+    def turn_on(name, accepted: nil)
       raise Brain::Error::ForbiddenPresence, I18n.t("phones.refusals.in_person") unless Current.voice == "owner"
       Demo.refuse_inside
       raise Brain::Error::Validation.new(I18n.t("phones.refusals.no_port"), field: "port") unless (door = Brain::PhonePort.number)
       raise Brain::Error::Validation.new(I18n.t("phones.refusals.no_way"), field: "extension") unless (given = giver(name))
+      look = Phone::Look.of(name)
+      raise Brain::Error::Validation.new(look.problem.title, field: "extension") if look.problem
+      raise Brain::Error::Validation.new(I18n.t("phones.refusals.accept"), field: "accepted") unless look.accepted?(accepted)
 
       turn_off
-      ask(name, given, door)
+      ask(name, given, door, look.accept&.what)
     end
 
     # Closes the door, then asks the extension to take the address back: one that fails, or never answers, leaves the door closed.
     # Open to every presence, as an extension's own switch is. Answers whether no address is left on, one an earlier call could not take
-    # back among them, so it may be asked again.
+    # back among them, so it may be asked again. A phone that was asking to come in asks again by the next address.
     def turn_off
       if (way = kept)
         File.rename(path, leaving_path(way.extension))
+        Rails.error.handle { Device.forget_pairing }
         Device.drop_sockets
       end
       take_back
@@ -78,14 +83,14 @@ class Phone::Way
 
     private
       # Remembers the way as one to take back before the extension is asked, and opens the door last, when it is recorded.
-      def ask(name, given, door)
+      def ask(name, given, door, accepted)
         keep name, nil, door
         address = Brain::Extensions.acting_as(name) { given.turn_on(port: door) }
         way = new(extension: name.to_s, address:, door:) if ADDRESS.match?(address.to_s)
         raise Brain::Error::Validation.new(I18n.t("phones.refusals.address"), field: "address") unless way && way.port <= 65_535
 
         keep name, way.origin, door
-        Extension.find_by!(name:).phone_way_opened(way.origin)
+        Extension.find_by!(name:).phone_way_opened(way.origin, accepted:)
         File.rename(leaving_path(name), path)
         way
       rescue StandardError

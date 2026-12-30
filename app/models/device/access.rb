@@ -23,7 +23,7 @@ module Device::Access
 
     # Tirar todos: each phone that has, or may get back, a way in.
     def take_all_away(source: nil)
-      transaction { where.not(status: "pareando").where.not(session_digest: nil).each { it.take_away(source:) } }
+      transaction { listed.each { it.take_away(source:) } }
     end
 
     # Closes the live sockets of every phone.

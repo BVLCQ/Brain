@@ -223,7 +223,7 @@ and the usage fold do:
 - The privacy suite (`test/privacy/`) and the test helper's guard run the whole suite with real connections off: a
   request answers from a WebMock stub or a VCR cassette, or goes for real only to loopback outside a cassette, and
   every test starts from that rule again. With every door off and memory `none`, no purpose reaches a remote host.
-- The **Privacidade** screen shows the policy and the register in plain words (P6-08, the pick B of `cfg-privacidade`):
+- The **Privacidade** screen shows the policy and the register in plain words (P6-08, the pick B of `cfg-privacidade`; his authorised phones too, while the way is on, which the register does not count, P8-16):
   - *Fica nesta máquina* and *Sai da máquina* list each destination with what goes, who opened it, its hosts and how many calls went in 30
     days. Brain's own calls are read from the policy by `Outbound::Reach`, which asks `refusal_for` about each host the settings name. The
     policy lets a purpose of the Core's reach only those same addresses (`addresses_of`) and names no host itself, so the page and it cannot
@@ -325,6 +325,8 @@ and the usage fold do:
     answers "Faça no computador" (403) to a device, and 404 to anyone else.
   - A device is let in by the owner at the computer, for a number both screens show (`Device::Pairing`), and by its own cookie, `__Host-brain_phone`, whose digest is looked up on each request. It ends after 30 days without use,
     or at once with Tirar o acesso, which closes its live socket too (`Device::Access`).
+  - The code is on Configurações › Celular alone, as text and as a QR that Brain draws (`Phone::Qr`, inline, with no service and no gem). That page is `no-store` and out of Turbo's cache, its address never has the code, and what it asks for
+    while it waits is a signature that names nothing (P8-16).
   - Every answer there is `no-store`. `/mcp`, agents' tokens and the launcher's code are never answered. A phone is the owner, but not in person: its voice is `phone`, which `Autonomy::Policy` lets act only inside a command that says so, and never through a door nor to approve.
 - CSRF is on for every form. Every response sends `frame-ancestors 'none'`, and a strict CSP allows no inline
   script. The importmap's inline tags carry the request's nonce. The policy is written outermost, so public files,

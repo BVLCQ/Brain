@@ -139,7 +139,8 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "edit_settings_source_entry" => -> { { id: Source.find_or_create_by!(kind: "slack", key: "slack-guarda") { it.window = "2d" }.id } },
     "settings_source_entry" => { id: 1 },
     "settings_repository_entry" => { id: 1 },
-    "settings_door_switch" => { door: "backup" }
+    "settings_door_switch" => { door: "backup" },
+    "settings_phones_device" => { id: 1 }
   }.freeze
 
   # The routes that sit outside ApplicationController, and so outside the sweep, each named once: Rails's health check,

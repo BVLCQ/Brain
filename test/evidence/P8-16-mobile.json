@@ -1,0 +1,19 @@
+{
+  "name": "P8-16-mobile",
+  "description": "Configurações › Celular on a Brain with the phone's port and no extension that gives a way (P8-17 brings the first): what the page is for, and Extensões. Then Visão geral's line and Privacidade. The steps, the QR, the number and the devices need a way, which only a test gives: phones_page_test and system/phones_test.",
+  "seed": "bin/rails demo:reset, with the head server running and BRAIN_PHONE_PORT=8846. Nothing of the scenario writes.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/celular"},
+    {"wait_for": "h1:has-text('Celular')"},
+    {"expect_text": "Nenhuma extensão deste computador abre esse caminho."},
+    {"screenshot": "p8-16-celular"},
+    {"goto": "/configuracoes"},
+    {"expect_text": "nenhuma extensão ligada abre o Brain no celular"},
+    {"goto": "/configuracoes/privacidade"},
+    {"expect_text": "O que sai sem entrar no registro"},
+    {"screenshot": "p8-16-privacidade"}
+  ]
+}

@@ -11,11 +11,17 @@ module Extension::PhoneWay
     acts :phone_way_closed, as: :fact, irreversible: "a door that closed opens again by his hand alone, at the computer"
   end
 
-  def phone_way_opened(address)
-    track_event :phone_way_opened, particulars: { extension: name, address: }
+  # `accepted` is what he was asked to accept before it opened, in the extension's own words of it (Phone::Look::Accept).
+  def phone_way_opened(address, accepted: nil)
+    track_event :phone_way_opened, particulars: { extension: name, address:, accepted: }.compact
   end
 
   def phone_way_closed(address)
     track_event :phone_way_closed, particulars: { extension: name, address: }
+  end
+
+  # What he accepted the last time the way opened with something to accept.
+  def phone_way_accepted
+    events.where(action: "extension_phone_way_opened").order(id: :desc).filter_map { it.particulars["accepted"] }.first
   end
 end

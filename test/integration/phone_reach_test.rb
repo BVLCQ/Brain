@@ -20,8 +20,11 @@ class PhoneReachTest < ActionDispatch::IntegrationTest
     "the import's keys" => [ "POST", "/configuracoes/instancia/importar/chaves" ], "a token" => [ "POST", "/configuracoes/agentes/tokens" ],
     "developer mode" => [ "POST", "/configuracoes/extensoes/modo-desenvolvedor" ], "uninstall" => [ "POST", "/configuracoes/instancia/desinstalar" ],
     "import" => [ "POST", "/configuracoes/instancia/importar" ], "connect an agent" => [ "POST", "/configuracoes/agentes/codex/conexao" ],
-    "authorise a terminal" => [ "POST", "/configuracoes/agentes/autorizar" ], "another phone's code" => [ "POST", "/configuracoes/celular/autorizar" ],
-    "another phone's yes" => [ "POST", "/configuracoes/celular/autorizar/autorizacao" ], "turn an extension on" => [ "POST", "/configuracoes/extensoes/processes/ligar" ],
+    "authorise a terminal" => [ "POST", "/configuracoes/agentes/autorizar" ], "another phone's code" => [ "POST", "/configuracoes/celular/codigo" ],
+    "another phone's yes" => [ "POST", "/configuracoes/celular/autorizacao" ], "the page of his phones" => [ "GET", "/configuracoes/celular" ],
+    "the pairing's state" => [ "GET", "/configuracoes/celular.json" ], "what waits, refused" => [ "DELETE", "/configuracoes/celular/codigo" ], "the way on" => [ "POST", "/configuracoes/celular/caminho" ],
+    "the way off" => [ "DELETE", "/configuracoes/celular/caminho" ], "its own access" => [ "DELETE", "/configuracoes/celular/aparelhos/1" ], "its own name" => [ "PATCH", "/configuracoes/celular/aparelhos/1" ],
+    "every phone's access" => [ "DELETE", "/configuracoes/celular/acesso" ], "his phones, as an agent reads them" => [ "GET", "/configuracoes/celular/aparelhos.json" ], "turn an extension on" => [ "POST", "/configuracoes/extensoes/processes/ligar" ],
     "a door's switch" => [ "POST", "/configuracoes/portas/calendar/chave" ], "send an export" => [ "POST", "/exportacoes/PUB-0001/envio" ],
     "save a file" => [ "POST", "/exportacoes" ], "download" => [ "GET", "/documentos/SRC-0901/baixar" ], "the plan" => [ "POST", "/planejamento/GOAL-91/projetos" ],
     "a goal" => [ "DELETE", "/planejamento/GOAL-91" ], "a batch" => [ "POST", "/revisao/aceite-em-lote" ], "accept" => [ "POST", "/revisao/PROP-0901/aceite" ],
@@ -235,7 +238,7 @@ class PhoneReachTest < ActionDispatch::IntegrationTest
     past = ->(verb, path, **more) { Rack::MockRequest.new(Rails.application).request(verb, path, "HTTP_HOST" => "localhost", "HTTP_ACCEPT" => "text/html", "HTTP_USER_AGENT" => IPHONE, PhonePortGuard::VISIT => visit, **more) }
 
     assert_equal 200, past.("GET", "/tarefas").status
-    [ [ "GET", "/configuracoes/privacidade" ], [ "GET", "/atividade" ], [ "POST", "/configuracoes/celular/autorizar" ], [ "POST", "/exportacoes" ] ].each do |verb, path|
+    [ [ "GET", "/configuracoes/privacidade" ], [ "GET", "/atividade" ], [ "POST", "/configuracoes/celular/codigo" ], [ "GET", "/configuracoes/celular" ], [ "POST", "/exportacoes" ] ].each do |verb, path|
       assert_refused_there past.(verb, path), path
     end
   end

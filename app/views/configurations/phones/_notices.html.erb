@@ -1,0 +1,5 @@
+<%# What the extension says is worth knowing while its way works. %>
+<% notices.each do |notice| %>
+  <p class="text-sm text-muted" data-phones-notice><%= way_words(notice.text) %>
+    <% if notice.open %><%= link_to way_words(notice.open.label), notice.open.url, class: "link", **(notice.open.outside? ? { target: "_blank", rel: "noopener noreferrer" } : {}) %><% end %></p>
+<% end %>

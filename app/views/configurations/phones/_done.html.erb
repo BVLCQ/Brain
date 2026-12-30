@@ -1,0 +1,19 @@
+<%# The last things he did from a phone, each with the phone's name, as History says them. %>
+<section class="card border border-base-300 bg-base-100" data-phones-done>
+  <div class="card-body gap-3">
+    <h2 class="text-lg font-semibold"><%= t(".title") %></h2>
+    <% if events.any? %>
+      <ul class="flex flex-col">
+        <% events.each do |event| %>
+          <li class="border-t border-line-soft py-2 first:border-t-0">
+            <p class="text-sm wrap-anywhere"><%= activity_summary(event) %></p>
+            <p class="text-xs text-muted wrap-anywhere"><%= activity_time(event) %> · <%= t(".by") %> <%= tag.bdi(event.device.name) %></p>
+          </li>
+        <% end %>
+      </ul>
+      <p><%= link_to t(".all"), timeline_path, class: "link text-sm" %></p>
+    <% else %>
+      <p class="text-sm text-muted"><%= t(".none") %></p>
+    <% end %>
+  </div>
+</section>

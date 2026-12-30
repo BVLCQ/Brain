@@ -1,0 +1,11 @@
+<%# With no extension on that gives a way: what the page is for, and the page that turns one on. The Core names none of its own (N-02). %>
+<section class="card border border-base-300 bg-base-100" data-phones-no-way>
+  <div class="card-body items-start gap-3">
+    <h2 class="text-lg font-semibold"><%= t(".title") %></h2>
+    <p><%= t(".text") %></p>
+    <p class="text-sm text-muted">
+      <% if phones.offers_off.any? %><%= t(".turn_on", count: phones.offers_off.size, titles: phones.offers_off.map { way_name(it) }.to_sentence) %><% else %><%= t(".none_here") %><% end %>
+    </p>
+    <%= hotkey_link_to t(".open"), settings_extensions_path, key: "o", class: "btn btn-primary" %>
+  </div>
+</section>

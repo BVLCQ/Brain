@@ -1,0 +1,71 @@
+<%# His phones, and the questions that open in their place: Tirar o acesso, Tirar todos and the name. While a phone is coming in the rows
+    only say, so each key has one control. %>
+<% acts = !phones.pairing? %>
+<% asked = params[:tirar].to_s if acts %>
+<% renamed = params[:renomear].to_s if acts %>
+<% of_all = asked == "todos" %>
+<% open_row = acts && phones.devices.find { it.id.to_s.in?([ asked, renamed ]) } %>
+<section class="card border border-base-300 bg-base-100" aria-labelledby="phones-devices">
+  <div class="card-body gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <h2 id="phones-devices" class="flex-1 text-lg font-semibold"><%= t(".title") %></h2>
+      <% if acts && phones.way && phones.step.nil? && phones.problem.nil? && !open_row && !of_all && phones.devices.any? %>
+        <%= hotkey_button_to t(".new"), settings_phones_pairing_path, key: "n", class: "btn btn-primary btn-sm" %>
+      <% end %>
+    </div>
+    <% if phones.devices.any? %>
+      <ul class="flex flex-col" data-controller="navigable-list card-keys" data-action="keydown->navigable-list#navigate" data-navigable-list-selection-attribute-value="data-selected"
+        data-navigable-list-focus-on-selection-value="false" data-navigable-list-auto-scroll-value="false">
+        <% phones.devices.each do |device| %>
+          <li class="border-t border-line-soft py-3 first:border-t-0 data-selected:bg-base-200" id="<%= dom_id(device) %>" data-card="<%= device.id %>" data-phone="<%= phone_standing(device) %>" data-navigable-list-target="item">
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="min-w-48 flex-1">
+                <p class="font-medium wrap-anywhere"><%= tag.bdi(device.name) %> <span class="text-xs font-normal text-muted"><%= t(device.kind, scope: "configurations.phones.kinds") %></span></p>
+                <p class="text-sm text-muted"><%= phone_said(device) %></p>
+              </div>
+              <% if acts && !open_row && !of_all %>
+                <%= link_to t(".rename"), settings_phones_path(renomear: device.id, anchor: dom_id(device)), class: "btn btn-ghost btn-sm", aria: { label: t(".rename_named", name: device.name) },
+                  data: { turbo_action: "replace", **row_hotkey_data("e") } %>
+                <%= link_to t(".take"), settings_phones_path(tirar: device.id, anchor: dom_id(device)), class: "btn btn-sm", aria: { label: t(".take_named", name: device.name) },
+                  data: { turbo_action: "replace", **row_hotkey_data("r") } %>
+              <% end %>
+            </div>
+            <% if open_row == device && asked == device.id.to_s %>
+              <div class="mt-3 flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-4" data-phones-question>
+                <p class="font-semibold wrap-anywhere"><%= t(".question") %> <%= tag.bdi(device.name) %>?</p>
+                <p class="text-sm"><%= !device.let_in? ? t(".what_happens_out") : phones.way ? t(".what_happens") : t(".what_happens_off") %></p>
+                <p class="text-sm"><%= t(".no_undo") %></p>
+                <div class="flex flex-wrap gap-2">
+                  <%= hotkey_button_to t(".take"), settings_phones_device_path(device), key: "s", method: :delete, class: "btn btn-error btn-sm" %>
+                  <%= hotkey_link_to t(".leave"), settings_phones_path, key: "esc", class: "btn btn-ghost btn-sm", data: { turbo_action: "replace" } %>
+                </div>
+              </div>
+            <% elsif open_row == device %>
+              <%= form_with url: settings_phones_device_path(device), method: :patch, class: "mt-3 flex flex-wrap items-end gap-2", data: { phones_rename: true } do |form| %>
+                <label class="flex min-w-0 flex-1 basis-56 flex-col gap-1 text-sm"><%= t(".name") %>
+                  <%= form.text_field :name, value: device.name, maxlength: Device::NAME_MAX, required: true, autofocus: true, autocomplete: "off", class: "input w-full" %></label>
+                <%= form.button t(".save"), type: :submit, name: nil, **hotkey_options("mod+enter", class: "btn btn-primary") %>
+                <%= hotkey_link_to t(".leave"), settings_phones_path, key: "esc", class: "btn btn-ghost", data: { turbo_action: "replace" } %>
+              <% end %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <% if of_all %>
+        <div class="flex flex-col gap-3 rounded-box bg-base-200 p-4" id="tirar-todos" data-phones-question>
+          <p class="font-semibold"><%= t(".question_all", count: phones.devices.size) %></p>
+          <p class="text-sm"><%= phones.way ? t(".what_happens_all") : t(".what_happens_all_off") %></p>
+          <p class="text-sm"><%= t(".no_undo_all") %></p>
+          <div class="flex flex-wrap gap-2">
+            <%= hotkey_button_to t(".take_all"), settings_phones_access_path, key: "s", method: :delete, class: "btn btn-error btn-sm" %>
+            <%= hotkey_link_to t(".leave"), settings_phones_path, key: "esc", class: "btn btn-ghost btn-sm", data: { turbo_action: "replace" } %>
+          </div>
+        </div>
+      <% elsif acts && !open_row %>
+        <div><%= hotkey_link_to t(".take_all"), settings_phones_path(tirar: "todos", anchor: "tirar-todos"), key: "z", class: "btn btn-ghost btn-sm", data: { turbo_action: "replace" } %></div>
+      <% end %>
+    <% else %>
+      <p class="text-sm text-muted"><%= t(".none") %></p>
+    <% end %>
+  </div>
+</section>

@@ -1,0 +1,32 @@
+<%# Acesso pelo celular: on or off, and what that means for his phones; then what stops it, when something does. %>
+<% on = phones.way.present? %>
+<section class="card border border-base-300 bg-base-100" data-phones-switch="<%= on ? "on" : "off" %>">
+  <div class="card-body gap-3">
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="<%= class_names("status status-lg", { "status-success": on && !phones.problem, "status-warning": on && phones.problem }) %>" aria-hidden="true"></span>
+      <div class="min-w-48 flex-1">
+        <h2 class="font-semibold"><%= on ? phones.problem ? t(".on_with_problem") : t(".on") : t(".off") %></h2>
+        <% if on %>
+          <p class="text-sm text-muted"><%= t(".by", title: way_name(phones.offer)) %> <span class="break-all font-mono"><%= phones.way.authority %></span></p>
+        <% else %>
+          <% if phones.closed_by_brain_at %><p class="text-sm" data-phones-closed-by-brain><%= t(".closed_by_brain", at: settings_time(phones.closed_by_brain_at)) %></p><% end %>
+          <p class="text-sm text-muted"><%= phones.devices.any?(&:let_in?) ? t(".off_note") : t(".off_alone") %></p>
+        <% end %>
+      </div>
+      <% if on || phones.problem.nil? %>
+        <div class="flex items-center gap-2 text-sm"><span aria-hidden="true"><%= t(".label") %></span>
+          <%= hotkey_button_to settings_phones_way_path, key: "l", method: on ? :delete : :post, params: on ? {} : { extension: phones.offer.name }, class: "toggle toggle-success", role: "switch",
+            form_class: "contents", aria: { checked: on, label: t(".label") } do %><% end %></div>
+      <% end %>
+    </div>
+    <% if on && !phones.problem %><%= render "configurations/phones/notices", notices: phones.look.notices %><% end %>
+  </div>
+</section>
+<% if phones.problem %>
+  <section role="alert" class="card border-2 border-error bg-base-100" data-phones-problem>
+    <div class="card-body gap-3">
+      <h2 class="text-lg font-semibold"><%= way_words(phones.problem.title) %></h2>
+      <%= render "configurations/phones/problem", problem: phones.problem %>
+    </div>
+  </section>
+<% end %>

@@ -1,0 +1,17 @@
+<%# The address goes on by his press, with what the extension asks him to accept before it. %>
+<%= form_with url: settings_phones_way_path, class: "flex flex-col items-start gap-3", data: { phones_turn_on: true } do |form| %>
+  <p><%= t(".text") %></p>
+  <%= form.hidden_field :extension, value: offer.name %>
+  <% if look.accept && !look.accepted? %>
+    <div class="flex flex-col gap-2 rounded-box border border-warning/50 bg-base-200 p-4" data-phones-accept>
+      <p class="font-semibold"><%= way_words(look.accept.title) %></p>
+      <p class="text-sm"><%= way_words(look.accept.text) %></p>
+      <p class="font-mono text-sm font-semibold break-all"><%= way_words(look.accept.what) %></p>
+      <label class="label whitespace-normal text-base-content">
+        <%= tag.input type: "checkbox", name: "accepted", value: look.accept.what, required: true, class: "checkbox checkbox-sm", **hotkey_options("t") %>
+        <%= way_words(look.accept.label) %>
+      </label>
+    </div>
+  <% end %>
+  <%= form.button t(".turn_on"), type: :submit, name: nil, **hotkey_options("l", class: "btn btn-primary") %>
+<% end %>

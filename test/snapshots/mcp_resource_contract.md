@@ -978,6 +978,14 @@ Dá a uma página uma tecla de número (0 a 9), ou nenhuma quando number não ve
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `page` (o código do registro, no caminho), `number` (1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0)
 
+### `brain_settings.phones`
+
+Lista os celulares que o dono autorizou: nome, tipo, se entram, desde quando, o último uso e quando saem sozinhos. Nunca o código, o número nem o endereço. Autorizar, mudar o nome e ligar o acesso são do dono, no computador.
+
+- escopo read · leitura · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: nenhum
+
 ### `brain_settings.profile_apply`
 
 Aplica a mudança proposta no perfil. Ato do dono.

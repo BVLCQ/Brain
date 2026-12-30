@@ -8,7 +8,7 @@
 <%= render "configurations/extensions/suspended", names: @running, link: true %>
 
 <div class="flex flex-col gap-1">
-  <p class="text-sm" data-privacy-summary><%= t(".left", count: @page.left) %></p>
+  <p class="text-sm" data-privacy-summary><%= t(@page.phones_read? ? ".left_beside_phones" : ".left", count: @page.left) %></p>
   <p class="text-xs text-muted" data-privacy-stayed><%= t(".stayed", count: @page.stayed) %></p>
 </div>
 
@@ -36,7 +36,7 @@
     <h2 id="privacy-by-others" class="text-lg font-semibold"><%= t(".by_others.title") %></h2>
     <p class="text-sm"><%= t(".by_others.lead") %></p>
     <ul class="flex list-disc flex-col gap-1 pl-5 text-sm text-muted">
-      <% %w[ memory agents repositories programs ].each do |who| %><li data-privacy-other="<%= who %>"><%= t(".by_others.#{who}") %></li><% end %>
+      <% %w[ memory agents phones repositories programs ].each do |who| %><li data-privacy-other="<%= who %>"><%= t(".by_others.#{who}") %></li><% end %>
     </ul>
   </div>
 </section>

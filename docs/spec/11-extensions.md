@@ -33,6 +33,18 @@ The owner confirmed every row on 2026-12-11. **C** = Core · **E** = official ex
 | Phone (N-14; the Core's door is built, P8-14 and P8-14b; the rest is planned to P8-18) | who gets in: the phone's own loopback port, pairing, the devices, what a phone may do, its name in History ([ADR-0035](../adr/0035-brain-from-the-phone.md)) | `tailscale` (the way there: finds Tailscale, turns the address on and off, says what fails, refuses Funnel) |
 | Install | installer, icon, login service; the wizard; updates; support bundle and uninstall | `brain2_import` (import, check report, switch and the way back) |
 
+**What a phone way's `look` answers** (P8-16; `Phone::Look`), each key optional. An extension with no `look` has nothing to say, and nothing against it.
+
+- `said`: the first step, done ("ligado, com a sua conta").
+- `problem`: `{ title:, text:, step:, hint:, open:, again: }`. It stops the way at `step`, `"way"` (what is missing on this computer) or `"address"`. `open` is `{ label:, url: }`, a page on `https` or one of Brain's; `again` is
+  the words of the button that looks again ("Já instalei"). While there is one, the way does not turn on and no phone is authorised.
+- `accept`: `{ title:, text:, what:, label: }`, something he accepts before the address is on. `what` is the very thing (a name that becomes public). Brain keeps it in the event of the way that opened, and asks again only when it is another.
+- `notices`: a list of `{ text:, open: }`, worth knowing while it works.
+
+It is asked when the page is drawn, except while a code waits, and once more before `turn_on`, so what the page showed a while ago opens nothing. It runs as the extension and may write nothing, and it sets its own time limit, of a few
+seconds. One that fails, or answers anything else, reads "não deu para saber", with nothing to turn on. The words of an extension that did not
+ship with Brain stand in the quotation marks that say they are somebody's.
+
 **Outside the plan** (N-11): other memory providers (community extensions) and the team hub client. Each may
 come later as a new extension that only adds. Media transcription is the owner's agent's job, not Brain's (G-11).
 **Dropped** (N-12): the on-demand backup copy to Drive through the agent.
@@ -58,7 +70,7 @@ One public API serves official, declarative and native local extensions. An exte
 | export kind | a Markdown and HTML export | [`06`](06-doors.md) §4 |
 | memory provider | an implementation of the memory contract | [`05`](05-memory.md); exactly one active |
 | health check, settings panel, wizard step | rows on Saúde, Configurações and the wizard | B-07, B-12, B-13 |
-| phone way (N-14) | how a phone reaches this Brain: `ext.phone_way :key, with: "Class"`, a class of the extension's own. `turn_on(port:)` sends one `https` address to that port of this computer and answers the address; `turn_off` takes it back, and may be asked again; `refuses`, optional, answers the names of the headers that say a request may not come in | one for each extension and one on at a time (`Phone::Way`), turned on by the owner in person. The door closes before `turn_off` is called, and stays closed when that fails. It never says who gets in, and gives no name of a person to the Core ([ADR-0035](../adr/0035-brain-from-the-phone.md)) |
+| phone way (N-14) | how a phone reaches this Brain: `ext.phone_way :key, with: "Class"`, a class of the extension's own. `turn_on(port:)` sends one `https` address to that port of this computer and answers the address; `turn_off` takes it back, and may be asked again; `refuses`, optional, answers the names of the headers that say a request may not come in; `title`, optional, names its step on Configurações › Celular; `look(port:)`, optional, answers how the way stands, in the extension's own words (below) | one for each extension and one on at a time (`Phone::Way`), turned on by the owner in person. The door closes before `turn_off` is called, and stays closed when that fails. It never says who gets in, and gives no name of a person to the Core ([ADR-0035](../adr/0035-brain-from-the-phone.md)) |
 | import entry | how `brain2_import` writes this extension's Brain 2 records | [`09`](09-import-from-v2.md) |
 | instance import | what looks at another Brain's folder (`look`) and brings it in (`bring`), and names its keys (`keys`, given each provider's hosts) and hands them over (`key_values`), and has its own program count the goals on a copy (`goals`: the Core makes the copy's folder and runs the script; `state` tells whether his folder changed meanwhile); the Core holds the page, the gates, the job and the report | [`09`](09-import-from-v2.md); one, `brain2_import`'s |
 

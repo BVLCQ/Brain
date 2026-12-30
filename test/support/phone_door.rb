@@ -11,10 +11,11 @@ module PhoneDoor
   ORIGIN = "https://#{HOST}"
   IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)"
 
-  # What an extension gives: `calls` is what it was asked, and `failing` makes its next calls fail.
+  # What an extension gives: `calls` is what it was asked, and `failing` makes its next calls fail. `says` is how it stands (Phone::Look):
+  # what it answers, a call, or nil for an extension with no `look`.
   class Way
     class << self
-      attr_accessor :address, :calls, :failing, :kept
+      attr_accessor :address, :calls, :failing, :kept, :says, :title
 
       def turn_on(port:)
         calls << [ :on, port ]
@@ -30,6 +31,10 @@ module PhoneDoor
       end
 
       def refuses = %w[ X-Praca-Publica ]
+
+      def look(port:) = says.respond_to?(:call) ? says.call(port) : says
+
+      def respond_to?(name, *) = name == :look ? !says.nil? : name == :title ? !title.nil? : super
     end
   end
 
@@ -46,7 +51,7 @@ module PhoneDoor
       PhonesController::PACE.clear
       [ Batches, Caderno ].each do |extension|
         extension.const_set(:PhoneWay, Class.new(Way)) unless extension.const_defined?(:PhoneWay, false)
-        extension::PhoneWay.address, extension::PhoneWay.calls, extension::PhoneWay.failing = ORIGIN, [], false
+        extension::PhoneWay.address, extension::PhoneWay.calls, extension::PhoneWay.failing, extension::PhoneWay.says, extension::PhoneWay.title = ORIGIN, [], false, nil, nil
       end
       turn_on_test_extension
     end

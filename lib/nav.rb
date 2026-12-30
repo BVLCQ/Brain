@@ -82,6 +82,7 @@ module Nav
     Setting.new(key: "repositories", label: "nav.settings.repositories", path: "/configuracoes/repositorios", group: :uses),
     Setting.new(key: "connections", label: "nav.settings.connections", path: "/configuracoes/conexoes", group: :uses),
     Setting.new(key: "doors", label: "nav.settings.doors", path: "/configuracoes/portas", group: :egress),
+    Setting.new(key: "phones", label: "nav.settings.phones", path: "/configuracoes/celular", group: :egress),
     Setting.new(key: "privacy", label: "nav.settings.privacy", path: "/configuracoes/privacidade", group: :egress),
     Setting.new(key: "backup", label: "nav.settings.backup", path: "/configuracoes/backup", group: :instance),
     Setting.new(key: "update", label: "nav.settings.update", path: "/configuracoes/atualizacao", group: :instance),

@@ -1,0 +1,35 @@
+<%# The three steps, one open at a time. %>
+<% at = %w[ way address phone ].index(phones.step) %>
+<ol class="flex flex-col gap-3" data-phones-step="<%= phones.step %>">
+  <% %w[ way address phone ].each_with_index do |step, index| %>
+    <% now, done = index == at, index < at %>
+    <li class="<%= class_names("card border bg-base-100", now ? "border-primary" : "border-base-300") %>" <%= tag.attributes(aria: { current: ("step" if now) }) %>>
+      <div class="card-body gap-0">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="<%= class_names("badge", done ? "badge-success badge-soft" : now ? "badge-primary" : "badge-ghost") %>" aria-hidden="true"><%= done ? "✓" : index + 1 %></span>
+          <h2 class="<%= class_names("min-w-40 flex-1 text-lg font-semibold wrap-anywhere", "text-muted": index > at) %>"><%= step == "way" ? way_words(phones.way_title) : t(".#{step}") %><% if done %><span class="sr-only"> <%= t(".done") %></span><% end %></h2>
+          <% if done && step == "way" %>
+            <span class="text-sm text-muted"><%= (way_words(phones.look.said) unless phones.pairing?) || t(".way_on") %></span>
+          <% elsif done && step == "address" %>
+            <span class="break-all font-mono text-sm text-muted"><%= phones.way.authority %></span>
+            <%= hotkey_button_to t(".turn_off"), settings_phones_way_path, key: "l", method: :delete, class: "btn btn-ghost btn-xs", aria: { label: t(".turn_off_named") } %>
+          <% end %>
+        </div>
+        <% if now %>
+          <div class="mt-3">
+            <% if step == "phone" %>
+              <%= render "configurations/phones/pairing", phones: %>
+            <% elsif phones.problem %>
+              <div class="flex flex-col gap-3" data-phones-problem>
+                <p class="font-semibold"><%= way_words(phones.problem.title) %></p>
+                <%= render "configurations/phones/problem", problem: phones.problem %>
+              </div>
+            <% else %>
+              <%= render "configurations/phones/turn_on", offer: phones.offer, look: phones.look %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </li>
+  <% end %>
+</ol>

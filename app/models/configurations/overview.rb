@@ -140,8 +140,20 @@ class Configurations::Overview
       [ "ok", summary(:doors, said, count: on.size, total: listed.size) ]
     end
 
+    # Celular: open or not, and never what the extension says of its way, which takes its time.
+    def phones
+      phones = Configurations::Phones.new
+
+      if phones.leaving.any? then [ "aviso", summary(:phones, :leaving) ]
+      elsif phones.way then [ "ok", summary(:phones, :on, count: phones.devices.count(&:let_in?)) ]
+      elsif phones.offers.any? then [ "desligado", summary(:phones, :off) ]
+      else [ "desligado", summary(:phones, :none) ]
+      end
+    end
+
     def privacy
-      [ "ok", summary(:privacy, :left, count: EgressEntry.remote.allowed.where(created_at: 30.days.ago..).count) ]
+      beside = Configurations::Privacy.new.phones_read? ? :left_beside_phones : :left
+      [ "ok", summary(:privacy, beside, count: EgressEntry.remote.allowed.where(created_at: 30.days.ago..).count) ]
     end
 
     def backup

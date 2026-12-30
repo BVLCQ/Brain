@@ -58,11 +58,13 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # So is turning a native extension on, whose code runs inside Brain with all it can do (N-06, ADR-0002, P3-16b's amendment).
   # So is Atualizar agora, which replaces the program (B-16, spec/08 §5), and so is the support bundle, a file his browser hands him
   # (spec/08 §9): what is in it goes through no command (P3-16e).
-  # So is a phone's pairing, on both screens: no agent lets one in, relaying him or not (ADR-0035 item 7).
+  # So is a phone's pairing, on both screens: no agent lets one in, relaying him or not (ADR-0035 item 7); and so are the way's switch, a
+  # phone's name and its access, on Configurações › Celular (P8-16).
   # So is the demo, a program on his computer that he alone opens, enters and closes (P-17, P8-04l).
   OWNER_IN_PERSON = %w[
     configurations/access_tokens#create configurations/access_tokens#destroy configurations/agent_authorizations#create
     configurations/phone_authorizations#create configurations/phone_pairings#create configurations/phone_pairings#destroy phones#create
+    configurations/phone_ways#create configurations/phone_ways#destroy configurations/phone_devices#update configurations/phone_devices#destroy configurations/phone_accesses#destroy
     configurations/agent_connections#create configurations/agent_connections#destroy configurations/agent_probes#create
     configurations/agent_config_folders#update configurations/agent_scopes#update configurations/connection_probes#create
     configurations/backup#update configurations/backup_reveals#create configurations/restores#create configurations/restores#destroy configurations/imports#create configurations/import_keys#create configurations/import_copies#destroy

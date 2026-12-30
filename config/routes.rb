@@ -121,9 +121,13 @@ Rails.application.routes.draw do
       resource :authorization, only: %i[ new create ], path: "autorizar", path_names: { new: "confirmar" },
         controller: "agent_authorizations"
     end
-    # Authorising a phone, at the computer (ADR-0035 item 7): never a command, so never an agent's.
-    resource :phone_pairing, only: %i[ show create destroy ], path: "celular/autorizar" do
+    # Celular (N-14, ADR-0035): the way's switch, the pairing and his phones, each write his at the computer and never a command.
+    resource :phones, only: :show, path: "celular" do
+      resource :way, only: %i[ create destroy ], path: "caminho", controller: "phone_ways"
+      resource :pairing, only: %i[ create destroy ], path: "codigo", controller: "phone_pairings"
       resource :authorization, only: :create, path: "autorizacao", controller: "phone_authorizations"
+      resources :devices, only: %i[ index update destroy ], path: "aparelhos", controller: "phone_devices", constraints: { id: /\d+/ }
+      resource :access, only: :destroy, path: "acesso", controller: "phone_accesses"
     end
     # Each agent Brain connects (Harness::Agent, P4-08): Conectar and Desconectar, Testar agora, its scopes and its
     # config folder, each the owner's in person (Harness::Connectable).

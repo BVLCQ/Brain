@@ -1,0 +1,46 @@
+<%# Celular (N-14), the owner's pick A of `celular`: one page that goes with him. Three steps until his first phone is in, then the switch
+    and his phones. What it says of the way is what the extension that gives it says (Phone::Look); a question of a phone's row opens in
+    the row. A code may be on it, so no cache keeps it, Turbo's neither. %>
+<% content_for :title, t(".title") %>
+<% turbo_exempts_page_from_cache %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<% @phones.leaving.each_with_index do |left, index| %>
+  <section role="alert" class="card border-2 border-warning bg-base-100" data-phones-leaving="<%= left.name %>">
+    <div class="card-body items-start gap-3">
+      <h2 class="text-lg font-semibold"><%= t(".leaving.title") %></h2>
+      <p class="text-sm"><%= t(".leaving.text", title: way_name(left)) %></p>
+      <% if index.zero? && @phones.way.nil? %><%= hotkey_button_to t(".leaving.again"), settings_phones_way_path, key: "t", method: :delete, class: "btn btn-sm" %><% end %>
+    </div>
+  </section>
+<% end %>
+
+<% if @phones.unserved %>
+  <section class="card border border-base-300 bg-base-100" data-phones-unserved="<%= @phones.unserved %>">
+    <div class="card-body gap-2">
+      <h2 class="text-lg font-semibold"><%= t(".unserved.title") %></h2>
+      <p class="text-sm"><%= t(".unserved.#{@phones.unserved}") %></p>
+    </div>
+  </section>
+<% elsif @phones.offer.nil? %>
+  <%= render "configurations/phones/no_way", phones: @phones %>
+<% else %>
+  <% if @phones.step %>
+    <%= render "configurations/phones/steps", phones: @phones %>
+  <% else %>
+    <%= render "configurations/phones/switch", phones: @phones %>
+  <% end %>
+  <% if @phones.offers.many? && !@phones.way && !@phones.pairing? %>
+    <p class="text-sm text-muted" data-phones-others><%= t(".others") %>
+      <% (@phones.offers - [ @phones.offer ]).each do |other| %><%= link_to way_name(other), settings_phones_path(caminho: other.name), class: "link" %> <% end %></p>
+  <% end %>
+<% end %>
+
+<% if @phones.devices.any? || (@phones.way && @phones.step.nil?) %>
+  <%= render "configurations/phones/devices", phones: @phones %>
+<% end %>
+
+<div class="<%= class_names("grid items-start gap-4", "lg:grid-cols-2": @phones.devices.any?) %>">
+  <%= render "configurations/phones/reach", narrow: @phones.devices.any? %>
+  <% if @phones.devices.any? %><%= render "configurations/phones/done", events: @phones.done %><% end %>
+</div>
