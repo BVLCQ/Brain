@@ -646,7 +646,7 @@ Liga um documento a um processo ou a uma oportunidade (o Arquivos › Ligar da p
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
-- Parâmetros: `target` (texto, obrigatório), `kind` (playbook | one-pager | planilha | artefato | apresentacao | pasta | fontes | fonte | outro), `ref` (texto, obrigatório), `title` (texto), `watch` (sim ou não), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+- Parâmetros: `target` (texto, obrigatório), `kind` (playbook | one-pager | planilha | artefato | apresentacao | pasta | fontes | fonte | outro, obrigatório), `ref` (texto, obrigatório), `title` (texto), `watch` (sim ou não), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_portfolio.unlink`
 

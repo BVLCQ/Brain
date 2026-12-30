@@ -9,7 +9,7 @@ class Documents::DocLinksController < ApplicationController
 
   LINK = {
     target: { type: :string, required: true, max: 200, input: :hidden },
-    kind: { type: :string, enum: DocLink::KINDS, default: "playbook", input: :select },
+    kind: { type: :string, required: true, enum: DocLink::KINDS, default: "playbook", input: :select },
     ref: { type: :string, required: true, max: DocLink::REF_MAX, input: :combobox, source: :originals },
     title: { type: :string, max: 300 },
     watch: { type: :boolean, input: :select, choices: %w[ false true ] }

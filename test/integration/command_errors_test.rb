@@ -302,15 +302,31 @@ class CommandErrorsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "leaves the HTML face to what Rails does with an exception" do
+  # What Rails does with an error it knows is a page of its status, and with any other one a 500: a refusal is never a fault.
+  test "answers a refusal on the HTML face with the page of its status, in words, never the one of a fault" do
+    pages = { "usage" => 400, "not_found" => 404, "record_not_found" => 404, "param_missing" => 400, "record_invalid" => 422 }
+    pages.reverse_merge!(Brain::Error::CODES.keys.index_with(422))
+
     draw_command_fixtures do
       get "/dev/session"
 
-      assert_raises(Brain::Error::NotFound) { get "/fixtures/refuse/not_found" }
+      pages.each do |code, status|
+        as_in_production { get "/fixtures/refuse/#{code}" }
+        assert_equal [ status, Rails.root.join("public/#{status}.html").read ], [ response.status, response.body ], code
+      end
     end
   end
 
   private
+    # Where no page tells the details of an error.
+    def as_in_production
+      config, key = Rails.application.env_config, "action_dispatch.show_detailed_exceptions"
+      was, config[key] = config[key], false
+      yield
+    ensure
+      config[key] = was
+    end
+
     def with_tokens(&)
       Brain::BearerAuth.with_tokens(
         WRITE => { client_id: "agent", scopes: %w[ read write ] },

@@ -84,8 +84,8 @@ class MemoryCostTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
     assert_equal "extra", response.parsed_body.dig("error", "field")
 
-    error = assert_raises(Brain::Error::Usage) { get settings_memory_cost_path, params: { extra: "1" } }
-    assert_equal "extra", error.details[:field]
+    get settings_memory_cost_path, params: { extra: "1" }
+    assert_response :bad_request
 
     body, error = mcp_call("brain_memory", { action: "cost", params: { extra: "1" } }, token: mcp_token(:read))
     assert error

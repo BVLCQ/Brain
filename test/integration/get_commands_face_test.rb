@@ -31,8 +31,8 @@ class GetCommandsFaceTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
     assert_equal "extra", response.parsed_body.dig("error", "field")
 
-    error = assert_raises(Brain::Error::Usage) { get "/configuracoes", params: { extra: "nao" } }
-    assert_equal "extra", error.details[:field]
+    get "/configuracoes", params: { extra: "nao" }
+    assert_response :bad_request
   end
 
   private

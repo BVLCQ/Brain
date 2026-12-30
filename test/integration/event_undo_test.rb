@@ -300,8 +300,8 @@ class EventUndoTest < ActionDispatch::IntegrationTest
 
     { reason: "a" * 10_001, source: "a" * 10_001, together: (1..51).map(&:to_s) }.each do |field, value|
       assert_no_difference("Event.count") do
-        error = assert_raises(Brain::Error::Usage) { post event_undo_path(parked), params: { field => value } }
-        assert_equal field.to_s, error.details[:field]
+        post event_undo_path(parked), params: { field => value }
+        assert_response :bad_request, field
       end
     end
     assert tasks(:forno).reload.parked?

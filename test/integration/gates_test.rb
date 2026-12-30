@@ -673,8 +673,9 @@ class GatesTest < ActionDispatch::IntegrationTest
     GateFixturesController.define_method(:show_gate) { |*args, **options| dialogs += 1; super(*args, **options) }
 
     as_owner do
-      error = assert_raises(Brain::Error::GateRequired) { post GATES["confirm"][:path], headers: PAGE }
-      assert_equal "antes do portão", error.message
+      post GATES["confirm"][:path], headers: PAGE
+      assert_response :unprocessable_content
+      assert_match "antes do portão", CGI.unescapeHTML(response.body)
       assert_equal 0, dialogs, "Rails would hide the dialog's own failure behind the refusal that caused it"
       post "#{GATES["confirm"][:path]}.json", params: {}.to_json, headers: { "Content-Type" => "application/json" }
       assert_equal [ 403, "antes do portão" ], [ response.status, response.parsed_body.dig("error", "message") ]

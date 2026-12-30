@@ -98,6 +98,24 @@ class DocsWritesTest < ActionDispatch::IntegrationTest
     assert_empty DocLink.all
   end
 
+  test "refuses a link with no kind, on the page, over JSON and over MCP" do
+    sign_in
+    link = { target: "PROC-0091", ref: "https://docs.example.com/forno" }
+
+    assert_no_difference "DocLink.count" do
+      post_json "/documentos/ligar", link
+      assert_response :bad_request
+      assert_equal [ "usage", "kind" ], response.parsed_body["error"].values_at("code", "field")
+
+      post "/documentos/ligar", params: { doc_link: link }, headers: PAGE
+      assert_response :unprocessable_content
+      assert_select "dialog#form-dialog[data-form-dialog='docs.link'] [data-field=kind] [data-field-error]"
+
+      body, = mcp_call("brain_portfolio", { action: "link", params: link.merge(prov: "observado", source: "conversa") }, token: mcp_token(:write))
+      assert_equal [ "usage", "kind" ], body["error"].values_at("code", "field")
+    end
+  end
+
   test "unlinks a document and watches a Drive playbook, the source going when no link watches it" do
     acting_as(:owner) { DocLink.link(target: "OPP-0091", kind: "playbook", ref: DRIVE_PLAYBOOK, watch: true) }
 

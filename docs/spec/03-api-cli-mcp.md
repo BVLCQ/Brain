@@ -131,7 +131,9 @@ the text.
 
 The controller concern maps the errors Rails raises to the same codes on the JSON face: a record not found is
 `not_found`, a missing param `usage` (with the `field`), a record that fails validation `validation` (with the first
-`field`), and a body that is not JSON `usage`. The HTML face keeps what Rails does with each. A request with no session
+`field`), and a body that is not JSON `usage`. The HTML face keeps what Rails does with each, the static page of the
+error's status, and does the same with F-06's own refusals where the page has no form to come back with
+(`config/initializers/refusal_pages.rb`): 400, 404, and 422 for every other code, never the 500 of a fault. A request with no session
 and no valid token answers 401 `unauthorized`, which is outside F-06's table because it is not a refusal of a command:
 it says who to be. The CLI exits 5 for it (P4-02), and has a few codes of its own beyond F-06's table, which no command
 sends:
