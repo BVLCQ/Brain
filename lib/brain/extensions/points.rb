@@ -422,7 +422,7 @@ module Brain
         # One section's address right under /configuracoes, none of the Core's own.
         def settings_path?(path)
           PATH.match?(path.to_s) && path.to_s.start_with?("#{SETTINGS_ROOT}/") && path.to_s.count("/") == 2 &&
-            Nav::SETTINGS.none? { it.path == path.to_s } && Nav::PLANNED_SETTINGS.exclude?(path.to_s)
+            [ *Nav::SETTINGS.map(&:path), *Nav::PLANNED_SETTINGS, Nav::NEWS_PATH ].exclude?(path.to_s)
         end
 
         # A page or a nav item never takes an address the Core serves: an area of the nav registry, its records, or the

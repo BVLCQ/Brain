@@ -225,6 +225,8 @@ class SettingsPagesTest < ActionDispatch::IntegrationTest
 
     assert_select "h1", text: "Novidades"
     assert_select "h2", text: "Versão #{Brain::Constants::VERSION}"
+    assert_select "ul.menu a[aria-current=page]", count: 1, text: "Atualização e Novidades"
+    assert_select "ul.menu a", text: /Novidades/, count: 1
   end
 
   private

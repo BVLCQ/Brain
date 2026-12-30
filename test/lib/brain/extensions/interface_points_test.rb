@@ -84,7 +84,7 @@ class Brain::Extensions::InterfacePointsTest < ActiveSupport::TestCase
 
   test "puts a settings panel right under Configurações, never at a Core section's address or one still to come" do
     [ "/fornadas", "/configuracoes", "/configuracoes/fornadas/forno", "/configuracoes/saude", "/configuracoesx/fornadas",
-      "/configuracoes/atalhos", "/configuracoes/extensoes" ].each do |path|
+      "/configuracoes/atalhos", "/configuracoes/extensoes", Nav::NEWS_PATH ].each do |path|
       assert_refused(:point_invalid) do
         @points.settings_panel :batches, label: "batches.settings.label", path:, template: "batches/settings/panel"
       end

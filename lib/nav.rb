@@ -53,7 +53,8 @@ module Nav
   # Configurações' sections still to come, which no extension's panel may take: none now that Atalhos (P3-13) is built.
   PLANNED_SETTINGS = [].freeze
 
-  # The version at the foot of the sidebar opens Novidades (B-15), in Configurações.
+  # The version at the foot of the sidebar opens Novidades (B-15), in Configurações: a page of the section Atualização e Novidades, whose
+  # own list it is, so the menu names it once.
   NEWS_PATH = "/configuracoes/novidades"
 
   # "O que o agente fez sozinho" (D-03), the day's autonomous changes (Activities::DoneAloneController); Início links to it.
@@ -86,7 +87,6 @@ module Nav
     Setting.new(key: "privacy", label: "nav.settings.privacy", path: "/configuracoes/privacidade", group: :egress),
     Setting.new(key: "backup", label: "nav.settings.backup", path: "/configuracoes/backup", group: :instance),
     Setting.new(key: "update", label: "nav.settings.update", path: "/configuracoes/atualizacao", group: :instance),
-    Setting.new(key: "news", label: "nav.settings.news", path: NEWS_PATH, group: :instance),
     Setting.new(key: "appearance", label: "nav.settings.appearance", path: "/configuracoes/aparencia", group: :instance),
     Setting.new(key: "shortcuts", label: "nav.settings.shortcuts", path: "/configuracoes/atalhos", group: :instance),
     Setting.new(key: "instance", label: "nav.settings.instance", path: "/configuracoes/instancia", group: :instance),
@@ -172,6 +172,8 @@ module Nav
 
   # The Configurações section a path is in, the same way.
   def current_setting(path, settings: self.settings)
+    return settings.find { it.key == "update" } if path == NEWS_PATH
+
     settings.select { under?(path, it.path) }.max_by { it.path.size }
   end
 

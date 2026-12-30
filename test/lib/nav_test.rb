@@ -151,14 +151,15 @@ class NavTest < ActiveSupport::TestCase
     assert_equal "/configuracoes", Nav::SETTINGS.first.path
     assert Nav::SETTINGS.all? { it.path == "/configuracoes" || it.path.start_with?("/configuracoes/") }
     assert_equal Nav::SETTINGS.size, Nav::SETTINGS.map(&:path).uniq.size
-    assert_includes Nav::SETTINGS.map(&:path), Nav::NEWS_PATH
+    assert Nav::NEWS_PATH.start_with?("/configuracoes/")
+    assert_equal [ "Atualização e Novidades" ], Nav::SETTINGS.map { I18n.t(it.label) }.grep(/Novidades/), "the menu names it once"
     assert Nav::SETTINGS.all? { I18n.exists?(it.label, :"pt-BR") }
   end
 
   test "finds the Configurações section a path is in" do
     assert_equal "overview", Nav.current_setting("/configuracoes").key
     assert_equal "memory", Nav.current_setting("/configuracoes/memoria").key
-    assert_equal "news", Nav.current_setting(Nav::NEWS_PATH).key
+    assert_equal "update", Nav.current_setting(Nav::NEWS_PATH).key
     assert_equal "overview", Nav.current_setting("/configuracoes/desconhecida").key
     assert_nil Nav.current_setting("/configuracoesx")
     assert_nil Nav.current_setting("/")

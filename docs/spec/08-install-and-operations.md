@@ -666,7 +666,8 @@ them, the live job's steps, how the last update ended, and Novidades.
   section per release, newest first; the first paragraph is the one sentence, then the list of changes. The file ships in
   the tarball (the versions installed) and as a release asset covered by `SHA256SUMS` (the version waiting; it is read only
   if the list vouches for it). A release's text is untrusted: plain text, control characters dropped, never markup. The
-  version at the foot of the sidebar opens `/configuracoes/novidades`, the same list.
+  version at the foot of the sidebar opens `/configuracoes/novidades`, the same list, with Atualização e Novidades marked in
+  the menu of Configurações, which has one entry for both, as the owner's prototype does.
 - **Saúde** has an `update` check: a warning while a newer version waits or the last update was switched back, an error
   when the switch-back itself could not finish.
 - Auto-sync and the icon's click only check (B-16, Q-36); applying is the owner's, from "Atualizar agora".

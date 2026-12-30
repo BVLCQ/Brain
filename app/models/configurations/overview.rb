@@ -178,10 +178,6 @@ class Configurations::Overview
       [ "info", summary(:update, :version, version: Brain::Constants::VERSION) ]
     end
 
-    def news
-      [ "info", summary(:news, :latest, version: Brain::Constants::VERSION) ]
-    end
-
     def appearance
       [ "ok", summary(:appearance, :theme, theme: I18n.t(Preference.current.theme, scope: "configurations.themes.names")) ]
     end

@@ -3536,7 +3536,6 @@ pt-BR:
       privacy: "Privacidade"
       backup: "Backup"
       update: "Atualização e Novidades"
-      news: "Novidades"
       appearance: "Aparência"
       shortcuts: "Atalhos"
       instance: "Instância"
@@ -5095,8 +5094,6 @@ pt-BR:
             other: "%{count} envios do Brain para fora nos últimos 30 dias, sem contar as páginas abertas nos seus celulares"
         update:
           version: "versão %{version}"
-        news:
-          latest: "o que mudou na versão %{version}"
         appearance:
           theme: "tema %{theme}"
         shortcuts:
