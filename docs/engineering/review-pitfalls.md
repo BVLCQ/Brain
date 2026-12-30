@@ -828,3 +828,11 @@ runs the three probes before the push.
 216. **A new page or command, and five lists only their own tests know:** `owner_guard` SAMPLES, `one_press` ELSEWHERE, `restore_coverage`,
      `route_pages`, `phone_reach` REFUSED. `test/privacy` has a sixth, and
      `test/mcp/tool_list_test.rb` a seventh, of what a read token may read.
+217. **A yes that is no record of its own** (for whom, for what, by which job). Each sender works it out from traces, and each otherwise. One
+     record, asked by all; a retry asks it again.
+218. **A setting that makes a server work over what it already holds** (consolidation) is a purchase. It goes on after the yes, and after
+     what was to be deleted is gone.
+219. **A preview's digest made one way by the page and another by the job.** The job refuses as stale what he has just read. One method, the
+     same arguments.
+220. **A label found by a document's code, over text an LLM drew from it.** It signs the LLM's words as his. Quote Brain's own text, or say
+     it is a hint.
