@@ -903,3 +903,12 @@ runs the three probes before the push.
 267. **A rule about age reddens the tests that move the clock between the press and the job.** Look for `travel` in the whole test folder.
 268. **A test helper that asks this machine what it has** (a program in the `PATH`) passes on the Mac and fails in the CI's container. Hand it, as
      the runner is handed.
+269. **A journal closed over what did not go back.** The job ended with a warning and closed the only copy, and the button and the uninstall's guard
+     took closed for empty. What closes a record asks what is still only there; what reads it asks what it holds, not whether it is open.
+270. **A test title that promises a case its body does not make.** Read the title against the body, clause by clause.
+271. **A test helper called `name`, `result` or `time`** replaces Minitest's own method: the worker dies and the run hangs with no `runs,` line.
+272. **An evidence step that waits for what was already on the page.** Wait for something only the new state has.
+273. **An install cut short is not yet "installed", nor somebody else's.** What asks "is it mine" knows its own half-done states.
+274. **The name `brain` with a lowercase word after it is a command line to the static rule.** Say it in quotation marks, and run `test/static` when
+     the words are written, not at the end.
+275. **An address taken from a default.** A Brain with no recorded port says 8790, the owner's. A drill writes `<data>/port` first.
