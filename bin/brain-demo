@@ -15,7 +15,9 @@
 # the demo it started whether /up answers, on loopback (spec/01 §7). It alone deletes a demo's folder: that changes the folder
 # this process works in.
 
-require_relative "../lib/brain/demo/supervisor"
+# `rails` has the leash alone, which loads no library: one loaded before Bundler is the Ruby's own, and stops the boot of a release that has a
+# newer one among its gems, as every installed release does.
+require_relative ARGV.first == "rails" ? "../lib/brain/demo/leash" : "../lib/brain/demo/supervisor"
 
 # Whatever locale it was started with (review-pitfalls 39).
 Encoding.default_external = Encoding::UTF_8

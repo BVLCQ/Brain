@@ -186,6 +186,22 @@ class Brain::Demo::SupervisorTest < ActiveSupport::TestCase
     ENV.update(before)
   end
 
+  # An installed Brain has its gems in a folder of its own, and a Ruby's own json may be older than the one the lockfile names: Bundler refuses to
+  # start over a library that is there already.
+  test "gives the demo's programs to Rails, on the leash, with no library loaded that a gem may bring" do
+    release = @base.join("release").tap(&:mkpath)
+    %w[ bin/brain-demo lib/brain/demo lib/brain/updater ].each { FileUtils.cp_r(Rails.root.join(it), release.join(it).tap { |place| place.dirname.mkpath }) }
+    release.join("bin/rails").write("puts [ %i[ JSON Digest FileUtils SecureRandom Net ].select { Object.const_defined?(it) }, Thread.list.size, ARGV ].inspect")
+    _, lock = Brain::Demo::Folder.create(base: @base, key: Brain::Demo::Folder.key(@owner))
+    leash, held = IO.pipe
+    said = IO.popen([ { "PATH" => "/usr/bin:/bin" }, RbConfig.ruby, release.join("bin/brain-demo").to_s, "rails", "db:prepare",
+      { unsetenv_others: true, pgroup: true, in: leash, err: %i[ child out ], Brain::Demo::Leash::LOCK_FD => lock } ], &:read)
+
+    assert_equal %([[], 2, ["db:prepare"]]), said.strip, "its own thread, and the one that waits for the leash to go"
+  ensure
+    [ lock, leash, held ].compact.each(&:close)
+  end
+
   test "the leash refuses a process that does not lead its own group, whose others it would kill" do
     out, status = Open3.capture2e(RbConfig.ruby, "-r", Rails.root.join("lib/brain/demo/leash.rb").to_s, "-e", "Process.setpgid(0, Process.getpgid(Process.ppid)); Brain::Demo::Leash.hold!")
 
