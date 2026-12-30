@@ -278,6 +278,14 @@ the private term list.
 
 - Never retry to green, and never add `sleep`. Wait on DOM state (Capybara's waiting matchers) or on a job's
   completion.
+- **Wait for the fact you assert.** What a test waits for and what it asserts next are the same fact. A lock that is free
+  is not a process that is gone, and content on screen is not a frame that has loaded: five CI rounds between 2026-12-19
+  and 2026-12-28 went to waits on the fact next door (#431).
+- **A new or changed test that waits runs five times before the push**: one that starts, signals or waits for a process, or
+  waits on a page. That file only, five times in a row, each with another seed, and one failure in five is a failure. It
+  finds a race before CI does; it is never a way to get to green. Everything else a lane runs, it runs once, and A-20 wins
+  wherever the two disagree. A Mac does not show every race of a busy Linux, so the rule above is also read, by the builder
+  and by the reviewer.
 - **Reproduce before you file.** An issue for a red test names the command, the seed and the clock that make it red.
   A red seen once and not reproduced is reported with what was tried, not filed as a bug: #189 was filed from a log
   line read as a full disk and closed as no defect, while #195 was reproduced by the clock alone and fixed in a day.

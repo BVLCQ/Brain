@@ -57,12 +57,21 @@ answer questions. Take the most reasonable reading of anything ambiguous and nam
   zone, `ci-here` or `bin/ci`, and never in a queue behind another lane. Forgejo CI runs everything, once, on the PR, and
   its red is an ordinary fix. A system file you changed needs `bin/rails tailwindcss:build` first. The pre-push hook (data
   gate, docs coupling, RuboCop on changed files) runs as it is.
+- **A test that waits runs five times** (#431). When you wrote or changed a test that starts, signals or waits for a process,
+  or that waits on a page, run that file alone five times in a row, each with another seed, in place of A-20's one run of it:
+  `for n in 1 2 3 4 5; do bin/rails test test/system/x_test.rb --seed $RANDOM || break; done`. One failure in five is a
+  failure, to be understood and never run again to green. It is that file only: every other file still runs once, and A-20
+  wins wherever this seems to ask for more. The Verification section gives the five seeds.
 - **Name in the PR body what CI must prove for you**: with a new page, route or write, the three sweeps
   (`live_updates_test`, `owner_guard_test`, `catalog_parity_test`); with a new command, `test/mcp`. Read them as you
   write, since they are where CI's first red sits (#181, #185).
 - **Pre-review (A-16)** before pushing the final head: review your own diff (`git diff origin/main...HEAD`) as a
   hostile reviewer against `review-pitfalls.md` and the task's Done-when (its phase-file section or row). Write
   findings as `file:line · harm · fix`, fix the blockers, and run the test files that changed. Once: it is a reading, not a round.
+  - **One more probe, for each wait in a test you changed** (#431): what is waited for and what is asserted next are the
+    same fact. A lock that is free is not a process that is gone; content on screen is not a frame that has loaded. Five
+    green runs on a Mac do not show every race of a busy Linux, so this is read even when they pass
+    ([`testing.md`](../testing.md) §9, `review-pitfalls.md` 133 and 134).
 - **See each guarding test fail once** (#322): for each new test that guards a rule, break the rule once (flip the
   condition, reorder the stub, add a neighbour row), see the test go red by name, then put it back. The PR's
   Verification section names, per such test, what was broken and the failure it gave. **One mutant per new rule: no

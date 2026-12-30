@@ -25,7 +25,9 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
    - At most four PRs are in flight (A-16, amended 2026-12-22). Migration-only PRs do not count toward that cap (A-18).
    - **Lane gates** (A-20): a lane runs the test files it wrote or changed, then pushes. No area, no `test/static`, no
      sweep, no second zone, no `bin/ci`: Forgejo CI runs everything, once, on the PR. A long run in a lane slows the CI
-     that shares its machine: the same suite took 6 minutes on a quiet Mac and 22 on a busy one.
+     that shares its machine: the same suite took 6 minutes on a quiet Mac and 22 on a busy one. The one file that runs
+     more than once is a new or changed test that waits for a process or a page: five times, alone
+     ([`testing.md`](testing.md) §9, #431).
    - **Size, and the GO** (the owner, 2026-12-23, #117): a lane returns its plan with a line count and builds only
      after the driver's GO. A plan past about 1,500 added lines or 30 files is cut, or its row is split into rows
      `<id>a`, `<id>b`…, before the lane starts. The first lane of a split writes the rows into the work list and the
