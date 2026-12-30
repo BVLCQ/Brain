@@ -849,3 +849,11 @@ runs the three probes before the push.
 229. **A program found in the terminal's PATH, looked for from the login service.** Its PATH is short, and under WSL2 has no folder of Windows.
 230. **An exit code of 0 read as "done".** Read what the program changed.
 231. **`Rails.env.local?` as the guard of what a suite must never reach.** Tests start servers in production: a variable they inherit.
+232. **An inner `while_preventing_writes(false)`.** It opens the writes a caller had closed. What narrows them passes
+     `|| ActiveRecord::Base.current_preventing_writes`.
+233. **A hand-kept list of what to clear from `Current`.** It misses the attribute added tomorrow. Clear all of `Current.defaults`, and name
+     what stays.
+234. **`rescue ReadOnlyError` around code that may queue a job.** Solid Queue wraps it (`EnqueueError`), as a template does. Follow `cause`; the
+     queue of the tests hides it.
+235. **A failing part that vanishes from a queue or a count.** "Nothing waits" is then false. Say what could not be read.
+236. **`include A, B` when the order matters.** B's `included` block runs first. One `include` a line.
