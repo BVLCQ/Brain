@@ -1,6 +1,64 @@
 #!/usr/bin/env ruby
 require_relative "../config/boot"
 require "bundler/audit/cli"
+require "bundler/audit/database"
 
-ARGV.concat %w[ --config config/bundler-audit.yml ] if ARGV.empty? || ARGV.include?("check")
-Bundler::Audit::CLI.start
+# `check --update`, wherever it is asked (config/ci.rb, the Forgejo job, script/deps-report): bundler-audit gives up on the
+# first network blink, and CI went red with nothing wrong. Here the advisories are asked for up to three times. If they still
+# do not come, the copy at hand serves, and it is said, while its last advisory is less than seven days old; an older one, or
+# none, is red: a gem is never passed by a list nobody could read. That exit is 2, apart from an advisory's 1.
+module GemAudit
+  TRIES = 3
+  WAIT = 5
+  DAYS = 7
+  UNCHECKED = 2
+
+  class << self
+    def main(argv, database: Bundler::Audit::Database, wait: WAIT, out: $stderr)
+      argv = argv.empty? ? [ "check" ] : argv.dup
+      if argv.include?("check")
+        asked = argv.reject! { %w[ --update -u ].include?(it) }
+        argv.concat %w[ --config config/bundler-audit.yml ]
+        exit UNCHECKED if asked && !advisories?(database, wait:, out:)
+      end
+
+      Bundler::Audit::CLI.start(argv)
+    end
+
+    # Whether there is a list to check with: today's, or a copy that is recent enough.
+    def advisories?(database, wait: WAIT, out: $stderr, now: Time.now)
+      fresh = (1..TRIES).any? do |try|
+        sleep wait * (try - 1)
+        update(database) || (out.puts("bundler-audit: the advisories did not come (try #{try} of #{TRIES})"))
+      end
+
+      fresh || recent?(database, now:, out:)
+    end
+
+    private
+      def update(database)
+        if database.exists?
+          database.new.update!(quiet: true)
+        else
+          database.download(quiet: true)
+        end
+      rescue Bundler::Audit::Database::UpdateFailed, Bundler::Audit::Database::DownloadFailed
+        false
+      end
+
+      def recent?(database, now:, out:)
+        at = database.new.last_updated_at if database.exists?
+        days = (now - at) / 86_400 if at
+
+        if days&.between?(-1, DAYS)
+          out.puts "bundler-audit: checking with the copy at hand, whose last advisory is of #{at.utc.strftime("%Y-%m-%d")}"
+          true
+        else
+          out.puts "bundler-audit: NOT CHECKED: #{at ? "the copy at hand is of #{at.utc.strftime("%Y-%m-%d")}, over #{DAYS} days old" : "there is no copy at hand"}"
+          false
+        end
+      end
+  end
+end
+
+GemAudit.main(ARGV) if $PROGRAM_NAME == __FILE__

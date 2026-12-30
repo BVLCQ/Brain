@@ -264,7 +264,9 @@ CI is split by what Brain's runner can do (A-12, [ADR-0009](../adr/0009-delivery
 **The gem audit's ignore list** is `config/bundler-audit.yml`. An advisory is on it only with the reason
 beside it and an open issue that removes it, and `bundler_audit_ignore_test` keeps both. It is empty: the one it held,
 CVE-2026-159134 in `pdf-reader` (#209), left with the patched release, 2.18.0. An advisory with a patch is answered by
-the bump, never by the list.
+the bump, never by the list. `bin/bundler-audit check --update` asks for the advisories up to three times. If the network does
+not come back, a copy whose last advisory is under seven days old serves, and the log says so; an older one, or none, is red
+with an exit of its own, 2 (`test/cli/bundler_audit_test.rb`).
 
 `install.yml` runs `script/install` with `BRAIN_INSTALL_NO_OPEN=1` and expects `/up` healthy. Only then does
 `script/evidence/install-wizard` bring Playwright, run the installer again, and take the link it hands the browser through
