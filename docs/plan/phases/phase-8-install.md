@@ -228,12 +228,12 @@ B of `cfg-privacidade`, D of `cfg-saude`):
   still sets that Railtie up) counts as running for "garantias suspensas", and Brain starts again once without it.
 - [x] Turning one on: a throwaway process of the running release (`bin/brain-native-check enable`, `Check`) loads it, runs
   its migrations in one transaction (rolled back whole on a failure; a version another migration uses is refused) and
-  its declared `smoke_check` (rolled back after), with no network, its own process group, no inherited descriptor or
+  its declared `smoke_check` (rolled back after), with Ruby's own sockets closed, its own process group, no inherited descriptor or
   pipe, and a deadline that kills the group; then the row, then the boot file, then Brain starts again to load it. One
   name is checked by one move at a time (a lock beside the boot file). Turning one off, or developer mode off, writes
   the boot file first and the rows after.
 - [x] Across an update: each one's state saved in the job (on, settings, API); a pre-check of each in a throwaway process
-  of the new release with an empty data folder and no network, named on Atualização and never blocking; the boot file
+  of the new release with an empty data folder and Ruby's own sockets closed, named on Atualização and never blocking; the boot file
   emptied so the new version starts on the Core alone (and the updater's migration and health check run with
   `BRAIN_CORE_ONLY`), so the switch-back judges the Core only; once the update ended and the Core is sound, each turned
   back on one by one through the same check (migrations after the Core's), one check per job, one that fails off by

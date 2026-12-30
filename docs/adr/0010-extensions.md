@@ -65,12 +65,16 @@ What P8-06 built of N-06 covered a native extension that raises, exits or kills 
    and `brain open` see one process that took longer, and nothing has to restart it.
    - All that were on are left out, as after any crash mark: the one whose `require` hung is named, and of the others nobody can tell. He turns each back on.
    - *Fallback:* the process killed, and the service manager left to start it: in a terminal, and in the demo, nothing would.
-2. **A small process beside it ends one that no thread of Ruby's can.** Code in C that keeps Ruby's lock stops the watchdog's thread too. Ten seconds after the limit the process beside it kills the server, by its own parent's number and
-   only while it is still its parent. launchd and systemd start Brain again; in a terminal the command ends, and the next one comes up without the extension.
+2. **A small process beside it ends one that no thread of Ruby's can.** Code in C that keeps Ruby's lock stops the watchdog's thread too. So the thread writes to the process beside it at each tick,
+   and ten seconds of silence, at any moment of the start, end the server: the process beside was told its number, and kills it only while it is its parent. A loop of Ruby's makes each tick late (1.1 to 1.5 s), but not silent, so it is
+   started again in its place and never killed. launchd and systemd start Brain again; in a terminal the command ends, and the next one comes up without the extension.
    - *Fallback:* the thread alone, and a hang in C that lasts until he kills it.
-3. **The seconds are those it was awake, counted one at a time,** so a laptop closed in the middle of a start turns nothing off. The limit comes from real starts in production mode on a busy Mac (load 40 to 110): 3 s from the first `require` to the end, 14 s
-   with cold caches, and 68 s with cold caches and the process held back by the system (`taskpolicy -b`), which the service never is. It stays under the 120 s that `brain open` waits. `BRAIN_NATIVE_START_LIMIT` gives a slower machine more.
+3. **It counts the time that passed, and no more than five seconds between two ticks,** so a loop ends at the limit however late its ticks are, and a laptop closed in the middle of a start turns nothing off. The process beside counts the
+   times it waited, never the clock. The tests stop both for longer than the whole limit and let them go on, as a Mac that sleeps does. The limit comes from real starts in production mode on a busy Mac (load 40 to 110): 3 s from the first `require` to the end, 14 s
+   with cold caches, and 68 s with cold caches and the process held back by the system (`taskpolicy -b`), which the service never is. It stays under the 120 s that `brain open` waits. The installed service keeps this
+   limit: `BRAIN_NATIVE_START_LIMIT` is for a start by hand and the tests, since `brain open` would give up before a much longer one. Whoever has a sound extension turned off presses Tentar de novo: its check fills the caches the next start reads.
    - *Fallback:* a limit for each extension, which would not see a hang in Rails' own initialization.
-4. **`validate` runs a native extension to know whether it loads**, since reading says little of code. It says so before, runs a copy with no network, data or variable of the terminal's, and says after what that does not promise. It is not a sandbox: the code runs as him, as it will
-   once it is on. A folder with code that also declares a package is read as a package, and nothing of it runs.
+4. **`validate` runs a native extension to know whether it loads**, since reading says little of code. It says so before, and says after what that does not promise. It is not a sandbox: the code runs as him and can reach his files, by their paths, and the
+   network, by another program. Brain only hands it nothing of its own (an empty data folder, a scratch home, none of the terminal's variables), closes the sockets of Ruby's own library, and loads a copy. So the words say to run only code of one's own, or that one
+   trusts. What it runs ends with the command, also when that is interrupted or killed: a small process holds the end of a pipe, and kills the group when it ends. The manifest is read first, by the packages' reader. A folder with code that also declares a package is read as a package, and nothing of it runs.
    - *Fallback:* a flag without which a folder with code is only refused.

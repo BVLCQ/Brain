@@ -1,14 +1,23 @@
 # frozen_string_literal: true
 
-# Runs beside a start that loads native code (Watchdog): `ruby deadline.rb <seconds>`, with the end of a pipe as its input. A word there, or
-# its end, says the start is done or gone. When neither came in those seconds, its parent answers nobody, not even its own watchdog, and is
-# killed: the service manager starts Brain again. Nothing but Ruby is loaded.
+# Runs beside a start that loads native code (Watchdog): `ruby deadline.rb <the server's pid> <seconds>`, with the end of a pipe as its input.
+# The server's own watchdog writes there at each tick, and a "." when the start is done; the end of the pipe says the server is gone. When nothing
+# came for that many seconds, no thread of the server's runs, not even its watchdog, and it is killed: the service manager starts Brain again. Only
+# its own parent is, and only while it is the server it was told of. Nothing but Ruby is loaded.
 
-parent = Process.ppid
-seconds = Integer(ARGV.fetch(0))
-seconds.times { exit if $stdin.wait_readable(1) }
+server, seconds = ARGV.map { Integer(it) }
+silent = 0
+while silent < seconds
+  if $stdin.wait_readable(1)
+    said = $stdin.read_nonblock(4096, exception: false)
+    exit if said.nil? || said.to_s.include?(".")
+    silent = 0
+  else
+    silent += 1
+  end
+end
 
-if Process.ppid == parent && parent > 1
+if Process.ppid == server
   warn "brain: the start hangs in a native extension's code and answers nothing; ended. The next start leaves the extension out"
-  Process.kill(:KILL, parent)
+  Process.kill(:KILL, server)
 end

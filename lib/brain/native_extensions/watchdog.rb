@@ -9,17 +9,21 @@ module Brain
     # same command, folder, environment and descriptors it began with. The crash marks are on the disk already, so that start leaves the
     # extensions out and comes up on the Core alone, and HUNG in its environment has it say that they never finished.
     #
-    # The thread that does it runs beside a `sleep`, a wait or a loop of Ruby's, however tight. Code in C that never gives Ruby's lock back
-    # stops every thread, so a small process beside this one (deadline.rb) waits GRACE seconds more and kills it. The service manager then
-    # starts Brain again, as after any death, and the crash marks do the rest; in a terminal, the command ends.
+    # A thread does it, beside a `sleep`, a wait or a loop of Ruby's, however tight: a loop only makes it wait its turn for Ruby's lock at each
+    # tick, so it counts the time that passed and not its ticks. Code in C that never gives the lock back stops every thread, this one too. So it
+    # writes down a pipe at each tick, and a small process beside this one (deadline.rb) that hears nothing for GRACE seconds kills it. The service
+    # manager then starts Brain again, as after any death, and the crash marks do the rest; in a terminal, the command ends.
     #
-    # Both count seconds they were awake, one at a time, never the clock: a laptop closed during a start is not a hang.
+    # A laptop closed during a start is not a hang: whatever passed between two ticks, no more than LONGEST_TICK of it counts, and the process
+    # beside counts the times it waited, not the clock.
     class Watchdog
       # Real starts took 3 s from the first `require`, 14 s with cold caches, and 68 s with cold caches and the system holding the process back on a
       # busy Mac. A hang still ends within the 120 s that `brain open` waits.
       LIMIT = 90
       GRACE = 10
-      # A slower machine than any that was measured may ask for more.
+      # A tick is of 1 s, and of 1.1 to 1.5 s beside a few threads that never rest.
+      LONGEST_TICK = 5
+      # For a start by hand and for the tests: the installed service keeps LIMIT (spec/11 §8).
       LIMIT_VARIABLE = "BRAIN_NATIVE_START_LIMIT"
       HUNG = "BRAIN_NATIVE_HUNG"
       DEADLINE = File.expand_path("deadline.rb", __dir__)
@@ -37,7 +41,7 @@ module Brain
       def start
         @thread = Thread.new { wait }
         beside, @line = IO.pipe
-        @beside = Process.detach(Process.spawn({}, RbConfig.ruby, "--disable=gems", DEADLINE, (@limit + @grace).to_s,
+        @beside = Process.detach(Process.spawn({}, RbConfig.ruby, "--disable=gems", DEADLINE, Process.pid.to_s, @grace.to_s,
           unsetenv_others: true, close_others: true, pgroup: true, in: beside, out: File::NULL))
         self
       rescue SystemCallError => error
@@ -60,7 +64,25 @@ module Brain
 
       private
         def wait
-          @limit.times { sleep 1 }
+          awake, last = 0, clock
+          while awake < @limit
+            sleep 1
+            now = clock
+            awake += [ now - last, LONGEST_TICK ].min
+            last = now
+            beat
+          end
+          again
+        end
+
+        # Nobody at the other end is no reason to end a start.
+        def beat
+          @line&.write_nonblock("+", exception: false)
+        rescue SystemCallError, IOError
+          nil
+        end
+
+        def again
           warn "brain: the start did not finish in #{@limit} s with the native extensions; starting again on the Core alone"
           stop
           exec(@environment, *@command, chdir: @folder, unsetenv_others: true, close_others: false)
@@ -68,6 +90,8 @@ module Brain
           warn "brain: could not start again (#{error.class})"
           exit!(1)
         end
+
+        def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     end
   end
 end

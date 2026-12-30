@@ -6564,7 +6564,7 @@ pt-BR:
         updates: "Nas atualizações"
         update_steps:
           - "Antes de atualizar, o Brain guarda o estado de cada nativa: se está ligada, os ajustes e a versão da API que ela usa."
-          - "A versão nova carrega cada nativa num processo à parte, sem banco e sem rede; a que falhar aparece no aviso da atualização."
+          - "A versão nova carrega cada nativa num processo à parte, sem entregar os seus dados a ela; a que falhar aparece no aviso da atualização."
           - "A versão nova sobe só com o Core, e a volta automática julga só o Core: uma nativa nunca faz a atualização voltar."
           - "Com o Core saudável, as nativas religam uma a uma, cada uma com a checagem e as migrações dela."
           - "A que falhar fica desligada sozinha, com o estado, os dados e o erro, e com Tentar de novo."

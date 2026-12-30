@@ -104,7 +104,9 @@ class Brain::NativeExtensionsTest < ActiveSupport::TestCase
     assert_nil bound.seen
 
     native_state.update { it["on"] = [ booting ] }
-    natives.boot(bound:)
+    marked = nil
+    natives.boot(bound: Class.new { define_method(:start) { marked = Brain::NativeExtensions.then { [ it.state.read["booting"], it.required.dup ] }; bound.start } }.new)
+    assert_equal [ [ booting ], [] ], marked, "the crash mark is on the disk before anything may end the start, and no code runs unbounded"
     assert_equal [ booting ], natives.required
     natives.booted!
     natives.booted!

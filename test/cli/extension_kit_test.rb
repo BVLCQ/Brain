@@ -113,11 +113,14 @@ class ExtensionKitTest < ActiveSupport::TestCase
     said = JSON.parse(out)
     assert_equal [ "native", "forno_demo", "Forno de lenha", "1.0.0" ], said["data"].values_at("kind", "name", "title", "version")
     assert_match(/O código de “Forno de lenha” 1\.0\.0 carrega.*Isto não confere: se ela é segura.*API pública.*migrações/, said["summary"])
-    assert_match(/o código dela vai rodar agora, num processo à parte/, err)
+    assert_match(/o código dela vai rodar agora, como você.*pode alcançar os seus arquivos e a rede.*Rode só código seu ou em que você confia/, err)
+    assert_no_match(/sem rede|sem os dados/, err + said["summary"])
 
     _, environment, network = JSON.parse(ran.read)
     assert_not environment.key?("ANTHROPIC_API_KEY")
     assert_not_includes environment.values.join("\n"), @owner.to_s
+    assert_not_equal @base.to_s, environment["HOME"], "his own home is not the check's"
+    assert_not File.exist?(environment["HOME"]), "a home made for the check, and gone with it"
     assert_equal "Brain::NativeExtensions::Offline::Refused", network
     assert_equal before, everything_in(dir)
   end
@@ -133,13 +136,47 @@ class ExtensionKitTest < ActiveSupport::TestCase
     assert_not Object.const_defined?(:FornoDemo)
   end
 
+  test "says a file of YAML that does not read in his language, and not in the reader's" do
+    dir = write_code("forno_demo", "require 'yaml'; YAML.load_file(File.expand_path('../../forno.yml', __dir__))")
+    dir.join("forno.yml").write("a: [\n")
+
+    refused = assert_raises(Brain::Cli::Failure) { Brain::Cli::ExtensionKit.new.validate(dir.to_s) }
+    assert_equal "Não carregou. O arquivo “forno.yml” não se lê como YAML. Confira nele os espaços do começo da linha, os dois-pontos, as chaves e as aspas.", refused.message
+  end
+
+  # An agent's tool call is cut long before the check's own limit, and an extension that hangs is what it was asked about.
+  test "leaves nothing of a hung extension running when it is interrupted, told to end, or killed" do
+    { INT: 130, TERM: 143, KILL: nil }.each do |signal, code|
+      hung = nil
+      mark = @base.join("rodou-#{signal}")
+      dir = write_code("forno_demo", "File.write(#{mark.to_s.inspect}, Process.pid.to_s); loop { }")
+      log = @base.join("dito-#{signal}")
+      command = Process.spawn(cli_env, RbConfig.ruby, CLI, "extensions", "validate", dir.to_s, chdir: @base.to_s, unsetenv_others: true, pgroup: true, in: File::NULL, out: log.to_s, err: [ :child, :out ])
+      assert 600.times.any? { mark.size? || (sleep 0.2; false) }, "the extension never ran: #{log.read}"
+
+      hung = mark.read.to_i
+      Process.kill(signal, signal == :INT ? -command : command)
+      status = Process.wait2(command).last
+
+      assert_equal [ code, (9 unless code) ], [ status.exitstatus, status.termsig ], "#{signal}: #{log.read}"
+      assert 100.times.any? { !Brain::Updater::Liveness.alive?(hung) || (sleep 0.1; false) }, "#{signal}: #{hung} still runs"
+      next unless code
+
+      assert_match(/Interrompido\.\z/, log.read.strip)
+      assert_no_match(/extension_kit\.rb|bin\/brain:/, log.read, "no backtrace")
+      assert_empty @base.glob("brain-{extension,native}-*"), "nor a scratch folder"
+    ensure
+      Process.kill(:KILL, hung) if hung && Brain::Updater::Liveness.alive?(hung) # a red test leaves none either
+    end
+  end
+
   test "runs nothing of a native folder that Brain would not load, nor of a package with code in it, nor for a preview" do
     ran = @base.join("rodou")
     code = "File.write(#{ran.to_s.inspect}, 'x')"
     told = []
     refuse = ->(dir, **options) { assert_raises(Brain::Cli::Failure) { Brain::Cli::ExtensionKit.new(built: true).public_send(options[:do] || :validate, dir.to_s, **options.except(:do)) }.message }
 
-    { "Gemfile" => /gems novas/, "lib/forno_demo/engine.rb" => /Falta o engine/, "extension.yml" => /Falta o manifesto/ }.each do |file, why|
+    { "Gemfile" => /gems novas/, "lib/forno_demo/engine.rb" => /Falta o engine/, "extension.yml" => /não tem o manifesto/ }.each do |file, why|
       dir = write_code("forno_demo", code)
       dir.join(file).then { file == "Gemfile" ? it.write("x") : it.delete }
       assert_match why, refuse.(dir, native: -> { told << file }), file
@@ -151,10 +188,19 @@ class ExtensionKitTest < ActiveSupport::TestCase
 
     both = write_code("forno_demo", code)
     whole = both.join("extension.yml").read
-    [ "#{whole}declarative: {}\n", YAML.load(whole).merge("declarative" => {}).to_json ].each do |manifest|
+    [ "#{whole}declarative: {}\n", YAML.load(whole).merge("declarative" => {}).to_json, "#{whole}\"declar\\u0061tive\": {}\n", "#{whole}? declarative\n: {}\n" ].each do |manifest|
       both.join("extension.yml").write(manifest)
       assert_match(/algo que não pode ter: “lib”/, refuse.(both, native: -> { told << "both" }), manifest)
     end
+
+    { "#{whole}x: [\n" => /deixa de se ler como YAML na linha 7/, "#{whole}category: 2026-01-01\n" => /na linha 6, um valor que não é texto/, "#{whole}forno: 1\n" => /campo forno do manifesto não serve: o Brain não conhece/,
+      whole.sub("forno_demo", "outro_demo") => /outro nome que o do manifesto/ }.each do |manifest, why|
+      both.join("extension.yml").write(manifest)
+      assert_match why, refuse.(both, native: -> { told << why })
+    end
+    both.join("extension.yml").delete
+    both.join("extension.yml").make_symlink(@owner.join("manifesto.yml").tap { it.write(whole) })
+    assert_match(/“extension\.yml”.*(?:atalho|link)/, refuse.(both, native: -> { told << "a linked manifest" }))
     assert_empty told
     assert_not ran.exist?
   end

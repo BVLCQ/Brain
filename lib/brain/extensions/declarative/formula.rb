@@ -49,6 +49,8 @@ module Brain
         LEVELS = [ %w[ = != < <= > >= ], %w[ + - ], %w[ * / % ] ].freeze
         CONSTANTS = { "TRUE" => true, "FALSE" => false }.freeze
         ORDERED = %i[ number date ].freeze
+        # What stands where the straight single quotation mark of a formula goes: any other mark, and the curly ones an editor puts in.
+        QUOTES = /#{Declarative::MARKS.source}|[‘’‚‛]/
         # Each has how it is written among the words of the refusals (`formula_usage`).
         FUNCTIONS = %w[ IF AND OR NOT EMPTY COUNT SUM AVG MIN MAX ABS ROUND CONCAT TODAY ].freeze
 
@@ -71,11 +73,11 @@ module Brain
           raise Invalid.new("", :formula_absent) unless text.is_a?(String)
           too_large text if text.length > MAX_LENGTH
 
-          @names = names
+          @text, @names = text, names
           @tokens = read(text)
           @depth = 0
           @tree = expression
-          raise Invalid.new(text[@tokens.first.at..], :formula_misplaced) if @tokens.any?
+          left_over @tokens.first, :formula_misplaced, near: text[@tokens.first.at..] if @tokens.any?
           freeze
         end
 
@@ -92,7 +94,7 @@ module Brain
             tokens, at = [], 0
             while at < text.length
               raise Invalid.new(text[at..], :formula_equals) if text[at, 2] == "=="
-              raise Invalid.new(text[at..], :formula_quotes) if text[at].match?(Declarative::MARKS)
+              raise Invalid.new(text[at..], :formula_quotes) if text[at].match?(QUOTES)
               match = TOKEN.match(text, at) || raise(Invalid.new(text[at..], :formula_mark))
 
               kind = match.named_captures.compact.keys.first.to_sym
@@ -102,6 +104,12 @@ module Brain
               at = match.end(0)
             end
             tokens
+          end
+
+          # A comma where nothing takes one, between two digits, is how a number is written in Portuguese.
+          def left_over(token, why, near: token.text, **values)
+            why, values = :formula_point, {} if token.text == "," && @text[[ token.at - 1, 0 ].max, 3].match?(/\A\d,\d\z/)
+            raise Invalid.new(near, why, **values)
           end
 
           def too_large(near) = raise(Invalid.new(near, :formula_large, length: MAX_LENGTH, parts: MAX_TOKENS, depth: MAX_DEPTH))
@@ -140,7 +148,7 @@ module Brain
             when :word then CONSTANTS.key?(token.text) ? Node.new(:boolean, "literal", [ CONSTANTS[token.text] ]) : function(token)
             else
               raise Invalid.new(token.text, :formula_misplaced) unless token.text == "("
-              expression.tap { take ")" }
+              expression.tap { left_over @tokens.first, :formula_expects, mark: ")" if @tokens.first&.text == ","; take ")" }
             end
           end
 

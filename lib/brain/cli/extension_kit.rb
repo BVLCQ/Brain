@@ -32,12 +32,12 @@ module Brain
       DRAFTS_KEPT = 10
       CHECK_TIME = 180
       POLL = 0.25
-      MANIFEST_READ = 256 * 1024
       # What the check of a native does not promise, in the answer itself.
       NOT_CHECKED = [
         "se ela é segura: ligada, o código dela roda dentro do Brain, com acesso a tudo, e as garantias ficam suspensas",
         "se ela usa o que não é da API pública do Brain, ou muda o código dele",
-        "as migrações, os dados e a rede: a checagem não teve nenhum dos três, nem fez a checagem que ela mesma declara"
+        "as migrações e a checagem que ela mesma declara, que não rodaram",
+        "o que ela faz fora do Brain: o código rodou como você, e podia alcançar os seus arquivos e a rede"
       ].freeze
       # Whose demos these are (Demo::Folder.key): the previews', never a Brain's own.
       KEY = Demo::Folder::COMMAND
@@ -117,9 +117,10 @@ module Brain
       def validate(path, native: -> { })
         Dir.mktmpdir("brain-extension-") do |scratch|
           folder = existing(path)
-          next judge(folder, scratch) unless native?(folder)
+          answer = judge(folder, scratch)
+          next answer.fetch("package") unless answer["native"]
 
-          load_native(folder, File.realpath(scratch), native)
+          load_native(folder, answer["native"], File.realpath(scratch), native)
         end
       end
 
@@ -130,10 +131,11 @@ module Brain
 
         # The scratch folder is gone before the demo opens, so a preview that is killed leaves the demo's folder alone, which goes by itself.
         opened = Dir.mktmpdir("brain-extension-") do |scratch|
-          copy, folder = File.join(scratch, "copy"), existing(path)
-          raise Failure.new("validation", "A prévia é só de uma extensão declarativa. Esta é nativa: o dono a liga em Modo desenvolvedor, no Brain dele.") if native?(folder)
+          copy = File.join(scratch, "copy")
+          answer = judge(existing(path), scratch, copy:)
+          raise Failure.new("validation", "A prévia é só de uma extensão declarativa. Esta é nativa: o dono a liga em Modo desenvolvedor, no Brain dele.") if answer["native"]
 
-          package = judge(folder, scratch, copy:)
+          package = answer.fetch("package")
           raise Failure.new("validation", "A prévia só tem o que vem com o Brain, e esta extensão precisa de: #{package["missing"].join(", ")}.") if package["missing"].any?
 
           folder, lock = Demo::Folder.create(base: @base, key: KEY)
@@ -173,18 +175,10 @@ module Brain
           absolute(path).tap { raise Failure.new("not_found", "Não há uma pasta em #{Terminal.clean(it)}.") unless File.directory?(it) }
         end
 
-        # A folder with code and a manifest that declares no package. One that has both is a package with something it may not have, and is
-        # read as one, so nothing of it runs.
-        def native?(folder)
-          manifest = File.join(folder, "extension.yml")
-          return false unless File.directory?(File.join(folder, "lib"))
-
-          !File.exist?(manifest) || (File.lstat(manifest).file? && !File.binread(manifest, MANIFEST_READ).to_s.match?(/(?:^|[{,])\s*["']?declarative["']?\s*:/n))
-        end
-
         # The throwaway check of a native (NativeExtensions::Check, `load`), as an update runs it: a process of its own and its group, with a
-        # limit, no network, an empty data folder and nothing of the terminal's. It loads a copy, so the author's folder is not written in.
-        def load_native(folder, scratch, about_to_run)
+        # limit, Ruby's own sockets closed, an empty data folder, a scratch home and nothing of the terminal's. That keeps from it what Brain
+        # would hand it, not what he can reach: it runs as him. It loads a copy, and what runs it already read the manifest (`about`).
+        def load_native(folder, about, scratch, about_to_run)
           require_relative "../native_extensions"
           name = File.basename(folder)
           problem = NativeExtensions::Folder.new(File.dirname(folder)).alone(name).problem
@@ -197,8 +191,7 @@ module Brain
           result = NativeExtensions::Check.new(release: @release, root:, data_dir: scratch, env: native_environment(scratch), timeout: CHECK_TIME, ruby: @ruby).call("load", name)
           raise Failure.new("validation", why_not_loaded(result)) unless result.ok?
 
-          manifest = YAML.safe_load(File.read(File.join(root, name, "extension.yml"), encoding: Encoding::UTF_8))
-          { "kind" => "native", "name" => name, "title" => Terminal.clean(manifest["title"] || name)[0, 60], "version" => manifest["version"], "not_checked" => NOT_CHECKED }
+          { "kind" => "native", "name" => name, "title" => Terminal.clean(about["title"] || name)[0, 60], "version" => about["version"], "not_checked" => NOT_CHECKED }
         end
 
         def native_environment(scratch)
@@ -208,6 +201,11 @@ module Brain
 
         def why_not_loaded(result)
           return native_words("problems", result.detail) if result.reason == "refused"
+
+          if result.detail&.match?(/\A(?:Psych::|I18n::InvalidLocaleData)/)
+            file = Terminal.clean(result.detail)[/[\w.-]+\.ya?ml\b/]
+            return "#{native_words("reasons", result.reason)} #{file ? "O arquivo “#{file}”" : "Um arquivo dela"} não se lê como YAML. Confira nele os espaços do começo da linha, os dois-pontos, as chaves e as aspas."
+          end
 
           [ native_words("reasons", result.reason), ("Erro: #{Terminal.clean(result.detail)}" if result.detail) ].compact.join(" ")
         end
@@ -222,7 +220,7 @@ module Brain
           answer = ask(folder, scratch, copy)
           raise Failure.new("validation", answer["refusal"].to_s) unless answer["ok"]
 
-          answer.fetch("package")
+          answer
         end
 
         # The environment is named whole: nothing of the terminal's, no key, token or data folder, reaches the process. The key is one of

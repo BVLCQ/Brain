@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 # A native local extension's check, in a throwaway process of this release (spec/11 §8): Brain runs it, never a person,
-# through Brain::NativeExtensions::Check, which gives it a group of its own, no network (lib/brain/native_extensions/
+# through Brain::NativeExtensions::Check, which gives it a group of its own, Ruby's sockets closed (lib/brain/native_extensions/
 # offline.rb, loaded first), a deadline, and only the environment it names.
 #
 #   brain-native-check <load|enable> <extensions-dev folder> <name> <result file>

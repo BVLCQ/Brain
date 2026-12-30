@@ -155,7 +155,7 @@ module Extension::Natives
 
     # Step 1 and 2 of an update, in the app, once the new release is unpacked: each native extension's state saved in the
     # job (on or off, its settings, the API it asks for), each one that is on loaded by a throwaway process of the new
-    # release with no database and no network, and the boot file emptied so the next start is the Core alone. Nothing here
+    # release with an empty data folder and Ruby's sockets closed, and the boot file emptied so the next start is the Core alone. Nothing here
     # stops the update: an extension that fails the pre-check is named on Atualização and stays off.
     # The boot file is emptied whether or not a row is on: whatever it lists, the new version comes up on the Core alone.
     def prepare_update(job, release)

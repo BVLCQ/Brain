@@ -468,7 +468,7 @@ module BrainCli
       folder = draft ? kit.new_draft(target, data_dir) : kit.new_package(target, **options)
       say_done({ "folder" => folder }, "Criei #{folder}, o esqueleto de uma extensão. Valide a pasta já, que é quem diz se o nome está livre, e troque os campos, as telas e as palavras pelos seus.#{" O dono acompanha este rascunho em Configurações › Extensões › Criar com seu agente." if draft}", args)
     when "validate"
-      package = kit.validate(target, native: -> { warn "Esta extensão é nativa: o código dela vai rodar agora, num processo à parte, sem rede, sem os dados do Brain e com hora para acabar." })
+      package = kit.validate(target, native: -> { warn "Esta extensão é nativa: o código dela vai rodar agora, como você, num processo à parte e com hora para acabar. Ele pode alcançar os seus arquivos e a rede: o Brain só não entrega a ele os dados do Brain e fecha as conexões do próprio Ruby. Rode só código seu ou em que você confia." })
       return say_native(package, args) if package["kind"] == "native"
 
       say_done(package, [ "“#{package["title"]}” #{package["version"]} é um pacote válido, pelas regras do Brain e do catálogo. Se outra extensão já instalada tem o mesmo nome, prefixo ou endereço, só o Brain que a receber confere.", *notes_on(package) ].join(" "), args)
@@ -480,6 +480,10 @@ module BrainCli
       end
     end
     0
+  rescue SignalException => signal
+    # What the kit started ended on the way here.
+    warn "Interrompido."
+    128 + signal.signo
   end
 
   def say_native(extension, args)

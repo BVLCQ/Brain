@@ -40,6 +40,19 @@ module Brain
           refuse :package_unreadable
         end
 
+        # One file alone, by the same rules, of a folder that may be no package.
+        def only(path)
+          stat = @dir.join(path).lstat
+          refuse :package_link, file: quoted(path) if stat.symlink?
+          refuse :package_stray, file: quoted(path) unless stat.file?
+          refuse :package_foreign, file: quoted(path) unless own?(stat)
+          text_of(path, stat)
+        rescue Errno::ENOENT
+          nil
+        rescue SystemCallError, IOError
+          refuse :package_unreadable
+        end
+
         private
           def walk(folder)
             stat = @dir.join(folder).lstat

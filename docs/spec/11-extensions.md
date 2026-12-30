@@ -670,9 +670,9 @@ declarative extension is `reports`.
   since turning it on again would say the same.
   **One that hangs** (issue 288, [ADR-0010](../adr/0010-extensions.md), amendment) is bounded from the first `require` until the start is done, by
   `Brain::NativeExtensions::Watchdog`: past 90 seconds the process starts again in its own place, with the command and the environment it began
-  with, finds its crash marks and comes up on the Core alone, saying that the extension never finished. Code in C that stops every thread of Ruby's is
-  ended 10 seconds later by a small process beside it, and the service manager starts Brain again. `BRAIN_NATIVE_START_LIMIT` gives a slower
-  machine more seconds. Only a server's start is bounded, since nothing else loads native code: not the CLI, a job of its own process, `db:prepare`, nor the updater's runs.
+  with, finds its crash marks and comes up on the Core alone, saying that the extension never finished. It writes to a small process beside it at each tick; when code in C stops every thread of Ruby's, that one hears
+  nothing for 10 seconds and kills it, and the service manager starts Brain again. A computer that sleeps meanwhile does not count. The installed service has no other limit: `BRAIN_NATIVE_START_LIMIT` is for a start by hand,
+  and for a sound extension that a slow computer turned off there is Tentar de novo, whose check fills the caches. Only a server's start is bounded, since nothing else loads native code: not the CLI, a job of its own process, `db:prepare`, nor the updater's runs.
   After each start the rows follow what really loaded, and the file follows the rows (`Extension::Natives.sync_now`). A
   move that puts code in writes the row first and the file after it; a move that takes code out (turning one off,
   developer mode off) writes the file first and the row after it; so a crash between them leaves a row on whose code
@@ -686,7 +686,7 @@ declarative extension is `reports`.
   migrations (`<name>/db/migrate/`) in one transaction rolled back whole when one fails (a version another migration
   already uses is refused), and runs the smoke check its engine declares (`def self.smoke_check`, truthy to pass, in a
   transaction rolled back after). The process has its own process group, stdin from /dev/null, its output in a file, no
-  inherited descriptor, only the environment Brain names, no network (Ruby's sockets refuse to connect), and a deadline
+  inherited descriptor, only the environment Brain names, Ruby's sockets that refuse to connect (another program it starts still can), and a deadline
   at which the whole group is killed, with the `RAILS_ENV` of the Brain that runs it. Then Brain starts again to load
   it. One name is checked by one move at a time (a lock per name beside the boot file): another move turning the same
   one on is refused while it runs. Turning one off takes its points out of the registry at once, and Brain starts again
@@ -701,14 +701,15 @@ declarative extension is `reports`.
   template written before the rule still lines up; an empty state keeps its card's width. A width set deeper in the
   template, or a screen the extension draws outside a registered page, is the extension's to fix.
 - `brain extensions validate <folder>` runs the throwaway check of an update (`load`, below) on a copy of a native extension's folder, in a process of its own with its limit,
-  no network and an empty data folder. The command says first that the code is about to run, and its answer says what that does not promise: that the extension is safe, that it keeps to
-  the public API, and that its migrations and its own smoke check pass. Nothing of it is loaded by the command or by the Brain that is running, and a folder Brain would not load (a link, a gem, no engine) is refused before
+  a scratch home and an empty data folder. It is no sandbox: the code runs as him, and can reach his files and the network; Brain only hands it nothing of its own and closes the sockets of Ruby's library. The command says so first, and to run only
+  code of one's own or that one trusts, and its answer says what that does not promise: that the extension is safe, that it keeps to the public API, and that its migrations and its own smoke check pass. The manifest is read before, by the packages'
+  reader (§7). Interrupted or killed, the command leaves nothing of the extension running. Nothing of it is loaded by the command or by the Brain that is running, and a folder Brain would not load (a link, a gem, no engine) is refused before
   any of it runs. A warning on private API use or monkeypatching is not built.
 - **Updates** (B-08):
   1. Before the update, Brain saves each native extension's state: whether it is on, its settings and the extension
      API version it uses. The code and the data are untouched.
   2. The new version is unpacked beside the current one, and a throwaway process of it loads each native extension,
-     with no database and no network. One that fails is named in the update notice; it does not block the update.
+     with an empty data folder and Ruby's sockets closed. One that fails is named in the update notice; it does not block the update.
   3. The new version starts on the Core alone. The health check and the automatic switch-back judge the Core only,
      so an extension never causes a switch-back or a loop.
   4. With the Core healthy, the extensions are turned back on one by one from the saved state, each with a load check
