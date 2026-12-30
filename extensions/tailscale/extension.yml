@@ -1,0 +1,17 @@
+# Celular pelo Tailscale (N-14, ADR-0035 items 14 and 15): the way the owner's phone reaches this Brain, by his own Tailscale network. It
+# runs the Tailscale program he installed, with fixed words, and turns one address of this computer on and off. Who gets in is
+# the Core's. Brain calls no host for it, so it declares no `egress` or `outbound`: what crosses his network is Tailscale's.
+name: tailscale
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Celular pelo Tailscale"
+summary: "Abre um caminho só seu do seu celular até este computador, pela sua rede do Tailscale. Você liga em Configurações › Celular."
+category: operations
+requires: {}
+enhances: {}
+exports: {}
+reads: []
+records: []
+doors: {}
+routines: []
+egress: []

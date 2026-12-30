@@ -85,11 +85,17 @@ class Uninstall
     instance.data_dir.basename.to_s
   end
 
+  # The extensions whose address, the way his phones came by, could not be taken back before Brain goes.
+  def addresses_left = @address_left ? Phone::Way.leaving.map { Extension::Natives.title_of(it) } : []
+
   # Records the owner's choice and starts the uninstaller; false when the choice does not hold.
   def save
     refuse_unless_owner
     return false unless valid?
     raise Brain::Error::Validation.new(I18n.t("uninstalls.unavailable"), field: "base") unless self.class.available?
+
+    # The address his phones come by goes while Brain is still here to take it back: it stops with the service's box, whoever the service is.
+    @address_left = items.include?("service") && !Phone::Way.turn_off
 
     Event.create! action: "uninstall_started", eventable_type: self.class.name, particulars: { items: going, delete_data:, kept: staying.keys.presence }.compact,
       prov: "declarado", source: "painel", occurred_on: Current.today, presence: Current.presence, actor_kind: Current.actor_kind,

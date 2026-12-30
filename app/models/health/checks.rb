@@ -329,11 +329,16 @@ module Health::Checks
     end
   end
 
-  # Brain starts without the phone's port when nobody has one free for it (ADR-0035 item 2). A checkout has none to look at.
+  # Brain starts without the phone's port when nobody has one free for it (ADR-0035 item 2). A checkout has none to look at. A way that
+  # Brain closed by itself, for a reason, is an error until he turns it on again, or its extension off (item 14).
   def phone
     return unless Brain::PhonePort.wanted?
 
-    if Brain::PhonePort.number
+    if (closed = Phone::Way.closed_for_a_reason)
+      why = closed.particulars["why"]
+      why = Gate::Line.theirs(why).to_s unless Extension.find_by(name: closed.particulars["extension"])&.kind == "official"
+      finding(:phone, "erro", :closed, at: backup_time(closed.created_at), why:, link: "phones")
+    elsif Brain::PhonePort.number
       finding(:phone, "ok", :ok)
     else
       finding(:phone, "aviso", Brain::PhonePort.first ? :none : :no_number)

@@ -98,6 +98,62 @@ class PhonesPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-phones-leaving]", count: 0
   end
 
+  test "what stops it only as it turns on is said in the page, with its button, and the door stays closed" do
+    just_before(Batches::PhoneWay, :turn_on) { raise Brain::Extensions::PhoneWayRefused.new(PROBLEM.merge(step: "address")) }
+    post settings_phones_way_path, params: { extension: "batches" }
+
+    assert_response :unprocessable_entity
+    assert_match(/no-store/, response.headers["Cache-Control"])
+    assert_select "main", text: /Entre na sua conta da Praça/
+    assert_select "main a[href=?]", PROBLEM[:open][:url]
+    assert_equal [ nil, [] ], [ Phone::Way.kept, Phone::Way.leaving ]
+    assert_no_broken_text
+
+    Extension.find_by!(name: "batches").update_columns(kind: "native")
+    just_before(Batches::PhoneWay, :turn_on) { raise Brain::Extensions::PhoneWayRefused.new(PROBLEM.merge(step: "address")) }
+    post settings_phones_way_path, params: { extension: "batches" }
+    marked = css_select("main .b-theirs").map { it.text.strip }
+    %i[ title text hint again ].each { |word| assert_includes marked, "“#{PROBLEM[word]}”" }
+    assert_includes marked, "“#{PROBLEM[:open][:label]}”"
+  end
+
+  test "a refusal is read as strictly as a look, in the extension's voice, and writes nothing" do
+    heard = nil
+    pries = Class.new(Brain::Extensions::PhoneWayRefused) do
+      define_method(:problem) { heard = [ Current.voice, ActiveRecord::Base.current_preventing_writes ] and super() }
+    end
+    [ "qualquer coisa", nil, [], {}, PROBLEM.merge(title: nil), PROBLEM.merge(text: ""), PROBLEM.merge(step: "door"), PROBLEM.merge(open: { label: "x", url: "javascript:x" }) ].each do |problem|
+      just_before(Batches::PhoneWay, :turn_on) { raise pries.new(problem) }
+      assert_error_reported(ArgumentError) { post settings_phones_way_path, params: { extension: "batches" } }
+      assert_response :unprocessable_entity, problem.inspect
+      assert_select "main", { text: /#{I18n.t("phones.look.unknown")}/ }, problem.inspect
+      assert_equal [ [ "extension", true ], nil, [] ], [ heard, Phone::Way.kept, Phone::Way.leaving ]
+    end
+
+    just_before(Batches::PhoneWay, :turn_on) { raise Brain::Extensions::PhoneWayRefused.new(PROBLEM.merge(text: "<b>pronto</b>".html_safe)) }
+    post settings_phones_way_path, params: { extension: "batches" }
+    assert_select "main b", { count: 0 }, "words that say they are safe are not"
+  end
+
+  test "a way that Brain closed says why, and Saúde is red until he turns it on again" do
+    in_person { Phone::Way.turn_on("batches") }
+    Batches::PhoneWay.says = { problem: PROBLEM.merge(closes: true) }
+    Phone::WatchJob.perform_now
+    Batches::PhoneWay.says = nil
+
+    get settings_phones_path
+    assert_select "[data-phones-switch]", text: /Foi o Brain que desligou.*Desta vez: #{PROBLEM[:title]}/m
+    with_phone_port("8840") do
+      assert_equal [ "erro", "phones", true ], Health::Checks.phone.then { [ it.level, it.link, it.cause.include?(PROBLEM[:title]) ] }
+      get settings_health_path
+      assert_select "main", text: /O Brain fechou a entrada dos celulares/
+      Extension.find_by!(name: "batches").update_columns(kind: "native")
+      assert_includes Health::Checks.phone.cause, "“#{PROBLEM[:title]}”", "somebody else's words are told apart"
+      in_person { Phone::Way.turn_on("batches") }
+      assert_equal "ok", Health::Checks.phone.level
+    end
+  end
+
   test "one it does not know never reads as ready" do
     Batches::PhoneWay.says = ->(_) { raise "a praça caiu" }
     get settings_phones_path

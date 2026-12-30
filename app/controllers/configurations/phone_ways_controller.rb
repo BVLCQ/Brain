@@ -6,6 +6,10 @@ class Configurations::PhoneWaysController < Configurations::BaseController
   def create
     way = Phone::Way.turn_on(params[:extension].to_s, accepted: params[:accepted].presence)
     redirect_to settings_phones_path, status: :see_other, notice: t("configurations.phone_ways.create.opened", address: way.authority)
+  rescue Phone::Way::Refused => refused
+    response.headers["Cache-Control"] = "no-store"
+    @phones = Configurations::Phones.new(asked: params[:extension], look: refused.look)
+    render "configurations/phones/show", status: :unprocessable_entity
   rescue Brain::Error, ActiveRecord::RecordInvalid
     raise
   rescue StandardError => error

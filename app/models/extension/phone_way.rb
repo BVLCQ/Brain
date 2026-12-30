@@ -16,8 +16,9 @@ module Extension::PhoneWay
     track_event :phone_way_opened, particulars: { extension: name, address:, accepted: }.compact
   end
 
-  def phone_way_closed(address)
-    track_event :phone_way_closed, particulars: { extension: name, address: }
+  # `why` is the problem that made Brain close it by itself, in the extension's words.
+  def phone_way_closed(address, why: nil)
+    track_event :phone_way_closed, particulars: { extension: name, address:, why: }.compact
   end
 
   # What he accepted the last time the way opened with something to accept.

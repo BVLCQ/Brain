@@ -34,6 +34,11 @@ production:
   services_watch:
     class: Services::WatchJob
     schedule: every 5 minutes
+  # Asks the way his phones come by how it stands, closes it when the open internet reaches it, and asks again for an address that could
+  # not be taken back (ADR-0035 item 14, Phone::Way.watch). With no way there is nothing to ask.
+  phone_watch:
+    class: Phone::WatchJob
+    schedule: every minute
   # Holds the catalog's list of removed extensions, and reads it again when a day has passed (spec/11 §9, R15), so one the computer
   # slept through is read when it wakes. With no extension on that is not Brain's, it asks nobody anything.
   extensions_catalog:

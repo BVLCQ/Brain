@@ -188,3 +188,20 @@ it is. So on one shared port, a device in the network could write `Host: localho
 - **The phone's name is his to give, in person**, with Desfazer: it is what History says did it. An agent reads the phones (`settings.phones`) and names none.
 - **Tirar o acesso stays open to a relay in the model** (P8-14b), and no command offers it: from this page it is his alone. *Fallback:* a command of its own, the day he asks his agent for it.
 - **Privacidade counts what it can.** The pages a phone opens go to it by the way that is on, on the side that leaves; the register has none of them, and the sentences that said "nada" now leave those pages out in words.
+
+## Amendment (P8-17, interpretation, 2026-12-29): the way by Tailscale
+
+- **What counts is what Tailscale lists, never how its program ended** (item 15). It ends well having done nothing when `https` is off. After each change the extension reads the list again, and an address that is not there was not turned on.
+- **The port of the address is the number of Brain's own door, or the first free one of the nine after it**, never one that Funnel has. With all ten in use it does not turn on, and says so. *Fallback:* he chooses.
+- **An address he removed by hand is not put back.** The page says it is gone and he turns it off and on. *Fallback:* Brain puts it back at the minute's look.
+- **An answer it does not recognise stops the turning on and closes nothing.** A Tailscale that was updated should not cut his phone off. What closes is Funnel, and a name that is no longer the one he accepted. *Fallback:* it closes too.
+- **One lock among Brain's processes** (`phone.lock`), since the minute's look runs in a worker: without it, an address being turned on reads as a leftover and is taken back. The door closes before the wait, never after it.
+- **Saúde stays red after Brain closes the way for a reason, until he turns it on again** (item 14). An address that Funnel opened goes with Brain's own, so a minute later nothing else would say that it happened. *Fallback:* red only while the problem is there.
+- **No permission is known only by trying**, since nothing asks Tailscale who may change it. So the press that turns the way on may bring a problem back, and the page shows it in place (`PhoneWayRefused`),
+  with a 422. It is read as strictly as a `look`'s problem, in the extension's voice and with writes prevented, and its words are marked as somebody's when the extension did not ship with Brain. *Fallback:* a fixed sentence.
+- **All that a page asks of Tailscale takes four and a half seconds together**, under the five the Core waits, so what he reads is "não respondeu" and not "não deu para saber". A question of the press has ten seconds and a change fifteen, for a computer that
+  is busy. Past any of them nothing opens and nothing closes, and the minute's look asks again. *Fallback:* longer limits, with the Core's.
+- **With the program gone, the address stays remembered**, and the page and the uninstall say that it may still be there. Nothing else can take it back. *Fallback:* call it gone with the program.
+- **A cut before the address was known** leaves each of Brain's ten ports that leads to its door to be taken back. Two Brains of one computer have doors of their own, so neither takes the other's; only one that starts on the door the other had when it
+  was cut could, and that address would have led to the wrong Brain.
+- **The suite cannot reach the real program.** Only an installed Brain knows the places it may be at. A test gives its own, and the servers that tests start in production are told there are none.

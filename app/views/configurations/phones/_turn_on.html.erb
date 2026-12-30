@@ -13,5 +13,6 @@
       </label>
     </div>
   <% end %>
+  <%= render "configurations/phones/notices", notices: look.notices %>
   <%= form.button t(".turn_on"), type: :submit, name: nil, **hotkey_options("l", class: "btn btn-primary") %>
 <% end %>

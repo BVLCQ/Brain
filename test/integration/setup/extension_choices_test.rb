@@ -15,7 +15,7 @@ class Setup::ExtensionChoicesPageTest < ActionDispatch::IntegrationTest
   test "shows a card per extension, the suggested ones ticked, and nothing on before he continues" do
     get PATH
 
-    assert_select "[data-extension-choice]", count: 15
+    assert_select "[data-extension-choice]", count: 16
     assert_equal %w[ hindsight google granola jira slack ], css_select("input[type=checkbox][checked]").map { it["value"] }
     assert_select "[data-requires-target=count]", text: "5"
     assert_select "[data-extension-choice=encomendas]", text: /Precisa de Fornadas \(marca junto\)/ do

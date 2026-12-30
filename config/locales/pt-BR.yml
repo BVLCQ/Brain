@@ -295,6 +295,7 @@ pt-BR:
       problem: "O caminho continua fechado: ainda falta alguma coisa. Veja nesta página o que é."
       in_person: "Só você, no computador, abre o caminho do celular e autoriza um."
       no_port: "O Brain não achou uma porta livre para o celular neste computador. Reinicie o Brain e tente de novo."
+      busy: "O Brain ainda está terminando de ligar ou de tirar um endereço. Espere um minuto e tente de novo."
       no_way: "Esta extensão não está ligada, ou não abre caminho para o celular."
       address: "A extensão não deu um endereço que o celular possa usar. O caminho continua fechado."
       closed: "Nenhum caminho para o celular está ligado."
@@ -2156,6 +2157,7 @@ pt-BR:
         problem: "%{problem} O conserto inicia um job ao vivo, com cada passo à vista."
       phone:
         ok: "Pronta. Ela só responde com um caminho para o celular ligado."
+        closed: "O Brain fechou a entrada dos celulares em %{at}: %{why}. Nenhum celular entra até você ligar de novo."
         none: "Nenhuma: o Brain não achou uma porta livre neste computador ao ligar, e nenhum celular entra. Feche o programa que a ocupa e reinicie o Brain."
         no_number: "Nenhuma: o número de porta que este Brain recebeu para o celular não é um número de porta, e nenhum celular entra. Corrija o número e reinicie o Brain."
       natives:
@@ -5193,6 +5195,7 @@ pt-BR:
         off_note: "Os celulares autorizados ficam na lista e voltam a entrar quando você ligar."
         off_alone: "Quando você ligar, o endereço volta, e você autoriza um celular."
         closed_by_brain: "Foi o Brain que desligou, em %{at}. Ele faz isso quando a extensão é desligada, ou quando o caminho deixa de ser seguro ou de chegar aqui."
+        why: "Desta vez: %{why}."
       devices:
         title: "Celulares autorizados"
         new: "Autorizar um celular"
@@ -5586,6 +5589,7 @@ pt-BR:
           other: "Saem: %{items}."
         data_kept: "Seus dados ficam na pasta de dados (%{name}). Instalar de novo usa a mesma pasta."
         data_deleted: "A pasta de dados também é apagada, como você pediu."
+        address_left: "Nenhum celular entra mais, mas o endereço por onde eles vinham pode ainda estar no ar: %{titles}. O Brain não conseguiu tirá-lo, e daqui a pouco não estará mais aqui para tentar. Tire-o no próprio programa que o abriu."
     profiles:
       show:
         title: "Perfil"

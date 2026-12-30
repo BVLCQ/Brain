@@ -23,6 +23,10 @@ module Brain
       # The port Puma listens on for the phone, or nil.
       attr_accessor :number
 
+      # Those it listens on for the computer.
+      attr_writer :computer
+      def computer = @computer || []
+
       # An installed Brain has the port; a demo and the preview never do, and a checkout only with a number of its own.
       def wanted?(env = ENV)
         return false if env["BRAIN_DEMO"] == "1" || env["BRAIN_PREVIEW"] == "1"
@@ -81,6 +85,7 @@ module Brain
         launcher.events.after_booted { settle }
         first = PhonePort.first or return launcher.log_writer.log("* The phone has no port: the number it was given is none")
         taken = launcher.options[:binds].map { URI.parse(it).port }
+        PhonePort.computer = taken
         inherited = launcher.binder.inherited_fds
 
         if (port = PhonePort.candidates(first).find { !taken.include?(it) && inherited.key?(url(it)) })

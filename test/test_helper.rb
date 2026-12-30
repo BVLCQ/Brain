@@ -1,4 +1,6 @@
 ENV["RAILS_ENV"] ||= "test"
+# This computer may have the owner's own Tailscale. The servers a test starts in production inherit this, and never find it (P8-17).
+ENV["BRAIN_TAILSCALE"] = "none"
 require_relative "../config/environment"
 require "rails/test_help"
 require "webmock/minitest"

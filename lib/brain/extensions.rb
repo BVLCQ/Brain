@@ -181,6 +181,13 @@ module Brain
         ::Effort.format(minutes)
       end
 
+      # What Brain keeps of the way that extension `name` gives a phone (N-14): Brain::Extensions::PhoneWay.
+      def phone_way(name) = ::Phone::Way.told(name.to_s)
+
+      # The computer Brain runs on (N-10): `apple_silicon`, `intel_mac`, `linux` or `wsl2`. For an official extension that uses a program of
+      # the owner's, whose place is another on each.
+      def platform = Platform.current.kind
+
       # Now, on the clock of the machine's zone (B-14), so an extension's days are Brain's: `now.to_date` is today, and
       # `now.time_zone` the zone.
       def now = ::Current.time

@@ -11,9 +11,10 @@ class Phone::Look
   Open = Data.define(:label, :url) do
     def outside? = url.start_with?("https:")
   end
-  # What stops the way: at which step, the words, and what to press. `again` names the button that looks again ("Já instalei").
-  Problem = Data.define(:step, :title, :text, :hint, :open, :again) do
-    def initialize(title:, text:, step: "way", hint: nil, open: nil, again: nil) = super
+  # What stops the way: at which step, the words, and what to press. `again` names the button that looks again ("Já instalei"). One that
+  # `closes` also closes the door of a way that is on (Phone::Way.watch).
+  Problem = Data.define(:step, :title, :text, :hint, :open, :again, :closes) do
+    def initialize(title:, text:, step: "way", hint: nil, open: nil, again: nil, closes: false) = super(closes: closes == true, title:, text:, step:, hint:, open:, again:)
   end
   # What he has to accept before the address is on: `what` is the very thing (a name that becomes public), and is asked again when it changes.
   Accept = Data.define(:title, :text, :what, :label)
@@ -31,6 +32,20 @@ class Phone::Look
 
     # The same for the press that opens the door, which is never told what a page was.
     def now(name) = Asked.afresh([ name, :look ]) { read(name) } || unknown(name)
+
+    # What its `turn_on` found to stop it (Brain::Extensions::PhoneWayRefused), read as strictly as a `look`'s problem, and in the extension's
+    # voice too: the error is an object of its own.
+    def refused(name, refusal)
+      Phone::Way.reading(name) do
+        problem = refusal.problem
+        raise ArgumentError, "a way is refused for a problem, not #{problem.class}" unless problem.is_a?(Hash)
+
+        new(name, problem:)
+      end || unknown(name)
+    rescue *Phone::Way::FAILURES => error
+      Rails.error.report(error, handled: true, context: { phone_way: name })
+      unknown(name)
+    end
 
     # What the extension calls its step on the page ("… neste computador"), which is no state; nil when it has none.
     def title_of(name)
@@ -66,8 +81,16 @@ class Phone::Look
     def read(kind, said, *needed)
       return if said.nil?
 
-      kind.new(**said.to_h { |key, value| [ key, key == :open ? leads(value) : text(value) ] }).tap do |read|
+      kind.new(**said.to_h { |key, value| [ key, plain(key, value) ] }).tap do |read|
         raise ArgumentError, "#{kind.name.demodulize} says #{needed.to_sentence}" if needed.any? { read.public_send(it).nil? }
+      end
+    end
+
+    def plain(key, value)
+      case key
+      when :open then leads(value)
+      when :closes then value == true
+      else text(value)
       end
     end
 
@@ -75,7 +98,8 @@ class Phone::Look
       return if value.nil?
       raise ArgumentError, "words a person reads" unless value.is_a?(String) && value.present? && value.size <= TEXT_MAX
 
-      value
+      # A plain one: a kind of String of the extension's own would run its code as the page is drawn, or go out as markup.
+      String.new(value)
     end
 
     def leads(said)

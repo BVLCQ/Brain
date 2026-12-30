@@ -129,9 +129,9 @@ class Phone::WayTest < ActiveSupport::TestCase
       "asking" => [ Batches::PhoneWay.singleton_class, :turn_on ], "recording" => [ Extension, :phone_way_opened ], "opening" => [ Phone::Way.singleton_class, :path ]
     }
     cuts.each do |where, (owner, method)|
-      # `path` is asked for by what is on already, by the turning off that comes next, and by the opening last.
+      # `path` is asked for by what is on already, before the wait and after it, by the closing, and by the opening last.
       calls = 0
-      with_method(owner, method, ->(original, *args, **named) { (calls += 1) > (method == :path ? 2 : 0) ? raise(Cut) : original.call(*args, **named) }) do
+      with_method(owner, method, ->(original, *args, **named) { (calls += 1) > (method == :path ? 3 : 0) ? raise(Cut) : original.call(*args, **named) }) do
         assert_raises(Cut, where) { open_way }
       end
       assert_nil Phone::Way.open, where
@@ -209,7 +209,88 @@ class Phone::WayTest < ActiveSupport::TestCase
     assert_nothing door("GET", "/celular")
   end
 
+  test "the minute's look closes a way whose problem closes, says why, and leaves one with another problem" do
+    open_way
+    Batches::PhoneWay.says = { problem: { title: "Ninguém entrou na Praça", text: "Entre nela." } }
+    Phone::WatchJob.perform_now
+    assert_equal ORIGIN, Phone::Way.open.origin
+
+    [ "sim", 1, nil ].each do |closes|
+      Batches::PhoneWay.says = { problem: { title: "x", text: "y", closes: } }
+      Phone::WatchJob.perform_now
+      assert Phone::Way.open, "only `true` closes: #{closes.inspect}"
+    end
+
+    Batches::PhoneWay.says = { problem: { title: "O endereço está na praça", text: "Qualquer um chega.", closes: true } }
+    Phone::WatchJob.perform_now
+    assert_nil Phone::Way.kept
+    assert_equal [ :off, true ], Batches::PhoneWay.calls.last
+    event = Event.last
+    assert_equal [ "extension_phone_way_closed", "system", ORIGIN, "O endereço está na praça" ], [ event.action, event.presence, *event.particulars.values_at("address", "why") ]
+
+    assert_no_difference(-> { Event.count }) { Phone::WatchJob.perform_now }
+  end
+
+  test "the minute's look asks nothing with no way, and asks again for an address that is still on" do
+    Batches::PhoneWay.says = ->(_) { flunk "asked with no way on" }
+    Phone::WatchJob.perform_now
+    Batches::PhoneWay.says = nil
+
+    open_way
+    Batches::PhoneWay.failing = true
+    in_person { Phone::Way.turn_off }
+    Phone::WatchJob.perform_now
+    assert_equal %w[ batches ], Phone::Way.leaving
+    Batches::PhoneWay.failing = false
+    Phone::WatchJob.perform_now
+    assert_empty Phone::Way.leaving
+    assert_nil Event.last.particulars["why"], "he closed it"
+    assert_equal({ "class" => "Phone::WatchJob", "schedule" => "every minute" }, YAML.load_file(Rails.root.join("config/recurring.yml")).dig("production", "phone_watch"))
+  end
+
+  test "while an address is being turned on, the look of another process takes nothing back" do
+    asked = nil
+    just_before(Batches::PhoneWay, :turn_on) do
+      asked = elsewhere { Phone::Way.watch }
+      assert_equal %w[ batches ], Phone::Way.leaving
+    end
+    open_way
+
+    assert_equal [ [ :on, PORT ] ], Batches::PhoneWay.calls
+    assert_equal ORIGIN, Phone::Way.open.origin
+    assert asked
+  end
+
+  test "with another at it for too long, off closes the door all the same, and on is refused in words" do
+    open_way
+    silence_warnings { Phone::Way.const_set(:PATIENCE, 0.2) }
+    File.open(File.join(@data_dir, Phone::Way::LOCK), "w") do |lock|
+      lock.flock(File::LOCK_EX)
+      assert_equal false, in_person { Phone::Way.turn_off }
+      assert_nil Phone::Way.open
+      assert_equal I18n.t("phones.refusals.busy"), assert_raises(Brain::Error::Validation) { open_way }.message
+    end
+    assert in_person { Phone::Way.turn_off }
+  ensure
+    silence_warnings { Phone::Way.const_set(:PATIENCE, 30) }
+  end
+
+  test "an extension reads its own way alone: the address, the door it was sent to and how it stands" do
+    assert_equal [ PORT, nil, nil, nil ], Brain::Extensions.phone_way("batches").then { [ it.port, it.address, it.sent_to, it.state ] }
+    open_way
+    way = Brain::Extensions.phone_way(:batches)
+    assert_equal [ ORIGIN, PORT, :open, true, true ], [ way.address, way.sent_to, way.state, way.open?, way.frozen? ]
+    assert_nil Brain::Extensions.phone_way("caderno").address
+
+    Batches::PhoneWay.failing = true
+    in_person { Phone::Way.turn_off }
+    assert_equal [ ORIGIN, PORT, :leaving, false ], Brain::Extensions.phone_way("batches").then { [ it.address, it.sent_to, it.state, it.standing? ] }
+  end
+
   private
+    # In a thread of its own, as another process would hold it: `flock` tells two openings of one file apart in one process too.
+    def elsewhere(&) = Thread.new { Rails.application.executor.wrap(&) }.join
+
     # The method of the class gives way, for the block, to one that gets the original first.
     def with_method(owner, name, instead)
       original = owner.instance_method(name)

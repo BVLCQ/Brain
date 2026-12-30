@@ -2,7 +2,7 @@
 
 Read on **2026-12-29**, from Tailscale's documentation and source, Microsoft's and WebKit's, for N-14 and [ADR-0035](../adr/0035-brain-from-the-phone.md).
 **Nothing here was run**: on the build machine Tailscale serves the owner's own things, and no agent runs its program there, not even to ask its state. What only a real
-machine can prove is the last section. Read each page again before building (P8-17).
+machine can prove is the last section. **Read again on 2026-12-29 for P8-17**; what was new or different is marked *(P8-17)*. Read them again when Tailscale changes something here.
 
 ## Serving Brain inside the network
 
@@ -14,19 +14,25 @@ machine can prove is the last section. Read each page again before building (P8-
 | It picks what to serve by the TLS name and **passes on the client's `Host` as it came** | the reason for a second port (item 2) | source: [`ipnlocal/serve.go`](https://github.com/tailscale/tailscale/blob/b3c6c81757947c70eb17104a2c5403dfbf3580a5/ipn/ipnlocal/serve.go) (`getServeHandler`, the `Rewrite` of its proxy) |
 | The target is `http://127.0.0.1` with a port | the second port is on that address | [`serve` reference](https://tailscale.com/kb/1242/tailscale-serve) |
 | `status --json` may change its format | read strictly; what is unknown is not "ready" | [CLI](https://tailscale.com/kb/1080/cli) |
+| *(P8-17)* With `--peers=false` the answer leaves out the other devices. It ends well (exit 0) in any state, and `BackendState` says which: `NoState`, `NeedsLogin`, `NeedsMachineAuth`, `Stopped`, `Starting`, `Running` | the state is read from the answer, and Brain never asks for the other devices | source: `cmd/tailscale/cli/status.go`, `ipn/backend.go` |
+| *(P8-17)* `serve status --json` answers what is served: `TCP`, `Web` (by name and port, then by path), `AllowFunnel`, `Foreground` and `Services`; `null` with nothing | what counts is this list read after each change, not how the program ended | source: `ipn/serve.go`, `cmd/tailscale/cli/serve_v2.go` |
+| *(P8-17)* Without `https` on, turning an address on prints a text with a link and **ends well**, or waits for ever | never asked without `https`, always with a time limit, and read back | source: `serve_v2.go` (`enableFeatureInteractive`) |
+| *(P8-17)* Turning on replaces what the port's `/` led to, with no question. Turning off without a path takes every path of the port, and works only with Tailscale running, under the name the computer has now | Brain refuses a port that has anything of his, takes back only `/` when he put a path beside it, and asks again later when Tailscale is off. An address of an old name answers nobody | source: `serve_v2.go`, `ipnlocal/serve.go` |
+| *(P8-17)* A target may be a socket file (`unix:`), but it needs `root` even for the operator, and Windows refuses it | the target stays a port (ADR-0035) | [CLI](https://tailscale.com/kb/1080/cli), source: `ipn/serve.go` |
 
 ## Funnel: never
 
 Funnel puts the same thing **on the public internet**. It uses only ports 443, 8443 and 10000, and needs a permission in the network's policy, which the program adds when Funnel is first used. The last of
 `serve` and `funnel` on a port decides which one it is ([Funnel](https://tailscale.com/kb/1223/funnel), [`funnel` reference](https://tailscale.com/kb/1311/tailscale-funnel)). Tailscale's pages disagree on
 whether it starts allowed: the Serve page says "enabled by default", the Funnel page "disabled by default". Brain relies on neither. In the source, a request that came through Funnel carries `Tailscale-Funnel-Request`,
-and the configuration lists the public ports under `AllowFunnel`; no page documents either.
+and the configuration lists the public ports under `AllowFunnel`; no page documents either. *(P8-17)* The App Store and Standalone variants of macOS cannot turn Funnel on, so there it can only be on Linux, Windows and the open source one.
 
 ## Certificates, and the name that becomes public
 
 - `https` has to be turned on once, by the owner, on the admin page (DNS › HTTPS Certificates). Turning it on asks him to accept that the names are published ([HTTPS](https://tailscale.com/kb/1153/enabling-https)).
 - Each certificate goes to a public, permanent list (Certificate Transparency) with **the computer's name and the network's**. Anyone can read the name; nobody reaches the computer by it. A name such as
   `notebook-da-marina` would tell who he is, so the page shows the name **before** he turns the address on, and says how to change it. A name already published stays there.
+- *(P8-17)* The certificate is asked for at the first visit, not when the address is turned on, so it is the phone that waits, up to a minute.
 - The certificates end after 90 days. Those that Serve uses are made by Tailscale; the page that says he renews them himself is about files saved by hand.
 
 ## Each system
@@ -51,9 +57,13 @@ and the configuration lists the public ports under `AllowFunnel`; no page docume
 
 ## Only a real machine proves
 
-1. A port other than 443 for `https`: the reference shows 443 alone, and gives no list of what `serve` takes.
+1. A port other than 443 for `https`: the reference now shows 8443 too, and still gives no list of what `serve` takes. Brain asks for its own door's number, 8840, or one of the nine after it.
 2. That a second port of WSL2 is reached from Windows in both network modes, and that Brain in WSL2 can start Windows' own program.
-3. The message each variant gives without permission, without `https` and signed out.
+3. The message each variant gives without permission, without `https` and signed out. The fake program's come from the source and the pages, and what Brain does not recognise it says so.
 4. The copied cookie on the iPhones of today; `Clear-Site-Data` on them; Android's window.
 5. How long the first certificate takes. The page has to wait for it and say so.
 6. The live updates (`/cable`) through the proxy.
+7. *(P8-17)* That `status --json --peers=false` and `serve status --json` answer, in each variant, what the source says, and both together in under four seconds and a half, on a computer that is busy too (`Tailscale::Program.patience`).
+8. *(P8-17)* That what else his computer serves is the same after on, off and on: he compares what `serve status` says before and after.
+9. *(P8-17)* The program at the places Brain looks: `Tailscale::Program::PLACES`. A Tailscale installed elsewhere reads as not installed.
+10. *(P8-17)* Funnel turned on by hand for Brain's address: the door closed within a minute, and Saúde red.

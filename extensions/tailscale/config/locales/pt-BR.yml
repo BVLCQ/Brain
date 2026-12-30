@@ -1,0 +1,85 @@
+pt-BR:
+  tailscale:
+    title: "Tailscale neste computador"
+    said: "ligado, com a sua conta"
+    accept:
+      title: "O nome deste computador vira público, para sempre"
+      text: "Todo endereço com cadeado entra numa lista que qualquer pessoa pode ler. Vai só o nome, o do computador e o da sua rede, nada do que está no Brain. Se ele diz demais, troque antes no Tailscale e confira de novo."
+      label: "Tudo bem, este nome pode ser público"
+    notices:
+      one_vpn: "O celular usa uma VPN por vez: com a da empresa ligada, a do Tailscale desliga, e o Brain não abre nele."
+      plan: "O Tailscale diz que o plano grátis dele não é para uso comercial. Confira nos preços deles se serve para o seu caso."
+      prices: "Ver os preços do Tailscale"
+      first_time: "Na primeira vez, o endereço pode demorar um minuto para abrir no celular: o Tailscale ainda está fazendo o cadeado. Se der erro, espere um pouco e tente de novo."
+      ends: "A sua conta no Tailscale sai deste computador em %{day}, e aí nenhum celular chega. Entre de novo antes disso."
+      sign_in: "Ver este computador no site do Tailscale"
+    health:
+      label: "Caminho do celular pelo Tailscale"
+      "off": "Nenhum endereço ligado."
+      "on": "Funcionando: só os aparelhos da sua rede chegam ao endereço."
+      problem: "%{problem}. Veja o que fazer em Configurações › Celular."
+      ends: "A sua conta no Tailscale sai deste computador em %{day}, e aí nenhum celular chega. Entre de novo antes disso."
+    # What stops the way: the words, what to do, and the button that leads there. `again` names the one that looks again.
+    problems:
+      missing:
+        title: "Instale o Tailscale neste computador"
+        text: "É o programa que liga o seu celular a este computador por um caminho só seu, sem passar pela internet aberta. Ele é de outra empresa, e a conta é sua."
+        hint: "Instale também no celular, com a mesma conta. No Windows, instale no próprio Windows, e não dentro do Linux."
+        open: "Abrir a página do Tailscale"
+        again: "Já instalei"
+      unusable:
+        title: "O Tailscale está aqui, mas não abre"
+        text: "O Brain achou o programa e não conseguiu usá-lo. Instale o Tailscale de novo, por cima do que está aí."
+        open: "Abrir a página do Tailscale"
+        again: "Já instalei"
+      signed_out:
+        title: "Entre na sua conta do Tailscale"
+        text: "O programa já está aqui, mas ninguém entrou nele. Abra o Tailscale, pelo ícone dele ao lado do relógio, e entre. No celular, use a mesma conta."
+        hint: "O Tailscale pede para entrar de novo de tempos em tempos. Quando faltar pouco, o Brain avisa em Saúde."
+        again: "Já entrei"
+      closed:
+        title: "Ligue o Tailscale neste computador"
+        text: "O programa está aqui, mas desligado. Abra o Tailscale, pelo ícone dele ao lado do relógio, e ligue a conexão."
+        again: "Já liguei"
+      starting:
+        title: "O Tailscale está ligando"
+        text: "Ele ainda não terminou de se conectar. Espere alguns segundos e confira de novo."
+      unapproved:
+        title: "Aprove este computador no Tailscale"
+        text: "A sua rede do Tailscale só aceita um computador depois que alguém que cuida dela aprova. Isso é feito no site do Tailscale, na lista de computadores."
+        open: "Abrir o site do Tailscale"
+        again: "Já aprovei"
+      refused:
+        title: "O Tailscale não deixa o Brain ligar o endereço"
+        text: "No Linux, só quem administra o computador muda o Tailscale, até dizer a ele que a sua conta também pode. É uma vez só, e as instruções são do Tailscale, na parte sobre “operator”."
+        hint: "O Brain nunca pede a senha de administrador. Quando terminar, confira de novo e ligue o endereço."
+        open: "Abrir as instruções do Tailscale"
+        again: "Já dei a permissão"
+      https:
+        title: "Ligue o endereço seguro"
+        text: "O celular só abre o Brain por um endereço com cadeado. Você liga isso uma vez, no site do Tailscale, em “HTTPS Certificates”."
+        open: "Abrir o site do Tailscale"
+        again: "Já liguei"
+      taken:
+        title: "As portas do endereço estão ocupadas"
+        text: "Outros serviços seus já usam, no Tailscale, todas as portas que o Brain pode usar. O Brain não mexe neles: libere uma e confira de novo."
+        open: "Ver como liberar uma porta"
+      funnel:
+        title: "O endereço está aberto para a internet"
+        text: "Alguém ligou o Funnel do Tailscale para o Brain, e ele abre o caminho para qualquer pessoa da internet. O Brain não funciona assim: nenhum celular entra até você desligar o Funnel."
+        hint: "Os seus celulares continuam autorizados. Com o Funnel desligado, ligue o acesso de novo aqui."
+        open: "Ver como desligar o Funnel"
+        again: "Já desliguei"
+      renamed:
+        title: "O nome deste computador mudou no Tailscale"
+        text: "O endereço de antes não leva mais a lugar nenhum. O nome novo também vira público, e só vale depois que você aceitar: ligue o acesso de novo aqui."
+      lost:
+        title: "O endereço do Brain não está mais no Tailscale"
+        text: "Alguém tirou o endereço, ou pôs outra coisa no lugar dele. Desligue o acesso aqui e ligue de novo."
+      silent:
+        title: "O Tailscale não respondeu"
+        text: "O Brain perguntou e esperou alguns segundos. Abra o Tailscale, veja se ele está funcionando e confira de novo."
+      unread:
+        title: "Não reconhecido: o Tailscale respondeu algo que o Brain não conhece"
+        text: "Sem saber como ele está, o Brain não liga nada. Atualize o Tailscale e confira de novo. Se continuar, atualize o Brain."
+        open: "Abrir a página do Tailscale"

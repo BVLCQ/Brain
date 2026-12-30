@@ -5,7 +5,7 @@ require_relative "../support/login_service"
 # alone, in person; the data folder stays unless he ticks it and types its name. The uninstaller never runs here: a
 # fake spawner records what would have started.
 class UninstallTest < ActiveSupport::TestCase
-  include TaskTestHelper
+  include DiskFixtures, TaskTestHelper
 
   setup do
     @data_dir = Pathname(Dir.mktmpdir("dados-da-padaria-"))
@@ -132,6 +132,25 @@ class UninstallTest < ActiveSupport::TestCase
     end
     assert_empty @spawned
     assert_not @data_dir.join("tmp/uninstall-ticket.json").exist?
+  end
+
+  test "takes the phones' address back before it starts, when Brain itself goes, and says so when it cannot" do
+    asked = []
+    just_before(Phone::Way, :turn_off) { asked << @spawned.size }
+    acting_as(:owner) { Uninstall.new(items: %w[ icon ]).save }
+    assert_empty asked, "Brain stays"
+
+    uninstall = Uninstall.new(items: %w[ service ])
+    acting_as(:owner) { uninstall.save }
+    assert_equal [ 1 ], asked, "before the second uninstaller"
+    assert_empty uninstall.addresses_left
+
+    @data_dir.join("phone-way.json").write({ extension: "tailscale", address: "https://padaria-demo.rede.example:8840", door: 8840 }.to_json)
+    uninstall = Uninstall.new(items: %w[ service ])
+    acting_as(:owner) { uninstall.save }
+    assert_equal [ Extension::Natives.title_of("tailscale") ], uninstall.addresses_left, "no Tailscale here to ask"
+    assert_nil Phone::Way.open
+    assert_equal 3, @spawned.size, "and Brain goes all the same"
   end
 
   test "is irreversible, with its reason" do

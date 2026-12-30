@@ -5,9 +5,9 @@ class Configurations::Phones
   Offer = Data.define(:name, :title, :official)
   DONE_LISTED = 4
 
-  # `asked` is the extension the page is asked for, when more than one gives a way.
-  def initialize(asked: nil)
-    @asked = asked
+  # `asked` is the extension the page is asked for, when more than one gives a way; `look`, what is known already of how it stands.
+  def initialize(asked: nil, look: nil)
+    @asked, @look = asked, look
   end
 
   def way = @way ||= Phone::Way.open
@@ -67,6 +67,9 @@ class Configurations::Phones
   def closed_by_brain_at
     last_said.created_at if way.nil? && last_said&.action == "extension_phone_way_closed" && last_said.presence == "system"
   end
+
+  # The problem that made it, in the extension's words.
+  def closed_why = (last_said.particulars["why"] if closed_by_brain_at)
 
   # The extensions whose address may still be on with the door closed: one Brain could not take back.
   def leaving = @leaving ||= Phone::Way.leaving.map { offer_of(it) }

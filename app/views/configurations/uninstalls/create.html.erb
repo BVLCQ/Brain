@@ -6,6 +6,7 @@
   <div class="card-body gap-2">
     <p><%= t(".items", count: @uninstall.going.size, items: @uninstall.going.map { t("configurations.uninstalls.gate.items.#{it}") }.to_sentence) %></p>
     <p><%= @uninstall.delete_data ? t(".data_deleted") : t(".data_kept", name: @uninstall.data_folder_name) %></p>
+    <% if @uninstall.addresses_left.any? %><p role="alert" class="alert alert-warning alert-soft text-sm" data-uninstall-address><%= t(".address_left", titles: @uninstall.addresses_left.to_sentence) %></p><% end %>
     <%= render "configurations/uninstalls/staying", uninstall: @uninstall %>
   </div>
 </section>

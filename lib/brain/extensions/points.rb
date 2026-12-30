@@ -270,7 +270,7 @@ module Brain
 
       # A way for the owner's phone to reach this Brain (N-14, ADR-0035): a class of the extension's own. `turn_on(port:)` sends the
       # traffic of one address to that port of this machine and answers the address (`https://…`); `turn_off` takes it back, asked
-      # again too. `refuses`, when it has one, answers the headers that say a request may not come in (the open internet's). `look(port:)`,
+      # again too. What stops it only as it turns on is a Brain::Extensions::PhoneWayRefused. `refuses`, when it has one, answers the headers that say a request may not come in (the open internet's). `look(port:)`,
       # when it has one, answers how the way stands now, for Configurações › Celular (Phone::Look): `said`, `problem`, `accept` and `notices`,
       # all of them its own words, in a Hash. It is asked as the page is drawn and again before `turn_on`, so it writes nothing and gives up
       # in less than 5 seconds. `title`, when it has one, names its step on that page. One per extension. The Core decides who gets in, and which way is on (Phone::Way).

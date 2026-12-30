@@ -17,7 +17,7 @@ class ExtensionsOffTest < ActionDispatch::IntegrationTest
   JOBS = {
     "Extension::NativesJob" => [], "Extension::NativeUnloadJob" => [], "Extension::CatalogJob" => [], "Memory::UsageFoldJob" => [], "Memory::UsageCatchUpJob" => [], "Memory::SyncJob" => [ "sem-pedido" ],
     "Update::CheckJob" => [], "Search::RebuildJob" => [], "Search::RepairJob" => [], "Search::NamesJob" => [ "marina-demo" ],
-    "Harness::DriftCheckJob" => [], "AutoSync::TickJob" => [], "Export::FinishJob" => [], "Backup::TickJob" => [], "Services::WatchJob" => [],
+    "Harness::DriftCheckJob" => [], "AutoSync::TickJob" => [], "Export::FinishJob" => [], "Backup::TickJob" => [], "Services::WatchJob" => [], "Phone::WatchJob" => [],
     "Conversation::PurgeJob" => -> { [ conversations(:forno) ] }, "Run::ExecutionJob" => -> { [ AutoSync.start_now ] }
   }.freeze
   # Those not run here, each with why.

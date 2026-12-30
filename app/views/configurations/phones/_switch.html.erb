@@ -9,7 +9,7 @@
         <% if on %>
           <p class="text-sm text-muted"><%= t(".by", title: way_name(phones.offer)) %> <span class="break-all font-mono"><%= phones.way.authority %></span></p>
         <% else %>
-          <% if phones.closed_by_brain_at %><p class="text-sm" data-phones-closed-by-brain><%= t(".closed_by_brain", at: settings_time(phones.closed_by_brain_at)) %></p><% end %>
+          <% if phones.closed_by_brain_at %><p class="text-sm" data-phones-closed-by-brain><%= t(".closed_by_brain", at: settings_time(phones.closed_by_brain_at)) %><% if phones.closed_why %> <%= t(".why", why: way_words(phones.closed_why)) %><% end %></p><% end %>
           <p class="text-sm text-muted"><%= phones.devices.any?(&:let_in?) ? t(".off_note") : t(".off_alone") %></p>
         <% end %>
       </div>

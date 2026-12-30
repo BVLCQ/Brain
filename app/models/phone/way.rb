@@ -6,10 +6,13 @@
 #
 # The file's name says where the way stands: `phone-way.json` is open, and `phone-way-leaving-<extension>.json` is a door that is
 # closed with an address that may still be on at the extension. One rename takes it from one to the other, so a cut anywhere leaves the
-# door closed and the address remembered, and the next start asks for it again (`settle`).
+# door closed and the address remembered. What was left on is asked for again at the next start (`settle`) and each minute (`watch`).
 class Phone::Way
   FILE_NAME = "phone-way.json"
   LEAVING = "phone-way-leaving-"
+  LOCK = "phone.lock"
+  # How long, in seconds, one that turns a way on or takes one back waits for another that does.
+  PATIENCE = 30
   # One `https` name in lower case, with a port when it is not 443, and nothing after it.
   ADDRESS = %r{\Ahttps://(?<host>(?=.{1,253}(?::|/?\z))[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+)(:(?<port>[1-9]\d{1,4}))?/?\z}
 
@@ -18,6 +21,16 @@ class Phone::Way
 
   # The extension could not turn its address on. What it said of it is its own words, for the log.
   class Failed < StandardError; end
+
+  # It says what stops it, found only as it turned on: `look` is that, to be drawn in place of the page's (Brain::Extensions::PhoneWayRefused).
+  class Refused < StandardError
+    attr_reader :look
+
+    def initialize(look)
+      @look = look
+      super("the way was not turned on")
+    end
+  end
 
   attr_reader :extension, :host, :port, :door
 
@@ -43,20 +56,23 @@ class Phone::Way
       raise Brain::Error::Validation.new(I18n.t("phones.refusals.problem"), field: "extension") if look.problem
       raise Brain::Error::Validation.new(I18n.t("phones.refusals.accept"), field: "accepted") unless look.accepted?(accepted)
 
-      turn_off
-      ask(name, given, door, look.accept&.what)
+      alone do
+        # Another press may have opened it while this one waited.
+        on = open
+        next on if on&.extension == name.to_s
+
+        close
+        take_back
+        ask(name, given, door, look.accept&.what)
+      end or raise Brain::Error::Validation.new(I18n.t("phones.refusals.busy"), field: "extension")
     end
 
     # Closes the door, then asks the extension to take the address back: one that fails, or never answers, leaves the door closed.
     # Open to every presence, as an extension's own switch is. Answers whether no address is left on, one an earlier call could not take
     # back among them, so it may be asked again. A phone that was asking to come in asks again by the next address.
     def turn_off
-      if (way = kept)
-        File.rename(path, leaving_path(way.extension))
-        Rails.error.handle { Device.forget_pairing }
-        Device.drop_sockets
-      end
-      take_back
+      close
+      leaving.empty? || alone { close; take_back }
     ensure
       Phone::Look::Asked.forget
     end
@@ -72,15 +88,45 @@ class Phone::Way
     # Once Brain's server is up and knows its number (Brain::PhonePort::Plugin): an address whose port is no longer Brain's, or whose
     # extension is off or gone, is taken back, and so is one that a cut, or a failure, left on.
     def settle
-      Current.set(presence: "system") { open ? take_back : turn_off }
+      Current.set(presence: "system") do
+        close unless open
+        leaving.empty? || alone { take_back }
+      end
+    end
+
+    # Each minute (Phone::WatchJob): the way that is on is asked how it stands, and one whose problem says that it `closes` is closed, with
+    # that as the reason (ADR-0035 item 14). What could not be taken back is asked for again. While another is at it, the next minute does.
+    def watch
+      return if kept.nil? && leaving.empty?
+
+      Current.set(presence: "system") do
+        alone(patience: 0) do
+          why = Phone::Look.now(open.extension).problem.then { it.title if it&.closes } if open
+          close if why
+          take_back(why)
+        end
+      end
     end
 
     # What the open file says, or nil: one that is not there, cannot be read or is not Brain's own words opens nothing.
     def kept
-      said = JSON.parse(path.read, symbolize_names: true)
-      new(**said.slice(:extension, :address, :door)) if said.is_a?(Hash)
-    rescue SystemCallError, JSON::ParserError, EncodingError, ArgumentError, TypeError
+      said = words_of(path)
+      new(**said.slice(:extension, :address, :door)) if said
+    rescue ArgumentError, TypeError
       nil
+    end
+
+    # What the extension `name` may know of its own way (Brain::Extensions.phone_way).
+    def told(name)
+      state, said = if (way = kept)&.extension == name then [ :open, { address: way.origin, door: way.door } ]
+      elsif (left = words_of(leaving_path(name))) then [ :leaving, left ]
+      end
+      Brain::Extensions::PhoneWay.new(port: Brain::PhonePort.number, computer_ports: Brain::PhonePort.computer, state:, address: said&.dig(:address), sent_to: said&.dig(:door))
+    end
+
+    # The event of the closing when Brain closed the way by itself, for a reason, and he did not open one since.
+    def closed_for_a_reason
+      Event.where(action: %w[ extension_phone_way_opened extension_phone_way_closed ]).order(:id).last&.then { it if it.particulars["why"] && giver(it.particulars["extension"]) }
     end
 
     def path = folder.join(FILE_NAME)
@@ -102,6 +148,39 @@ class Phone::Way
     end
 
     private
+      # Closes the door, with the address remembered as one to take back. Never waits, and answers nothing.
+      def close
+        way = kept or return
+        File.rename(path, leaving_path(way.extension))
+        Rails.error.handle { Device.forget_pairing }
+        Device.drop_sockets
+        nil
+      rescue Errno::ENOENT
+        # Another closed it in between.
+        nil
+      end
+
+      # One at a time, among all of Brain's processes: the minute's look runs in another one, and never takes for a leftover the address that is
+      # being turned on. Answers what the block does, or false when another has it for all of `patience`.
+      def alone(patience: PATIENCE)
+        File.open(folder.join(LOCK), File::RDWR | File::CREAT, 0o600) do |lock|
+          waited = 0
+          until lock.flock(File::LOCK_EX | File::LOCK_NB)
+            return false if waited >= patience
+            sleep 0.1
+            waited += 0.1
+          end
+          yield
+        end
+      end
+
+      def words_of(file)
+        said = JSON.parse(file.read, symbolize_names: true)
+        said if said.is_a?(Hash)
+      rescue SystemCallError, JSON::ParserError, EncodingError
+        nil
+      end
+
       # Remembers the way as one to take back before the extension is asked, and opens the door last, when it is recorded.
       def ask(name, given, door, accepted)
         keep name, nil, door
@@ -122,6 +201,8 @@ class Phone::Way
 
       def turned_on(name, given, door)
         Brain::Extensions.acting_as(name) { given.turn_on(port: door) }
+      rescue Brain::Extensions::PhoneWayRefused => refusal
+        raise Refused.new(Phone::Look.refused(name, refusal)), cause: nil
       rescue *FAILURES => error
         Rails.error.report(error, handled: true, context: { phone_way: name })
         raise Failed
@@ -137,12 +218,12 @@ class Phone::Way
       end
 
       # Each address that may be on, asked back whatever becomes of its event. What is not taken back stays remembered.
-      def take_back = leaving.map { |name| record_closed(name).then { take_back_from(name) } }.all?
+      def take_back(why = nil) = leaving.map { |name| record_closed(name, why).then { take_back_from(name) } }.all?
 
-      def record_closed(name)
+      def record_closed(name, why)
         extension = Extension.find_by(name:) or return
         last = extension.events.where(action: %w[ extension_phone_way_opened extension_phone_way_closed ]).order(:id).last
-        extension.phone_way_closed(last.particulars["address"]) if last&.action == "extension_phone_way_opened"
+        extension.phone_way_closed(last.particulars["address"], why:) if last&.action == "extension_phone_way_opened"
       rescue ActiveRecord::ActiveRecordError => error
         Rails.error.report(error, handled: true, context: { phone_way: name })
       end
