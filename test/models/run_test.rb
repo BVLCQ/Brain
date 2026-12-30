@@ -182,6 +182,34 @@ class RunTest < ActiveSupport::TestCase
     assert_no_enqueued_jobs only: Run::ExecutionJob
   end
 
+  # The page reads the row, the job ends the run and lets its lock go, and only then does the page ask for the lock.
+  test "never says interrupted of a run that ended after it was read" do
+    { "concluido" => :test_fact, "falhou" => :demo }.each do |status, kind|
+      run = start(kind)
+      run.update_column(:status, "rodando")
+      read = Run.find(run.id)
+      Run.find(run.id).execute_now
+
+      assert_equal [ status, "rodando" ], [ Run.find(run.id).status, read.status ]
+      assert_not read.interrupted?
+      assert_equal "rodando", read.state
+    end
+    assert runs(:interrupted_demo).interrupted?, "one that nobody ended is interrupted all the same"
+  end
+
+  # The job's write comes from another process, so it clears nothing of the page's query cache: written here by the connection itself.
+  test "asks past the request's query cache whether a run still runs" do
+    run = runs(:interrupted_demo)
+
+    Run.cache do
+      assert run.interrupted?
+      assert Run.exists?(id: run.id, status: "rodando")
+      Run.connection.raw_connection.execute("UPDATE runs SET status = 'concluido' WHERE id = #{run.id}")
+      assert Run.exists?(id: run.id, status: "rodando"), "the cache still says it runs"
+      assert_not run.interrupted?
+    end
+  end
+
   test "takes up a run a crash stopped between two steps at the next step to do" do
     run = runs(:between_steps_demo)
     assert run.interrupted?

@@ -313,8 +313,10 @@ class Run < ApplicationRecord
     succeeded? || canceled?
   end
 
+  # Asked of the lock, and then of the row again: its job writes how a run ended and only then lets the lock go (#execute_now), so one
+  # that was running when it was read may have ended since. With the lock free, what the row says now is final.
   def interrupted?
-    running? && !Run::Lock.held?(self)
+    running? && !Run::Lock.held?(self) && self.class.uncached { self.class.exists?(id:, status: STATUSES[:running]) }
   end
 
   # What the card shows: the status, or `interrompido` when no process runs a run that says it is running.
