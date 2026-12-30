@@ -426,3 +426,14 @@ event that said he did it. Three rules, which the owner can overrule:
    a write, an act of his in person, or one that takes his yes (`gate_required`, the answer to every act of his in an extension's voice). A review kind that
    could not be read is said to be so where its items would be, since an empty queue there would be a false "nothing".
    Any other fault of its code stays what it was. *Fallback:* the page of an error.
+
+## Amendment (interpretation, 2026-12-30): a press on a door is of its hour
+
+A press or a yes that sent a door's run to the queue had no age: with Brain off or the computer asleep, it went out days later, by itself. Two
+rules, which the owner can overrule:
+
+1. **A door's run nobody took up within one hour (`Run::PRESS_LASTS`) ends as failed, and nothing leaves.** The hour counts from his last press
+   (start, Tentar de novo, Continuar), and for one cut halfway from when it was last at work. Its step says so in words, and says that nothing was
+   sent only of one that never began. Tentar de novo is the new press: the same yes still stands, and what he approved is asked again before it
+   leaves. *Fallback:* it goes out however late, as before.
+2. **Only doors.** Any other job stays inside Brain, or can be done late: it waits as long as it takes. *Fallback:* the same hour for all of them.

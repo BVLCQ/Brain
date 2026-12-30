@@ -4699,6 +4699,8 @@ pt-BR:
     failures:
       unexpected: "Este passo deu um erro inesperado. Tente de novo."
       interrupted: "O Brain parou no meio deste passo. Confira o que ele já fez e tente de novo."
+      waited: "Este pedido esperou mais de uma hora para começar, com o Brain desligado ou o computador dormindo, e nada foi enviado. Se ainda quiser, tente de novo."
+      waited_halfway: "Este pedido ficou mais de uma hora parado, com o Brain desligado ou o computador dormindo, e o Brain não continua sozinho depois de tanto tempo. Confira o que ele já fez e, se ainda quiser, tente de novo."
       unknown_step: "Esta versão do Brain não sabe fazer este passo."
     refusals:
       unknown_kind: "%{action}: esta versão do Brain não conhece este job."

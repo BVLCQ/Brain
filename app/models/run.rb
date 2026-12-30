@@ -19,6 +19,8 @@ class Run < ApplicationRecord
   # running run whose lock nobody holds is (state).
   STATUSES = { queued: "na-fila", running: "rodando", failed: "falhou", succeeded: "concluido", canceled: "cancelado" }.freeze
   INTERRUPTED = "interrompido"
+  # For how long his press on a door waits to be taken up (`waited_too_long`): past it nothing leaves until he presses again.
+  PRESS_LASTS = 1.hour
 
   # The step's work raises this with a PT-BR message the owner can act on.
   class Failure < StandardError; end
@@ -436,8 +438,8 @@ class Run < ApplicationRecord
     end
 
     # Journals the next step as running and answers it, or nil when there is none to run: the run ended, failed or was
-    # canceled, or its interrupted step is not idempotent, which then stops as failed for the owner to decide, or, in an
-    # isolated run, for the journal, as the run goes on to the next.
+    # canceled, or its step stops as failed for the owner to decide: an interrupted one that is not idempotent, or a door's that
+    # waited too long. In an isolated run it is for the journal, as the run goes on to the next.
     def begin_next_step
       as_the_system do
         transaction do
@@ -448,15 +450,15 @@ class Run < ApplicationRecord
             step = steps.reject(&:ended?).first
             break if step.nil?
 
-            if step.running? && !definition&.[](step.key)&.idempotent
-              step.fail_with I18n.t("runs.failures.interrupted")
+            if (why = waited_too_long(step) || interrupted_for_good(step))
+              step.fail_with I18n.t("runs.failures.#{why}")
 
               if definition&.isolated?
-                track_event :step_failed, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts, interrupted: true }
+                track_event :step_failed, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts, why => true }
                 next
               else
                 update!(status: STATUSES[:failed])
-                track_event :failed, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts, interrupted: true }
+                track_event :failed, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts, why => true }
                 break
               end
             end
@@ -470,6 +472,18 @@ class Run < ApplicationRecord
           nil
         end
       end
+    end
+
+    # A door's run nobody took up for so long that his press is no longer of now: Brain was off, or the computer slept (ADR-0003, the
+    # amendment of 2026-12-30). `updated_at` is when he pressed for one that waits, and when it was last at work for one cut halfway.
+    def waited_too_long(step)
+      if definition&.as == "door" && updated_at < PRESS_LASTS.ago
+        step.pending? && attempts == 1 ? :waited : :waited_halfway
+      end
+    end
+
+    def interrupted_for_good(step)
+      :interrupted if step.running? && !definition&.[](step.key)&.idempotent
     end
 
     # The step's work, under the voice its kind gives it (its starter's, or the system's own), answers what the step came

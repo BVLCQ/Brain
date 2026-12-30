@@ -121,6 +121,49 @@ class RunTest < ActiveSupport::TestCase
     assert_equal 2, RunKinds.calls(run, "two")
   end
 
+  test "ends as not done a door's press that waited past its hour, and goes out when he presses again" do
+    run = start(:test_door)
+
+    travel Run::PRESS_LASTS + 1.minute do
+      run.reload.execute_now
+
+      assert run.reload.failed?
+      assert_empty RunKinds.voices(run)
+      assert_equal "Este pedido esperou mais de uma hora para começar, com o Brain desligado ou o computador dormindo, e nada foi enviado. " \
+        "Se ainda quiser, tente de novo.", run.steps.first.message
+      assert_equal({ "kind" => "test_door", "step" => "one", "attempt" => 1, "waited" => true }, run.events.order(:id).last.particulars)
+
+      acting_as(:owner) { assert run.retry }
+      run.reload.execute_now
+      assert run.reload.succeeded?
+    end
+  end
+
+  test "takes up a door's press within its hour, and any other kind's however long it waited" do
+    door, fact = start(:test_door), start(:test_fact)
+
+    travel(Run::PRESS_LASTS - 1.minute) { door.reload.execute_now }
+    travel(3.days) { fact.reload.execute_now }
+
+    assert door.reload.succeeded?
+    assert fact.reload.succeeded?
+  end
+
+  test "never says that nothing was sent of a door's run cut halfway, or of one pressed again" do
+    cut = start(:test_door, arguments: { crash: "one" })
+    assert_raises(RunKinds::Crash) { cut.execute_now }
+    again = failed(:test_door)
+    acting_as(:owner) { again.retry }
+
+    travel 2.days do
+      [ cut, again ].each do |run|
+        assert_no_difference(-> { RunKinds.calls(run) }) { run.reload.execute_now }
+        assert run.reload.failed?
+        assert_match(/ficou mais de uma hora parado.*Confira o que ele já fez/, run.steps.first.message)
+      end
+    end
+  end
+
   test "leaves alone a run another process holds, and one that is not running" do
     run = runs(:interrupted_demo)
 
