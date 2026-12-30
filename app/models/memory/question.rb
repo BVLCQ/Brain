@@ -5,23 +5,6 @@
 #
 #   Memory::Question.new("o que está atrasado com a Mari-demo?").record?   # => true, people: [marina-demo]
 class Memory::Question
-  # The words of state and time, in Portuguese and Spanish, without accents, as they are looked for: the question is a sum over the
-  # records, not a text.
-  STATE_WORDS = Regexp.new("\\b(?:" + [
-    "atras\\p{L}+", "estour(?:ad[oa]s?|ou|aram)", "prazo\\p{Word}*", "venc\\p{Word}*", "pendente\\p{Word}*", "pendencias?", "quem deve", "deve ao? mim",
-    "bloquead\\p{Word}*", "status", "quando (?:vence|entrega|fica pronto)", "que faltam?", "falta fazer", "tem (?:para|pra) (?:entregar|fazer|terminar|resolver)", "em aberto", "abertas?",
-    "fechad\\p{Word}*", "concluid\\p{Word}*", "progresso", "andamento",
-    "vencid\\p{Word}*", "plazo\\p{Word}*", "pendiente\\p{Word}*", "abiert\\p{Word}*", "cerrad\\p{Word}*", "progreso"
-  ].join("|") + ")\\b", Regexp::IGNORECASE)
-
-  # The question asks when something is due, in any order of its words ("quando vence…", "… vence quando?", "vence amanhã?",
-  # "qual o prazo de…", "até quando…", "quando o Caio-demo entrega…"), in Portuguese and Spanish, and not what is late already.
-  DUE = /\b(?:vence(?:[mnr]|ra|rao|ndo)?|vencimi?entos?|prazos?|plazos?|(?:ate|hasta)\s+[qc]uando|data\s+(?:de\s+entrega|limite|final)|qual\s+(?:e\s+)?a\s+data)\b/
-  WHEN = /\b(?:quando|qdo|cuando|que\s+(?:dia|data|fecha))\b/
-  DELIVERED = /\b(?:entrega[mnr]?|(?:fica|queda)[mn]?\s+(?:pront|list)[oa]s?)\b/
-  LATE = /\b(?:atras\p{L}+|estour(?:ad[oa]s?|ou|aram)|vencid[oa]s?|venceu|venceram|vencio|vencieron|perdi|perdemos|pass\p{Word}+\s+do\s+prazo)\b/
-  DONE = /\b(?:fechad|concluid|cerrad)[oa]s?\b/
-
   # The question asks for a list and not of one thing, by how it is made: it says "o que", "quais", "quem" or "algo", opens with
   # "que…" or "tem…", or speaks of tasks, matters and dates as many.
   LIST = Regexp.union(/\b(?:[dn]?o\s?que|oq|quais|quem|algo|alg(?:o|um|uma|uns|umas|uem)|tudo|nada|cuales|quien(?:es)?|lo\s+que)\b/,
@@ -80,9 +63,6 @@ class Memory::Question
 
   WORD = /[\p{Word}-]{#{NAME_WORD},}/
 
-  # A word of state, of a date or of being late.
-  def self.state_word?(folded) = [ STATE_WORDS, LATE, DUE, DONE ].any? { it.match?(folded) }
-
   # `people` are those it names beyond doubt; the banks are asked with their other names.
   attr_reader :text, :codes, :people, :why
 
@@ -97,22 +77,18 @@ class Memory::Question
     codes.any? || people.any? || state?
   end
 
-  def state?
-    STATE_WORDS.match?(folded) || due?
-  end
+  def state? = state.any?
 
   # What it asks of the records: which are late, whether one is, when one is due, which are done, or how the open ones are.
   def asks
-    if LATE.match?(folded) then list? || subject.empty? ? :which_late : :late
-    elsif due? then :due
-    elsif DONE.match?(folded) then :done
+    if state.late? then list? || subject.empty? ? :which_late : :late
+    elsif state.due? then :due
+    elsif state.done? then :done
     else :open
     end
   end
 
-  def due?
-    !LATE.match?(folded) && (DUE.match?(folded) || (WHEN.match?(folded) && DELIVERED.match?(folded)))
-  end
+  def due? = state.due?
 
   def list? = LIST.match?(folded)
 
@@ -216,6 +192,8 @@ class Memory::Question
     def meant = @meant ||= Spelling.right(text, held:)
     def folded = @folded ||= Folding.fold(meant)
 
+    def state = @state ||= State.new(folded)
+
     def words = @words ||= Words.new(meant.gsub(Subject::PUT_ASIDE, "tirando \\1").gsub(Subject::WITH_HIM, "comigo").gsub(Subject::ASIDE, " , "))
 
     def held = @held ||= Held.new
@@ -232,7 +210,7 @@ class Memory::Question
 
     def told_to_him?
       before = folded[TO_ME] && $~.pre_match
-      before.present? && [ LIST, WHEN, STATE_WORDS, DUE ].none? { it.match?(before) }
+      before.present? && [ LIST, State::WHEN, State::WORDS, State::DUE ].none? { it.match?(before) }
     end
 
     def of?(title, owner)

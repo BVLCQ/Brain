@@ -195,6 +195,6 @@ class Memory::Question::LeftOut
     def before(place) = (@folded[place - 1] if place.positive?)
     def starts?(place) = place.zero? || @words.apart?(place)
     def ends?(place) = place >= @words.size || @words.apart?(place)
-    def state?(place) = Memory::Question.state_word?(@folded[place])
+    def state?(place) = Memory::Question::State.word?(@folded[place])
     def thing?(place) = Memory::Question::Subject.thing?(@words, place) && !Memory::Question::Subject::WEAK.include?(@folded[place])
 end
