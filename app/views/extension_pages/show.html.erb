@@ -4,7 +4,7 @@
     a command's form is open (ExtensionCommandsController). %>
 <% title = t(@page.title) %>
 <% content_for :title, title %>
-<% body = capture { render template: @page.template, locals: { page: @model } } %>
+<% body = extension_part(@page.extension, @page.template, page: @model) %>
 <%= render "layouts/shell/page_header", title: %>
 <div data-extension-page="<%= @page.entry.extension %>">
   <%= body %>

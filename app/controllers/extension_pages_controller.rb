@@ -5,6 +5,8 @@
 # While the extension is off its page is no page either (404), and in its place, and in that of its records' exact
 # codes, the owner reads that the area is off, with Ligar (O-05). Nothing of the extension runs to say so.
 class ExtensionPagesController < ApplicationController
+  include ExtensionAnswers
+
   # A phone reads the pages of the extensions that are on (Q-144). The page of one that is off has Ligar, which is the computer's.
   def self.open_to_a_phone?(_action, params:, **) = ExtensionPage.find("/#{params[:path]}")&.on? == true
 
@@ -13,9 +15,7 @@ class ExtensionPagesController < ApplicationController
     raise ActionController::RoutingError, "no extension page at #{request.path}" unless @page
 
     if @page.on?
-      @model = @page.model(@asked = request.query_parameters)
-      raise ActiveRecord::RecordNotFound, "no record #{@page.id} on #{request.path}" if @page.id && @model.nil?
-
+      @model = answer_of_page(@page, @asked = request.query_parameters)
       @listed = Extension.exists?(name: @page.extension, source: "catalog")
     else
       show_off

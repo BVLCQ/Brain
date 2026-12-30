@@ -252,7 +252,7 @@ class Memory::SetupJobs
     private
       # The server's own version when it answers, else the pin's short digest.
       def pinned_version
-        Memory.provider.attributes.fetch(:provider).constantize.version.presence || Memory::Runtime.short_image(Memory::Runtime::Compose::PINNED_IMAGE)
+        Memory::Provider.of(Memory.provider).version.presence || Memory::Runtime.short_image(Memory::Runtime::Compose::PINNED_IMAGE)
       rescue Brain::Extensions::MemoryProvider::Unavailable
         Memory::Runtime.short_image(Memory::Runtime::Compose::PINNED_IMAGE)
       end

@@ -167,7 +167,7 @@ class Memory::CostMeter
     end
 
     def provider_class
-      @provider&.attributes&.fetch(:provider)&.constantize
+      Memory::Provider.of(@provider)
     end
 
     def measured_note

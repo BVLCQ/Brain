@@ -34,7 +34,7 @@ module BrainMcp
         *Brain::Extensions.registry.entries(:resource).map do |entry|
           attributes = entry.attributes
           Entry.new(uri: attributes[:uri], name: entry.key, description: I18n.t(attributes[:description]), extension: entry.extension,
-            reader: -> { attributes[:read].constantize.call })
+            reader: -> { Brain::Extensions.asking(entry.extension) { attributes[:read].constantize.call } })
         end ]
     end
 

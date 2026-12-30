@@ -2,6 +2,8 @@
 # those whose dialog opens over it (Editar, Declarar progresso). Goal::Page materialises every part, so the page asks
 # no query of its own.
 module GoalPage
+  include ExtensionAnswers
+
   private
     def load_goal_page(code, tab: params[:aba])
       page = Goal::Page.new(code)
@@ -24,7 +26,8 @@ module GoalPage
       when "registros" then @decisions, @wins = page.decisions, page.wins
       else
         if (@extension_tab = @extension_tabs.find { it.key == @tab })
-          @extension_model = @extension_tab.attributes[:with]&.constantize&.call(@goal.code)
+          with, extension = @extension_tab.attributes[:with], @extension_tab.extension
+          @extension_model = answer_of(extension) { Brain::Extensions.asking(extension) { with.constantize.call(@goal.code) } } if with
         end
       end
     end

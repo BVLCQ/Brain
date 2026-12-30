@@ -390,7 +390,7 @@ module Health::Checks
       check, label = "#{entry.extension}.#{entry.key}", I18n.t(entry.attributes[:label])
 
       begin
-        answer = entry.attributes[:with].constantize.call
+        answer = Brain::Extensions.asking(entry.extension) { entry.attributes[:with].constantize.call }
         Finding.new(check:, level: answer.level, cause: answer.cause, reason: "extension", label:)
       rescue StandardError => error
         Rails.error.report(error, handled: true, context: { extension: entry.extension, health_check: entry.key })

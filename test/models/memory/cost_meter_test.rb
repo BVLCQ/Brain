@@ -373,6 +373,6 @@ class Memory::CostMeterTest < ActiveSupport::TestCase
       klass = Class.new { define_singleton_method(:usage) { |*| usage } if with_usage }
       name = "StubCostProvider#{SecureRandom.hex(4)}"
       Object.const_set(name, klass)
-      Struct.new(:attributes).new({ provider: name })
+      Struct.new(:extension, :attributes).new("hindsight", { provider: name })
     end
 end

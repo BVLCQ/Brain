@@ -179,13 +179,8 @@ class Phone::Way
       Brain::Extensions.registry.entries(:phone_way).find { it.extension == name.to_s }&.attributes&.fetch(:with)&.constantize if Brain::Extensions.on?(name)
     end
 
-    # What the class of that extension answers to a question that changes nothing (how it stands, its title, what it refuses), whoever asked:
-    # as the extension, with no voice but its own, and nothing written.
-    def reading(name)
-      Current.set(presence: "system", via: nil, device: nil, lent_voice: nil, caller_voice: nil, letting_in: nil, opening_program: nil) do
-        Brain::Extensions.acting_as(name) { ActiveRecord::Base.while_preventing_writes { giver(name)&.then { yield it } } }
-      end
-    end
+    # What the class of that extension answers to a question that changes nothing (how it stands, its title, what it refuses), whoever asked.
+    def reading(name) = Brain::Extensions.asking(name) { giver(name)&.then { yield it } }
 
     private
       # Closes the door, with the address remembered as one to take back. Never waits, and answers nothing.

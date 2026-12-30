@@ -177,6 +177,6 @@ class Memory::UsageFold
     end
 
     def provider_class
-      @provider_class ||= @provider&.attributes&.fetch(:provider)&.constantize
+      @provider_class ||= Memory::Provider.of(@provider)
     end
 end

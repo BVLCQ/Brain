@@ -18,6 +18,9 @@ class Brain2::Import
     # The extension it is of.
     def importer_name = entry&.extension
 
+    # What it answers to a question of its folder (what is there, its keys, its goals): as itself, and writing nothing here.
+    def asking = Brain::Extensions.asking(importer_name) { yield importer }
+
     # Whether what he asks for now puts a Brain made anew in the place of this one, whole, which is kept.
     def replaces? = records? && Backup::Restore.availability.call
 
@@ -31,7 +34,7 @@ class Brain2::Import
     def look(typed)
       refuse :extension_off unless importer
       at(typed) do |address|
-        found = importer.look(address)
+        found = asking { it.look(address) }
         refuse_without_room found["bytes"]
         { "folder" => address, "found" => found }
       end

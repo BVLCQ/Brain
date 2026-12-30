@@ -15,7 +15,7 @@ class Memory::Reading
   READINGS = [ WHOLE, BY_LLM ].freeze
   MARK = ":#{BY_LLM}"
 
-  def initialize(mode: Memory.mode, provider: Memory.provider&.attributes&.fetch(:provider)&.constantize)
+  def initialize(mode: Memory.mode, provider: Memory::Provider.of(Memory.provider))
     @mode = mode
     @provider = provider
   end

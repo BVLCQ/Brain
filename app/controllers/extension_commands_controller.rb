@@ -10,6 +10,8 @@
 # first page, so a direct visit, a refused post and the gate's dialog read the same; a form a package has on its own page
 # comes back refused over that page as he had it.
 class ExtensionCommandsController < ApplicationController
+  include ExtensionAnswers
+
   allow_agent_access only: :call
 
   # A phone calls the command, and opens its form, when the command says so and its extension is on.
@@ -37,7 +39,8 @@ class ExtensionCommandsController < ApplicationController
   def form
     raise ActiveRecord::RecordNotFound, "no form at #{request.path}" unless served&.on? && served.form?
 
-    show_form(form_definition)
+    form = form_definition
+    @unanswered ? redirect_to(page_path, status: :see_other, alert: helpers.unanswered_line(@unanswered)) : show_form(form)
   end
 
   private
@@ -136,7 +139,7 @@ class ExtensionCommandsController < ApplicationController
       edit = served.edits?
       # A form that is not an edit opens with the code the request names, so its record-aware choices (the mover's
       # stages, P3-11b) follow the record; an edit opens with the record's values, the code included.
-      originals = edit ? served.form_values(params) : { "code" => record_code }.compact
+      originals = edit ? answer_of(served.extension) { served.form_values(params) }.to_h : { "code" => record_code }.compact
       values = values ? (edit ? originals.merge(values) : values) : originals
 
       Form::Definition.new(served.declaration, url: served.path, method: served.verb.to_sym, back: page_path, values:, originals: (originals if edit), changed_only: edit,
@@ -182,9 +185,7 @@ class ExtensionCommandsController < ApplicationController
       @page = ExtensionPage.find(path)
       raise ActiveRecord::RecordNotFound, "no page at #{page_path}" unless @page&.extension == served.extension
 
-      @model = @page.model(@asked = Rack::Utils.parse_query(query))
-      raise ActiveRecord::RecordNotFound, "no record #{@page.id} on #{page_path}" if @page.id && @model.nil?
-
+      @model = answer_of_page(@page, @asked = Rack::Utils.parse_query(query))
       render "extension_pages/show", status:
     end
 end

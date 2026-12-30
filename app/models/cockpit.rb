@@ -41,8 +41,8 @@ class Cockpit
   # show, and one that fails is reported and left out: Início is the daily loop, and one extension never breaks it.
   def blocks
     Brain::Extensions.slots(:home_block).filter_map do |entry|
-      with = entry.attributes[:with]&.constantize
-      model = with&.call
+      with = entry.attributes[:with]
+      model = Brain::Extensions.asking(entry.extension) { with.constantize.call } if with
       if with.nil? || model
         Block.new(key: entry.key, extension: entry.extension, label: entry.attributes[:label], template: entry.attributes[:template], model:)
       end

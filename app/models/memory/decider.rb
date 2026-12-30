@@ -96,10 +96,10 @@ class Memory::Decider
       @runtime ||= Memory::Runtime.new(setup: @setup)
     end
 
-    # The provider's class, when its extension's manifest says it decides and it answers `decide`.
+    # The provider, when its extension's manifest says it decides and it answers `decide`.
     def deciding_provider
       if @provider && Brain::Extensions.registry.manifest(@provider.extension)&.capabilities&.include?(MemoryProvider::DECIDE_CAPABILITY)
-        provider = @provider.attributes.fetch(:provider).constantize
+        provider = Memory::Provider.of(@provider)
         provider if provider.respond_to?(:decide)
       end
     end

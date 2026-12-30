@@ -48,7 +48,7 @@ class Memory::Update
   def initialize(run, runtime: Memory::Runtime.new)
     @run = run
     @runtime = runtime
-    @provider = Memory.provider&.attributes&.fetch(:provider)&.constantize
+    @provider = Memory::Provider.of(Memory.provider)
   end
 
   # Whether a file is a whole ZIP, read from its own end records and with no gem (the one ZIP gem in the lock is a test

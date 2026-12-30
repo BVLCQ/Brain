@@ -73,6 +73,9 @@ module Brain
     #
     # A provider whose server does not answer raises Unavailable, and Memory::Sync stops and tries again later; any other
     # error fails only the documents at hand, which wait longer after each try.
+    #
+    # The Core calls each through Memory::Provider, which says which are questions, answered with every write to Brain's database refused, and
+    # which are acts. A call added here is named there.
     module MemoryProvider
       CAPABILITY = "memory.recall"
       DECIDE_CAPABILITY = "memory.decide"

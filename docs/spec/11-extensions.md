@@ -407,6 +407,37 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
 
    It reads another extension's records only as `find_record` and `records` show them, and their history as `histories` does: the fields and
    the events that extension exports, and nothing while it is off.
+
+   **A question or an act (issue 464, [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md)).** The Core calls an extension's code in two ways, and
+   `test/static/asked_extensions_test.rb` finds any other:
+
+   - **a question changes nothing**: `Brain::Extensions.asking(name)`. Its class answers in its own voice, with nothing of the request that wanted the answer
+     (who is there, by what way, from which phone, the owner's words, a token's scopes, a caller's voice), and every write to the database is refused
+     (`question_wrote`), a queued job and a cached value included. Two things stay: the zone, so its days are Brain's, and that nobody is present
+     (`unattended`). A template is drawn by `drawing`, the same, but who is there and by what way stay, because the Core's helpers draw
+     for a phone or for the computer. The voice is the extension's there too.
+   - **an act changes something**: a command, by `Brain::Extensions.run`, under the rules above. A command called from inside a question writes nothing.
+
+   | Where the Core calls it | Which |
+   |---|---|
+   | page and record page, record tab, Início block, settings panel, wizard step: the class and its template | question |
+   | the values an edit form opens with (`form_values`), a command's `plan`, a read command | question |
+   | review items, health check, the text of an export, an MCP resource, the portfolio's read tools | question |
+   | a record's title in ⌘K, and what `find_record`, `records` and `histories` show another extension | question |
+   | a phone way's `title`, `look` and `refuses`; an instance import's `look`, `keys`, `key_values`, `goals` and `state` | question |
+   | a command, a routine, a subscriber, an import entry, an instance import's `bring`, a phone way's `turn_on` and `turn_off` | act |
+   | the undo of an extension's event | the act of whoever undoes it, judged by each inverse as any undo is |
+   | a memory provider's `recall`, `status`, `facts`, `version`, listings, `usage`, `price`, `environment`, `decide`, `reflect`, its reading of mental models, and the checks `health` and `recall` | question |
+   | a memory provider's `store`, `forget`, `settle_bank`, its other checks, the bank's archive and restore, and what writes a mental model: they change its server | act |
+
+   The Core holds a memory provider only as `Memory::Provider`, which knows which of its calls is which. A question may go over the network: the call's
+   row in the register is written all the same (J-07), and is the only one that is.
+
+   A package has no code of its own (R1): its pages are the Core's templates and classes. When a class or a template is refused, its place in the page says
+   so in one sentence and the rest of the page stands; a block, a review kind and a health check say so as they do of any fault. This holds an
+   honest mistake and an act done by drawing. It is **no wall against code that means harm**, which runs in Brain's own process: it could
+   set `Current` itself, open a connection of its own, or write a file. Nor is it a clock: a slow answer still holds the page that asked,
+   Início and every page's count of Revisão included; only a phone way's answer is waited for on a thread of its own.
 5. **Doors belong to the Core.** The extension declares the door. The Core starts the restricted agent with only
    that door's tools, keeps closing tools out of Auto-sync, writes the egress register, stores the result as data and
    handles failure ([`06`](06-doors.md) §2).

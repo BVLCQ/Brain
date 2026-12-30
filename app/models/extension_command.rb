@@ -79,7 +79,10 @@ class ExtensionCommand
 
   # The record's values its edit form opens with, as the class answers them, or nothing.
   def form_values(params)
-    edits? ? (of_package || with_class).form_values(params) : {}
+    if !edits? then {}
+    elsif of_package then of_package.form_values(params)
+    else Brain::Extensions.asking(extension) { with_class.form_values(params) }
+    end
   end
 
   # The extension's first registered page: where a form with no record opens over, and where a successful post lands.
@@ -108,9 +111,10 @@ class ExtensionCommand
   end
 
   # Runs the extension's class with the checked params, as the command and as its extension (R5, spec/11 §5.4, R7), in one
-  # transaction, and answers what it returns. A read cannot write, whatever the extension declared: its writes are refused.
+  # transaction, and answers what it returns. A read cannot write, whatever the extension declared: its writes are refused, and so are
+  # those of any command called where nothing may be written, which this never opens again.
   def call(params)
-    ActiveRecord::Base.while_preventing_writes(declaration.read?) do
+    ActiveRecord::Base.while_preventing_writes(declaration.read? || ActiveRecord::Base.current_preventing_writes) do
       ActiveRecord::Base.transaction(requires_new: true) do
         Brain::Extensions.serving(entry) { with_class.call(params) }.tap do |result|
           refuse(:command_result) unless result.is_a?(Hash)

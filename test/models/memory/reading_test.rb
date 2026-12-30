@@ -133,7 +133,8 @@ class Memory::ReadingTest < ActiveSupport::TestCase
     write_one
     Memory::Document.find_by!(document_id: "DEC-0902").update!(state: "queued")
     stub_request(:any, FakeHindsight::ROOT).to_rack(lambda do |env|
-      MemorySetup.current.update!(mode: "embed") if env["PATH_INFO"].end_with?("/stats")
+      # Another request of his writes it, while this one only asks.
+      ActiveRecord::Base.while_preventing_writes(false) { MemorySetup.current.update!(mode: "embed") } if env["PATH_INFO"].end_with?("/stats")
       @fake.call(env)
     end)
     WebMock.reset_executed_requests!
@@ -199,7 +200,7 @@ class Memory::ReadingTest < ActiveSupport::TestCase
     seen = Memory::Sync.new.preview.digest
     dearer = Class.new(Hindsight::Provider) { def self.price(...) = super.then { it.with(input: it.input * 2) } }
     stub_const(self.class, :Dearer, dearer, exists: false) do
-      provider = Data.define(:attributes).new(attributes: { provider: "#{self.class}::Dearer" })
+      provider = Data.define(:extension, :attributes).new(extension: "hindsight", attributes: { provider: "#{self.class}::Dearer" })
       assert_equal I18n.t("memory.rebuild.stale"), refused { acting_as(:owner) { Memory::Sync.new(provider:).rebuild(digest: seen) } }
     end
     assert_empty @fake.llm_reads

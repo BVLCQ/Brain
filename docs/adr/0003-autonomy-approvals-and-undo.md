@@ -411,3 +411,16 @@ What the catalog, the CLI, MCP and the toast say of an undo is one thing. The in
    irreversible again and their toast has no button, so a press by mistake is taken back on the job's page.
 2. **Desfazer on a merge never works around what he did to the duplicate since.** It says which changes to take back first, and then it
    goes. If overruled: the undo of a merge whose duplicate he reopened gives back only what the task that stays had taken.
+
+## Amendment (issue 464, interpretation, 2026-12-30): an extension that is asked is not the owner
+
+An extension's class or template that a page of his asked ran in his request, with his voice. So drawing a panel could do an owner act, with an
+event that said he did it. Three rules, which the owner can overrule:
+
+1. **A question changes nothing, and whoever answers it speaks for itself.** What the Core asks an extension runs as the extension, with nothing of the
+   request that lends a voice, and every write is refused ([spec/11](../spec/11-extensions.md) §5.4 lists each place). *Fallback:* the voice alone,
+   with facts still allowed, which an event would then record as the extension's.
+2. **An act keeps its way.** What an extension changes goes by its command (`Brain::Extensions.run`), and the undo of its event is the act of whoever presses
+   Desfazer. *Fallback:* none: an undo in the extension's voice would be refused wherever it takes back an owner act.
+3. **A refused answer never takes the page.** Its place says, in one sentence, that the extension asked for a change only he makes, and that nothing changed.
+   Any other fault of its code stays what it was. *Fallback:* the page of an error.

@@ -77,7 +77,7 @@ class Memory::EnvFile
     end
 
     def declared
-      provider = @provider&.attributes&.fetch(:provider)&.constantize
+      provider = Memory::Provider.of(@provider)
       provider.respond_to?(:environment) ? provider.environment(@setup.snapshot).to_h : {}
     end
 

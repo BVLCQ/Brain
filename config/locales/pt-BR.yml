@@ -1193,6 +1193,7 @@ pt-BR:
       import_not_fresh: "Brain 2: a importação só entra num banco novo, e este já tem dados. O Brain 2 e o Brain 3 nunca dividem dados."
       import_check_inside_repository: "Brain 2: a conferência não grava dentro do repositório. Aponte %{variable} para uma pasta fora dele."
       outbound_undeclared: "Extensão %{extension}: o propósito '%{purpose}' não está declarado no manifesto. Nada saiu."
+      question_wrote: "Extensão %{extension}: tentou gravar quando o Brain só fez uma pergunta a ela. Nada foi gravado."
       outbound_in_command: "Extensão %{extension}: o comando '%{command}' não pode falar com outro computador enquanto grava. Nada saiu."
       extension_off: "Extensão %{extension}: está desligada. Nada saiu."
       secret_foreign: "Extensão %{extension}: a chave de '%{slot}' não vale para '%{purpose}'. Nada saiu."
@@ -6600,6 +6601,7 @@ pt-BR:
         turned_off: "%{title} desligada. Os dados dela continuam guardados."
         turned_off_waits: "%{title} desligada: as telas e os comandos dela já saíram, e os dados continuam guardados. O código sai da memória quando terminar o que está rodando agora e o Brain reiniciar."
   extension_pages:
+    unanswered: "A extensão %{title} não mostrou esta parte: para isso ela pediu uma mudança que só acontece quando você manda. Nada mudou."
     "off":
       title: "%{title} desligada"
       opened: "Você abriu"

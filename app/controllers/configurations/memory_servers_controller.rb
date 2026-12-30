@@ -46,7 +46,7 @@ class Configurations::MemoryServersController < Configurations::BaseController
       provider = Memory.provider
       return if provider.nil?
 
-      provider.attributes.fetch(:provider).constantize.version
+      Memory::Provider.of(provider).version
     rescue Brain::Extensions::MemoryProvider::Unavailable
       nil
     end

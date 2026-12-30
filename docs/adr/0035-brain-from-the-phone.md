@@ -181,7 +181,7 @@ it is. So on one shared port, a device in the network could write `Host: localho
 - **What the way's class is asked, it answers as itself** (item 7): `look`, `title` and `refuses` have the extension's voice, with nothing of his request, and write nothing. Drawn with his voice, a `title` could let a phone in.
 - **"É este" is a press, and not only his voice.** Code of an extension that a page of his draws (a panel, a card, a tab) runs in his request, with his voice. So letting a phone in also asks for `Current.letting_in`, which only that press's
   controller says, for that one phone. It stops a call made by mistake or by the way; it is no wall against code that means harm, which runs in Brain's own process. *Fallback:* every point of an extension under its own voice, which is the
-  Core's to do for all of them.
+  Core's to do for all of them. *Since issue 464 that is so* ([ADR-0003](0003-autonomy-approvals-and-undo.md), its amendment), and the press stays asked for too.
 - **What he accepted is kept in the event of the way that opened**, by the extension's own word for it, and asked again when that is another. *Fallback:* a column.
 - **The QR is drawn by Brain.** What it says is a secret for two minutes, and one mode of the standard is all it needs. *Fallback:* the gem `rqrcode`.
 - **A pairing is let in or refused by its id and its number** (item 7). Two digits alone are the same in one pairing of a hundred, and a window left open would act on another's. The way going off ends the pairing that waits.

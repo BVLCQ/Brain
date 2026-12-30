@@ -4,7 +4,7 @@
 <% number, total = @setup.steps.index(@step) + 1, @setup.steps.size %>
 <% back, onward = @setup.before(@step), @setup.after(@step) %>
 <% skipped = @setup.line(@step).task %>
-<% body = capture { @step.entry ? render(template: @step.entry.attributes[:template]) : render("setup/steps/#{@step.key}") } %>
+<% body = @step.entry ? extension_part(@step.entry.extension, @step.entry.attributes[:template]) : capture { render("setup/steps/#{@step.key}") } %>
 <% content_for :title, t("setup.frame.title", step: @step.name) %>
 
 <nav class="max-lg:hidden" aria-label="<%= t("setup.frame.steps") %>">

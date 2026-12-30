@@ -98,9 +98,8 @@ class JumpMenu
     def extension_record(code, type = extension_record_type(Codes.split(code).first))
       if type && (path = record_path(type, code))
         if Brain::Extensions.on?(type.extension)
-          if (record = type.attributes[:model].constantize.find_by(code:))
-            Result.new(kind: :record, code:, title: record.try(:title).to_s, path:, reason: :exact_code)
-          end
+          title = Brain::Extensions.asking(type.extension) { type.attributes[:model].constantize.find_by(code:)&.then { it.try(:title).to_s } }
+          Result.new(kind: :record, code:, title:, path:, reason: :exact_code) if title
         elsif Extension::RecordTable.new(type).holds?(code)
           Result.new(kind: :area_off, code:, title: Brain::Extensions.registry.shown_title(type.extension), path:, reason: :area_off)
         end

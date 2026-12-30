@@ -71,7 +71,7 @@ class Brain2::Import::Comparison
     def goals(python, lock)
       raise Unanswered, :failed unless importer
 
-      goals = importer.goals(@folder, copy: @copy.path, fingerprint: @fingerprint) { |script| answer(python, script, lock) }
+      goals = asking { it.goals(@folder, copy: @copy.path, fingerprint: @fingerprint) { |script| answer(python, script, lock) } }
       raise Unanswered, goals if goals.is_a?(Symbol)
       raise Unanswered, :unreadable unless goals.all? { it["health"].in?(Health::LEVELS) }
 
@@ -96,12 +96,13 @@ class Brain2::Import::Comparison
 
     # What tells his folder as it is now from any other state of it, or nil when it does not read.
     def state
-      importer&.state(@folder)
+      asking { it.state(@folder) } if importer
     rescue Brain::Extensions::Refused, SystemCallError
       nil
     end
 
     def importer = @importer ||= Brain2::Import.importer
+    def asking = Brain::Extensions.asking(@importer_name ||= Brain2::Import.importer_name) { yield importer }
 
     # Its home and its temporary folder are the copy. Noon, by the clock of its own zone, is the same day on both sides.
     def environment

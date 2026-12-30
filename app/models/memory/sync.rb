@@ -87,7 +87,7 @@ class Memory::Sync
 
   def initialize(corpus: Memory::Corpus.new, provider: Memory.provider)
     @corpus = corpus
-    @provider = provider&.attributes&.fetch(:provider)&.constantize
+    @provider = Memory::Provider.of(provider)
     @sent = @confirmed = @forgotten = 0
     @held = false
   end

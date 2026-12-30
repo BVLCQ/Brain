@@ -13,7 +13,7 @@ class Memory::ReadingCost
   # A page of a mental model, written once, from the same premises.
   PAGE = { input: 30_000, output: 3_000 }.freeze
 
-  def initialize(setup: MemorySetup.current, provider: Memory.provider&.attributes&.fetch(:provider)&.constantize)
+  def initialize(setup: MemorySetup.current, provider: Memory::Provider.of(Memory.provider))
     @setup = setup
     @provider = provider
   end

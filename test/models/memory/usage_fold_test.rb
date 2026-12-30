@@ -402,7 +402,7 @@ class Memory::UsageFoldTest < ActiveSupport::TestCase
 
     # A registry entry of a provider whose class answers as the given stub does.
     def provider_of(klass)
-      Struct.new(:attributes).new({ provider: "Memory::UsageFoldTest::#{klass.name.demodulize}" })
+      Struct.new(:extension, :attributes).new("hindsight", { provider: "Memory::UsageFoldTest::#{klass.name.demodulize}" })
     end
 
     # A recorded call, as Hindsight 1.3 lists it.

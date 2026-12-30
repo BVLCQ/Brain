@@ -20,7 +20,7 @@ class Configurations::MemoryBanksController < Configurations::BaseController
     # The facts each bank holds, from the provider that is on. Nothing on, or a server that does not answer, leaves
     # the bank without a number, and the card says what that means.
     def facts_by_bank
-      provider = Memory.provider&.attributes&.fetch(:provider)&.constantize
+      provider = Memory::Provider.of(Memory.provider)
       return {} if provider.nil?
 
       Brain::Extensions::MemoryProvider::BANKS.index_with { provider.facts(it) }

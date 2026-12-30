@@ -392,7 +392,7 @@ class Memory::Runtime
   # full mode takes them off here.
   def check(name)
     entry = Memory.provider or raise Run::Failure, I18n.t("memory.runtime.failures.memory_off")
-    provider = entry.attributes.fetch(:provider).constantize
+    provider = Memory::Provider.of(entry)
     raise Run::Failure, I18n.t("memory.runtime.failures.provider_cannot_check") unless provider.respond_to?(:check)
 
     server = self.class.server_url(machine:)

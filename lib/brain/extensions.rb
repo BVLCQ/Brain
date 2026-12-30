@@ -68,7 +68,7 @@ module Brain
       def find_record(code) = find_records([ code ]).values.first
 
       # Many of them at once, each under its code in the current form, in one query per type: what a page that names one on every row reads.
-      def find_records(codes) = owned(codes).flat_map { |entry, records| records.map { [ it.code, exported(entry, it) ] } }.to_h
+      def find_records(codes) = owned(codes).flat_map { |entry, records| asking(entry.extension) { records.map { [ it.code, exported(entry, it) ] } } }.to_h
 
       # What happened to each of many records, under its code in the current form, in the order it was recorded, in one query more than `find_records`: frozen
       # Events, of the ones that extension's manifest exports (`exports.events`) and no other. What Brain 2 recorded reads as Brain's own (Record.retell).
@@ -76,7 +76,7 @@ module Brain
         owned(codes).reduce({}) do |found, (entry, records)|
           shown = registry.manifest(entry.extension).exports["events"].to_a
           events = ::Event.where(eventable: records).order(:id).group_by(&:eventable_id)
-          found.merge(records.to_h { |record| [ record.code, events[record.id].to_a.flat_map { told(record.class, it) }.select { it.action.in?(shown) }.freeze ] })
+          found.merge(asking(entry.extension) { records.to_h { |record| [ record.code, events[record.id].to_a.flat_map { told(record.class, it) }.select { it.action.in?(shown) }.freeze ] } })
         end
       end
 
@@ -88,7 +88,7 @@ module Brain
         entry = registry.entries(:record_type).find { it.extension == extension && it.key == key && !it.declared? }
 
         if entry && on?(extension)
-          entry.attributes[:model].constantize.order(:code).map { exported(entry, it) }
+          asking(extension) { entry.attributes[:model].constantize.order(:code).map { exported(entry, it) } }
         else
           []
         end
@@ -110,6 +110,18 @@ module Brain
 
         ::Current.set(actor_kind: EXTENSION_ACTOR_KIND, actor_name: name.to_s, quote: nil, command: nil, &)
       end
+
+      # Asks extension `name` a question that changes nothing (spec/11 §5.4): what its class answers for a page, a list, a reading or a
+      # text, whoever wanted it. It speaks for itself, with nothing of the request that wanted the answer (who is there, by what way, from
+      # which phone, his words, a token's scopes, a caller's voice), and every write is refused. Only the zone stays, so its days are Brain's,
+      # and that nobody is present, which lends nothing. So a page of his being drawn never does an act that is his, nor any other. The
+      # Core alone asks, at each place spec/11 §5.4 lists (test/static/asked_extensions_test.rb), and what has to change something is a
+      # command (`run`). It is no wall against code that means harm, which shares this process.
+      def asking(name, &) = answering(name, presence: ::Current.presence == "unattended" ? "unattended" : "system", &)
+
+      # The same for a template of the extension's, drawn inside a page: the Core's own helpers draw there too, and have to know a phone
+      # from the computer (PhoneControlsHelper), so who is there and by what way stay. The voice is still the extension's own.
+      def drawing(name, &) = answering(name, presence: ::Current.presence, via: ::Current.via, &)
 
       # Runs the block as command `name` (R5, spec/11 §5.4): the one way an extension writes. The command must be in
       # the catalog, and its extension on; an extension acting runs its own commands, and another's only when that one
@@ -330,6 +342,17 @@ module Brain
       end
 
       private
+        # Every attribute of Current goes, a new one too, but for the zone and what `kept` says. A question asked inside another extension's
+        # is the Core's hand-over, as an event to its subscriber is.
+        def answering(name, **kept, &)
+          raise ArgumentError, "an extension answers under its own name, not #{name.inspect}" unless Manifest::NAME.match?(name.to_s)
+
+          nothing = ::Current.defaults.keys.excluding(:zone).index_with(nil)
+          ::Current.set({ **nothing, **kept, actor_kind: EXTENSION_ACTOR_KIND, actor_name: name.to_s }) { ::ActiveRecord::Base.while_preventing_writes(&) }
+        rescue ::ActiveRecord::ReadOnlyError
+          raise Refused.new(:question_wrote, field: "name", extension: name.to_s)
+        end
+
         # The seconds a call may wait: the caller's, the time left before the deadline, or Outbound's default.
         def bounded(timeout)
           left = ActiveSupport::IsolatedExecutionState[:brain_extensions_deadline]&.then { it - monotonic }

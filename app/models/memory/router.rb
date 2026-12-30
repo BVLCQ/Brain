@@ -146,7 +146,7 @@ class Memory::Router
     end
 
     def recollections(provider, text, bank)
-      Array(provider.attributes[:provider].constantize.recall(text, bank:, limit: FETCH)).select do |recollection|
+      Array(Memory::Provider.of(provider).recall(text, bank:, limit: FETCH)).select do |recollection|
         recollection.is_a?(Brain::Extensions::MemoryProvider::Recollection) && recollection.bank == bank &&
           recollection.code.is_a?(String) && recollection.excerpt.is_a?(String)
       end

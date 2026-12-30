@@ -4,5 +4,5 @@
 <% content_for :title, title %>
 <%= render "layouts/shell/page_header", title: %>
 <div data-settings-panel="<%= @panel.extension %>">
-  <%= render template: @panel.attributes[:template], locals: { panel: @model } %>
+  <%= extension_part @panel.extension, @panel.attributes[:template], panel: @model %>
 </div>

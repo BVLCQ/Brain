@@ -59,7 +59,7 @@ class Export::Kind < Data.define(:key, :label, :extension, :build)
   # one Brain's or an extension's code builds.
   def basis(code)
     if key == RECORDS then Extension::Records.new(code).basis
-    elsif !coded? then Brain::Extensions.acting_as(extension) { build.basis(code) }
+    elsif !coded? then Brain::Extensions.asking(extension) { build.basis(code) }
     end
   end
 
@@ -93,6 +93,6 @@ class Export::Kind < Data.define(:key, :label, :extension, :build)
   private
     def core_code(subject) = key == RECORDS ? (subject if Extension::Records.new(subject).any?) : Goal.find_by(code: Codes.parse(subject))&.code
 
-    # An extension's builder runs as the extension.
-    def made(code) = extension ? Brain::Extensions.acting_as(extension) { build.is_a?(String) ? build.constantize.call : build.call(code) } : build.(code)
+    # An extension's builder is asked for the document: the export, its file and its event are the Core's.
+    def made(code) = extension ? Brain::Extensions.asking(extension) { build.is_a?(String) ? build.constantize.call : build.call(code) } : build.(code)
 end

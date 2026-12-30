@@ -135,7 +135,11 @@ module BrainMcp
         params = judge(definition, arguments)
 
         Current.set(presence: access.presence, scopes: access.scopes, via: "mcp") do
-          ActiveRecord::Base.while_preventing_writes { public_send(definition.reader, params) }
+          if definition.extension
+            Brain::Extensions.asking(definition.extension) { public_send(definition.reader, params) }
+          else
+            ActiveRecord::Base.while_preventing_writes { public_send(definition.reader, params) }
+          end
         end
       end
 
@@ -444,7 +448,7 @@ module BrainMcp
           playbooks = DocLink.where(target_code: processes.map(&:code), kind: "playbook").pluck(:target_code).to_set
           processes.map do |process|
             Opportunities::Gaps::Process.new(id: process.code, area: process.area_slug,
-              gaps: process.registration_gaps(playbook: playbooks.include?(process.code)))
+              gaps: Brain::Extensions.asking("processes") { process.registration_gaps(playbook: playbooks.include?(process.code)) })
           end
         end
 

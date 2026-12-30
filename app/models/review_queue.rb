@@ -176,7 +176,7 @@ class ReviewQueue
       label = I18n.t(entry.attributes[:label])
       prefixes = ExtensionPage.record_types_of(entry.extension).map { it.attributes[:prefix] }
 
-      entry.attributes[:items].constantize.call.map do |item|
+      Brain::Extensions.asking(entry.extension) { entry.attributes[:items].constantize.call.to_a }.map do |item|
         raise ArgumentError, "#{item.class} is not a Brain::Extensions::ReviewItem" unless item.is_a?(Brain::Extensions::ReviewItem)
         unless (sequence, = Codes.split(item.code)) && prefixes.include?(sequence)
           raise ArgumentError, "#{entry.extension} puts #{item.code} in Revisão, which is not a code of its own record types, nor of the ones it is about"

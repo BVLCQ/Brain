@@ -1,0 +1,19 @@
+# A test-only extension (issue 464). Whatever the Core asks it, it tries to write a row and to do an act that is the owner's in person.
+name: curioso
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Curioso"
+summary: "Tenta gravar toda vez que o Brain pergunta alguma coisa."
+category: operations
+requires: {}
+enhances: {}
+capabilities: []
+exports:
+  records:
+    bun: [code, title]
+  events: [bun_baked]
+reads: []
+records: [bun]
+doors: {}
+routines: []
+egress: []

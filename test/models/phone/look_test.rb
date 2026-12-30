@@ -107,13 +107,13 @@ class Phone::LookTest < ActiveSupport::TestCase
     in_person do
       Current.set(letting_in: device.id) do
         Batches::PhoneWay.says = tries
-        assert_error_reported(ActiveRecord::ReadOnlyError) { Phone::Look.of("batches") }
-        assert_error_reported(ActiveRecord::ReadOnlyError) { Phone::Look.now("batches") }
+        assert_error_reported(Brain::Extensions::Refused) { Phone::Look.of("batches") }
+        assert_error_reported(Brain::Extensions::Refused) { Phone::Look.now("batches") }
         Batches::PhoneWay.title = "Praça"
         just_before(Batches::PhoneWay, :title, &tries)
-        assert_error_reported(ActiveRecord::ReadOnlyError) { assert_nil Phone::Look.title_of("batches") }
+        assert_error_reported(Brain::Extensions::Refused) { assert_nil Phone::Look.title_of("batches") }
         just_before(Batches::PhoneWay, :refuses, &tries)
-        assert_raises(ActiveRecord::ReadOnlyError) { Phone::Way.open.refuses }
+        assert_raises(Brain::Extensions::Refused) { Phone::Way.open.refuses }
       end
     end
     assert_equal [ [ "extension", nil, nil, true ] ] * 4, heard

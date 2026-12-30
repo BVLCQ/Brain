@@ -5,7 +5,7 @@
 # picker over the inbox's and the processed originals. A link's undo is unlinking it, and an unlink's is linking it
 # again (DocLink's acts), so the toast's Desfazer offers itself after either.
 class Documents::DocLinksController < ApplicationController
-  include Formable
+  include Formable, ExtensionAnswers
 
   LINK = {
     target: { type: :string, required: true, max: 200, input: :hidden },
@@ -110,9 +110,7 @@ class Documents::DocLinksController < ApplicationController
       @page = ExtensionPage.find(path)
       raise ActiveRecord::RecordNotFound, "no page at #{path}" unless @page&.on?
 
-      @model = @page.model
-      raise ActiveRecord::RecordNotFound, "no record #{@page.id} on #{path}" if @page.id && @model.nil?
-
+      @model = answer_of_page(@page)
       render "extension_pages/show", status:
     end
 

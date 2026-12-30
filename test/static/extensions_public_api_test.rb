@@ -15,7 +15,7 @@ class ExtensionsPublicApiTest < ActiveSupport::TestCase
   REFLECTION = %w[ ObjectSpace ]
   # Public methods of Brain::Extensions only the Core calls: an extension acting as another would pass that one's
   # exports and ownership checks under its name (P1-17, spec/11 §5.4).
-  CORE_ONLY = %i[ acting_as serving speaking_for command_caller authorize_write load_official registry= ]
+  CORE_ONLY = %i[ acting_as asking drawing serving speaking_for command_caller authorize_write load_official registry= ]
   # SQL of its own would read and write any table past the one writer (R5).
   SQL = %i[ connection lease_connection with_connection connection_pool execute exec_query select_all find_by_sql ]
 
@@ -74,7 +74,7 @@ class ExtensionsPublicApiTest < ActiveSupport::TestCase
       "task.instance_variable_get(:@status)", "Task.class_eval { }", "ObjectSpace.each_object(Class)",
       "Object::Task.first", "ActiveRecord::Base.connection", "Batch.connection.select_all(sql)", "Batch.find_by_sql(sql)", "Task.method(:new)", "binding.local_variables",
       "Brain::Extensions.serving(command) { }", "Brain::Extensions.registry = other", "Brain::Extensions.speaking_for(model) { }",
-      "Other::Thing.new", "Current.presence", "Brain::Extensions.acting_as(\"opportunities\") { }"
+      "Other::Thing.new", "Current.presence", "Brain::Extensions.acting_as(\"opportunities\") { }", "Brain::Extensions.asking(\"opportunities\") { }", "Brain::Extensions.drawing(\"opportunities\") { }"
     ].each { |code| assert_equal 1, offences_in(code, own: "Batches", others: %w[ Other ]).size, code }
   end
 

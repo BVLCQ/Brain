@@ -86,7 +86,7 @@ class ExtensionPage
   # page is answered by its Screens, which also reads what else the address asks for (`asked`).
   def model(asked = {})
     if (with = entry.attributes[:with])
-      with.is_a?(String) ? with.constantize.call(id) : with.call(id, asked)
+      with.is_a?(String) ? Brain::Extensions.asking(extension) { with.constantize.call(id) } : with.call(id, asked)
     end
   end
 

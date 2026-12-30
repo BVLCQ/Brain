@@ -13,7 +13,7 @@ class Brain2::Import::Keys
     # Read by the owner's own press alone; nobody else asks for the names of his keys.
     def look(typed)
       refuse_others
-      Brain2::Import.at(typed) { new(folder: it, found: Brain2::Import.importer.keys(it, hosts:)) }
+      Brain2::Import.at(typed) { |folder| new(folder:, found: Brain2::Import.asking { it.keys(folder, hosts:) }) }
     end
 
     # Where each provider of the Catalog is reached, by slot and name: what the reader compares his file with.
@@ -42,7 +42,7 @@ class Brain2::Import::Keys
     now = self.class.new(folder: @folder, found: @found)
     raise Brain::Error::Validation.new(I18n.t("imports.keys.changed"), field: "folder") unless now.to_h == to_h
 
-    values = Brain2::Import.at(@folder) { Brain2::Import.importer.key_values(it, stamp: @found["stamp"], names: coming.pluck("name")) }
+    values = Brain2::Import.at(@folder) { |folder| Brain2::Import.asking { it.key_values(folder, stamp: @found["stamp"], names: coming.pluck("name")) } }
     coming.to_h { |key| [ key["slot"], (key["becomes"] == "chosen" ? provider_of(key) : {}).merge("key" => values.fetch(key["name"])) ] }
   end
 

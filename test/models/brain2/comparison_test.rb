@@ -40,6 +40,15 @@ class Brain2::ComparisonTest < ActiveSupport::TestCase
     assert_equal before, picture_of(@folder), "his folder is only read"
   end
 
+  test "asks the extension for the goals, and how his folder is, as itself" do
+    voices = []
+    just_before(Brain2::Import.importer, :goals) { voices << [ Current.voice, ActiveRecord::Base.current_preventing_writes ] }
+    just_before(Brain2::Import.importer, :state) { voices << [ Current.voice, ActiveRecord::Base.current_preventing_writes ] }
+    import
+
+    assert_equal [ [ "extension", true ] ] * 2, voices
+  end
+
   test "is given the lock on its copy, so it stays held while the program runs, though Brain died" do
     write_program(@folder, goals: {}, body: <<~PYTHON)
       lock = next(name for name in os.listdir("..") if name.endswith(".lock"))

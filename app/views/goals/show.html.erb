@@ -37,7 +37,7 @@
     <%= render "goals/export", goal: @goal, folder_refusal: @folder_refusal, folder_typed: @folder_typed %>
   <% else %>
     <%= tag.div data: { record_tab: "#{@extension_tab.extension}.#{@extension_tab.key}" } do %>
-      <%= render template: @extension_tab.attributes[:template], locals: { code: @goal.code, tab: @extension_model } %>
+      <%= extension_part @extension_tab.extension, @extension_tab.attributes[:template], code: @goal.code, tab: @extension_model %>
     <% end %>
   <% end %>
 </div>

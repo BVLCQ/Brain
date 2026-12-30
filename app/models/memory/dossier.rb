@@ -158,7 +158,7 @@ class Memory::Dossier
 
       linked = linked_codes
       found = Brain::Extensions.deadline(DEADLINE) do
-        Array(provider.attributes[:provider].constantize.recall(name, bank: "memory", limit: Memory::Router::FETCH))
+        Array(Memory::Provider.of(provider).recall(name, bank: "memory", limit: Memory::Router::FETCH))
       end
       found = found.select { it.is_a?(Brain::Extensions::MemoryProvider::Recollection) && it.bank == "memory" && it.excerpt.is_a?(String) }
       found = Memory::Router.abstained(found).select { linked.include?(Codes.parse(it.code)) }

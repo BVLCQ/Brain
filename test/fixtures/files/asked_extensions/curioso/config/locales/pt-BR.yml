@@ -1,0 +1,8 @@
+pt-BR:
+  curioso:
+    label: "Curioso"
+  forms:
+    curioso:
+      edit:
+        title: "Editar %{code}"
+        submit: "Salvar"
