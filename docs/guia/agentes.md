@@ -1,0 +1,102 @@
+# Agentes e Auto-sync
+
+[← Guia do Brain](README.md)
+
+Um agente é um programa de inteligência artificial que roda no seu computador. O Brain não tem um agente próprio. Ele
+trabalha com o que você já usa.
+
+**Antes de ligar, saiba:** o que o agente lê, no Brain também, vai para a empresa que o faz. O uso do agente conta no
+plano que você tem com ela. O Brain não cobra e não vê essa conta.
+
+## Conectar
+
+1. Abra **“Configurações”** › **“Agentes”**.
+2. Escolha o seu: Claude Code, Codex, Cursor ou Hermes. Para qualquer outro, há **“Outro agente…”**.
+3. Olhe **“Escopos”**, que é o que ele pode fazer.
+4. Aperte **“Conectar”**.
+5. Aperte **“Testar agora”** para ter certeza.
+
+Se o agente estava aberto, feche e abra de novo. Ele só vê o Brain depois disso.
+
+### Os escopos
+
+- **“Leitura (sempre)”**: ele lê o que está no Brain.
+- **“Retransmitir o que você aprova”**: você diz sim na conversa com ele, e ele passa esse sim ao Brain com as suas
+  palavras.
+- **“Escrita”**: ele cria e muda registros. Começa desligada. O que ele muda tem **“Desfazer”**.
+
+Um bom começo é deixar a escrita desligada. Ligue quando você já confia no que ele propõe.
+
+### Outro agente
+
+**“Outro agente…”** cria um token, que é uma senha feita para um programa. Ele aparece uma vez só, na hora em que é
+criado. Copie e cole no agente. Se perder, crie outro e tire o antigo.
+
+## O que pedir a ele
+
+Converse com o agente como você já faz. Por exemplo:
+
+- “O que eu tenho atrasado, e quem me deve o quê?”
+- “Leia a ata da vistoria e me proponha as tarefas.”
+- “Prepare a minha conversa com Sônia-demo sobre os números do segundo ponto.”
+
+O que ele não tem certeza chega na [Revisão](dia-a-dia.md#revisão).
+
+## O que ele faz sozinho
+
+O agente só muda algo sozinho quando há um sinal forte, como uma reunião que aconteceu, um card marcado como concluído
+ou a sua palavra. A mudança precisa ficar dentro do Brain e ter volta.
+
+Para ver, abra **“O que o agente fez sozinho”**. Cada linha tem a evidência e **“Desfazer”**.
+
+## Fontes
+
+Fonte é um lugar que o agente pode ler. Ele não lê nada até você listar.
+
+1. Ligue a extensão do lugar em **“Configurações”** › **“Extensões”**: Google, Slack, Jira ou Granola.
+2. Conecte a sua conta desse lugar no próprio agente. O Brain não entra em conta nenhuma e não guarda a senha.
+3. Em **“Configurações”** › **“Fontes”**, aperte **“Nova fonte”**.
+4. Diga o que ler. Seja específico: um canal, e não todos.
+5. Aperte **“Pôr na lista”**.
+
+O nome curto da fonte não muda depois. Escolha um que você vá reconhecer.
+
+Para acompanhar um projeto de código, ligue a extensão **“Repositórios git”** e use **“Configurações”** ›
+**“Repositórios”**.
+
+## Auto-sync
+
+O Auto-sync é uma rodada que acontece sem você na frente do computador. Ele processa o que está na caixa de entrada,
+propõe, pergunta e prepara o resumo do seu dia. Começa desligado.
+
+Para ligar:
+
+1. Abra **“Configurações”** › **“Rotina”**.
+2. Confira os seus turnos. Para incluir um, use **“Acrescentar turno”**.
+3. Ligue **“Auto-sync ligado”**.
+4. Se quiser um horário certo, use **“Acrescentar horário”**. Sem horário, ele roda 20 minutos antes do seu primeiro
+   turno.
+
+O computador precisa estar ligado. Se ele estava dormindo na hora, **“Recupera uma vez se a máquina dormiu”** faz a
+rodada quando ele acorda.
+
+Para rodar na hora, use **“Sincronizar agora”**. Funciona mesmo com o Auto-sync desligado.
+
+### O que ele não faz
+
+- Ele não aprova nada por você e não responde às perguntas da Revisão.
+- Ele não envia, não publica e não escreve na sua agenda. Há duas exceções, e as duas dependem de você: ele tira da
+  agenda os blocos de foco de tarefas que você já fechou, e cria pastas de oportunidade no seu Drive se você deixou
+  esse sim valendo.
+- **Hoje, ele ainda não lê as fontes que dependem do seu agente**, como Google, Slack, Jira e Granola. Essas o agente
+  lê quando você está com ele e pede.
+
+### Quais agentes rodam sozinhos
+
+Só Claude Code e Hermes. O Brain consegue limitar os dois às ferramentas do Brain. Codex e Cursor não têm esse limite,
+por isso só trabalham com você presente.
+
+## Desconectar
+
+Em **“Configurações”** › **“Agentes”**, abra o agente e aperte **“Desconectar”**. Isso não tem **“Desfazer”**, mas
+você pode conectar de novo quando quiser. O que ele já fez no Brain continua lá.

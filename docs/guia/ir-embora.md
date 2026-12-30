@@ -1,0 +1,40 @@
+# Ir embora
+
+[← Guia do Brain](README.md)
+
+Você pode parar de usar o Brain quando quiser. Se você não pedir o contrário, **os seus dados ficam no computador**.
+
+## Antes de sair
+
+1. Faça uma cópia em **“Configurações”** › **“Backup”**, em uma pasta fora do Brain.
+2. Exporte o que quer ler sem o Brain. Cada objetivo tem **“Exportar”**, e a extensão Relatórios faz o mesmo para a
+   semana, um projeto ou uma pessoa. São arquivos que abrem em qualquer navegador.
+3. Em **“Configurações”** › **“Agentes”**, use **“Desconectar”** em cada agente.
+4. Se usava o Brain 2 e quer voltar a ele, faça antes [a volta](brain-2.md#a-volta).
+
+## Desinstalar
+
+1. Abra **“Configurações”** › **“Instância”**.
+2. Em **“Zona de perigo”**, aperte **“Desinstalar…”**.
+3. Marque o que sai: o serviço que o mantém ligado, o ícone, o comando e as versões guardadas.
+4. Aperte **“Desinstalar”**.
+
+O Brain para, e aquela é a última página que ele mostra.
+
+## Apagar os dados também
+
+Só se você marcar **“Apagar também meus dados”**. O Brain pede que você digite o nome da pasta, para não acontecer por
+engano.
+
+**Isto não tem volta.** Os dados só retornam de uma cópia que esteja fora da pasta do Brain. As cópias da pasta padrão
+ficam junto dos dados e são apagadas com eles.
+
+## O que fica
+
+- Os seus dados, se você não marcou a opção de apagar. Se instalar de novo, o Brain usa a mesma pasta.
+- As cópias que você guardou em outro lugar.
+- A janela instalada, se você fez o passo Instalar como app. Ela é do navegador, e você a remove por ele.
+- O que já foi para fora: documentos no Drive, blocos na agenda e o que as empresas do agente e da memória receberam.
+  Para isso, vá a cada uma.
+- Os programas de outras empresas: o agente, o OrbStack ou o Docker, o LM Studio e o Tailscale. Se não os usa para
+  outra coisa, remova cada um do jeito dele.

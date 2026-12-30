@@ -33,6 +33,7 @@ bin/ci         # the whole gate: style, security, owner-data gate, tests, system
 
 ## Documentation
 
+- [`docs/guia/`](docs/guia/README.md): the user guide, in Brazilian Portuguese, for who uses Brain
 - [`docs/product/brain.md`](docs/product/brain.md): what Brain is, and the glossary
 - [`docs/product/decisions.md`](docs/product/decisions.md): the owner's rulings, which win every conflict
 - [`docs/spec/`](docs/spec/): the functional spec

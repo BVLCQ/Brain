@@ -1,0 +1,134 @@
+# O dia a dia
+
+[← Guia do Brain](README.md)
+
+O menu fica à esquerda, com sete telas: **“Início”**, **“Tarefas”**, **“Revisão”**, **“Planejamento”**,
+**“Portfólio”**, **“Documentos”** e **“Pessoas”**. O resto fica em **“Mais”**.
+
+O caminho de um dia comum é curto: olhe o **“Início”**, decida a **“Revisão”**, trabalhe nas **“Tarefas”** e guarde o
+que decidiu.
+
+## De manhã: Início
+
+- **“Precisa de você”** é o que espera uma decisão sua. Comece por aqui.
+- **“Minhas abertas”** são as suas tarefas.
+- **“Me devem”** é o que você espera de outras pessoas.
+- **“Hoje e próximos 7 dias”** mostra o que vence.
+- **“Objetivos”** mostra como vai cada um.
+
+Se o agente mudou algo sozinho, o Início avisa. Abra para ver cada mudança e, se não gostou, aperte **“Desfazer”**.
+
+## Tarefas
+
+### Criar
+
+Aperte **“Nova tarefa”**. Só o título é obrigatório. Os outros campos ajudam:
+
+- **“Lista”** diz de quem é a vez. **“Minhas · eu devo”** é sua. **“Aguardando · outra pessoa me deve”** é de outra
+  pessoa. **“Observando · só contexto”** é algo que você acompanha sem cobrar.
+- **“Dono”** é quem faz. Em branco, é você.
+- **“Prazo”** aceita uma data ou palavras como hoje, amanhã e sex.
+- **“Bloqueada por”** liga a tarefa a outra que precisa terminar antes.
+
+Exemplo: “Conferir os orçamentos de exaustão”, em **“Aguardando · outra pessoa me deve”**, com Caio-demo como dono e
+prazo na sexta.
+
+### Acompanhar
+
+**“Quadro”** mostra as tarefas em colunas. **“Lista”** mostra as mesmas tarefas uma embaixo da outra. As colunas são
+**“Depois”**, **“A fazer”**, **“Fazendo”**, **“Bloqueada / aguardando”** e **“Feita (14 dias)”**. Arraste um cartão
+para mudar de coluna.
+
+### Terminar
+
+Abra a tarefa e aperte **“Concluir”**. Conte como foi, em uma frase. Meses depois, é essa frase que explica o que
+aconteceu.
+
+Se a tarefa não faz mais sentido, use **“Descartar”**. Se ela ainda vale, mas não agora, use **“Depois”**. Uma tarefa
+fechada volta com **“Reabrir”**.
+
+## Revisão
+
+O agente não decide por você. O que ele quer mudar ou não entendeu chega em **“Revisão”**.
+
+**Propostas.** Cada uma diz o que muda e mostra a evidência, que é o documento de onde a ideia saiu.
+
+- **“Aceitar”** mostra o efeito e pede a sua confirmação.
+- **“Rejeitar”** pede o motivo.
+- Algumas propostas avisam: **“Aceitar só registra o seu sim: nada muda agora.”** Nesse caso, um agente faz a mudança
+  depois, com esse sim.
+
+**Perguntas.** Aperte **“Responder”**. Escolha uma opção ou **“Outra coisa”**, para escrever com as suas palavras, e
+aperte **“Enviar”**. Não sabe ainda? Use **“Pular por agora”**.
+
+Leia com calma as perguntas que falam em liberar algo ao agente. O seu sim pode deixar o agente agir fora do Brain, e
+desfazer a resposta depois não tira a permissão que ele já recebeu.
+
+Para várias propostas de uma vez, marque e use **“Aceitar selecionadas”**. O que sai do computador nunca entra nesse
+lote.
+
+## Planejamento
+
+O plano tem três níveis. Um objetivo reúne projetos. Um projeto reúne entregáveis, que são os resultados concretos. Na
+padaria, “Abrir o segundo ponto” é um objetivo, a reforma é um projeto, e a planta aprovada é um entregável.
+
+- **“Novo objetivo”** cria um objetivo.
+- Criar, mudar ou fechar um objetivo ou um projeto abre **“Mudança estrutural”**. Escreva o motivo e aperte
+  **“Aplicar mudança”**. O motivo fica em **“Histórico do plano”**.
+- **“Marcar feito”** fecha um entregável.
+- O progresso é calculado pelo que está feito. Se você acha que o número não conta a história toda, use
+  **“Declarar progresso”**. O seu número aparece ao lado do calculado, e não no lugar dele.
+
+## Documentos
+
+Aqui ficam os originais: atas, contratos, notas, fotos, planilhas.
+
+- **“Nota rápida”** guarda um texto que você escreve na hora.
+- **“Trazer do computador”** guarda arquivos seus. Você escreve o caminho de cada um, um por linha. Caminho é o
+  endereço completo do arquivo no computador. Se não sabe qual é, pergunte ao seu agente.
+
+Ao trazer um arquivo, você escolhe entre duas formas:
+
+- **“Copiar (o original fica onde está)”** não mexe no seu arquivo.
+- **“Mover para o Brain”** tira o arquivo do lugar dele. As etiquetas e os comentários que o sistema guardava no
+  arquivo se perdem, e **“Desfazer”** não os traz de volta. Na dúvida, copie.
+
+O que chega fica na **“Caixa de entrada”** até o agente ler. Para não esperar a próxima rodada, use
+**“Pedir ao agente agora”**. O que ele lê vai para a empresa que o faz.
+
+Na página do documento, **“O que saiu daqui”** mostra as tarefas, as decisões e as propostas que nasceram dele.
+
+## Pessoas, decisões e conquistas
+
+- **“Pessoas”** reúne o que cada um deve a você, o que você deve a ele e onde ele aparece. Use **“Nova pessoa”** para
+  acrescentar alguém. Se a mesma pessoa aparece duas vezes, abra uma delas e use **“Unificar com…”**.
+- **“Decisões”** guarda o que foi decidido e por quê. Use **“Nova decisão”**. Se você mudou de ideia, não apague: use
+  **“Substituir”**, e a antiga continua no histórico.
+- **“Conquistas”** guarda o que deu certo. Use **“Registrar conquista”**. Ajuda muito na hora de contar o ano.
+- **“Linha do tempo”** mostra tudo em ordem de data.
+
+## Achar e perguntar
+
+- **“Ir para…”** abre qualquer tela ou registro pelo nome.
+- Dentro dela, **“Perguntar ao Brain”** responde com o que está guardado e mostra a fonte de cada parte. Se nada
+  responde, ele diz «Não consta». Isso é uma resposta certa: o Brain não inventa.
+
+## De onde veio cada coisa
+
+Ao lado de uma informação, uma etiqueta diz a proveniência:
+
+- [declarado]: alguém disse. Você, por exemplo, ao criar a tarefa.
+- [observado]: o agente leu isso em uma fonte.
+- [doc]: está escrito em um documento.
+- [sem-fonte]: ninguém sabe de onde veio. Desconfie.
+
+## Mudou de ideia?
+
+Quase tudo se desfaz. Logo depois de agir, o aviso na tela traz **“Desfazer”**. Mais tarde, abra **“Atividade”**: a
+lista diz quem fez, o quê e quando, com **“Desfazer”** na linha. Quando algo não tem volta, o Brain avisa antes de
+você confirmar.
+
+## Pelo teclado
+
+Segure Shift, e cada botão mostra a sua tecla. O ponto de interrogação abre a lista de atalhos da página. Nada disso é
+obrigatório: tudo funciona pelo mouse.
