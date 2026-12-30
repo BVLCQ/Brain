@@ -28,6 +28,11 @@ on:
       - script/release-ruby
       - lib/brain/**
       - lib/tasks/install.rake
+      # The gems and the Ruby that every install is built with.
+      - Gemfile
+      - Gemfile.lock
+      - .ruby-version
+      - mise.toml
       # The installed command, the programs its extension kit and the demo run, and what starts those out of a release.
       - bin/brain*
       - app/models/demo.rb

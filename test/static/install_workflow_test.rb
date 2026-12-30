@@ -194,7 +194,8 @@ class InstallWorkflowTest < ActiveSupport::TestCase
       assert_equal [ "config/**", "!config/locales/**", "config/locales/pt-BR/setup*.yml" ], paths.grep(/config/), "the last pattern that matches decides"
 
       %w[script/install script/release lib/brain/** lib/tasks/install.rake config/** app/controllers/setup/** app/views/setup/**
-         script/evidence/** test/evidence/install-*.json bin/brain* app/models/demo.rb].each { assert_includes paths, it, path }
+         script/evidence/** test/evidence/install-*.json bin/brain* app/models/demo.rb
+         Gemfile Gemfile.lock .ruby-version mise.toml].each { assert_includes paths, it, path }
       assert_equal events.include?("schedule"), paths.include?("script/release-ruby"), "Intel's Ruby is built on GitHub alone"
     end
   end
