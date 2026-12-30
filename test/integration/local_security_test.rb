@@ -103,6 +103,19 @@ class LocalSecurityTest < ActionDispatch::IntegrationTest
     scripts.each { assert_equal nonce, it["nonce"], it.to_html }
   end
 
+  # Nothing reports to anywhere, and outside the tests no page carries it (its middleware is the test environment's alone).
+  test "lists the writes of plain strings as HTML in the tests, on pages only, and stops none" do
+    get dev_session_path
+    get root_path
+    assert_equal "require-trusted-types-for 'script'", response.headers["content-security-policy-report-only"]
+    assert_not_includes response.headers["content-security-policy"], "trusted-types"
+    get command_probes_path(format: :json)
+    assert_nil response.headers["content-security-policy-report-only"]
+
+    source = File.read(Rails.root.join("config/initializers/content_security_policy.rb"))
+    assert_equal [ true ], source.lines.grep(/insert_before.*TrustedTypesReportOnly/).map { it.strip.end_with?("if Rails.env.test?") }
+  end
+
   # They would start a program of this computer on whatever arrives, and nothing in Brain reads what they find.
   test "opens no file of the owner's with an image, PDF or video library as it is kept" do
     assert_equal [ :disabled, [], [] ], [ ActiveStorage.variant_processor, ActiveStorage.analyzers, ActiveStorage.previewers ]

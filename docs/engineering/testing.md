@@ -123,13 +123,10 @@ Brain 3 keeps.
   thread (`test/system/live_updates_test.rb`); a marker set on the page before the write proves there was no reload.
 - **Untrusted text:** agent-written fixtures containing `<script>`, `<img onerror>` and fake code chips render as
   text.
-- **Trusted Types: evaluated in P2-01, deferred to P10-01.** Fizzy's `TrustedTypesViolationsTestHelper`
-  (`test/test_helpers/trusted_types_violations_test_helper.rb`) records, without failing any test, the violations of a
-  report-only `require-trusted-types-for 'script'` policy its test environment serves, and writes an inventory by sink
-  and source line. Brain has nothing for it to inventory yet: its CSP serves no Trusted Types policy, the only scripts
-  are Turbo, Stimulus and importmap's, and no view writes HTML from script. The helper earns its place once Brain has
-  its own Stimulus controllers that write into the DOM (P2-03 onward) and a policy to report against, which is P10-01's
-  "CSP and Trusted Types review". P10-01 ports the helper and the report-only policy together.
+- **Trusted Types** (P10-01a, from Fizzy). The test environment serves a report-only `require-trusted-types-for 'script'`
+  (`config/initializers/content_security_policy.rb`), and `test/support/trusted_types.rb` lists what the system tests trip in
+  `tmp/trusted_types.json`, by the place that wrote and its line, without failing any. Outside the tests nothing serves it. Brain's own
+  places are held by `test/static/html_sinks_test.rb`; nearly all that is left in the list is Turbo's, so the policy is not enforced.
 - **Failure screenshots** go to `tmp/screenshots/`. CI uploads them as artifacts.
 - **A failure says what happened** (`test/support/failure_trace.rb`, #104): at most 60 lines in the test's own output, here
   and in CI. They hold the page's last events (what was pressed and typed in, Turbo's submits, visits and renders,

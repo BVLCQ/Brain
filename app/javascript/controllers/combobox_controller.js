@@ -31,7 +31,8 @@ export default class extends Controller {
 
     try {
       const response = await fetch(`${this.urlValue}?${query}`, { headers: { Accept: "text/html" }, signal: this.request.signal })
-      this.listTarget.innerHTML = await response.text()
+      // An answer that is not the list (his session ended, Brain is stopping) is a whole page: never drawn inside the field.
+      this.listTarget.innerHTML = response.ok ? await response.text() : ""
       this.options.forEach((option, position) => { option.id = `${this.inputTarget.id}_option_${position}` })
       this.#dropChosen()
       this.#open(this.options.length > 0)
@@ -127,7 +128,7 @@ export default class extends Controller {
     if (!this.chipTargets.some((chip) => chip.dataset.value === value)) this.#chip(value, label)
 
     this.inputTarget.value = ""
-    this.listTarget.innerHTML = ""
+    this.listTarget.replaceChildren()
     this.#open(false)
     this.#changed()
     this.inputTarget.focus()

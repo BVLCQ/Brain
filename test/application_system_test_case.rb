@@ -3,6 +3,7 @@ require "capybara/selenium/driver"
 require_relative "support/axe_assertions"
 require_relative "support/failure_trace"
 require_relative "support/stale_inspector"
+require_relative "support/trusted_types"
 
 # Chrome rejects Storage.clearDataForOrigin with the "*" origin, which Capybara 3.40's
 # ChromeDriver#reset! sends after every system test (teamcapybara/capybara#2865).
@@ -88,6 +89,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   # What the page and the server did, printed when a test fails.
   include FailureTrace
+
+  # What writes HTML from a string, listed as the tests go.
+  include TrustedTypes
 
   teardown { emulate_media("prefers-color-scheme" => nil, "prefers-reduced-motion" => nil) if @emulated_media.present? }
 

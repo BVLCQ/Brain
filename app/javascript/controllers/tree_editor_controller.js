@@ -110,15 +110,19 @@ export default class extends Controller {
     const parent = list.closest("[data-line]")?.dataset.name ?? "tree"
     this.added = (this.added ?? 0) + 1
 
-    const drawn = document.createElement("template")
-    drawn.innerHTML = this.templateTargets.find((template) => template.dataset.level === level).innerHTML.replaceAll("__LINE__", `${parent}[${level}][n${this.added}]`)
-    const line = drawn.content.firstElementChild
+    const line = this.templateTargets.find((template) => template.dataset.level === level).content.firstElementChild.cloneNode(true)
+    this.#name(line, `${parent}[${level}][n${this.added}]`)
     list.append(line)
 
     this.#fieldsOf(line).forEach((field) => { field.value = given[field.dataset.field] ?? "" })
     const lines = line.querySelector(":scope > [data-lines]")
     if (lines) given[lines.dataset.lines].forEach((child) => this.#addTo(lines, child))
     return line
+  }
+
+  #name(line, name) {
+    line.dataset.name = name
+    line.querySelectorAll("[name]").forEach((field) => { field.name = field.name.replace("__LINE__", name) })
   }
 
   #read(list) {
