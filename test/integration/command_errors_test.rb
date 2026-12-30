@@ -331,6 +331,24 @@ class CommandErrorsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # An agent told "não encontrado" goes looking for a record, where Brain is what broke.
+  test "answers a fault on the JSON face as a fault, and reports it, though there is a refusal in it" do
+    faults = { "in_a_view" => "Brain::Error::NotFound", "while_rescuing" => "ArgumentError", "hiding_a_missing_record" => "ArgumentError" }
+
+    draw_command_fixtures do
+      get "/dev/session"
+
+      faults.each do |fault, reported|
+        report = assert_error_reported(reported.constantize) { as_in_production { get "/fixtures/fault/#{fault}.json" } }
+        assert_response :internal_server_error, fault
+        assert_nil response.parsed_body["ok"], fault
+        assert_not report.handled?, fault
+      end
+      assert_no_error_reported { as_in_production { get "/fixtures/refuse/not_found.json" } }
+      assert_error "not_found", 404
+    end
+  end
+
   private
     # Where an error has its page, and no page tells its details.
     def as_in_production

@@ -43,6 +43,8 @@ class CommandFixturesController < ApplicationController
   def fault
     case params[:fault]
     when "in_a_view" then render inline: "<% raise Brain::Error::NotFound %>"
+    when "hiding_a_missing_record"
+      begin raise ActiveRecord::RecordNotFound rescue Integer("três") end
     else
       begin raise Brain::Error::NotFound rescue Integer("três") end
     end

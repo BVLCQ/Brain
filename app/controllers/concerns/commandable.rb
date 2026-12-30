@@ -339,15 +339,17 @@ module Commandable
     def rescue_with_handler(exception)
       @fault = (exception unless exception.class.ancestors.map(&:name).intersect?(rescue_handlers.map(&:first)))
       super
+    ensure
+      @fault = nil
     end
 
     # Every refusal has one shape (F-06). On the HTML face it is a word on the page he sent it from, or a page of its own, after the
-    # forms and the redirects that know better, but for a refusing disk, which any page may meet. What only hides one is a fault there:
+    # forms and the redirects that know better, but for a refusing disk, which any page may meet. What only hides one is a fault on both:
     # Rails reports it and answers 500, and so it does with any Brain::Error raised to it.
     def render_error(error)
-      if request.format.json?
+      if request.format.json? && !@fault && !performed?
         render "commands/error", formats: :json, layout: false, locals: { error: }, status: error.status
-      elsif error.is_a?(Brain::Error::DiskRefused)
+      elsif error.is_a?(Brain::Error::DiskRefused) && !request.format.json?
         redirect_back_or_to root_path, status: :see_other, alert: error.message
       elsif @fault || performed?
         raise(@fault.nil? || @fault.is_a?(ActionView::Template::Error) ? error : @fault)

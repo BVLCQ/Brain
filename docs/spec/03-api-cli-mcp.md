@@ -134,7 +134,7 @@ The controller concern maps the errors Rails raises to the same codes on the JSO
 `field`), and a body that is not JSON `usage`. The HTML face keeps what Rails does with each, the static page of the
 error's status, and a refusal of F-06's own is such a page too where the page has no form to come back with (`Commandable#render_error`): 400,
 404, and 422 for every other code. To a form Turbo sent it is a word on the page he sent it from, which stays as it was. A fault that only has a refusal in it (a view that broke on one, an error in the rescue of
-one) is no refusal: it is reported, and answers 500. A request with no session
+one) is no refusal, on either face: it is reported, and answers 500. A request with no session
 and no valid token answers 401 `unauthorized`, which is outside F-06's table because it is not a refusal of a command:
 it says who to be. The CLI exits 5 for it (P4-02), and has a few codes of its own beyond F-06's table, which no command
 sends:
