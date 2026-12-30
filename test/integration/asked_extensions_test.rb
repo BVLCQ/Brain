@@ -73,13 +73,16 @@ class AskedExtensionsTest < ActionDispatch::IntegrationTest
   end
 
   test "tells no other fault as a change it asked for" do
-    { off: Brain::Extensions::Refused, broken: NoMethodError }.each do |fault, error|
-      %w[ page page_template ].each do |place|
-        lets_out fault, at: place
-        raised = assert_raises(error, ActionView::Template::Error) { get "/curioso" }
-        assert_kind_of error, raised.cause || raised, "#{fault} at #{place}"
-      end
+    [ [ :off, "page_template", Brain::Extensions::Refused ], [ :broken, "page", NoMethodError ], [ :broken, "page_template", NoMethodError ] ].each do |fault, place, error|
+      lets_out fault, at: place
+      raised = assert_raises(error, ActionView::Template::Error) { get "/curioso" }
+      assert_kind_of error, raised.cause || raised, "#{fault} at #{place}"
     end
+
+    # A refusal of another kind, before anything is drawn, is the page of a refusal (Commandable#render_error).
+    lets_out :off, at: "page"
+    get "/curioso"
+    assert_equal [ 422, Rails.public_path.join("422.html").read ], [ response.status, response.body ]
   end
 
   test "says in Revisão, in Início and to an agent that what waits could not be read, whatever the fault" do
