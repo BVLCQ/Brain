@@ -912,3 +912,8 @@ runs the three probes before the push.
 274. **The name `brain` with a lowercase word after it is a command line to the static rule.** Say it in quotation marks, and run `test/static` when
      the words are written, not at the end.
 275. **An address taken from a default.** A Brain with no recorded port says 8790, the owner's. A drill writes `<data>/port` first.
+276. **A gate that promises a change to a thing first looks whether the thing is there.** "The icon takes the name" was said, and answered as done, to
+     somebody with no icon.
+277. **A recursive delete is many moves.** Killed in the middle, it leaves something with no mark, that nobody knows as ours. Rename it to a hidden name,
+     then delete; and a test that cuts a job cuts at `unlink` and `rmdir` too.
+278. **PowerShell with `-Command -` reads its input as if typed**: a block of several lines runs only once an empty line follows it.
