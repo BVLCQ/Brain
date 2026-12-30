@@ -886,3 +886,5 @@ runs the three probes before the push.
 255. **Rails looks for a handler in an error's causes.** A `rescue_from` of a refusal also catches the fault that wraps one, and hides it.
 256. **A static page answered to a Turbo form is drawn as nothing.** Answer a stream that says the refusal on his page.
 257. **What one extension declares as a text is a text for all** where names are judged together: say `code: true` where it is a code.
+258. **`caches.open(name)` makes the cache when it is not there.** A test that lists the caches while a worker takes the old one away brings it back,
+     empty, for good. Wait on `caches.keys()` alone, and open them once it has settled.

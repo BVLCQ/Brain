@@ -254,8 +254,10 @@ class PhoneTest < ApplicationSystemTestCase
     release "9.9.9"
     assert_comes_true("the new worker's cache alone") do
       evaluate_async("navigator.serviceWorker.getRegistration().then((it) => it.update()).then(() => 1)")
-      evaluate_async(CACHED) == { "brain-offline-9.9.9" => [ "/parado" ] }
+      # By name alone: to open one that the worker takes away at that moment makes it again, empty.
+      evaluate_async("caches.keys()") == [ "brain-offline-9.9.9" ]
     end
+    assert_equal({ "brain-offline-9.9.9" => [ "/parado" ] }, evaluate_async(CACHED))
     at_the_phone "/tarefas"
     assert_selector "main h1", text: "Tarefas"
   ensure
