@@ -33,7 +33,8 @@ class InstallWalkTest < ActiveSupport::TestCase
     nowhere = selectors.select { views_of(it).empty? }
 
     # Rails names a form's field `scope_field`, and no view writes that. Those are the setup's forms, whose files start the jobs.
-    assert_empty nowhere - WALKS["install-wizard"].filter_map { it["fill"] || it["wait_for"] }.grep(FIELD), "no view has these names together: the clean-install jobs would stop there"
+    assert_empty nowhere - WALKS["install-wizard"].filter_map { it["fill"] || it["wait_for"] }.grep(FIELD),
+      "no view has these names together. If they went to a partial, or are written another way, change the walk (#{WALKS.keys.map { "test/evidence/#{it}.json" }.join(", ")}) or this test: the page may be right"
   end
 
   test "each address a walk goes to is a page's, or the extension's" do
@@ -66,11 +67,11 @@ class InstallWalkTest < ActiveSupport::TestCase
     def drawn?(view, data:, value:, id:)
       return view.match?(/\bid(?:=|: )"#{Regexp.escape(id)}"/) if id
 
-      html, ruby = /\bdata-#{data}(?![\w-])/, /(?<![\w:])#{data.tr("-", "_")}: /
-      return view.match?(html) || view.match?(/\bdata: \{[^\n]*#{ruby}/) unless value
+      html, ruby = /\bdata-#{data}(?![\w-])/, /(?<![\w:])(?:#{data.tr("-", "_")}|"(?:data-)?#{data}"): /
+      return view.match?(html) || view.match?(/\bdata: \{[^}]*#{ruby}/) unless value
       return true if view.match?(/#{html}="#{Regexp.escape(value)}"/) || view.match?(/#{ruby}"#{Regexp.escape(value)}"/)
 
-      data != "command" && (view.match?(/#{html}="<%=/) || view.match?(/\bdata: \{[^\n]*#{ruby}[^"\s]/))
+      data != "command" && (view.match?(/#{html}="<%=/) || view.match?(/\bdata: \{[^}]*#{ruby}[^"\s]/))
     end
 
     def paths(workflow)

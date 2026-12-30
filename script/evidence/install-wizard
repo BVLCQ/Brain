@@ -93,13 +93,21 @@ SH
 }
 
 run() {
-  case "${BRAIN_RELEASE_URL:-}" in file://*) ;; *) fail "run installs the release that its job built: BRAIN_RELEASE_URL is no folder of one." ;; esac
+  jobs_release
   held run
 }
 
 extension() {
-  [ -s "$SPENT" ] || fail "extension goes after run, in the same checkout: this Brain is not one that run installed."
+  after_run
   held extension
+}
+
+jobs_release() {
+  case "${BRAIN_RELEASE_URL:-}" in file://*) ;; *) fail "run installs the release that its job built: BRAIN_RELEASE_URL is no folder of one." ;; esac
+}
+
+after_run() {
+  [ -s "$SPENT" ] || fail "extension goes after run, in the same checkout: this Brain is not one that run installed."
 }
 
 # held part: does the part in a process of its own, and prints what it said once that was checked.
@@ -450,8 +458,8 @@ case "${1:-}" in
   tools | libraries | run | extension | logs) "$1" ;;
   unchecked) # `held` alone calls it, and holds what it says until it is checked
     case "${2:-}" in
-      run) install_and_browse ;;
-      extension) make_and_install ;;
+      run) jobs_release; install_and_browse ;;
+      extension) after_run; make_and_install ;;
       *) fail "usage: install-wizard unchecked run|extension" ;;
     esac ;;
   *) fail "usage: install-wizard tools|libraries|run|extension|logs" ;;

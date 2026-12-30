@@ -52,19 +52,21 @@ class InstallWizardTest < ActiveSupport::TestCase
   # CI=true is exported on some developers' computers, where `run` would install over their Brain and `extension` stop it.
   test "refuses a machine that says CI and is not the job's: no release of its own, or no `run` before `extension`" do
     install_that "touch '#{@dir}/installed'"
-    [ nil, "", "https://exemplo.test/dist" ].each do |release|
-      out, status = wizard("run", "BRAIN_RELEASE_URL" => release)
+    [ nil, "", "https://exemplo.test/dist" ].product([ %w[run], %w[unchecked run] ]).each do |release, part|
+      out, status = wizard(*part, "BRAIN_RELEASE_URL" => release)
 
-      assert_not status.success?, release.inspect
+      assert_not status.success?, [ release, part ].inspect
       assert_includes out, "BRAIN_RELEASE_URL is no folder of one"
     end
     assert_not @dir.join("installed").exist?
 
     install_an_extension_kit
     @root.join("tmp/install-code").delete
-    out, status = wizard("extension")
-    assert_not status.success?
-    assert_includes out, "extension goes after run"
+    [ %w[extension], %w[unchecked extension] ].each do |part|
+      out, status = wizard(*part)
+      assert_not status.success?, part.inspect
+      assert_includes out, "extension goes after run"
+    end
     assert_empty %w[turns asked browsed].select { @dir.join(it).exist? }, "Brain was touched"
     assert_not @root.join("tmp/install-check").exist?
   end
@@ -263,10 +265,10 @@ class InstallWizardTest < ActiveSupport::TestCase
       %w[Library/Logs/Brain .local/state/brain].each { @home.join(it, "install-0.log").write("#{line}\n") }
     end
 
-    def wizard(command, more = {})
+    def wizard(*command, **more)
       env = { "CI" => "true", "BRAIN_RELEASE_URL" => "file://#{@dir}/dist", "HOME" => @home.to_s, "BRAIN_DATA_DIR" => @data.to_s, "BRAIN_APP_DIR" => @dir.join("app").to_s,
               "XDG_STATE_HOME" => nil, "BRAIN_OPEN_CODE_WAIT" => "20", "PATH" => "#{@bin}:/usr/bin:/bin:/usr/sbin:/sbin", **more }
-      Open3.capture2e(env, @root.join("script/evidence/install-wizard").to_s, command)
+      Open3.capture2e(env, @root.join("script/evidence/install-wizard").to_s, *command)
     end
 
     # The installer ends with `ending`. The browser keeps what it was given, and uses the code up unless told otherwise.
