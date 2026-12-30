@@ -135,6 +135,7 @@ pt-BR:
       packages_none: "Esta cópia é de antes de o Brain guardar os pacotes das extensões declarativas: ela não traz nenhum. Os que estão neste computador ficam."
       at: "%{day} %{time}"
       keeps: "Antes da troca, o Brain faz uma cópia do de hoje. Depois dela, o de hoje fica guardado inteiro neste computador até você apagá-lo, e o botão Voltar para a anterior, nesta tela, o traz de volta."
+      memory_yes: "O LLM lê a sua memória por um sim que você já deu ao custo. Se vier algum documento que ele não leu, esse sim termina: tudo passa a ser guardado com o texto inteiro, e Memória pede outro sim, com o custo antes."
       restarts: "No fim o Brain fecha e abre sozinho, e esta tela espera por ele. O que estiver em andamento para."
       keys_today: "As chaves de provedores da memória continuam as de hoje. Em outro computador, você cola as chaves e conecta os agentes de novo."
       keys: "As chaves de provedores que estão na cópia abrem neste computador. Em outro, você cola as chaves e conecta os agentes de novo."

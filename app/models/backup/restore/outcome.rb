@@ -34,7 +34,8 @@ module Backup::Restore::Outcome
           Backup::Restore::Beside.follow(state)
           packages = Backup::Restore::Packages.place(state)
         end
-        tell_once(verb, state, **packages.to_h) { take_the_servers_account(state) if applied }
+        account = the_servers_account(state) if applied
+        tell_once(verb, state, **packages.to_h) { account&.call }
         asked = applied && ask_for_a_sync(state)
         Search::RebuildJob.perform_later if applied
         job.update { |ended| ended.merge!("settled" => true, "memory" => asked || nil, "packages" => packages.to_h[:packages]) }
@@ -96,14 +97,18 @@ module Backup::Restore::Outcome
                          import: (true if state.dig("plan", "import")), **more }.compact
       end
 
-      # Without it, nobody knows whose the server's documents are: Brain asks it nothing until he rebuilds the memory, and says so.
-      def take_the_servers_account(state)
+      # What writes it here, read and judged before anything is held (every text of his is read again). His yes to the LLM goes along while it
+      # covers what this Brain has (Memory::Agreement.covering). Without the account, nobody knows whose the server's documents are: Brain
+      # asks it nothing until he rebuilds the memory, and says so.
+      def the_servers_account(state)
         kept = Backup::Restore.directory.join("kept-#{state["id"]}", "storage", Backup::Restore::Preparation.primary)
         rows = Backup::Source.open(kept) { |was| was.prepare("SELECT * FROM memory_documents ORDER BY id") { it.execute.each_hash.to_a } }
-        Memory::Document.take_over(rows.map { it.slice(*Memory::Document.column_names).except("id") }, another: another_brain?(kept))
+        rows, another = rows.map { it.slice(*Memory::Document.column_names).except("id") }, another_brain?(kept)
+        rows = Memory::Agreement.covering(rows) unless another
+        -> { Memory::Document.take_over(rows, another:) }
       rescue SQLite3::Exception, SystemCallError => error
         Rails.error.report(error, handled: true)
-        Memory::Document.lose_track
+        -> { Memory::Document.lose_track }
       end
 
       # Two Brains with no event in common: one imported and the one before it. The same code is another record in each.

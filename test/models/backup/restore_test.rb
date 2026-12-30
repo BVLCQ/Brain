@@ -68,6 +68,34 @@ class Backup::RestoreTest < ActiveSupport::TestCase
     assert_equal [ "aviso", "memory_behind" ], health
   end
 
+  # On the copy of before an import he may say yes to little, and then put the later copy back.
+  { "all it has" => true, "a document the cost had not" => false }.each do |what, stands|
+    test "his yes to the LLM goes along in a restore that brings #{what}: #{stands}" do
+      turn_memory_on
+      MemorySetup.current.update!(mode: "full", providers: { "llm" => "anthropic" })
+      read = Memory::Corpus.new.documents.select { it.bank == "memory" }.to_h { [ it.id, Memory::Reading.sign(it.signature, "full") ] }
+      read = read.drop(1).to_h unless stands
+      kept = restores.join("kept-#{restore(other_copy)["id"]}", "storage", primary)
+      write_rows kept, %w[ events ]
+      memory kept, read.merge("!" => JSON.generate("terms" => Memory::Agreement.terms, "jobs" => [ 7 ]))
+      Backup::Source.open(kept, readonly: false) { |db| db.execute("UPDATE memory_documents SET stored_at = '2026-12-01 10:00:00'") }
+      first_start
+      assert_equal [ read, stands, stands ], [ memory_here, Memory::Agreement.current.present?, Memory::Reading.new.current == "full" ]
+      assert Memory::Agreement.last, "the row stays, to say which jobs have had theirs"
+    end
+  end
+
+  test "its gate says, while such a yes stands, when that one ends" do
+    MemorySetup.current.update!(mode: "full", providers: { "llm" => "anthropic" })
+    copy = other_copy
+    says = -> { in_person { Backup::Restore::Plan.of(copy: copy.name) }.lines.map(&:to_s).include?(I18n.t("restores.gate.memory_yes")) }
+    assert_not says.call
+    Memory::Agreement.give(run: 7)
+    assert says.call
+    MemorySetup.current.update!(mode: "embed")
+    assert_not says.call
+  end
+
   test "asks for no memory sync while memory is off, on either side, or where it would send further than it did" do
     turn_memory_on
     copy = other_copy

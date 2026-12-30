@@ -268,6 +268,19 @@ class Memory::AgreementTest < ActiveSupport::TestCase
     end
   end
 
+  test "covers in a restore every text the bank has as it is here, and none it has otherwise" do
+    read_by_llm
+    rows = Memory::Document.order(:id).map { it.attributes.except("id") }
+    ends = ->(given) { Memory::Agreement.covering(given).find { it["document_id"] == "!" }["state"] == "failed" }
+    assert_not ends.(rows)
+    write_one
+    assert ends.(rows), "one that is written otherwise here"
+    assert_equal rows.reject { it["document_id"] == "!" }, Memory::Agreement.covering(rows).reject { it["document_id"] == "!" }
+
+    without = rows.reject { it["document_id"] == "!" }
+    assert_same without, Memory::Agreement.covering(without)
+  end
+
   test "ends where another process ended it, and only the yes that was read is marked" do
     mode "full"
     Memory::Agreement.give(run: 7)

@@ -57,6 +57,16 @@ class Memory::Agreement
       !!own&.ended? || Brain2::Import.since?(given) || (own.nil? && Backup::Restore.since?(given))
     end
 
+    # The account of a Brain that a restore put this one in the place of: its yes ends unless every document of the memory bank here is there,
+    # as it is here. What only the restored one has was in no cost he saw.
+    def covering(rows)
+      return rows unless rows.any? { it["document_id"] == Memory::Document::AGREED[:document_id] && it["state"] != "failed" }
+
+      there = rows.to_h { [ it.values_at("bank", "document_id"), Memory::Reading.text_of(it["signature"]) ] }
+      covered = Memory::Corpus.new.documents.all? { |document| document.bank != "memory" || there[[ document.bank, document.id ]] == document.signature }
+      covered ? rows : rows.map { it["document_id"] == Memory::Document::AGREED[:document_id] ? it.merge("state" => "failed") : it }
+    end
+
     # Whether the yes of this job was given, and ended.
     def spent?(run) = !!last&.then { it.jobs.include?(run) && (it.ended? || !it.given_in?(run)) }
 

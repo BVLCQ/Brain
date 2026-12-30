@@ -43,7 +43,7 @@ class Backup::Restore::Plan
   end
 
   def lines
-    @lines ||= [ say(back? ? :kept : :copy, name: Gate::Line.id(name), at: at(origin.moment)), newer_copy, incomplete, *losses, *switches, *packages, say(:keeps), say(:restarts), (keys unless back?) ].compact
+    @lines ||= [ say(back? ? :kept : :copy, name: Gate::Line.id(name), at: at(origin.moment)), newer_copy, incomplete, *losses, *switches, *packages, say(:keeps), (say(:memory_yes) if Memory::Agreement.current&.stands?), say(:restarts), (keys unless back?) ].compact
   end
 
   def start(by:)
