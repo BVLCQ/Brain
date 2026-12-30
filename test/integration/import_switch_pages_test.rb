@@ -27,20 +27,20 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     get "/configuracoes/instancia/importar/relatorio"
     assert_select "a[href='#{PAGE}']", text: "Usar o Brain 3…"
     visit
-    assert_select "[data-switch-use] li", 4
-    assert_select "[data-switch-use]", text: /O nome do app e a memória ficam como estão/
+    assert_select "[data-switch-use] li", 5
+    assert_select "[data-switch-use]", text: /passam a se chamar “Brain”.*A memória fica como está: a troca dela ainda não está pronta/m
     assert_empty @machine.calls
 
     press :post
     [ "um backup deste Brain", "Param 3 rotinas do Brain 2", "com.segundo-cerebro.idle.plist", "Sai 1 linha do Brain 2 da agenda", "Fecha a tela do Brain 2", "Auto-sync deste Brain está desligado",
-      "não escreve na pasta do Brain 2", "põe tudo de volta no lugar" ].each { assert_includes shown, it }
+      "O app passa a se chamar “Brain”", "Sai do lugar 1 ícone do Brain 2", "o celular também", "“brain” passa a ser deste Brain", "não escreve na pasta do Brain 2", "põe tudo de volta no lugar" ].each { assert_includes shown, it }
     assert_equal [ @before, 0 ], [ @machine.picture, jobs.count ], "nothing before his yes"
 
     confirm :post
     assert_redirected_to PAGE
     assert_equal [ "brain2.switch", "run_launched" ], Approval.last.then { [ it.command, it.approvable.action ] }
     visit
-    assert_select "#run_#{jobs.sole.id} li", 4
+    assert_select "#run_#{jobs.sole.id} li", 5
     assert_select "#run_#{jobs.sole.id}", text: /Pode sair desta tela/
     assert_select "[data-switch-back] button[disabled]"
     assert_select "[aria-keyshortcuts][disabled]", 0
@@ -48,16 +48,16 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     switch!(jobs.sole)
     visit
     assert_select "[data-switch-back] button[aria-keyshortcuts=v]:not([disabled])"
-    assert_select "[data-switch-standing=alone]", text: /Só o Brain 3.*Guardado à parte: 3 rotinas e 1 linha da agenda.*Auto-sync deste Brain está desligado/m
+    assert_select "[data-switch-standing=alone]", text: /Só este Brain.*Guardado à parte: 3 rotinas, 1 linha da agenda, 1 ícone e o comando dele.*Auto-sync deste Brain está desligado/m
     assert_select "[data-switch-use]", 0
-    assert_select "#run_#{jobs.sole.id} li[data-state=feito]", 4
+    assert_select "#run_#{jobs.sole.id} li[data-state=feito]", 5
     get "/configuracoes/instancia"
     assert_select "[data-instance-switch] a[href='#{PAGE}']"
 
     acting_as(:owner) { Preference.current.change_auto_sync(enabled: true) }
     visit
     press :delete
-    [ "Primeiro, o Auto-sync deste Brain é desligado", "Voltam ao lugar 3 rotinas", "Volta 1 linha", "fica no Brain 3" ].each { assert_includes shown, it }
+    [ "Primeiro, o Auto-sync deste Brain é desligado", "Voltam ao lugar 3 rotinas", "Volta 1 linha", "O app volta a se chamar “Brain 3”", "Volta ao lugar 1 ícone do Brain 2", "“brain” volta a ser do Brain 2", "O que você fez neste Brain fica nele" ].each { assert_includes shown, it }
     confirm :delete
     assert_redirected_to PAGE
     go_back!(jobs.last)
@@ -119,7 +119,7 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     visit
     press :post
     assert_select "[data-gate-act]", text: "Usar o Brain 3 no lugar do Brain 2"
-    assert_includes shown, "Só espera o registro dele num agente que você mude à mão até lá"
+    assert_includes shown, "Só espera o que você mudar à mão até lá"
     switch!
     whole = config.read
     config.write(whole.sub('"type": "stdio"', '"type": "outro"'))
@@ -130,10 +130,10 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     visit
     assert_select "[data-switch-standing=returned_short] [data-switch-owed=changed]", text: /\AO registro do Brain 2 em Claude Code continua guardado aqui: o registro deste Brain foi mudado à mão\. Desfaça essa mudança.*use “Voltar para o Brain 2” de novo\.\z/
     assert_select "[data-switch-lost]", text: "Falta: o registro dele em 1 agente."
-    assert_select "[data-switch-back]", text: /Falta devolver o registro dele a um agente ou mais, e este botão faz só isso/
+    assert_select "[data-switch-back]", text: /Falta devolver o que ainda está guardado aqui, e este botão faz só isso/
     assert_select "[data-switch-back] button[aria-keyshortcuts=v]:not([disabled])"
     on_a_mac { get "/configuracoes/instancia" }
-    assert_select "[data-instance-switch]", text: /O Brain 2 já voltou, mas o registro dele em algum agente não pôde voltar/
+    assert_select "[data-instance-switch]", text: /O Brain 2 já voltou, mas algo dele não pôde voltar ao lugar/
     get "/configuracoes/instancia/desinstalar"
     assert_select "[data-uninstall-brain2]"
     assert_select "[data-uninstall-delete-brain2]", text: /só existe aqui: o registro dele em 1 agente/
@@ -164,7 +164,7 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     asked.call({ delete_brain2: "1" })
     assert_select "[data-uninstall-errors]", text: /digite o nome da pasta/
     assert_select "[data-uninstall-errors]", text: /marque que isso também/, count: 0
-    assert_select "[data-uninstall-delete-brain2]", text: /3 rotinas e 1 linha da agenda/
+    assert_select "[data-uninstall-delete-brain2]", text: /3 rotinas, 1 linha da agenda, 1 ícone e o comando dele/
     Brain2::Aside.place.join("0001/journal.json").write("{")
     get "/configuracoes/instancia/desinstalar"
     assert_select "[data-uninstall-delete-brain2]", text: /não consegue ler/
@@ -254,7 +254,37 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     import_brain2
     switch!
     get "/configuracoes/instancia/desinstalar"
-    assert_select "[data-uninstall-brain2]", text: /guarda rotinas do Brain 2.*volte para ele antes de desinstalar/m
+    assert_select "[data-uninstall-brain2]", text: /guarda o que tirou do lugar do Brain 2.*volte para ele antes de desinstalar/m
+  end
+
+  test "says what of the names is missing, what was left and why, and when what is kept can go back" do
+    import_brain2
+    other = @machine.install_icon("Brain", id: nil, into: Pathname(@harness_machine.root).join("Applications"))
+    switch!
+    visit
+    assert_select "[data-switch-names-left=icon_held]", text: /O app continua a se chamar “Brain 3”.*Completar a troca/
+    assert_select "[data-switch-names-waiting]", 0
+    assert_select "[data-switch-use]", 0
+
+    FileUtils.rm_rf(other)
+    visit
+    assert_select "[data-switch-names-waiting]", text: "Falta trocar o nome do app, do ícone ou do comando."
+    assert_select "[data-switch-use] h2", text: "Completar a troca"
+    switch!
+    visit
+    assert_select "[data-switch-names-waiting], [data-switch-names-left], [data-switch-use]", 0
+
+    theirs = @machine.install_icon("Brain", id: nil)
+    go_back!
+    visit
+    assert_select "[data-switch-standing=returned_short] [data-switch-names-left=icon_occupied]", text: /“Brain”, do Brain 2, continua guardado aqui/
+    assert_select "[data-switch-names-ready]", 0
+    FileUtils.rm_rf(theirs)
+    visit
+    assert_select "[data-switch-names-ready]", text: /já pode voltar/
+    go_back!
+    visit
+    assert_select "[data-switch-standing=returned]"
   end
 
   test "Instância says that Brain 2 is stopped only while it is" do
@@ -328,6 +358,8 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
       @machine.agents.children.each(&:delete)
       @machine.loaded.clear
       @machine.crontab = nil
+      FileUtils.rm_rf(@machine.apps)
+      @machine.instance.short_command_path.delete
     end
 
     def visit = on_a_mac { get(PAGE) }.tap { assert_no_broken_text if response.successful? }

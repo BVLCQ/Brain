@@ -1,0 +1,65 @@
+{
+  "name": "P9-03c-completar",
+  "description": "The same, with that app gone (P9-03c): Completar a troca gives the name.",
+  "seed": "After P9-03c-deixado.json: Applications/Brain.app of no Brain deleted, and the text evidencia-p9-03c-completar in launch-code.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03c-completar"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "wait_for": "[data-switch-names-waiting]"
+    },
+    {
+      "screenshot": "p9-03c-9-completar"
+    },
+    {
+      "click": "[data-command=brain2-switch]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "[data-gate-act]:has-text('Completar a troca')"
+    },
+    {
+      "expect_text": "O app passa a se chamar “Brain”"
+    },
+    {
+      "click": "dialog[open] [data-gate-preview] :text('O app passa a se chamar') >> nth=-1"
+    },
+    {
+      "screenshot": "p9-03c-10-completar-portao"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "body:not(:has([data-switch-names-waiting])):not(:has(dialog[open]))",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "body:not(:has(dialog[open]))"
+    },
+    {
+      "screenshot": "p9-03c-11-completada"
+    }
+  ]
+}

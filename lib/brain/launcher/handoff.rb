@@ -36,7 +36,7 @@ module Brain
             <meta charset="utf-8">
             <meta name="referrer" content="no-referrer">
             <meta http-equiv="refresh" content="0;url=#{link(code, to:)}">
-            <title>#{Instance::NAME}</title>
+            <title>#{@instance.name}</title>
           HTML
         end
       end

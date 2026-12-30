@@ -23,7 +23,8 @@
 #      and the installer says so. It opens Brain at login, unless the owner turned that off (<data>/login-start, P8-04f);
 #   9. the `brain3` command in ~/.local/bin (and `brain`, when no other program has that name) and the app icon, which
 #      runs `brain3 open` (P8-03; spec/08 §3): Brain 3.app on macOS, a .desktop entry on Linux, a Windows shortcut
-#      under WSL2, each named Brain 3 until the switch so it never takes Brain 2's place (B-10);
+#      under WSL2, each named Brain 3 until the switch so it never takes Brain 2's place (B-10). Which name it is now the
+#      release says, from the switch's journal in the data folder (Brain::AppName), and never this script;
 #  10. /up, then `brain3 open`: the browser on a one-time session link, unless BRAIN_INSTALL_NO_OPEN=1.
 #
 # On failure it prints the failure card: the step, its last error line, the log and the one command to retry. The log
@@ -708,7 +709,7 @@ stop_brain() {
     done
     # A Brain still holding its databases would be under the move and db:prepare: stop here, before anything moves.
     if process_running "$_sb_pid"; then
-      err "o Brain (pid $_sb_pid) continua rodando depois de ${_sb_limit}s; feche o Brain 3 e tente de novo. Nada foi mudado nos seus dados."
+      err "o Brain (pid $_sb_pid) continua rodando depois de ${_sb_limit}s; feche-o e tente de novo. Nada foi mudado nos seus dados."
       return 1
     fi
     printf 'parei o Brain que rodava sem serviço (pid %s)\n' "$_sb_pid"
@@ -1108,7 +1109,7 @@ install_launcher() {
   write_command "$BRAIN_COMMAND"
   case $? in
     0) printf 'comando: %s\n' "$BRAIN_COMMAND" ;;
-    2) err "já existe um $BRAIN_COMMAND que não é do Brain 3; renomeie-o e tente de novo"; return 1 ;;
+    2) err "já existe um $BRAIN_COMMAND que não é deste Brain; renomeie-o e tente de novo"; return 1 ;;
     *) err "não consegui escrever $BRAIN_COMMAND"; return 1 ;;
   esac
   # A `brain` elsewhere on PATH (another program's) keeps its name: one in ~/.local/bin, ahead of it, would shadow it.
@@ -1120,14 +1121,19 @@ install_launcher() {
   fi
   case $_il_status in
     0) printf 'comando: %s\n' "$HOME/.local/bin/brain" ;;
-    2) printf 'o comando brain é de outro programa (o Brain 2?); o Brain 3 atende por brain3\n' ;;
-    *) warn "não consegui escrever $HOME/.local/bin/brain; o Brain 3 atende por brain3." ;;
+    2) printf 'o comando brain é de outro programa (o Brain 2?); este Brain atende por brain3\n' ;;
+    *) warn "não consegui escrever $HOME/.local/bin/brain; este Brain atende por brain3." ;;
   esac
   # An icon the system refuses (Windows interop turned off in WSL2, for one) leaves Brain reachable by its command.
   if ! "$BRAIN_COMMAND" icon install; then
-    warn "não consegui criar o ícone do Brain 3; ele abre pelo comando brain3 open, e a próxima instalação tenta de novo."
+    warn "não consegui criar o ícone deste Brain; ele abre pelo comando brain3 open, e a próxima instalação tenta de novo."
   fi
   return 0
+}
+
+# The name to look for, as the installed release says it. One from before the switch gave a name knows only Brain 3.
+app_name() {
+  case "$("$BRAIN_COMMAND" icon name 2>/dev/null </dev/null)" in Brain) printf 'Brain' ;; *) printf 'Brain 3' ;; esac
 }
 
 # `brain3 open` hands the browser its one-time code: never on a command line where the platform allows it, never in the
@@ -1202,7 +1208,8 @@ main() {
 
   write_status ok "$STEP_NAME" "instalada a versão $RELEASE_VERSION na porta $PORT"
   log "Brain 3: instalação terminou"
-  say "Brain 3 instalado. Abra pelo ícone Brain 3."
+  _m_app=$(app_name)
+  say "$_m_app instalado. Abra pelo ícone $_m_app."
 }
 
 main "$@"

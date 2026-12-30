@@ -561,6 +561,12 @@ class InstallerTest < ActiveSupport::TestCase
     assert_equal "Brain 3 instalado. Abra pelo ícone Brain 3.", result.stdout.lines.last.strip
   end
 
+  test "ends with the name that the release says, and with Brain 3 for a release from before the names" do
+    { "Brain" => "Brain", "Brain 3" => "Brain 3", "" => "Brain 3", "erro: comando desconhecido" => "Brain 3" }.each do |said, name|
+      assert_equal "#{name} instalado. Abra pelo ícone #{name}.", install(:linux, "FAKE_APP_NAME" => said).stdout.lines.last.strip, said
+    end
+  end
+
   test "writes brain3, and brain when no other program has that name, each running the release's CLI with the service's Ruby" do
     assert install(:linux).ok?
 
@@ -590,7 +596,7 @@ class InstallerTest < ActiveSupport::TestCase
     result = install(:wsl2, "FAKE_ICON_FAIL" => "1")
 
     assert result.ok?, result.output
-    assert_includes result.stdout, "⚠ não consegui criar o ícone do Brain 3; ele abre pelo comando brain3 open"
+    assert_includes result.stdout, "⚠ não consegui criar o ícone deste Brain; ele abre pelo comando brain3 open"
     assert_includes only_log(@home.join(".local/state/brain")), "stderr: o Windows recusou o atalho"
   end
 
@@ -604,7 +610,7 @@ class InstallerTest < ActiveSupport::TestCase
     assert @home.join(".local/bin/brain").symlink?
     assert_equal "#!/bin/sh\necho brain 2\n", brain2.read
     assert @home.join(".local/bin/brain3").exist?
-    assert_includes only_log(@home.join(".local/state/brain")), "o comando brain é de outro programa (o Brain 2?); o Brain 3 atende por brain3"
+    assert_includes only_log(@home.join(".local/state/brain")), "o comando brain é de outro programa (o Brain 2?); este Brain atende por brain3"
   end
 
   test "leaves the name brain to another program on PATH, which a brain in ~/.local/bin would shadow" do
@@ -615,7 +621,7 @@ class InstallerTest < ActiveSupport::TestCase
     assert result.ok?, result.output
     assert_not @home.join(".local/bin/brain").exist?
     assert @home.join(".local/bin/brain3").exist?
-    assert_includes only_log(@home.join(".local/state/brain")), "o comando brain é de outro programa (o Brain 2?); o Brain 3 atende por brain3"
+    assert_includes only_log(@home.join(".local/state/brain")), "o comando brain é de outro programa (o Brain 2?); este Brain atende por brain3"
   end
 
   test "rewrites its own commands on a second run, and refuses a brain3 that is not its own" do
@@ -628,7 +634,7 @@ class InstallerTest < ActiveSupport::TestCase
 
     refute result.ok?
     assert_includes result.stdout, "«Instalar o ícone e o comando»"
-    assert_includes result.stdout, "que não é do Brain 3"
+    assert_includes result.stdout, "que não é deste Brain"
   end
 
   test "records the service's environment, the owner's alone, for the icon's start without a service manager" do
@@ -1532,6 +1538,7 @@ class InstallerTest < ActiveSupport::TestCase
         SH
         # The release's CLI, run by the brain3 command with the service's Ruby: it records what the installer asked of it.
         stub dir.join("bin/brain"), <<~SH.gsub("$FAKE_STATE", @state.to_s)
+          [ "$*" = "icon name" ] && { printf '%s\\n' "$FAKE_APP_NAME"; exit 0; }
           printf '%s|%s|%s\\n' "$*" "$BRAIN_DATA_DIR" "$BRAIN_APP_DIR" >>"$FAKE_STATE/brain.log"
           [ "$1" = icon ] && [ -n "$FAKE_PRESS" ] && "$FAKE_PRESS" icon
           if [ "$1" = open ] && (: >&9) 2>/dev/null; then touch "$FAKE_STATE/open-lock"; fi

@@ -36,7 +36,7 @@ module Brain
         # `extra` is a plist fragment of its own, for a key whose value is no string.
         def bundle_plist(entries, extra: nil)
           entries = {
-            "CFBundleName" => Instance::NAME, "CFBundleDisplayName" => Instance::NAME, "CFBundleIconFile" => "brain3", "CFBundlePackageType" => "APPL",
+            "CFBundleName" => @instance.name, "CFBundleDisplayName" => @instance.name, "CFBundleIconFile" => "brain3", "CFBundlePackageType" => "APPL",
             "CFBundleShortVersionString" => Constants::VERSION, "CFBundleVersion" => Constants::VERSION, "LSMinimumSystemVersion" => "14.0"
           }.merge(entries)
 
@@ -68,10 +68,11 @@ module Brain
           named.empty? ? raise(Error, "não sei o nome desta distribuição do WSL") : named
         end
 
-        # Every value reaches the script through the environment (WSLENV), none inside it.
+        # Every value reaches the script through the environment (WSLENV), none inside it. PowerShell reads it as if it were typed: a block of several
+        # lines runs only once an empty line comes after it, so one always does.
         def powershell(script, env: {})
           shared = [ @instance.env["WSLENV"], *env.keys ].compact.reject(&:empty?).join(":")
-          @runner.run("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", "-", stdin: script,
+          @runner.run("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", "-", stdin: "#{script}\n\n",
             env: env.merge("WSLENV" => shared, "PATH" => path_with(WINDOWS_TOOLS)), timeout: 60)
         end
 

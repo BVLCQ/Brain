@@ -19,14 +19,23 @@ class Brain::ServerNameTest < ActiveSupport::TestCase
     assert_equal "brain", now
   end
 
+  test "the app's name follows its own moment of the journal, and not the agents'" do
+    assert_equal "Brain 3", app
+    { { "agents_at" => "x" } => "Brain 3", { "names_at" => "x" } => "Brain", { "names_at" => "x", "returned_at" => "y" } => "Brain 3" }.each do |data, expected|
+      journal 1, JSON.generate(data)
+      assert_equal expected, app, data
+    end
+  end
+
   test "a journal that does not read says nothing" do
     [ "{", "[]", "null", "\"x\"", "\xFF" ].each do |text|
       journal 1, text
-      assert_equal "brain3", now, text
+      assert_equal [ "brain3", "Brain 3" ], [ now, app ], text
     end
   end
 
   private
     def now = Brain::ServerName.at(@dir)
+    def app = Brain::AppName.at(@dir)
     def journal(number, text) = @dir.join("brain2-switch", number.to_s.rjust(4, "0")).tap(&:mkpath).join("journal.json").binwrite(text)
 end

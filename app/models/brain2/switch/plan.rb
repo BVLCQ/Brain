@@ -2,8 +2,8 @@
 class Brain2::Switch::Plan
   attr_reader :folder
 
-  def initialize(folder:, now:, wrote:, running:, agents:, switched:)
-    @folder, @now, @wrote, @running, @agents, @switched = folder, now, wrote, running, agents, switched
+  def initialize(folder:, now:, wrote:, running:, agents:, names:, switched:)
+    @folder, @now, @wrote, @running, @agents, @names, @switched = folder, now, wrote, running, agents, names, switched
   end
 
   # Whether Brain 2 is stopped already, and only the part that came later, or an agent, is missing.
@@ -12,16 +12,17 @@ class Brain2::Switch::Plan
   # Whether something was written in Brain 2 since the import: none of it is here.
   def wrote? = @wrote
   def fingerprint = @now["fingerprint"]
-  def to_h = { "folder" => folder, "fingerprint" => fingerprint, "wrote" => wrote?, "auto_sync" => auto_sync?, "running" => @running, "agents" => @agents.map { [ it.place.path, it.act, it.left ] } }
+  def to_h = { "folder" => folder, "fingerprint" => fingerprint, "wrote" => wrote?, "auto_sync" => auto_sync?, "running" => @running, "agents" => @agents.map { [ it.place.path, it.act, it.left ] }, "names" => @names.to_h }
 
   # What an agent may do from here on without asking him again, over everything else.
   def warning = (say(:agents_permissions) if @agents.any?(&:renames?))
 
   # The files of the agents he is told will change.
   def agent_files = @agents.select(&:act).map { it.place.path }
+  def names_found = { "icons" => @names.icons, "app" => @names.app, "command" => @names.command&.to_s }
 
   def lines
-    [ (say(:wrote) if wrote?), say(:copy), *stops, *stays, say(auto_sync? ? :auto_sync_on : :auto_sync_off), *agents, say(:app_name), say(:memory), say(:intact), say(:way_back) ].compact
+    [ (say(:wrote) if wrote?), say(:copy), *stops, *stays, say(auto_sync? ? :auto_sync_on : :auto_sync_off), *agents, *names, say(:memory), say(:intact), say(:way_back) ].compact
   end
 
   private
@@ -46,6 +47,12 @@ class Brain2::Switch::Plan
       [ *named(:agents_go, names_of(going)), *named(:agents_take, names_of(taking)), *named(taking.one? ? :agents_alone_only : :agents_alone, names_of(taking - going)),
         *@agents.select(&:left).map { say(:agents_left, agent: it.place.name, why: Gate::Line.say("brain2_switch.agents.why.#{it.left}")) },
         *(@agents.any?(&:act) ? [ say(:agents_open) ] : [ say(:agents_none) ]) ]
+    end
+
+    def names
+      told = @names.left.any? { |reason, _| reason.in?(%i[ icon_held not_ours ]) }
+      [ (say(@names.app ? :app_name : :app_name_stays) unless told), *named(:icons_take, @names.names), (say("command.#{@names.command}") if @names.command),
+        *@names.left.map { |reason, name| Gate::Line.say("brain2_switch.names.left.#{reason}", **{ name: }.compact) }, *([ say(:app_window), say(:app_pinned) ] if @names.app) ].compact
     end
 
     def names_of(findings) = findings.map { it.place.name }

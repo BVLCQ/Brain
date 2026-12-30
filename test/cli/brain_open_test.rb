@@ -132,10 +132,29 @@ class BrainOpenTest < ActiveSupport::TestCase
     assert_equal [ address_file.readlines(chomp: true).first ], @state.join("key").readlines(chomp: true)
   end
 
+  test "under WSL2 the icon settles its shortcut's name after the switch from Brain 2, and nothing is asked before one" do
+    @data.join("service.env").tap { it.write("PORT=1\n") }.chmod(0o600)
+    in_wsl("open", "--no-update-check")
+    assert_not @state.join("names").exist?
+
+    @data.join("brain2-switch/0001").tap(&:mkpath).join("journal.json").write(%({"names_at":"x"}))
+    in_wsl("open", "--no-update-check")
+    assert_equal "Brain 3|Brain\n", @state.join("names").read
+  end
+
+  test "icon name answers the name to look for, of the icon that is there or of now" do
+    assert_equal [ "Brain 3\n", true ], icon("name").then { |out, _, status| [ out, status.success? ] }
+    @data.join("brain2-switch/0001").tap(&:mkpath).join("journal.json").write(%({"names_at":"x"}))
+    assert_equal "Brain\n", icon("name").first
+    assert_equal 1, icon("outra").last.exitstatus
+  end
+
   private
-    def icon_install
+    def icon_install = icon("install")
+
+    def icon(verb)
       env = { "PATH" => @bin.to_s, "HOME" => @home.to_s, "BRAIN_DATA_DIR" => @data.to_s, "BRAIN_APP_DIR" => @app.to_s, "FAKE_STATE" => @state.to_s, "LANG" => "en_US.UTF-8" }
-      Open3.capture3(env, RbConfig.ruby, CLI, "icon", "install", unsetenv_others: true, chdir: @root.to_s)
+      Open3.capture3(env, RbConfig.ruby, CLI, "icon", verb, unsetenv_others: true, chdir: @root.to_s)
     end
 
     def brain_open(env = {}, update_check: false)
@@ -147,7 +166,7 @@ class BrainOpenTest < ActiveSupport::TestCase
 
     # As under WSL2, whatever computer this is: Windows takes what PowerShell is given, and says nothing.
     def in_wsl(*args)
-      stub "powershell.exe", %(cat >/dev/null; [ -z "$BRAIN3_ADDRESS" ] || printf '%s\\n' "$BRAIN3_ADDRESS" >>"$FAKE_STATE/key")
+      stub "powershell.exe", %(cat >/dev/null; [ -z "$BRAIN3_NAMES" ] || printf '%s\\n' "$BRAIN3_NAMES" >>"$FAKE_STATE/names"; [ -z "$BRAIN3_ADDRESS" ] || printf '%s\\n' "$BRAIN3_ADDRESS" >>"$FAKE_STATE/key")
       stub "wslpath", %(for path; do :; done; printf '%s\\n' "$path")
       env = { "PATH" => @bin.to_s, "HOME" => @home.to_s, "BRAIN_DATA_DIR" => @data.to_s, "BRAIN_APP_DIR" => @app.to_s, "FAKE_STATE" => @state.to_s,
               "WSL_DISTRO_NAME" => "Ubuntu", "LANG" => "en_US.UTF-8", "BRAIN_OPEN_CODE_WAIT" => "1" }

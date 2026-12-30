@@ -29,13 +29,13 @@ class Brain2::Switch::Standing
   end
 
   # What was taken and is still away, and what of Brain 2's is on: `services`, `lines` and `screens`, each with how many.
-  def away = @away ||= look { counted("services" => aside.services_out(@computer).size, "lines" => aside.lines_out(@computer).size, "agents" => out.size) } || {}
+  def away = @away ||= look { counted("services" => aside.services_out(@computer).size, "lines" => aside.lines_out(@computer).size, "agents" => out.size, **aside.names_kept) } || {}
 
   # After the way back: what of it is not in its place, or was on and is not now. nil when nobody can tell.
   def lost
     return @lost if defined?(@lost)
 
-    @lost = look { counted("services" => aside.services_off(@computer).size, "lines" => aside.lines_out(@computer).size, "agents" => out.size) }
+    @lost = look { counted("services" => aside.services_off(@computer).size, "lines" => aside.lines_out(@computer).size, "agents" => out.size, **aside.names_kept) }
   end
 
   # The agents whose entry of Brain 2's a way back that ended did not put back, and why, as they are now.
@@ -55,8 +55,12 @@ class Brain2::Switch::Standing
   def waiting = agents.select(&:act)
   def left = agents.select(&:left)
 
-  # Whether the part of the switch that came later, or one of his agents, still waits for his yes.
-  def incomplete? = switched? && (!aside.agents? || waiting.any?)
+  # The app's name, its icon and the command, in the same way (P9-03c); and after a way back, what of them is still kept, and why.
+  def names = @names ||= (look { Brain2::Names.new(aside.folder, computer: @computer).outward if Brain2::Import.importer } if switched?) || Brain2::Names::Found.new
+  def names_owed = (look { Brain2::Names.new(aside.folder, computer: @computer).homeward(aside) } if aside&.owes?) || Brain2::Names::Found.new
+
+  # Whether a part of the switch that came later, or one of his agents, still waits for his yes.
+  def incomplete? = switched? && (!aside.agents? || waiting.any? || names.any?)
 
   def auto_sync? = AutoSync::Settings.current.enabled?
 

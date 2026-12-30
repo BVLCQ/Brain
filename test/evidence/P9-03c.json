@@ -1,0 +1,147 @@
+{
+  "name": "P9-03c",
+  "description": "Os nomes na troca e na volta (P9-03c), as a drill on a scratch computer: the page, the gate that says what changes its name, the switch, the way to install the window under the new name, the way back with its gate, and Brain 2 back.",
+  "seed": "A scratch Brain as installed (production, a data folder with its own keys, an app folder with versions/ and current holding this branch with its assets built, its own HOME with the brain3 command and the icon made by `brain3 icon install`), with no record in it, the extension Importar do Brain 2 on, and the text evidencia-p9-03c in the data folder's launch-code (mode 0600), which signs in once. The folder is the fictional one, written by `ruby test/support/brain2_folder.rb /tmp/brain-P9-03c/drill/padaria`; never point it at another. In the scratch HOME, that Brain 2's three services and its crontab line, a program of its own that answers `brain serve`, its icon Applications/Brain.app, the link .local/bin/brain to its program, an icon of another folder's Brain 2, and four agents' folders. First on the PATH, stand-ins for launchctl, lsregister, crontab, ps, kill, systemctl and docker that know only those; the computer's own /Applications closed to the server. Made anew before each run; no tool, app or agent of the computer may be reached.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03c"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar"
+    },
+    {
+      "fill": "#import-folder",
+      "value": "/tmp/brain-P9-03c/drill/padaria"
+    },
+    {
+      "click": "[data-command=brain2-import]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-import-verdict]",
+      "timeout": 60000
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "expect_text": "passam a se chamar “Brain”"
+    },
+    {
+      "screenshot": "p9-03c-1-pronta"
+    },
+    {
+      "click": "[data-command=brain2-switch]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "O app passa a se chamar “Brain”"
+    },
+    {
+      "expect_text": "Sai do lugar 1 ícone do Brain 2"
+    },
+    {
+      "expect_text": "quem troca é o navegador"
+    },
+    {
+      "screenshot": "p9-03c-2-portao"
+    },
+    {
+      "click": "dialog[open] [data-gate-preview] :text('Se você prendeu') >> nth=-1"
+    },
+    {
+      "screenshot": "p9-03c-2b-portao-nomes"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-switch-standing=alone]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "body:not(:has(dialog[open]))"
+    },
+    {
+      "expect_text": "1 ícone e o comando dele"
+    },
+    {
+      "screenshot": "p9-03c-3-trocado"
+    },
+    {
+      "goto": "/configuracoes/aparencia?aba=app"
+    },
+    {
+      "wait_for": "#install-app .mockup-window .font-semibold:text-is('Brain')"
+    },
+    {
+      "screenshot": "p9-03c-4-janela"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "click": "[data-command=brain2-back]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "O app volta a se chamar “Brain 3”"
+    },
+    {
+      "expect_text": "Volta ao lugar 1 ícone do Brain 2"
+    },
+    {
+      "click": "dialog[open] [data-gate-preview] :text('A tela do Brain 2 não abre') >> nth=-1"
+    },
+    {
+      "screenshot": "p9-03c-5-volta-portao"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-switch-standing=returned]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "body:not(:has(dialog[open]))"
+    },
+    {
+      "screenshot": "p9-03c-6-voltou"
+    }
+  ]
+}

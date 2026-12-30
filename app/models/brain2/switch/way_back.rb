@@ -1,17 +1,17 @@
 # What "Voltar para o Brain 2" does, as he reads it before his yes. It needs no extension: what was kept says it all. Once the way back ended, it is only
 # about the agents whose entry is still kept: the routines, the crontab and this Brain's Auto-sync stay as he has them.
 class Brain2::Switch::WayBack
-  def initialize(aside, agents)
-    @aside, @agents = aside, agents
+  def initialize(aside, agents, names)
+    @aside, @agents, @names = aside, agents, names
   end
 
   def to_h = { "folder" => @aside.folder, "services" => services, "lines" => crontab, "auto_sync" => auto_sync?,
-    "agents" => @agents.map { [ it.place.path, it.act, it.left ] } }
+    "agents" => @agents.map { [ it.place.path, it.act, it.left ] }, "names" => @names.to_h }
 
   def lines
     if @aside.open?
-      [ (say(:auto_sync) if auto_sync?), *(named(:services, services) if services.any?), (say(:crontab, count: crontab.size) if crontab.any?), *agents, say(:screen), say(:stays), say(:not_there), say(:again) ].compact
-    else [ say(:rest), *agents ]
+      [ (say(:auto_sync) if auto_sync?), *(named(:services, services) if services.any?), (say(:crontab, count: crontab.size) if crontab.any?), *agents, *names, say(:screen), say(:stays), say(:not_there), say(:again) ].compact
+    else [ say(:rest), *agents, *names ]
     end
   end
 
@@ -24,6 +24,11 @@ class Brain2::Switch::WayBack
       going, giving = @agents.select(&:renames?), @agents.select { it.act.in?(%i[ both give ]) }
       [ *named(:agents_go, names_of(going)), *named(:agents_give, names_of(giving)), *@agents.select(&:left).map { left_line(it) },
         (say(:agents_permissions) if going.any?), (say(:agents_open) if @agents.any?(&:act)) ].compact
+    end
+
+    def names
+      [ (say(:app_name) if @names.app), *named(:icons_give, @names.names), (say("command.#{@names.command}") if @names.command),
+        *@names.left.map { |reason, name| Gate::Line.say("brain2_switch.names.left.#{reason}", **{ name: }.compact) } ].compact
     end
 
     def left_line(finding)

@@ -132,11 +132,11 @@ class Brain::Launcher::MacBrowsersTest < ActiveSupport::TestCase
       end
     end
 
-    assert_equal chrome, browsers(runner).installed_app(origin: "http://127.0.0.1:8791", name: "Brain 3")
+    assert_equal chrome, browsers(runner).installed_app(origin: "http://127.0.0.1:8791", names: [ "Brain", "Brain 3" ])
 
     FileUtils.rm_rf(chrome)
-    assert_equal safari, browsers(runner).installed_app(origin: "http://127.0.0.1:8791", name: "Brain 3")
-    assert_nil browsers(runner).installed_app(origin: "http://127.0.0.1:8790", name: "Outro")
+    assert_equal safari, browsers(runner).installed_app(origin: "http://127.0.0.1:8791", names: [ "Brain", "Brain 3" ])
+    assert_nil browsers(runner).installed_app(origin: "http://127.0.0.1:8790", names: [ "Outro" ])
   end
 
   test "compiles every script it sends, on macOS" do

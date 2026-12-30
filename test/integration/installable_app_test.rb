@@ -10,7 +10,7 @@ class InstallableAppTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     manifest = response.parsed_body
-    assert_equal Brain::Launcher::Instance::NAME, manifest["name"]
+    assert_equal "Brain 3", manifest["name"]
     assert_equal "Brain 3", manifest["short_name"]
     assert_equal [ "standalone", "/", "/", "/" ], manifest.values_at("display", "start_url", "scope", "id")
     assert_equal [ [ "/icon.png", "512x512" ] ], manifest["icons"].map { it.values_at("src", "sizes") }
@@ -21,6 +21,18 @@ class InstallableAppTest < ActionDispatch::IntegrationTest
       assert_equal [ size, size ], png[16, 8].unpack("NN"), "#{icon["src"]} is not #{icon["sizes"]}"
     end
     assert_equal Brain::Launcher::Icon::ICON_PNG, Rails.root.join("public/icon.png"), "the installed app's icon is not the launcher's"
+  end
+
+  test "after the switch from Brain 2 the manifest and the way to install say Brain, for the same app" do
+    get pwa_manifest_path(format: :json)
+    before = response.parsed_body
+    @health_machine.data_dir.join("brain2-switch/0001").tap(&:mkpath).join("journal.json").write(%({"names_at":"x"}))
+    get pwa_manifest_path(format: :json)
+    assert_equal before.merge("name" => "Brain", "short_name" => "Brain"), response.parsed_body
+
+    get dev_session_path
+    get "/configuracoes/aparencia?aba=app"
+    assert_select "#install-app .mockup-window .font-semibold", text: "Brain"
   end
 
   test "links the manifest from every page, signed in or not" do

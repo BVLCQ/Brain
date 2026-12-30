@@ -27,6 +27,42 @@ class FakeBrain2Machine
     open_bridge
   end
 
+  # This Brain as its installer leaves it on a Mac: its command, its icon and the window's address (P9-03c). And Brain 2's own: its icon among the system's
+  # apps, and the link that its command is.
+  def install_names(brain = instance)
+    @home.join(".local/bin").mkpath
+    brain.command_path.write("#!/bin/sh\n# brain3-command: the installed Brain\nBRAIN_DATA_DIR='#{brain.data_dir}'\n")
+    brain.command_path.chmod(0o755)
+    Brain::Launcher::Icon.new(brain, runner: self).install
+    Brain::Launcher::StartLink.new(brain, runner: self).register
+    install_icon
+    brain.short_command_path.make_symlink(@brain2.join("brain"))
+    @calls.clear
+  end
+
+  def instance(os = "darwin") = Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => Health::Checks.machine.data_dir.to_s }, home: @home, host_os: os, kernel_release: "")
+  def apps = @home.join("System/Applications")
+
+  # A Mac icon as `brain app install` writes it, of this Brain 2 or of another folder; `id` nil for one of no Brain.
+  def install_icon(name = "Brain", folder: @brain2, id: "app.segundo-cerebro.painel", into: apps)
+    contents = into.join("#{name}.app/Contents").tap(&:mkpath)
+    contents.join("Info.plist").write(<<~XML)
+      <?xml version="1.0" encoding="UTF-8"?>
+      <plist version="1.0"><dict><key>CFBundleIdentifier</key>
+      <string>#{id || "com.exemplo.brain"}</string>
+      <key>SegundoCerebroHome</key>
+      <string>#{CGI.escapeHTML(folder.to_s)}</string></dict></plist>
+    XML
+    contents.join("MacOS").tap(&:mkpath).join("Brain").tap { it.write("#!/bin/sh\n"); it.chmod(0o755) }
+    contents.dirname
+  end
+
+  # What he sees of either Brain: each file of the apps and of the commands, with its mode, or where it leads.
+  def names
+    [ apps, @home.join("Applications"), @home.join(".local/bin") ].flat_map { |place| place.glob("**/*", File::FNM_DOTMATCH) }.reject { it.directory? && !it.symlink? }
+      .to_h { [ it.relative_path_from(@home).to_s, it.symlink? ? it.readlink.to_s : [ it.binread, it.stat.mode ] ] }
+  end
+
   def plist(label, folder: @brain2)
     <<~XML
       <?xml version="1.0" encoding="UTF-8"?>
@@ -41,7 +77,7 @@ class FakeBrain2Machine
   def open_bridge(pid: 4242, command: "/usr/bin/python3 #{@brain2}/brain serve --port 8787") = @processes[pid] = command
 
   # Whether everything of Brain 2 runs, or stands, as `install_all` left it.
-  def picture = { files: agents.glob("*").to_h { [ it.basename.to_s, [ it.binread, it.stat.mode ] ] }, loaded: loaded.to_set.dup, crontab: }
+  def picture = { files: agents.glob("*").to_h { [ it.basename.to_s, [ it.binread, it.stat.mode ] ] }, loaded: loaded.to_set.dup, crontab:, names: }
 
   # `before` is called before each command, as a power cut would come.
   def run(*argv, stdin: nil, **)
@@ -64,6 +100,9 @@ class FakeBrain2Machine
       in [ "launchctl", "print", %r{\Agui/\d+/(.+)\z} ] then answer(loaded.include?($1))
       in [ "launchctl", "bootout", %r{\Agui/\d+/(.+)\z} ] then answer(loaded.delete?($1).present?)
       in [ "launchctl", "bootstrap", %r{\Agui/\d+\z}, path ] then answer(File.file?(path) && loaded.add?(label_in(Pathname(path))).present?)
+      in [ "plutil", "-extract", "CFBundleIdentifier", "raw", "-o", "-", path ] then File.file?(path) ? answer(true, File.read(path)[%r{CFBundleIdentifier</key>\s*<string>(.*?)<}, 1].to_s) : answer(false)
+      in [ "lsregister", "-f" | "-u", _ ] then answer(true)
+      in [ "powershell.exe", *_ ] then answer(true)
       in [ "crontab", "-l" ] then crontab ? answer(true, crontab) : answer(false, "", 1)
       in [ "crontab", "-" ] then @crontab = stdin; answer(true)
       in [ "ps", "xww", "-o", "pid=,command=" ] then answer(true, processes.map { |pid, command| "#{pid.to_s.rjust(5)} #{command}\n" }.join)

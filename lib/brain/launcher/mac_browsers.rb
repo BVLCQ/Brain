@@ -72,9 +72,10 @@ module Brain
         JS
       end
 
-      # The installed Brain app for this origin, if the owner installed one (Chrome, Edge or Safari).
-      def installed_app(origin:, name:)
-        chromium_app(origin) || safari_app(name)
+      # The installed Brain app for this origin, if the owner installed one (Chrome, Edge or Safari). Safari does not say the address in its app and never
+      # changes its name, so one made before the switch is found by the first of `names`, which is nobody else's, and one made after it by the other.
+      def installed_app(origin:, names:)
+        chromium_app(origin) || names.lazy.filter_map { safari_app(it) }.first
       end
 
       # Opens `url` in that app's own window, through Launch Services.

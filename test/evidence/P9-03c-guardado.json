@@ -1,0 +1,69 @@
+{
+  "name": "P9-03c-guardado",
+  "description": "An icon that cannot go back (P9-03c): the step, the page and Desinstalar say that it is still kept.",
+  "seed": "After P9-03c-completar.json: another program's app at Applications/Painel.app, and the text evidencia-p9-03c-guardado in launch-code.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03c-guardado"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "click": "[data-command=brain2-back]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "continua guardado aqui: já há outro no lugar dele"
+    },
+    {
+      "click": "dialog[open] [data-gate-preview] :text('continua guardado aqui') >> nth=-1"
+    },
+    {
+      "screenshot": "p9-03c-12-volta-ocupada"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-switch-standing=returned_short] [data-switch-names-left=icon_occupied]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "body:not(:has(dialog[open]))"
+    },
+    {
+      "wait_for": "[data-switch-back] button:not([disabled])",
+      "timeout": 30000
+    },
+    {
+      "screenshot": "p9-03c-13-guardado"
+    },
+    {
+      "goto": "/configuracoes/instancia/desinstalar"
+    },
+    {
+      "wait_for": "[data-uninstall-delete-brain2]"
+    },
+    {
+      "screenshot": "p9-03c-14-desinstalar"
+    }
+  ]
+}

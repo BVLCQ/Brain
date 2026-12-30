@@ -7,7 +7,8 @@
 # No copy of a routine is ever deleted.
 #
 # Of his agents it has only Brain 2's own entry in each, and whether Brain has the name `brain` now (P9-03b, Brain::ServerName). An entry is here
-# exactly while it is not back in its agent, so a journal that the way back closed may still have some: `owes?`.
+# exactly while it is not back in its agent, so a journal that the way back closed may still have some: `owes?`. The same goes for Brain 2's icons, which are
+# moved here whole, and for the link that its `brain` command was (P9-03c).
 class Brain2::Aside
   PLACE, JOURNAL = "brain2-switch", "journal.json"
 
@@ -61,13 +62,20 @@ class Brain2::Aside
   # Whether the switch went through them: from then on a new one connects as `brain`.
   def agents? = open? && !unread? && @data["agents_at"].present?
 
-  # Whether the way back ended with an agent's entry still here, and whether a way back has anything to do.
-  def owes? = !open? && registrations.positive?
+  # Brain 2's icons, by the place each had and the name it is kept under, and the command `brain`: the link it was, or that this switch made it.
+  def icons = @data["icons"].to_h
+  def icon_here?(path) = icons.key?(path) && @place.join(icons[path]).exist?
+  def command = @data["command"]
+  def names? = open? && !unread? && @data["names_at"].present?
+
+  # Whether the way back ended with something still here, and whether a way back has anything to do.
+  def owes? = !open? && (registrations.positive? || names_kept.any?)
   def way_back? = open? || owes?
 
   # Whether something of Brain 2's is here, and maybe nowhere else, and how much.
   def keeps? = unread? || kept.any?
-  def kept = (open? ? { "services" => services.size, "lines" => lines.size } : {}).merge("agents" => registrations).select { |_, count| count.positive? }
+  def kept = (open? ? { "services" => services.size, "lines" => lines.size } : {}).merge("agents" => registrations, **names_kept).select { |_, count| count.positive? }
+  def names_kept = { "icons" => icons.size, "command" => command&.key?("link") ? 1 : 0 }.select { |_, count| count.positive? }
 
   # What is not in its place now, by name, and how many lines.
   def services_out(computer) = services.reject { File.exist?(computer.path(it)) }
@@ -109,15 +117,40 @@ class Brain2::Aside
     save
   end
 
-  # Another switch, in this same journal: the routines are back since the last one, and what his agents still wait for stays.
+  # The icon itself comes here, once the journal says where from. Answers whether it did; one the system does not let go is not said to be here.
+  def take_icon(path, computer)
+    number = @place.glob("[0-9]*").map { it.basename.to_s.to_i }.max.to_i + 1
+    before, kept = icons, "#{number}-#{File.basename(path)}.kept"
+    keep_icons(before.merge(path => kept))
+    computer.move(path, @place.join(kept).to_s).tap { |went| keep_icons(before.reject { |place, name| place == path && !@place.join(name).exist? }) unless went }
+  end
+
+  def give_icon(path, computer) = computer.move(@place.join(icons[path]).to_s, path) && forget_icon(path)
+  def forget_icon(path) = keep_icons(icons.except(path))
+
+  # `made` is false until the command is there: from then on, one that is not was taken away by him.
+  def keep_command(kept)
+    @data["command"] = kept
+    @data.compact!
+    save
+  end
+
+  def made_command? = command.to_h["made"] == true
+
+  # Another switch, in this same journal: the routines are back since the last one, and what still waits to go back stays.
   def begin_again(folder)
-    @data = { "folder" => folder, "began_at" => Time.current.iso8601, "services" => {}, "agents" => agents.transform_values { it.merge("owed" => true) } }
+    @data = { "folder" => folder, "began_at" => Time.current.iso8601, "services" => {}, "agents" => agents.transform_values { it.merge("owed" => true) },
+      "icons" => icons, "command" => (command if command&.key?("link")) }.compact
     tap(&:save)
   end
 
   def agents_passed = close(:agents)
   # The first thing of the way back, so an agent connected from here on gets the name that stays.
   def agents_returning = @data.delete("agents_at") && save
+
+  # The same of the app's name (Brain::AppName).
+  def named = close(:names)
+  def names_returning = @data.delete("names_at") && save
 
   def switched = close(:switched)
   # The end of the way back, when it was, and of the agents only those of these files, which are not back.
@@ -155,6 +188,11 @@ class Brain2::Aside
 
   private
     def journal = @place.join(JOURNAL).to_s
+
+    def keep_icons(icons)
+      @data["icons"] = icons
+      save
+    end
 
     def close(moment)
       @data["#{moment}_at"] = Time.current.iso8601

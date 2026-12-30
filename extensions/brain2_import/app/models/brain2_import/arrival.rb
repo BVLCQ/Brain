@@ -54,6 +54,10 @@ module Brain2Import
       # Whether a server an agent has under Brain 2's name is this one's, by what the Core read of its entry and nothing else of the file (P9-03b).
       def registered?(folder, command:, args:, home:, &) = Running.new(folder).registered?(command, args, home, &)
 
+      # Whether an icon opens this one, by the text the Core read inside it, and whether a program is its `brain`, by where it leads (P9-03c).
+      def icon?(folder, text) = Running.new(folder).icon?(text)
+      def program?(folder, path, &) = Running.new(folder).program?(path, &)
+
       # Which keys his Brain 2 has, by name: what each one opened there, whether its two files say the same of it, and how many
       # lines are not shown. Never a value. `hosts` are each provider's own; `stamp` binds his yes to it.
       def keys(folder, hosts:)

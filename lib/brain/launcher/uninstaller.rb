@@ -16,7 +16,7 @@ module Brain
     #
     # - `service`: the login service, unregistered and stopped, and before it the address by which the installed window starts
     #   Brain (StartLink): a press during the removal would bring it back;
-    # - `icon`: Brain 3.app, the brain3.desktop entry, or the Windows shortcut;
+    # - `icon`: Brain 3.app or Brain.app, the brain3.desktop entry, or the Windows shortcut;
     # - `command`: ~/.local/bin/brain3, and ~/.local/bin/brain when it is Brain 3's;
     # - `versions`: the app folder, with every version and `current`.
     #
@@ -34,17 +34,6 @@ module Brain
       Error = Class.new(StandardError)
 
       ITEMS = %w[ service icon command versions ].freeze
-
-      # The Windows shortcut goes only when it is Brain 3's (its description is the mark Icon gave it).
-      REMOVE_SHORTCUT = <<~PS1
-        $ErrorActionPreference = 'Stop'
-        $desktop = [Environment]::GetFolderPath('Desktop')
-        $path = Join-Path $desktop ($env:BRAIN3_NAME + '.lnk')
-        if (Test-Path -LiteralPath $path) {
-          $shell = New-Object -ComObject WScript.Shell
-          if ($shell.CreateShortcut($path).Description -eq $env:BRAIN3_MARK) { Remove-Item -LiteralPath $path }
-        }
-      PS1
 
       # Seconds given to a start already on its way: Brain answers by then, since its page asked for this.
       START_WAIT = 5
@@ -175,31 +164,10 @@ module Brain
 
         def service = Service.new(@instance, runner: @runner, up: -> { false })
 
-        def remove_icon
-          icon = Icon.new(@instance, runner: @runner)
-          case @instance.os
-          when :macos
-            bundle = icon.app_bundle
-            ours = @runner.run("plutil", "-extract", "CFBundleIdentifier", "raw", "-o", "-", bundle.join("Contents/Info.plist"), timeout: 3)
-            return false unless bundle.exist? && ours.ok? && ours.out.strip == Icon::BUNDLE_ID
-
-            FileUtils.rm_rf(bundle)
-            true
-          when :wsl
-            @runner.run("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", "-", stdin: REMOVE_SHORTCUT,
-              env: { "BRAIN3_NAME" => Instance::NAME, "BRAIN3_MARK" => Icon::SHORTCUT_DESCRIPTION,
-                "WSLENV" => [ @instance.env["WSLENV"], "BRAIN3_NAME", "BRAIN3_MARK" ].compact.reject(&:empty?).join(":") }, timeout: 60).ok?
-          else
-            entry = icon.desktop_entry
-            return false unless entry.file? && entry.read.include?(Icon::DESKTOP_MARK)
-
-            entry.delete
-            true
-          end
-        end
+        def remove_icon = Icon.new(@instance, runner: @runner).remove
 
         def remove_commands
-          [ Instance::COMMAND, "brain" ].map { @instance.home.join(".local/bin", it) }.select { @instance.command_owner(it) == :ours }.each(&:delete).any?
+          [ @instance.command_path, @instance.short_command_path ].select { @instance.command_owner(it) == :ours }.each(&:delete).any?
         end
 
         def remove_data

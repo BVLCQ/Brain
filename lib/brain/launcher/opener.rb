@@ -35,8 +35,8 @@ module Brain
       RESTORE_WEDGED = "Uma restauração está segurando o Brain fechado e parou de dar notícias. Ele abre quando ela terminar; se nada mudar, " \
         "reinicie o computador e clique no ícone de novo: o Brain fica inteiro, o de antes ou o restaurado, sem apagar nada."
       BUSY = {
-        update: "O #{Instance::NAME} está sendo atualizado agora. Não vou ligá-lo no meio da atualização; abro a tela Atualização assim que ele responder.",
-        restore: "O #{Instance::NAME} está sendo restaurado agora. Não vou ligá-lo no meio da troca; abro assim que ele responder."
+        update: "O %{app} está sendo atualizado agora. Não vou ligá-lo no meio da atualização; abro a tela Atualização assim que ele responder.",
+        restore: "O %{app} está sendo restaurado agora. Não vou ligá-lo no meio da troca; abro assim que ele responder."
       }.freeze
       UNFINISHED = {
         update: "A atualização ainda não terminou. Clique no ícone de novo daqui a pouco.",
@@ -87,7 +87,7 @@ module Brain
           tell wedged_text(what)
           1
         else
-          tell "O #{Instance::NAME} não respondeu em #{@instance.base_url}. O registro dele está em #{@instance.log_file}."
+          tell "O #{@instance.name} não respondeu em #{@instance.base_url}. O registro dele está em #{@instance.log_file}."
           1
         end
       end
@@ -106,7 +106,7 @@ module Brain
             return false
           end
 
-          @err.puts BUSY.fetch(what)
+          @err.puts format(BUSY.fetch(what), app: @instance.name)
           deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + @update_wait
           while @service.updating? && !@service.up?
             if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
@@ -133,9 +133,9 @@ module Brain
         # notify-send exits at once; zenity's dialog waits for a click, so it runs detached. Neither one goes through a shell,
         # and a missing one is a failed result, never an error.
         def notify(text)
-          return if @runner.run("notify-send", "--app-name=#{Instance::NAME}", "--", Instance::NAME, text, timeout: 5, output: false).ok?
+          return if @runner.run("notify-send", "--app-name=#{@instance.name}", "--", @instance.name, text, timeout: 5, output: false).ok?
 
-          @runner.spawn_detached("zenity", "--error", "--no-markup", "--title=#{Instance::NAME}", "--text=#{text}")
+          @runner.spawn_detached("zenity", "--error", "--no-markup", "--title=#{@instance.name}", "--text=#{text}")
         end
 
         # Why Brain stayed closed after an update or a restore it could not settle, with the folders that hold the data
@@ -190,7 +190,7 @@ module Brain
             _, family, pid = found
             hand_over { |link| @browsers.navigate(family, pid, prefix: "#{@instance.base_url}/", url: link) || @browsers.open_url(link) }
           else
-            app = @browsers.installed_app(origin: @instance.base_url, name: Instance::NAME)
+            app = @browsers.installed_app(origin: @instance.base_url, names: [ AppName::FIRST, @instance.name ].uniq)
             hand_over { |link| (app && @browsers.open_in_app(app, link)) || @browsers.open_url(link) }
           end
         end

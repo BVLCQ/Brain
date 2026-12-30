@@ -6,7 +6,7 @@ require_relative "../../support/switching"
 class Brain2::SwitchTest < ActiveSupport::TestCase
   include Switching
 
-  DONE = %w[ feito feito feito feito ].freeze
+  DONE = %w[ feito feito feito feito feito ].freeze
 
   setup { import_brain2 }
 
@@ -16,10 +16,10 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
 
     run = switch!
     assert_equal [ "concluido", DONE ], [ run.status, run.steps.map(&:state) ], run.steps.filter_map(&:message).to_s
-    assert_equal [ {}, Set[], "MAILTO=\"\"\n0 7 * * * /bin/date\n", {} ], [ *@machine.picture.values, @machine.processes ]
-    assert_equal [ "alone", { "services" => 3, "lines" => 1 }, {} ], standing.then { [ it.state, it.away, it.on ] }
+    assert_equal [ {}, Set[], "MAILTO=\"\"\n0 7 * * * /bin/date\n", {} ], [ *@machine.picture.values_at(:files, :loaded, :crontab), @machine.processes ]
+    assert_equal [ "alone", { "services" => 3, "lines" => 1, "icons" => 1, "command" => 1 }, {} ], standing.then { [ it.state, it.away, it.on ] }
     assert_equal 1, folder.path.children.count { it.basename.to_s.start_with?("brain-backup-") }, "the copy he was promised"
-    assert_equal [ { "agents" => 0, "lines" => 1, "services" => 3 } ], events("run_brain2_set_aside").map(&:particulars)
+    assert_equal [ { "agents" => 0, "icons" => 1, "lines" => 1, "services" => 3 } ], events("run_brain2_set_aside").map(&:particulars)
 
     acting_as(:owner) { Preference.current.change_auto_sync(enabled: true) }
     back = go_back!
@@ -95,7 +95,7 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
 
     switch!
     go_back!
-    assert_equal %w[ crontab kill launchctl ps ], @machine.calls.map(&:first).uniq.sort
+    assert_equal %w[ crontab kill launchctl lsregister plutil ps ], @machine.calls.map(&:first).uniq.sort
     assert_equal [ %w[ kill -TERM 4242 ] ], @machine.calls.select { it.first == "kill" }, "asked to end, never forced"
   end
 

@@ -14,7 +14,7 @@ class Brain::Launcher::OpenerTest < ActiveSupport::TestCase
 
     def focus(prefix:, signed_out_title:) = (@asked << [ :focus, prefix, signed_out_title ]) && @focus
     def navigate(family, pid, prefix:, url:) = (@asked << [ :navigate, family, pid, url ]) && @navigates
-    def installed_app(origin:, name:) = (@asked << [ :installed_app, origin, name ]) && @app
+    def installed_app(origin:, names:) = (@asked << [ :installed_app, origin, names ]) && @app
     def open_in_app(app, url) = (@asked << [ :open_in_app, app, url ]) && @opens
     def open_url(url) = (@asked << [ :open_url, url ]) && @opens
   end
@@ -62,7 +62,7 @@ class Brain::Launcher::OpenerTest < ActiveSupport::TestCase
     app = @home.join("Applications/Chrome Apps.localized/Brain 3.app")
     with_app = FakeBrowsers.new(app:)
     assert_equal 0, open(:macos, browsers: with_app)
-    assert_equal [ :installed_app, "http://127.0.0.1:8794", "Brain 3" ], with_app.asked[1]
+    assert_equal [ :installed_app, "http://127.0.0.1:8794", [ "Brain 3" ] ], with_app.asked[1]
     assert_equal :open_in_app, with_app.asked.last.first
     assert_equal app, with_app.asked.last[1]
 
@@ -70,6 +70,13 @@ class Brain::Launcher::OpenerTest < ActiveSupport::TestCase
     assert_equal 0, open(:macos, browsers: without)
     assert_equal :open_url, without.asked.last.first
     assert_match %r{/session/new\?code=[A-Za-z0-9]{43}\z}, without.asked.last.last
+  end
+
+  test "after the switch from Brain 2, says Brain, and still finds a Safari window from before it" do
+    data.join("brain2-switch/0001").tap(&:mkpath).join("journal.json").write(%({"names_at":"x"}))
+    browsers = FakeBrowsers.new
+    assert_equal 0, open(:macos, browsers:)
+    assert_equal [ :installed_app, "http://127.0.0.1:8794", [ "Brain 3", "Brain" ] ], browsers.asked[1]
   end
 
   test "voids the code when no browser took it, and says where Brain is" do

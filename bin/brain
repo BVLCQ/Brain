@@ -5,7 +5,7 @@
 # library only: it never loads Rails or Bundler, so it starts fast and needs nothing installed beside Ruby.
 #
 # Every command comes from the catalog Brain serves (`GET /commands.json`); the CLI adds only its own subcommands
-# (commands, health, auth login, open, start, icon install, mcp, skill install, extensions). Output is the JSON envelope by default, `--md` for a person
+# (commands, health, auth login, open, start, icon install and name, mcp, skill install, extensions). Output is the JSON envelope by default, `--md` for a person
 # and `--quiet` for `data` alone, and the exit code follows `error.code` (Brain::Cli::Failure::EXIT_CODES). The token is
 # read from the config, BRAIN_TOKEN or a file only its owner reads, never from the command line, and never printed.
 #
@@ -206,7 +206,12 @@ module BrainCli
       when "auth" then words == [ "auth", "login" ] ? run_auth_login(args, rest.drop(2)) : usage
       when "open" then words == [ "open" ] ? run_open(rest.drop(1)) : usage
       when "start" then words == [ "start" ] && rest.size == 1 ? run_start : usage
-      when "icon" then words == [ "icon", "install" ] && rest.size == 2 ? run_icon_install : usage
+      when "icon"
+        case rest.size == 2 && words
+        when %w[ icon install ] then run_icon_install
+        when %w[ icon name ] then run_icon_name
+        else usage
+        end
       when "mcp" then words == [ "mcp" ] && rest.size == 1 ? run_mcp(args) : usage
       when "extensions" then run_extensions(args, rest.drop(1))
       when "skill" then words == [ "skill", "install" ] ? run_skill_install(args, rest.drop(2)) : usage
@@ -354,11 +359,12 @@ module BrainCli
     1
   end
 
-  # Under WSL2 the service may not reach Windows, so a Brain updated there may still have no address (StartLink): the icon,
-  # which Windows itself runs, gives it one.
+  # Under WSL2 the service may not reach Windows, so a Brain updated there may still have no address (StartLink), and one that switched from Brain 2 the
+  # icon of the other name: the icon, which Windows itself runs, gives it both.
   def register_with_windows(instance, runner)
     link = Brain::Launcher::StartLink.new(instance, runner:) if instance.wsl? && instance.service_env_path.file?
     link.register if link && !link.address
+    Brain::Launcher::Icon.new(instance, runner:).follow if link && instance.data_dir.join("brain2-switch").directory?
   rescue Brain::Launcher::StartLink::Error, SystemCallError
     nil
   end
@@ -404,16 +410,28 @@ module BrainCli
   # The installer's step "Instalar o ícone" (spec/08 §2 step 6).
   def run_icon_install
     outcome = Brain::Launcher::Icon.new(Brain::Launcher::Instance.new, runner: Brain::Launcher::Runner.new).install
-    if outcome.installed?
-      puts "ícone: #{outcome.path}"
-    else
-      warn "aviso: já existe um #{File.basename(outcome.path.to_s.tr("\\", "/"))} que não é do Brain 3; deixei-o como está, e o Brain 3 abre pelo comando #{Brain::Launcher::Instance::COMMAND} open."
+    puts "ícone: #{outcome.path}" if outcome.installed?
+    if outcome.occupied
+      warn "aviso: já existe um #{file_name(outcome.occupied)} que não é deste Brain; deixei-o como está, e este Brain abre " +
+        (outcome.installed? ? "pelo ícone #{file_name(outcome.path).delete_suffix(File.extname(outcome.path.to_s))}." : "pelo comando #{Brain::Launcher::Instance::COMMAND} open.")
     end
     register_start_link
     0
   rescue Brain::Launcher::Icon::Error, SystemCallError => e
     warn Terminal.clean(e.message)
     1
+  end
+
+  def file_name(path) = File.basename(path.to_s.tr("\\", "/"))
+
+  # What the installer says at its end: the name of the icon to look for, or of the app when there is none.
+  def run_icon_name
+    instance = Brain::Launcher::Instance.new
+    puts Brain::Launcher::Icon.new(instance, runner: Brain::Launcher::Runner.new).there.first || instance.name
+    0
+  rescue Brain::Launcher::Icon::Error, SystemCallError
+    puts instance.name
+    0
   end
 
   # The same step's second half: the window's own way to start Brain. Without it Brain works, and its icon starts it.
@@ -445,7 +463,7 @@ module BrainCli
       warn "aviso: o Brain não disse quais extensões estão ligadas. #{Terminal.clean(reason)}"
       warn "Ficaram como estavam as skills das extensões: #{outcome.kept.join(", ")}." if outcome.kept.any?
       warn "Ficaram de fora as skills das extensões: #{outcome.left_out.join(", ")}." if outcome.left_out.any?
-      warn unauthorized ? "Autorize este terminal com `#{Brain::Launcher::Instance::COMMAND} auth login` e rode de novo." : "Com o Brain aberto, e da versão deste comando, rode de novo."
+      warn unauthorized ? "Autorize este terminal com `#{Brain::Launcher::Instance.new.typed_command} auth login` e rode de novo." : "Com o Brain aberto, e da versão deste comando, rode de novo."
     elsif (others = names - shipped.keys).any?
       warn "aviso: este comando é de outra versão do Brain e não tem a skill de: #{others.join(", ")}."
     end

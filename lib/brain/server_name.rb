@@ -15,12 +15,16 @@ module Brain
 
     module_function
 
-    def at(data_dir)
+    def at(data_dir) = switched?(data_dir, "agents_at") ? Constants::SWITCHED_MCP_SERVER_NAME : Constants::MCP_SERVER_NAME
+
+    # Whether the newest journal says that the switch did this part (`agents_at`, or `names_at` for Brain::AppName), and the way back did not end. One that
+    # does not read says nothing.
+    def switched?(data_dir, part)
       newest = Dir.glob(File.join(data_dir.to_s, JOURNALS)).max_by { File.basename(File.dirname(it)).to_i }
       journal = JSON.parse(File.read(newest, encoding: "UTF-8")) if newest
-      journal && journal["agents_at"] && !journal["returned_at"] ? Constants::SWITCHED_MCP_SERVER_NAME : Constants::MCP_SERVER_NAME
-    rescue JSON::ParserError, SystemCallError, TypeError, NoMethodError
-      Constants::MCP_SERVER_NAME
+      journal.is_a?(Hash) && !journal[part].nil? && journal["returned_at"].nil?
+    rescue JSON::ParserError, SystemCallError
+      false
     end
   end
 end

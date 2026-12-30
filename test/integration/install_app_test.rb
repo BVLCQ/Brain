@@ -15,7 +15,7 @@ class InstallAppTest < ActionDispatch::IntegrationTest
   setup { get dev_session_path }
 
   test "shows the same panel in both places, in the words of the browser that asks" do
-    said = { "chrome" => /Clique em Instalar, no fim da barra/, "edge" => /Mais ferramentas › Aplicativos/, "safari" => /Adicionar ao Dock, mantenha o nome #{Brain::Launcher::Instance::NAME} e confirme/, "firefox" => /O Firefox não instala o Brain como app/ }
+    said = { "chrome" => /Clique em Instalar, no fim da barra/, "edge" => /Mais ferramentas › Aplicativos/, "safari" => /Adicionar ao Dock, mantenha o nome Brain 3 e confirme/, "firefox" => /O Firefox não instala o Brain como app/ }
 
     AGENTS.each do |key, agent|
       panels = PAGES.map do |path|

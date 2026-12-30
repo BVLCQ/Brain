@@ -40,7 +40,7 @@ class FakeHarnessMachine
   # The installer's wrapper, there and executable.
   def install_cli
     FileUtils.mkdir_p(File.dirname(command))
-    File.write(command, "#!/bin/sh\n")
+    File.write(command, "#!/bin/sh\n") unless File.exist?(command)
     File.chmod(0o755, command)
     self
   end

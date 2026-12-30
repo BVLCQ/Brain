@@ -39,7 +39,6 @@ pt-BR:
       # A fact of `brain_inbox.artifact_write` its own command refused: the whole call is undone (P4-06).
       fact_refused: "Fato %{position} (%{command}) recusado: %{message} Nada foi gravado: nem o artefato, nem os fatos, nem o texto."
   pwa:
-    name: "Brain 3"
     description: "Seu segundo cérebro, neste computador."
     phone_description: "Seu segundo cérebro, no seu computador."
   # The steps of the phone he is on (P8-18). The names in quotes are the ones iOS and Chrome write in Portuguese.
@@ -2185,7 +2184,7 @@ pt-BR:
         unreadable: "O Brain não consegue ler o arquivo do serviço de login, então não sabe se abre sozinho quando você entra. Para refazer esse arquivo, peça ao seu agente para reinstalar o Brain."
         not_loaded: "O serviço de login não está carregado agora; ele volta quando você entrar de novo no computador."
         disabled: "O serviço de login está desligado: o Brain não abre sozinho quando você entra. O conserto liga o serviço de novo."
-        missing: "O serviço de login sumiu: o Brain não abre sozinho quando você entra. O Brain continua abrindo pelo ícone Brain 3. Para refazer o serviço, peça ao seu agente para reinstalar o Brain; a tela Instância mostra a versão e o endereço que ele vai precisar."
+        missing: "O serviço de login sumiu: o Brain não abre sozinho quando você entra. O Brain continua abrindo pelo ícone. Para refazer o serviço, peça ao seu agente para reinstalar o Brain; a tela Instância mostra a versão e o endereço que ele vai precisar."
         none: "Este sistema não tem gerenciador de serviços: o Brain abre pelo ícone, não sozinho quando você entra."
       update:
         ok: "Você está na versão %{version}, a mais nova que o Brain conhece."

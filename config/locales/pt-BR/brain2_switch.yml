@@ -1,4 +1,4 @@
-# The switch from Brain 2 and the way back (P9-03a, his agents P9-03b; spec/09 §4): the owner's words.
+# The switch from Brain 2 and the way back (P9-03a, his agents P9-03b, the app's name P9-03c; spec/09 §4): the owner's words.
 pt-BR:
   brain2_switch:
     gate:
@@ -45,12 +45,21 @@ pt-BR:
       agents_open: "Feche esses agentes antes de confirmar. Um agente aberto só vê a mudança quando abre de novo, e pode gravar a configuração antiga por cima."
       agents_permissions: "O servidor do Brain 2 só lia. O deste Brain também escreve, e o que você liberou dentro de um agente vale pelo nome: o que era do “brain” passa a valer para este, que pode escrever sem o agente perguntar de novo."
       agents_none: "Nenhum agente deste computador muda."
-      app_name: "O nome do app não muda."
+      app_name: "O app passa a se chamar “Brain”, em vez de “Brain 3”: no ícone e nas mensagens dele. É o mesmo app, com os mesmos dados."
+      app_name_stays: "O nome do app não muda agora."
+      app_window: "A janela instalada continua a mesma, e o celular também: nenhum perde o acesso. O nome que ela mostra quem troca é o navegador, quando quiser e às vezes só com o seu sim. No Safari e no iPhone, o antigo fica."
+      app_pinned: "Se você prendeu um desses ícones no Dock ou na barra de tarefas, talvez precise prendê-lo de novo."
+      icons_take:
+        one: "Sai do lugar 1 ícone do Brain 2, guardado à parte."
+        other: "Saem do lugar %{count} ícones do Brain 2, guardados à parte."
+      command:
+        take: "No terminal, “brain” passa a ser deste Brain. O do Brain 2 fica guardado à parte, e “brain3” continua funcionando."
+        make: "No terminal, “brain” passa a ser deste Brain, e “brain3” continua funcionando."
       memory: "O servidor de memória do Brain 2, se está ligado, continua ligado."
       intact: "O Brain não escreve na pasta do Brain 2, nem apaga nada dela. Um agente aberto dentro dessa pasta continua com o Brain 2."
-      way_back: "Voltar para o Brain 2 põe tudo de volta no lugar. Só espera o registro dele num agente que você mude à mão até lá: ele fica guardado aqui, até poder voltar."
+      way_back: "Voltar para o Brain 2 põe tudo de volta no lugar. Só espera o que você mudar à mão até lá, num agente ou no lugar de um ícone: o que era dele fica guardado aqui, até poder voltar."
     way_back:
-      rest: "O resto já voltou antes. Agora o Brain só olha de novo os agentes, e não mexe em rotina nenhuma nem no Auto-sync."
+      rest: "O resto já voltou antes. Agora o Brain só olha de novo o que ficou guardado, e não mexe em rotina nenhuma nem no Auto-sync."
       auto_sync: "Primeiro, o Auto-sync deste Brain é desligado, para os dois não trabalharem ao mesmo tempo."
       services:
         one: "Volta ao lugar 1 rotina do Brain 2, como estava."
@@ -69,8 +78,15 @@ pt-BR:
       agents_kept: "%{agent} fica como está, e o registro do Brain 2 dele continua guardado aqui: %{why}. %{todo}"
       agents_permissions: "O que você liberou dentro de um agente vale pelo nome: o que é do “brain” volta a valer para o Brain 2, cujo servidor só lê."
       agents_open: "Feche esses agentes antes de confirmar. Um agente aberto só vê a mudança quando abre de novo, e pode gravar a configuração antiga por cima."
+      app_name: "O app volta a se chamar “Brain 3”, no ícone e nas mensagens dele. Nenhuma janela e nenhum celular perde o acesso."
+      icons_give:
+        one: "Volta ao lugar 1 ícone do Brain 2, como estava."
+        other: "Voltam ao lugar %{count} ícones do Brain 2, como estavam."
+      command:
+        give: "No terminal, “brain” volta a ser do Brain 2. Este Brain atende por “brain3”."
+        drop: "No terminal, “brain” deixa de existir, como antes da troca. Este Brain atende por “brain3”."
       screen: "A tela do Brain 2 não abre sozinha: abra-a pelo ícone dele."
-      stays: "O que você fez no Brain 3 fica no Brain 3."
+      stays: "O que você fez neste Brain fica nele."
       not_there: "O Brain 2 não fica sabendo do que você fez aqui depois da importação."
       again: "Usar o Brain 3 faz a troca de novo, quando você quiser."
     # One agent, by name, and why the job leaves it as it is.
@@ -101,9 +117,25 @@ pt-BR:
         skill_stays: "o registro mudou, mas o Brain não conseguiu mudar a pasta da skill"
         gone: "ele não está mais neste computador"
         unnamed: "ele mudou depois do seu sim"
+    # What the names' step left as it is, each a whole sentence: in the gate, in the step and on the page.
+    names:
+      left:
+        not_ours: "O ícone e o comando deste computador são de outro Brain, ou o Brain não conseguiu ver de quem são: ficam como estão, e o nome do app também."
+        icon_held: "O app continua a se chamar “Brain 3”: já há neste computador um ícone chamado “Brain”, que não é deste Brain nem deste Brain 2. Tire-o de lá, ou dê outro nome a ele, e use “Completar a troca”."
+        icon_stays: "O ícone %{name}, do Brain 2, ficou no lugar: o sistema não deixou tirar. Tire-o você e use “Completar a troca”."
+        icon_unnamed: "O ícone %{name}, do Brain 2, apareceu depois do seu sim e ficou no lugar. Use “Completar a troca”."
+        app_waits: "Até lá, o app continua a se chamar “Brain 3”."
+        icon_unmade: "O ícone deste Brain não pôde mudar de nome agora, e continua abrindo. No Windows, ele muda no próximo clique. Nos outros, quando você reinstalar o Brain."
+        icon_occupied: "O ícone %{name}, do Brain 2, continua guardado aqui: já há outro no lugar dele. Tire esse outro e use “Voltar para o Brain 2” de novo."
+        icon_kept: "O ícone %{name}, do Brain 2, continua guardado aqui: o sistema não deixou pôr no lugar. Use “Voltar para o Brain 2” de novo."
+        icon_lost: "O ícone %{name}, do Brain 2, não está mais guardado aqui nem no lugar dele. Refaça-o no Brain 2."
+        command_taken: "O comando “brain” é de outro programa e fica como está. Este Brain atende por “brain3”."
+        command_stays: "O comando “brain” não pôde mudar agora: o sistema não deixou. Este Brain atende por “brain3”."
+        command_occupied: "O comando “brain” do Brain 2 continua guardado aqui: já há outro programa no lugar dele. Tire esse outro e use “Voltar para o Brain 2” de novo."
+        command_kept: "O comando “brain” do Brain 2 continua guardado aqui: o sistema não deixou pôr no lugar. Use “Voltar para o Brain 2” de novo."
     notes:
       wrote_after: "O Brain 2 parou, mas gravou algo depois do seu sim. Isso ficou só na pasta dele: se fizer falta, volte e importe de novo."
-      back_already: "O Brain 2 já tinha voltado. Faltava só o registro dele num agente."
+      back_already: "O Brain 2 já tinha voltado. Faltava só o que ficou guardado aqui."
       quiet_already: "O Auto-sync deste Brain já estava desligado."
       quiet_again: "O Auto-sync deste Brain tinha sido ligado de novo, e o Brain o desligou antes."
       differs:
@@ -154,6 +186,7 @@ pt-BR:
           copy: "Backup deste Brain"
           stop: "Parar as rotinas e a tela do Brain 2, com os arquivos guardados à parte"
           agents: "Dar o nome “brain” a este Brain nos seus agentes, com o registro do Brain 2 guardado à parte"
+          names: "Dar ao app, ao ícone e ao comando o nome “Brain”, com os do Brain 2 guardados à parte"
           record: "Registrar a troca no histórico"
       brain2_return:
         title: "Voltar para o Brain 2"
@@ -161,6 +194,7 @@ pt-BR:
           quiet: "Desligar o Auto-sync deste Brain"
           put_back: "Pôr as rotinas do Brain 2 de volta no lugar"
           agents: "Devolver aos seus agentes o registro do Brain 2, e a este Brain o nome “brain3”"
+          names: "Devolver ao Brain 2 os ícones e o comando dele, e a este app o nome “Brain 3”"
           record: "Registrar a volta no histórico"
   configurations:
     import_switches:
@@ -173,11 +207,12 @@ pt-BR:
           copy: "Um backup deste Brain."
           stop: "As rotinas e a tela do Brain 2 param. Os arquivos das rotinas ficam guardados à parte."
           agents: "Nos seus agentes, este Brain passa a se chamar “brain”. O registro do Brain 2 sai deles e fica guardado à parte."
+          names: "O app, o ícone e o comando passam a se chamar “Brain”. O ícone e o comando do Brain 2 saem do lugar e ficam guardados à parte."
           record: "A troca entra no histórico."
-        not_yet: "O nome do app e a memória ficam como estão: a troca deles ainda não está pronta."
+        not_yet: "A memória fica como está: a troca dela ainda não está pronta."
         complete: "Completar a troca"
-        complete_note: "O Brain 2 já está parado. Falta a parte dos seus agentes: neles, este Brain passa a se chamar “brain”, e o registro do Brain 2 sai e fica guardado à parte."
-        complete_submit_note: "Primeiro o Brain olha seus agentes como eles estão agora, e só muda com o seu sim."
+        complete_note: "O Brain 2 já está parado. Falta dar o nome dele a este Brain, nos seus agentes, no app, no ícone ou no comando. O que ainda é do Brain 2 ali sai e fica guardado à parte."
+        complete_submit_note: "Primeiro o Brain olha como tudo isso está agora, e só muda com o seu sim."
         submit: "Usar o Brain 3"
         submit_again: "Parar o Brain 2 de novo"
         submit_note: "Primeiro o Brain olha o Brain 2 como ele está agora, e só troca com o seu sim."
@@ -188,16 +223,16 @@ pt-BR:
         anyway: "Trocar assim mesmo"
         running: "Pode sair desta tela: o job continua sozinho."
         back: "Voltar depois"
-        back_before: "Depois da troca, este botão põe de volta as rotinas do Brain 2 e o registro dele nos seus agentes. Ele funciona a qualquer momento, mesmo se a troca parar no meio."
-        back_open: "O Brain põe de volta as rotinas do Brain 2 e o registro dele nos seus agentes. Antes, desliga o próprio Auto-sync."
-        back_owed: "O Brain 2 já voltou. Falta devolver o registro dele a um agente ou mais, e este botão faz só isso."
+        back_before: "Depois da troca, este botão põe de volta as rotinas do Brain 2, os ícones e o registro dele nos seus agentes. Ele funciona a qualquer momento, mesmo se a troca parar no meio."
+        back_open: "O Brain põe de volta as rotinas do Brain 2, os ícones e o registro dele nos seus agentes. Antes, desliga o próprio Auto-sync."
+        back_owed: "O Brain 2 já voltou. Falta devolver o que ainda está guardado aqui, e este botão faz só isso."
         back_busy: "Espere o job acima terminar."
-        back_keeps: "O que você fez no Brain 3 fica no Brain 3. Cada backup leva o histórico em texto (JSONL)."
+        back_keeps: "O que você fez neste Brain fica nele. Cada backup leva o histórico em texto (JSONL)."
         back_submit: "Voltar para o Brain 2"
         backup_open: "Abrir Backup"
       standing:
         title: "Quem está ligado agora"
-        alone: "Só o Brain 3. As rotinas e a tela do Brain 2 estão paradas."
+        alone: "Só este Brain. As rotinas e a tela do Brain 2 estão paradas."
         again: "O Brain 2 está ligado de novo, no todo ou em parte."
         halfway: "A troca não terminou."
         returned: "O Brain 2. As rotinas dele voltaram ao lugar em %{at}."
@@ -218,10 +253,18 @@ pt-BR:
           agents:
             one: "o registro dele em 1 agente"
             other: "o registro dele em %{count} agentes"
+          icons:
+            one: "1 ícone"
+            other: "%{count} ícones"
+          command:
+            one: "o comando dele"
+            other: "o comando dele"
           screens:
             one: "a tela"
             other: "%{count} telas"
         waiting: "Falta trocar nos agentes: %{agents}."
+        waiting_names: "Falta trocar o nome do app, do ícone ou do comando."
+        ready_names: "O que está guardado do ícone ou do comando do Brain 2 já pode voltar: use “Voltar para o Brain 2”."
         left: "%{agent} está como estava: %{why}."
         auto_sync_on: "O Auto-sync deste Brain está ligado."
         auto_sync_off: "O Auto-sync deste Brain está desligado: ele não roda nada sozinho."
@@ -230,8 +273,8 @@ pt-BR:
         title: "Brain 2 parado"
         title_other: "Troca do Brain 2"
         note: "O que o Brain 2 tinha neste computador está guardado à parte, e dá para voltar a qualquer momento."
-        owed: "O Brain 2 já voltou, mas o registro dele em algum agente não pôde voltar, e continua guardado aqui."
+        owed: "O Brain 2 já voltou, mas algo dele não pôde voltar ao lugar, e continua guardado aqui."
         open: "Ver a troca e a volta"
         delete_kept: "Apagar também o que era do Brain 2 e só existe aqui: %{what}"
         delete_unread: "Apagar também o que está guardado do Brain 2, que o Brain não consegue ler"
-        uninstalling: "Este Brain guarda rotinas do Brain 2, ou o registro dele nos seus agentes, e só ele os põe de volta. Se você quer continuar com o Brain 2, volte para ele antes de desinstalar."
+        uninstalling: "Este Brain guarda o que tirou do lugar do Brain 2, e só ele põe de volta. Se você quer continuar com o Brain 2, volte para ele antes de desinstalar."

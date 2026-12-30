@@ -29,9 +29,10 @@ module Switching
 
   # A scratch computer as it was on the day of the import; `crontab` what his says.
   def install_brain2(crontab: nil)
-    FileUtils.rm_rf([ File.join(@harness_machine.root, "Library"), @health_machine.data_dir.join(Brain2::Aside::PLACE) ])
+    FileUtils.rm_rf([ *%w[ Library System Applications .local/bin ].map { File.join(@harness_machine.root, it) }, @health_machine.data_dir.join("start-link"), @health_machine.data_dir.join(Brain2::Aside::PLACE) ])
     @machine = FakeBrain2Machine.new(home: @harness_machine.root, brain2: @brain2)
     @machine.install_all
+    @machine.install_names
     @machine.crontab = crontab || "MAILTO=\"\"\n#{@machine.line}\n0 7 * * * /bin/date\n"
     Brain2::Computer.runner = @machine
     @before = @machine.picture
@@ -67,7 +68,8 @@ module Switching
       run = start.call.tap { skip_the_copy(it) if it.arguments["backup"].nil? }
       count = -1
       cut = ->(*paths) { raise Switching::Cut if (only.nil? || only.call(*paths)) && (count += 1) == at }
-      @machine.before = cut unless only
+      # A cut before a mere look at an icon is the one before the next move.
+      @machine.before = -> { cut.call unless @machine.calls.last.first == "plutil" } unless only
       %i[ rename delete ].each { arm it, cut }
       begin
         switch!(run)

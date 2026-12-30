@@ -2,7 +2,7 @@ require "test_helper"
 require_relative "../../../support/fake_launcher_runner"
 
 # The app icon (spec/08 §3; B-03, B-05), which runs `brain3 open`: Brain 3.app on macOS, a .desktop entry on Linux and a
-# Windows shortcut under WSL2. Named Brain 3 until the switch (B-10), and never written over an icon that is not its own.
+# Windows shortcut under WSL2. Named Brain 3 until the switch and Brain after it (B-10), and never written over an icon that is not its own.
 # Brain 2's launcher cases (tests/test_launcher.py) rewritten for the v3 icon; Windows is faked, as nothing here has it.
 class Brain::Launcher::IconTest < ActiveSupport::TestCase
   setup { @home = Pathname(Dir.mktmpdir("brain-icon-")) }
@@ -136,7 +136,7 @@ class Brain::Launcher::IconTest < ActiveSupport::TestCase
     assert outcome.installed?
     assert_equal "C:\\Users\\demo\\Desktop\\Brain 3.lnk", outcome.path
     assert_equal Rails.root.join("lib/brain/launcher/icons/brain3.ico").binread, windows.join("Brain 3/brain3.ico").binread
-    shortcut = runner.commands("powershell.exe").last
+    shortcut = runner.commands("powershell.exe").find { it.env.key?("BRAIN3_LNK") }
     assert_equal %w[ powershell.exe -NoProfile -NonInteractive -Command - ], shortcut.argv
     assert_equal({ "BRAIN3_LNK" => "C:\\Users\\demo\\Desktop\\Brain 3.lnk", "BRAIN3_ICON" => "C:\\Users\\demo\\AppData\\Local\\Brain 3\\brain3.ico",
       "BRAIN3_MARK" => "Abre o Brain 3", "BRAIN3_ARGS" => "-d Ubuntu -e #{@home}/.local/bin/brain3 open",
@@ -163,7 +163,94 @@ class Brain::Launcher::IconTest < ActiveSupport::TestCase
     assert_equal "o Windows recusou o atalho C:\\D\\Brain 3.lnk", error.message
   end
 
+  test "after the switch goes by Brain, with this Brain's icon of the other name gone, and back again" do
+    runner = FakeLauncherRunner.new { |argv| argv.first == "plutil" && File.read(argv.last)[/app\.brain3\.launcher/].to_s }
+    apps = -> { @home.join("Applications").children.map { it.basename.to_s }.sort }
+    icon(:macos, runner).install
+    assert_predicate icon(:macos, runner), :settled?
+
+    switched do
+      assert_not_predicate icon(:macos, runner), :settled?
+      assert_equal [ @home.join("Applications/Brain.app"), nil ], icon(:macos, runner).follow.then { [ it.path, it.occupied ] }
+      assert_equal [ [ "Brain.app" ], %w[ Brain ], nil ], [ apps.call, icon(:macos, runner).there, icon(:macos, runner).follow ]
+      assert_includes @home.join("Applications/Brain.app/Contents/Info.plist").read, "<key>CFBundleDisplayName</key>\n  <string>Brain</string>"
+      assert_includes @home.join("Applications/Brain.app/Contents/MacOS/brain3").read, "abrir o Brain."
+    end
+    icon(:macos, runner).install
+    assert_equal [ "Brain 3.app" ], apps.call
+
+    assert icon(:macos, runner).remove
+    assert_not icon(:macos, runner).remove
+    switched { assert_nil icon(:macos, runner).follow, "one he took away is not made again" }
+    assert_empty apps.call
+  end
+
+  test "after the switch, with somebody else's Brain.app in the place, still leaves one that opens" do
+    @home.join("Applications/Brain.app/Contents").mkpath
+    @home.join("Applications/Brain.app/Contents/Info.plist").write("com.exemplo.brain")
+    runner = FakeLauncherRunner.new { |argv| argv.first == "plutil" && File.read(argv.last)[/app\.brain3\.launcher/].to_s }
+
+    switched do
+      outcome = icon(:macos, runner).install
+      assert_equal [ true, "Brain 3.app", "Brain.app" ], [ outcome.installed?, outcome.path.basename.to_s, outcome.occupied.basename.to_s ]
+      icon(:macos, runner).remove
+    end
+    assert_equal [ "Brain.app" ], @home.join("Applications").children.map { it.basename.to_s }
+  end
+
+  test "a link in the place is nobody's of ours" do
+    place = @home.join("Applications/Brain 3.app").tap { it.dirname.mkpath }
+    [ "/lugar/nenhum", @home.join("fora").tap(&:mkpath) ].each do |target|
+      place.make_symlink(target)
+      ours = icon(:macos, FakeLauncherRunner.new { "app.brain3.launcher" })
+      assert_equal [ false, [], false ], [ ours.install.installed?, ours.there, ours.remove ], target.to_s
+      assert_predicate place, :symlink?
+      place.delete
+    end
+  end
+
+  test "after the switch, the Linux entry is the same file with the other name" do
+    icon(:linux).install
+    switched { icon(:linux).follow }
+    entry = @home.join(".local/share/applications/brain3.desktop")
+    assert_equal [ entry ], entry.dirname.children
+    assert_match(/^Name=Brain\nComment=Abre o Brain$/, entry.read)
+  end
+
+  test "under WSL2, after the switch, one shortcut takes the place of the other, each known by its own description" do
+    windows, desktop = @home.join("local").tap(&:mkpath), { "Brain 3" => "Abre o Brain 3" }
+    runner = FakeLauncherRunner.new do |argv, stdin|
+      env = runner.calls.last.env
+      if argv.first == "wslpath" then windows.to_s
+      elsif stdin.include?("BRAIN3_NAMES") then env["BRAIN3_NAMES"].split("|").select { desktop[it] == "Abre o #{it}" }.join("\r\n").presence || true
+      elsif stdin.include?("Remove-Item") then desktop.delete(env["BRAIN3_NAME"]) if desktop[env["BRAIN3_NAME"]] == env["BRAIN3_MARK"]; true
+      elsif stdin.include?("LOCALAPPDATA") then "C:\\D\nC:\\L\n"
+      else desktop[env["BRAIN3_LNK"][/([^\\]+)\.lnk/, 1]] = env["BRAIN3_MARK"]
+      end
+    end
+    wsl = -> { icon(:wsl, runner, env: { "WSL_DISTRO_NAME" => "Ubuntu" }) }
+
+    switched { wsl.call.follow }
+    assert_equal({ "Brain" => "Abre o Brain" }, desktop)
+    wsl.call.follow
+    assert_equal({ "Brain 3" => "Abre o Brain 3" }, desktop)
+    listing = runner.commands("powershell.exe").map(&:stdin).find { it.include?("BRAIN3_NAMES") }
+    assert_equal 1, listing.strip.lines.size, "PowerShell reads its stdin a line at a time"
+    runner.commands("powershell.exe").each { assert it.stdin.end_with?("\n\n"), "a last block of several lines would not run: #{it.stdin}" }
+    assert_includes listing, ".Description -eq ('Abre o ' + $name)"
+    assert_raises(Brain::Launcher::Icon::Error) { icon(:wsl).there }
+  end
+
   private
+    # The data folder as the switch from Brain 2 left it (Brain::AppName), on either system.
+    def switched
+      journals = [ "Library/Application Support/Brain", ".local/share/brain" ].map { @home.join(it, "brain2-switch/0001").tap(&:mkpath).join("journal.json") }
+      journals.each { it.write(%({"names_at":"x"})) }
+      yield
+    ensure
+      journals.each(&:delete)
+    end
+
     def icon(os, runner = FakeLauncherRunner.new, env: {})
       host_os, kernel = { macos: [ "darwin24", "" ], linux: [ "linux-gnu", "6.8.0" ], wsl: [ "linux-gnu", "6.6.87-microsoft-standard-WSL2" ] }.fetch(os)
       Brain::Launcher::Icon.new(Brain::Launcher::Instance.new(env:, home: @home, host_os:, kernel_release: kernel), runner:)

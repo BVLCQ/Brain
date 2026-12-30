@@ -124,7 +124,7 @@ class Brain2::AgentsTest < ActiveSupport::TestCase
       acting_as(:owner) { Preference.current.change_auto_sync(enabled: true, prov: "declarado", source: "painel") }
       @machine.agents.children.each(&:delete)
       again = go_back!
-      assert_equal [ "concluido", %w[ pulado pulado aviso feito ], said ], [ again.status, again.steps.map(&:state), step(again).message ]
+      assert_equal [ "concluido", %w[ pulado pulado aviso feito feito ], said ], [ again.status, again.steps.map(&:state), step(again).message ]
       assert_equal [ "rest_short", 0 ], returns.last.particulars.values_at("outcome", "agents")
 
       file.chmod(mode)
@@ -132,7 +132,7 @@ class Brain2::AgentsTest < ActiveSupport::TestCase
       assert_equal [ nil ], standing.owed.map(&:left)
       assert_match(/já pode voltar/, standing.owed.sole.kept_words)
       last = go_back!
-      assert_equal [ "concluido", %w[ pulado pulado feito feito ] ], [ last.status, last.steps.map(&:state) ], step(last).message
+      assert_equal [ "concluido", %w[ pulado pulado feito feito feito ] ], [ last.status, last.steps.map(&:state) ], step(last).message
       assert_same_home @as_before, why
       assert_equal [ [], true, { "agents" => 1, "lines" => 0, "outcome" => "rest", "services" => 0 } ], [ @machine.agents.children, AutoSync::Settings.current.enabled?, returns.last.particulars ]
       assert_equal [ false, {}, [] ], standing.then { [ it.way_back?, it.aside.agents, it.owed ] }
@@ -264,7 +264,9 @@ class Brain2::AgentsTest < ActiveSupport::TestCase
     before = home
     run = switch!
     [ "Claude Code", "Codex", "Hermes" ].each { assert_includes step(run).message, "#{it} ficou como estava: #{words(:why, :taken)}." }
-    assert_equal [ before.except(".cursor/mcp.json"), %w[ brain3 brain3 brain3 ] ], [ home.except(".cursor/mcp.json"), names ]
+    assert_equal %w[ brain3 brain3 brain3 ], names
+    changed = home.reject { |file, what| before[file] == what }.keys | (before.keys - home.keys)
+    assert_equal [ ".cursor/mcp.json", ".local/bin/brain" ], changed.grep_v(/Applications/).sort, "the app takes its name whatever his agents have"
     assert_equal "feito", step(go_back!).state
     assert_same_home before
   end
@@ -286,13 +288,14 @@ class Brain2::AgentsTest < ActiveSupport::TestCase
     write ".codex/config.toml", read(".codex/config.toml") + "[mcp_servers.brain3.x]\n" # Brain's own, changed by hand: it is left, and said
     said = plan.lines.map(&:to_s).join + JSON.generate(plan.to_h)
     run = switch!
-    kept = Brain2::Aside.place.glob("**/*").select(&:file?)
+    icon, kept = Brain2::Aside.place.glob("**/*").select(&:file?).partition { it.to_s.include?(".app.kept/") }
 
     assert_equal "aviso", step(run).state
     assert kept.any? { it.read.include?("/opt/homebrew/bin/brain") }
     kept.each { |file| assert_equal [ 0o600, 0o700, false ], [ file.stat.mode & 0o777, file.dirname.stat.mode & 0o777, file.read.include?(OF_ANOTHER_PROGRAM) ], file.basename.to_s }
+    assert_equal [ true, 0o700 ], [ icon.any?, Brain2::Aside.place.children.sole.stat.mode & 0o777 ], "an icon is moved whole, as it was, to a folder only he opens"
     assert_not_includes [ said, log.string, Event.all.to_json, Run.all.to_json, run.steps.to_json ].join, OF_ANOTHER_PROGRAM
-    assert_equal [ { "agents" => 3, "lines" => 1, "services" => 3 } ], Event.where(action: "run_brain2_set_aside").map(&:particulars)
+    assert_equal [ { "agents" => 3, "icons" => 1, "lines" => 1, "services" => 3 } ], Event.where(action: "run_brain2_set_aside").map(&:particulars)
   ensure
     Rails.logger = was
   end
@@ -350,7 +353,7 @@ class Brain2::AgentsTest < ActiveSupport::TestCase
   test "says before his yes what goes, who is left with no Brain, and that an open agent has to be closed" do
     said = plan.lines.map(&:to_s)
     [ "Em 3 agentes, este Brain passa a se chamar “brain”, em vez de “brain3”.", "“Claude Code”, “Codex”, “Hermes”", "Sai de 4 agentes o registro do Brain 2, guardado à parte.",
-      "1 deles não está conectado a este Brain, e fica sem nenhum até você conectá-lo em Agentes.", "“Cursor”", "O nome do app não muda." ].each { |line| assert_includes said.map(&:strip), line }
+      "1 deles não está conectado a este Brain, e fica sem nenhum até você conectá-lo em Agentes.", "“Cursor”", "O app passa a se chamar “Brain”, em vez de “Brain 3”: no ícone e nas mensagens dele. É o mesmo app, com os mesmos dados." ].each { |line| assert_includes said.map(&:strip), line }
     assert said.any? { it.start_with?("Feche esses agentes") }
     assert_equal @as_before, home, "and nothing is written"
     assert_match(/O deste Brain também escreve/, plan.warning.to_s)

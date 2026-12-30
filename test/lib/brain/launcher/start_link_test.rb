@@ -39,6 +39,29 @@ class Brain::Launcher::StartLinkTest < ActiveSupport::TestCase
     end
   end
 
+  test "takes the name of now with the same address, one app at a time, and works between the two" do
+    refuse = false
+    runner = FakeLauncherRunner.new { !refuse }
+    link = link(:macos, runner).tap(&:register)
+    address, apps = link.address, -> { @data.join("start-link").glob("*.app").map { it.basename.to_s } }
+    journal = @data.join("brain2-switch/0001").tap(&:mkpath).join("journal.json").tap { it.write(%({"names_at":"x"})) }
+    assert_equal [ address, [ "Brain 3.app" ] ], [ link.address, apps.call ], "before the next register the one that is there answers"
+
+    refuse = true
+    assert_not link.register
+    assert_equal [ address, [ "Brain 3.app" ] ], [ link.address, apps.call ], "the one the system knows stays"
+
+    refuse = false
+    assert link.register
+    assert_equal [ address, [ "Brain.app" ] ], [ link.address, apps.call ]
+    assert_equal [ "-u", @data.join("start-link/Brain 3.app").to_s ], runner.commands("lsregister").last.argv.drop(1)
+    assert_match(/<key>CFBundleName<\/key>\s*<string>Brain<\/string>/, link.bundle.join("Contents/Info.plist").read)
+
+    journal.delete
+    link.unregister
+    assert_equal [ "-u", @data.join("start-link/Brain.app").to_s ], runner.commands("lsregister").last.argv.drop(1), "by whichever name it is there"
+  end
+
   test "on Linux, a hidden entry takes the address, and it counts only when the system says so" do
     entry = nil
     runner = FakeLauncherRunner.new { |argv| argv[1] == "query" ? "#{entry}\n" : true }
@@ -76,7 +99,7 @@ class Brain::Launcher::StartLinkTest < ActiveSupport::TestCase
     call = runner.commands("powershell.exe").sole
     assert_equal %(-d Ubuntu-24.04 -e "#{@data}/start-link/start"), call.env["BRAIN3_ARGS"]
     assert_equal link.address, call.env["BRAIN3_ADDRESS"]
-    assert_equal 1, call.stdin.lines.size, "PowerShell reads its stdin a line at a time"
+    assert_equal 1, call.stdin.strip.lines.size, "PowerShell reads its stdin a line at a time"
     assert_includes call.stdin, "'HKCU:\\Software\\Classes\\' + $env:BRAIN3_ADDRESS"
     assert_includes call.stdin, "'URL Protocol'"
     guard = "if ((Test-Path -LiteralPath $key) -and (Get-Item -LiteralPath $key).GetValue('Brain3') -ne $env:BRAIN3_MARK) { exit 3 }"

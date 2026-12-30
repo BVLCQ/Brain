@@ -20,7 +20,7 @@ module Brain
     # starts this Brain's service (`brain start`), opening nothing and minting no code. Everything is in `<data>/start-link/`:
     #
     # - `address`: what is registered, and for which folder; written last, so the page offers only what is there;
-    # - macOS: `Brain 3.app`, known to Launch Services, with no Dock icon. The icon's own app cannot take the address: it is a
+    # - macOS: `Brain 3.app` (or `Brain.app`, the name the browser asks him about), known to Launch Services, with no Dock icon. The icon's own app cannot take the address: it is a
     #   shell script, which macOS starts without a word of the Apple Event that holds the URL, so it could not tell a press here
     #   from a click on the icon, and would open a tab over the window;
     # - Linux and WSL2: `start`, which a hidden .desktop entry or a key in HKCU\Software\Classes runs.
@@ -30,7 +30,8 @@ module Brain
       DIRECTORY = "start-link"
       ADDRESS = /\Abrain-[a-p]{12}\z/
       BUNDLE_ID = "app.brain3.start"
-      COMMENT = "Liga o #{Instance::NAME} quando a janela dele pede"
+      # How the key in Windows is known to be Brain's: a mark, so it stays whatever Brain is called.
+      MARK = "Liga o Brain 3 quando a janela dele pede"
 
       # On no PATH; it comes last on ours, so a test's stand-in is found first.
       LSREGISTER = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support"
@@ -89,8 +90,8 @@ module Brain
         name = address || own_name
         FileUtils.rm_f(record)
         case @instance.os
-        when :macos then lsregister("-u", bundle) if bundle.exist?
-        when :wsl then powershell(REMOVE_KEY, env: { "BRAIN3_ADDRESS" => name, "BRAIN3_MARK" => COMMENT })
+        when :macos then bundles.select(&:exist?).each { lsregister("-u", it) }
+        when :wsl then powershell(REMOVE_KEY, env: { "BRAIN3_ADDRESS" => name, "BRAIN3_MARK" => MARK })
         else forget_desktop_entry(name)
         end
       rescue Error, SystemCallError
@@ -101,10 +102,14 @@ module Brain
 
       def root = @instance.data_dir.join(DIRECTORY)
       def record = root.join("address")
-      def bundle = root.join("#{Instance::NAME}.app")
+      def bundle = root.join("#{@instance.name}.app")
 
-      # What the address runs.
-      def program = @instance.macos? ? bundle.join("Contents/MacOS/start") : root.join("start")
+      # What the address runs. The one of the name of now is not there yet between the switch, or the way back, and the next `register`.
+      def program
+        return root.join("start") unless @instance.macos?
+
+        [ bundle, *bundles ].map { it.join("Contents/MacOS/start") }.then { |programs| programs.find(&:file?) || programs.first }
+      end
 
       def desktop_entry(name = own_name) = Icon.new(@instance, runner: @runner).desktop_entry.dirname.join("#{name}.desktop")
 
@@ -159,7 +164,17 @@ module Brain
           PLIST
           plist = bundle_plist({ "CFBundleIdentifier" => "#{BUNDLE_ID}.#{own_name.delete_prefix("brain-")}", "CFBundleExecutable" => "start" }, extra: types)
           write_bundle(bundle, plist:, executable: "start", script:, icns: Icon.icns(Icon::ICON_PNG.binread))
-          lsregister("-f", bundle).ok?
+          taken = lsregister("-f", bundle).ok?
+          # One name at a time, and the one that the system knows stays when it refused the other.
+          (bundles - [ bundle ]).select(&:exist?).then { |others| taken ? others.each { forget(it) } : (FileUtils.rm_rf(bundle) if others.any?) }
+          taken
+        end
+
+        def bundles = AppName::NAMES.map { root.join("#{it}.app") }
+
+        def forget(app)
+          lsregister("-u", app)
+          FileUtils.rm_rf(app)
         end
 
         def lsregister(verb, app) = @runner.run("lsregister", verb, app, env: { "PATH" => path_with(LSREGISTER) }, timeout: 30)
@@ -184,8 +199,8 @@ module Brain
             [Desktop Entry]
             Type=Application
             Version=1.5
-            Name=#{Instance::NAME}
-            Comment=#{COMMENT}
+            Name=#{@instance.name}
+            Comment=Liga o #{@instance.name} quando a janela dele pede
             Exec=#{path.match?(%r{\A[\w./-]+\z}) ? path : desktop_quote(path)} %u
             Icon=#{desktop_string(@instance.current_dir.join("public/icon.png"))}
             NoDisplay=true
@@ -221,7 +236,7 @@ module Brain
         def register_key
           write_program
           args = "-d #{windows_quote(distribution)} -e #{windows_quote(program.expand_path)}"
-          powershell(REGISTER_KEY, env: { "BRAIN3_ADDRESS" => own_name, "BRAIN3_MARK" => COMMENT, "BRAIN3_ARGS" => args }).ok?
+          powershell(REGISTER_KEY, env: { "BRAIN3_ADDRESS" => own_name, "BRAIN3_MARK" => MARK, "BRAIN3_ARGS" => args }).ok?
         end
 
         def write_program

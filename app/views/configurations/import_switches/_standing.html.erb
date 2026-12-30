@@ -10,6 +10,10 @@
     <% if state == "returned_short" %><p data-switch-lost><%= t(".lost", what: brain2_counts(standing.lost)) %></p><% end %>
     <% standing.owed.each do |finding| %><p data-switch-owed="<%= finding.left || "ready" %>"><%= finding.kept_words %><%= " #{t(finding.left, scope: "brain2_switch.agents.todo")}" if finding.left %></p><% end %>
     <% if standing.waiting.any? %><p data-switch-waiting><%= t(".waiting", agents: standing.waiting.map { it.place.name }.to_sentence) %></p><% end %>
+    <% if standing.names.any? %><p data-switch-names-waiting><%= t(".waiting_names") %></p><% end %>
+    <% owed = standing.names_owed %>
+    <% if owed.any? %><p data-switch-names-ready><%= t(".ready_names") %></p><% end %>
+    <% [ *standing.names.left, *owed.left ].each do |reason, name| %><p data-switch-names-left="<%= reason %>"><%= Brain2::Names.words(reason, name) %></p><% end %>
     <% standing.left.each do |finding| %><p data-switch-left><%= t(".left", agent: finding.place.name, why: t(finding.left, scope: "brain2_switch.agents.why")) %></p><% end %>
     <p data-switch-auto-sync><%= if !standing.auto_sync? then t(".auto_sync_off") elsif state.in?(%w[ returned again ]) then t(".both") else t(".auto_sync_on") end %></p>
   </div>

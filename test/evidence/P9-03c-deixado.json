@@ -1,0 +1,56 @@
+{
+  "name": "P9-03c-deixado",
+  "description": "Somebody else's app called Brain (P9-03c): the gate and the page say that the app goes on as Brain 3.",
+  "seed": "After P9-03c.json, on the same scratch computer and its server: Brain 2's icon renamed to Applications/Painel.app, an Applications/Brain.app of no Brain in its place, and the text evidencia-p9-03c-deixado in launch-code.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03c-deixado"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "click": "[data-command=brain2-switch]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "O app continua a se chamar “Brain 3”"
+    },
+    {
+      "click": "dialog[open] [data-gate-preview] :text('O app continua a se chamar') >> nth=-1"
+    },
+    {
+      "screenshot": "p9-03c-7-portao-ocupado"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-switch-names-left=icon_held]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "body:not(:has(dialog[open]))"
+    },
+    {
+      "screenshot": "p9-03c-8-ocupado"
+    }
+  ]
+}

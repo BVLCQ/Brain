@@ -122,7 +122,8 @@ idempotent: running it again checks and repairs.
    release's `bin/brain` with the service's Ruby, so no Ruby on PATH and nothing of the owner's shell is needed.
 7. Wait for `/up`, then run `brain3 open`, which opens the browser on a one-time session link (§3). That leads to the
    setup wizard on first run.
-8. Print one line ("Brain 3 instalado. Abra pelo ícone Brain 3.", Brain 3's name until the switch, B-10) and exit 0.
+8. Print one line ("Brain 3 instalado. Abra pelo ícone Brain 3.", or "Brain" in both places after the switch, B-10)
+   and exit 0. The release says which (`brain3 icon name`), from the switch's journal in the data folder.
 
 **Every step is logged** (B-06) with start, end, the command, the exit code and the tail of stderr:
 
@@ -153,7 +154,11 @@ icon's start where no service manager answers.
 ## 3. The app icon (B-03)
 
 Brain 2's icon and behaviour are kept. Until the switch every name is Brain 3's (B-10, §7), because Brain 2's own icon
-is `Brain.app` and its CLI is `brain`:
+is `Brain.app` and its CLI is `brain`; after it the icon is **"Brain"**, and "Brain 3" again after the way back
+([`09`](09-import-from-v2.md) §4). What the app is called now is read from one place, the newest journal of the switch
+(`Brain::AppName`): by the icon, the messages, the manifest and, through the release's own command, the installer. So an
+install or an update after the switch keeps "Brain", and one on a computer that never switched never takes it. Before the
+switch:
 
 - **macOS:** `~/Applications/Brain 3.app`, with Brain 2's icon.
 - **Linux:** a `brain3.desktop` entry in `${XDG_DATA_HOME:-~/.local/share}/applications`.
@@ -163,8 +168,11 @@ is `Brain.app` and its CLI is `brain`:
 
 Each icon carries a mark of Brain 3's (the bundle ID `app.brain3.launcher`, `X-Brain3-Launcher=true`, the shortcut's
 description). The installer rewrites its own icon on every run and leaves one of the same name without the mark, with a
-warning. The art is the release's `public/icon.png` (the `.icns` is built from it at install), plus a prebuilt `.ico`
-for Windows in `lib/brain/launcher/icons/`.
+warning; after the switch the icon is then "Brain 3", so one of ours always opens. There is one at a time: once the icon
+of the name of now is in its place, ours of the other name goes. The marks, the file `brain3.desktop`, the folder in
+`%LOCALAPPDATA%`, the service's label, the bundle IDs and the command `brain3` are no names, and never change. The art is
+the release's `public/icon.png` (the `.icns` is built from it at install), plus a prebuilt `.ico` for Windows in
+`lib/brain/launcher/icons/`.
 
 `brain open` (the `brain3` command) is what the icon runs. It reads the port the installer recorded in `<data>/port`,
 and does four things, in order:
@@ -214,8 +222,13 @@ its own, with no address bar and its own icon in the Dock, the Start menu or the
 support (`rails/pwa#manifest` and `#service_worker`), served by the same `127.0.0.1` service. There is no Electron and
 no native shell, and there is nothing to package per platform.
 
-- The manifest names the app Brain 3 until the switch (B-10), with Brain 2's icon (`/icon.png`,
+- The manifest names the app Brain 3 until the switch and Brain after it (B-10), with Brain 2's icon (`/icon.png`,
   512 px, also the favicon and the `apple-touch-icon` Safari reads), `display: standalone`, and `/` as its `start_url`, `scope` and `id`. It sets no colours.
+  Those three never change, so the window he installed is the same app after the switch, on the computer and on the
+  phone. Its name there is the browser's to change: Chrome and Edge read the manifest again when the app opens, and may
+  take the new name by themselves, ask him, or leave it in the app's menu, by their version; Safari's Dock app and the
+  iPhone's home screen keep the name they were added with. Brain says so before the switch, and asks for no second
+  install.
 - The service worker caches nothing of the owner's. It keeps only the offline page, "O Brain está parado" (`/parado`),
   and the stylesheets that page links, and shows it only when a page cannot reach the service at all: every answer the
   service gives, a 401 included, passes through. The page says how to start Brain (**The window starts Brain**, below) and asks
@@ -229,7 +242,7 @@ no native shell, and there is nothing to package per platform.
   Firefox installs web apps on Windows only (since 143, "Adicionar aba à barra de tarefas"; its window keeps the address in
   sight); on macOS and Linux it cannot, which is said plainly, and the icon still works. Another browser first needs Brain open in it, signed
   in, so the list of the others begins with that: default browser, Brain's tabs closed, the icon. Safari's window gets its session
-  the same way, since `brain open` brings an open tab forward before it looks for the app, and finds the app by the name Brain 3. Both places render one
+  the same way, since `brain open` brings an open tab forward before it looks for the app, and finds the app by the name Brain 3, and by Brain too after the switch. Both places render one
   panel (P8-04g): the two windows side by side, the way of the browser that asks (its brands, else its user agent; one
   Brain does not know gets general words), the others closed below. Where the browser offers its own window (Chrome, Edge),
   "Instalar o Brain como app" (`i`) opens it, and is on the page only while there is an offer; the browser makes one once per full load, so
@@ -266,7 +279,7 @@ so a link is all it can have. It takes the focus, so Enter presses it.
   on its way ends before the installer stops Brain; if it does not in 130 seconds, the installer says so and changes nothing. A disk
   with no locks (some network homes) holds nothing back, for anyone.
 - **Where it is registered**, in the user's own account and with no `sudo`. Everything is in `<data>/start-link/`:
-  - macOS: a small `Brain 3.app` there, told to Launch Services (`lsregister`), with no Dock icon. It is not the icon's app;
+  - macOS: a small `Brain 3.app` there (`Brain.app` after the switch, with the same address and bundle ID), told to Launch Services (`lsregister`), with no Dock icon. It is not the icon's app;
   - Linux: `~/.local/share/applications/<address>.desktop`, hidden from the menus, made the address' default with `xdg-mime`;
   - Windows (WSL2): `HKCU\Software\Classes\<address>`, which runs `wsl.exe -d <distribution> -e <data>/start-link/start`.
 - **When:** at the installer's step «Instalar o ícone e o comando», a second run included, and each time the installed Brain starts, since an update
@@ -776,7 +789,8 @@ them, the live job's steps, how the last update ended, and Novidades.
 - Its Hindsight uses its own Compose project, container name and port. It never takes over Brain 2's `hindsight`
   container.
 - At the switch ([`09`](09-import-from-v2.md) §4) it becomes `brain`, and Brain 2's services are stopped. They are
-  not removed, so the owner can still go back.
+  not removed, so the owner can still go back. The app and its icon become "Brain". The port, the service's label and
+  the Compose project stay: they are no names.
 
 ## 8. Platforms and CI
 

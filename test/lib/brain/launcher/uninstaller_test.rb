@@ -182,6 +182,10 @@ class Brain::Launcher::UninstallerTest < ActiveSupport::TestCase
     assert_not bundle.exist?
     assert_equal [ "bootout", "gui/#{Process.uid}/app.brain3.default" ], runner.commands("launchctl").last.argv.drop(1)
 
+    renamed = @home.join("Applications/Brain.app").tap { it.join("Contents").mkpath }
+    assert_equal %w[ icon ], uninstaller(runner, os: "darwin24").call(items: %w[ icon ])
+    assert_not renamed.exist?, "the name it has after the switch from Brain 2"
+
     bundle.join("Contents").mkpath
     other = FakeLauncherRunner.new { |argv| argv[0] == "plutil" ? "com.example.brain\n" : true }
     assert_empty uninstaller(other, os: "darwin24").call(items: %w[ icon ])

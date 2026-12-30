@@ -1,6 +1,6 @@
 # 0036 — The switch from Brain 2, and the way back
 
-**Status:** accepted (interpretation of B-10, C-07, C-08, N-02, N-10, spec/09 §4; P9-03a, and P9-03b for items 9 to 16). The owner may overrule any item; each names its fallback. The options
+**Status:** accepted (interpretation of B-10, C-07, C-08, N-02, N-10, spec/09 §4; P9-03a, P9-03b for items 9 to 16, and P9-03c for items 17 to 23). The owner may overrule any item; each names its fallback. The options
 of each are in [the checklist](../plan/checklists/P9-03.md).
 
 ## Context
@@ -61,13 +61,33 @@ the maps of Brain 2 ([`../reference/v2/`](../reference/v2/README.md)) do not set
 16. **What is kept goes with the data only by a yes of its own.** Desinstalar with "Apagar também meus dados" says what is kept of Brain 2 and refuses until he ticks that it goes too: an entry whose agent is gone for good has no
     other end, and uninstalling has to stay possible.
     - *Fallback:* no such tick, and his data folder left to delete by hand.
+17. **A name is what a person reads or types; the rest is an identifier and stays.** "Brain" is taken by the icon, the messages, the manifest, the program that the browser names, and `brain`. The service's label, the bundle IDs, the
+    marks (Windows' registry one included), `brain3.desktop`, the port, the folders, the Compose project and `brain3` in the agents' configs stay: each is how Brain finds its own later, or what he pinned.
+    - *Fallback:* rename them all, with a migration of each and its way back.
+18. **The journal says the app's name, as it says the agents'** (`names_at`, `Brain::AppName`). The app, the launcher and the CLI read it from the disk; `script/install`, which is shell, asks the release it just installed
+    (`brain3 icon install`, `brain3 icon name`). So an install, an update and an older database agree, and an older version's way back, which closes the journal, gives the name back too.
+    - *Fallback:* a file of its own with the name, a second truth to keep in step.
+19. **Brain 2's icon is set aside, whole.** It is recognised by the mark and by the folder it opens, wherever Brain 2 puts icons, and renamed into the journal's folder under a name no system takes for an app, after the journal has its
+    place. Left there, he would have two icons called "Brain", one of which opens a Brain that is stopped, and turns it on.
+    - *Fallback:* left, with this app going on as "Brain 3".
+20. **While somebody else has the name, this app keeps "Brain 3".** An app called "Brain" of nobody's, of another Brain 2 or one that the system does not let go, in either folder, is left and said. "Completar a troca" gives the name once it is gone.
+    - *Fallback:* "Brain" beside the other one.
+21. **`brain` is taken only from a link to this Brain 2's program, or from nobody**, with the link's address kept. `brain3` always answers.
+    - *Fallback:* `brain3` alone, for ever.
+22. **What he took away is not made again**: an icon he deleted (B-19) or, after the switch, the command.
+    - *Fallback:* made at each switch, as the installer does.
+23. **On the way back the name goes first and Brain 2's things after**, each leaving the journal only once it is in its place. Another in the place, or a system that refuses, holds nothing: it stays kept, is said, and "Voltar para o Brain 2" stays for it, as an agent's entry (item 14).
+    - *Fallback:* the whole way back open until each is back.
 
 ## Consequences
 
 - A computer whose `crontab -l` fails with the code it uses for "there is none" is read as having none: the program says which only in words. On the way back, one that comes empty and was not left empty is never written over: he is told.
 - After the way back the page still looks: routines that are gone, or were on and are not, are said. An installed Brain alone looks; a checkout says that it cannot tell.
 - Extended attributes of a service's file are not kept: its bytes and its mode are.
-- The next parts (the names, memory) add their steps to the same two jobs and their entries to the same journal, as the agents' did: "Completar a troca" offers it to who switched before.
+- The installed window keeps its `id`, `start_url` and `scope`, so it is the same app. Its name is the browser's to change, some with his yes and some never, and Brain says so instead of asking him to install again.
+- macOS may keep a program from another's app in `/Applications` (App Management). That is a refusal like any other: the icon stays, and he is told to take it out himself. No test here has the real system's answer.
+- The phone's address has no name of Brain's in it (it is the computer's in Tailscale), so nothing changes there.
+- The next part (memory) adds its step to the same two jobs and its entries to the same journal, as the agents' and the names' did: "Completar a troca" offers it to who switched before.
 - What he allowed inside an agent goes by the server's name, so what was for `brain`, a server that only read, is of this Brain after the switch, and this one writes too. Brain neither reads nor writes those lists; the gate says it over
   everything else, and the way back's says it too.
 - Brain 2's recall hook is in its own folder (`.claude/settings.local.json`), not in an agent's home, so neither job touches it. An agent opened inside that folder goes on with Brain 2, and the gate says so.

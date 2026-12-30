@@ -3,6 +3,7 @@
 require "pathname"
 require "rbconfig"
 require_relative "../constants"
+require_relative "../app_name"
 
 module Brain
   module Launcher
@@ -17,9 +18,10 @@ module Brain
       NAMED = /\Aapp\.brain3\.[a-z0-9]+\z/
       RECORDED_LABEL = /^BRAIN_SERVICE=(app\.brain3\.[a-z0-9]+)$/
 
-      # B-10: until the switch, the app, the icon and the command are Brain 3's, so they never take Brain 2's names.
-      NAME = "Brain 3"
+      # The command every installed Brain has, before the switch and after it (B-10): the icon and the agents' configs call it by its address. `SHORT` is
+      # the one a person types, held by Brain 2 or by another program on many computers, and then left.
       COMMAND = "brain3"
+      SHORT = "brain"
       COMMAND_MARK = "# brain3-command:"
 
       # What script/install leaves in the app folder when another data folder's Brain has a service or the command, or when it
@@ -52,6 +54,9 @@ module Brain
       def data_dir
         Pathname(present(env["BRAIN_DATA_DIR"]) || standard_data_dir)
       end
+
+      # What the app is called now: "Brain 3", or "Brain" after the switch from Brain 2 (Brain::AppName).
+      def name = AppName.at(data_dir)
 
       def app_dir
         Pathname(present(env["BRAIN_APP_DIR"]) || (macos? ? home.join(".local/share/brain-app") : xdg_data.join("brain-app")))
@@ -140,6 +145,10 @@ module Brain
 
       # What the icon runs: the wrapper the installer writes, which starts bin/brain with the service's Ruby.
       def command_path = home.join(".local/bin", COMMAND)
+      def short_command_path = home.join(".local/bin", SHORT)
+
+      # The one to tell a person to type.
+      def typed_command = name == AppName::SWITCHED && command_owner(short_command_path) == :ours ? SHORT : COMMAND
 
       private
         def recorded_label

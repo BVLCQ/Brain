@@ -10,6 +10,10 @@ module Brain2Import
     # `brain` run by itself or by Python, by its whole address or by a short one, which does not say whose it is.
     COMMAND = %r{\A(?:\S*python[\d.]*(?: -\S+)* )?(?<program>(?:/.*?/|[^\s/]\S*?/)?brain) (?<verb>serve|nightly)(?: |\z)}i
 
+    # How Brain 2's launcher marks an icon as its own, and the folder it opens: in a Mac's Info.plist, and in a .desktop entry.
+    ICON_MARKS = { "<string>app.segundo-cerebro.painel</string>" => %r{<key>SegundoCerebroHome</key>\s*<string>(.*?)</string>}m,
+      "X-segundo-cerebro-launcher=true" => /^X-SegundoCerebroHome=(.*)$/ }.freeze
+
     def initialize(folder)
       @root = Folder.new(folder).root
       @cited = %r{#{Regexp.escape(@root.to_s)}(?=[/\s"'<;]|\z)}
@@ -36,6 +40,16 @@ module Brain2Import
       return false unless command.is_a?(String) && File.basename(command) == "brain" && args == [ "mcp" ]
 
       home.nil? ? whose(command) == :ours : here?(home.to_s)
+    end
+
+    def icon?(text)
+      home = ICON_MARKS.find { |mark, _| text.include?(mark) }&.then { |_, place| text[place, 1] }
+      home.present? && here?(CGI.unescapeHTML(home.strip))
+    end
+
+    def program?(path, &real)
+      @real = real
+      whose(path) == :ours
     end
 
     private

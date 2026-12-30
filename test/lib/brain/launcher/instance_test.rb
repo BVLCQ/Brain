@@ -41,7 +41,19 @@ class Brain::Launcher::InstanceTest < ActiveSupport::TestCase
   test "names Brain 3's own command, service and icon, never Brain 2's (B-10)" do
     assert_equal @home.join(".local/bin/brain3"), instance.command_path
     assert_equal "app.brain3.default", Brain::Launcher::Instance::LABEL
-    assert_equal "Brain 3", Brain::Launcher::Instance::NAME
+    assert_equal "Brain 3", instance.name
+  end
+
+  test "after the switch goes by Brain, and tells him to type brain only when that is its own (B-10, P9-03c)" do
+    switched = instance(env: { "BRAIN_DATA_DIR" => @home.join("dados").to_s })
+    @home.join("dados/brain2-switch/0001").tap(&:mkpath).join("journal.json").write(%({"names_at":"x"}))
+    short = @home.join(".local/bin").tap(&:mkpath).join("brain")
+    assert_equal [ "Brain", "brain3", @home.join(".local/bin/brain3"), "app.brain3.default" ], [ switched.name, switched.typed_command, switched.command_path, switched.label ]
+
+    short.write("#!/bin/sh\n# brain3-command: x\nBRAIN_DATA_DIR='#{@home.join("dados")}'\n")
+    assert_equal [ "brain", "brain3" ], [ switched, instance(env: { "BRAIN_DATA_DIR" => @home.join("outros").to_s }) ].map(&:typed_command)
+    @home.join("dados/brain2-switch/0001/journal.json").delete
+    assert_equal [ "Brain 3", "brain3" ], [ switched.name, switched.typed_command ]
   end
 
   private

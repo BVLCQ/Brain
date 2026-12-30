@@ -200,7 +200,8 @@ replaces the imported database and keeps the one before, until it matches. Only 
    journal, then let go by the system, then taken out of its place. (P9-03a)
 3. The agents: in each one connected to this Brain the MCP server `brain3` becomes `brain`, with its skill, and Brain 2's own registration leaves every agent that has it, kept in the
    journal first. (P9-03b)
-4. Rename the app from "Brain 3" to "Brain", and take over the agent-facing names (B-10). (P9-03c)
+4. Brain 2's icons leave their place, kept whole beside the journal; the app goes from "Brain 3" to "Brain" in its icon, its messages, the installed window's manifest and the
+   program of the window's address; and `brain`, typed, opens this Brain (B-10). (P9-03c)
 5. Rebuild memory (H-02). In full mode the screen first shows the cost estimate described in
    [`05`](05-memory.md) §2, and until the owner's yes the LLM reads nothing: the records are kept whole. (P9-03d)
 6. Record the switch in history. (P9-03a)
@@ -217,15 +218,21 @@ connects it, and which stays as it is and why. A `brain` that is not this Brain 
 it says, over everything else, that what he allowed inside an agent goes by the name: Brain 2's server only read, and this one writes too. An agent whose config file he closed to writing is left. One that changed after his yes waits for the next. Of an agent's file, only Brain 2's entry is kept. Conectar, Testar agora and Desconectar wait for the switch, and it for them.
 Who switched before this part has "Completar a troca" on the same page, the same job with a gate that says so, whenever an agent can still go. The page says, read then, which wait and which were left.
 
+**The names** ([ADR-0036](../adr/0036-the-switch-from-brain-2.md) items 17 to 23). Only what a person reads or types changes; the service, the bundle IDs, the marks, the port, the data folder and the
+command `brain3` stay. Brain 2's icon is its own by the mark it writes and by the folder it opens, whatever it is called: on a Mac in the system's Applications and in his, on Linux in the menu and on his Desktop. It is renamed into the journal's folder, whole. While
+an app called "Brain" that is of neither is there, or the system does not let Brain 2's go, this one goes on as "Brain 3" and the page says what to do. `~/.local/bin/brain` becomes this Brain's when it is a link to this
+Brain 2's program, whose address is kept, or when no program on the PATH has the name; any other stays, and `brain3` answers. An icon he deleted is not made again, nor a command he took away. The phone's address is the computer's
+name in Tailscale and has none of Brain's: it does not change, and no phone loses access. Under WSL2 the service may not reach Windows; the shortcut then takes the name at its next click.
+
 **Going back** is possible at any moment, after any step, a cut or a restart, with the importer's extension off and on a restored database: "Voltar para o
 Brain 2", on the same page and from a card on Configurações › Instância while something is kept. It is a live job too: this Brain's Auto-sync goes off first, so there are never two, and off again if he turned it on before the job was taken up; then
-each file goes back with its bytes and its mode, on if it was on, and the crontab as it was. Then his agents: this Brain is `brain3` again, in those connected since too, and Brain 2's entry is where it was; one the switch changed whose file does not read now stops the job there, to be tried again, and one he changed, closed to writing or that is gone is told and holds nothing. A file that took the place of a kept one stays as it is, on or off, and is
-named. A crontab that comes empty and was not left so is not written over. The bridge opens with Brain 2, by its icon. Brain 2 runs on its untouched folder. Anything done in Brain 3 stays in Brain 3, and every
+each file goes back with its bytes and its mode, on if it was on, and the crontab as it was. Then his agents: this Brain is `brain3` again, in those connected since too, and Brain 2's entry is where it was; one the switch changed whose file does not read now stops the job there, to be tried again, and one he changed, closed to writing or that is gone is told and holds nothing. Then the names: the app is "Brain 3" again, its icon first, and Brain 2's command and icons are where they were. A file that took the place of a kept one stays as it is, on or off, and is
+named. A crontab that comes empty and was not left so is not written over. The bridge opens with Brain 2, by its icon. Brain 2 runs on its untouched folder. Anything done in this Brain stays in it, and every
 backup has the history as JSONL.
 
 **An entry of Brain 2's is kept exactly while it is not back in its agent.** The last step of the way back reads each file again: what is there leaves the journal, what is not stays, and the step and the page say which agent, why and what to
 do. While one is kept, "Voltar para o Brain 2" and the card on Instância stay, for that alone: no routine, line or Auto-sync is touched again. A new switch keeps it too. This Brain's own entry is known by the token file it reads, so an older
-database that forgot the agent changes nothing.
+database that forgot the agent changes nothing. The same goes for an icon and for the command of Brain 2's: kept exactly while another is in their place, or the system does not let them back.
 
 **Which one is on** is what the page says first, read from the disk and from this computer and not from what a job came to: Brain 2 turned on again by itself, or a switch that
 stopped halfway, is seen there, and after the way back so are routines that are gone or off, and an entry that is still kept. Nothing of this computer is read before the first press, nor ever by a Brain that is not installed.

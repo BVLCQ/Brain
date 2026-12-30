@@ -25,7 +25,7 @@
         <div class="border-t border-base-300 bg-base-100">
           <div class="flex items-center gap-2 border-b border-dashed border-base-300 px-3 py-1 text-2xs">
             <span class="size-3 rounded bg-base-content"></span>
-            <span class="font-semibold"><%= t("pwa.name") %></span>
+            <span class="font-semibold"><%= app_name %></span>
             <span class="flex-1 text-right"><%= t(".windows.app_bar") %></span>
           </div>
           <%= render "pwa/sample_page" %>
@@ -45,7 +45,7 @@
           <% end %>
         </div>
       </div>
-      <p class="text-sm" data-install-app-target="way"><%= t(".ways.#{browser.way}", app: t("pwa.name")) %></p>
+      <p class="text-sm" data-install-app-target="way"><%= t(".ways.#{browser.way}", app: app_name) %></p>
       <div class="contents" data-install-app-target="slot"></div>
       <template data-install-app-target="offer">
         <div><%= tag.button t(".install"), type: "button", class: "btn btn-sm btn-soft", **hotkey_options("i", data: { action: "install-app#open" }) %></div>
@@ -61,7 +61,7 @@
         <% browser.others.each do |other| %>
           <div data-other-browser="<%= other %>">
             <dt class="font-medium"><%= t(".names.#{other}") %></dt>
-            <dd><%= t(".ways.#{browser.way(other)}", app: t("pwa.name")) %></dd>
+            <dd><%= t(".ways.#{browser.way(other)}", app: app_name) %></dd>
           </div>
         <% end %>
       </dl>

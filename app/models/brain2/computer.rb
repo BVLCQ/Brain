@@ -99,6 +99,57 @@ class Brain2::Computer
     answer.out.scrub.lines.filter_map { |line| plain(line.strip).match(/\A(\d+) (.+)\z/)&.then { { "pid" => it[1].to_i, "command" => it[2] } } }
   end
 
+  # This Brain as its installer left it here, for its icon and its command: of the owner's home only in an installed Brain, as `home`.
+  def instance
+    kind = Brain::Platform.current.kind
+    Brain::Launcher::Instance.new(env: (Harness.machine.own_home? ? ENV.to_h : {}).merge("BRAIN_DATA_DIR" => Health::Checks.machine.data_dir.to_s), home: home.root,
+      host_os: macos? ? "darwin" : "linux", kernel_release: kind == "wsl2" ? "microsoft" : "linux")
+  end
+
+  # The icons of the programs he has, where Brain 2 and this Brain put theirs, each with the text that says what it opens (none for a link, or one that does not
+  # read) and whether it is this Brain's own.
+  def icons
+    icon_folders.flat_map { |folder| children(folder).map { File.join(folder, it) } }.map do |path|
+      text = icon_text(path)
+      name = macos? ? File.basename(path, ".app") : text.to_s[/^Name=(.*)$/, 1].to_s.strip
+      { "path" => path, "name" => name, "text" => text, "ours" => text.to_s.include?(macos? ? Brain::Launcher::Icon::BUNDLE_ID : Brain::Launcher::Icon::DESKTOP_MARK) }
+    end
+  end
+
+  def there?(path) = File.symlink?(path) || File.exist?(path)
+
+  # Moves an icon whole, with all it has, and answers whether it went: macOS may keep one program from another's app, and a disk ends where another begins.
+  # Never over something.
+  def move(from, to)
+    return false if there?(to)
+
+    FileUtils.mkdir_p(File.dirname(to))
+    File.rename(from, to)
+    [ from, to ].each { Brain2::Aside.disk.dir(File.dirname(it)) }
+    true
+  rescue SystemCallError
+    false
+  end
+
+  # Whether another folder of his PATH has a program of that name: one in `~/.local/bin` could shadow it, as the installer says.
+  def elsewhere?(path)
+    folders = Harness.machine.path.split(File::PATH_SEPARATOR) - [ File.dirname(path) ]
+    folders.any? { there?(File.join(it, File.basename(path))) }
+  end
+
+  def link(path) = (File.readlink(path) if File.symlink?(path))
+
+  # A command in its place at once, while what is there is still the link that was read (`was`), or nothing.
+  def put_script(path, bytes, was:)
+    in_place_of(path) do |draft|
+      File.open(draft, File::WRONLY | File::CREAT | File::EXCL, 0o755) { it.write(bytes) }
+      File.chmod(0o755, draft)
+      raise Refused.new(:command_stays) unless link(path) == was && (was || !there?(path))
+    end
+  end
+
+  def put_link(path, target) = in_place_of(path) { |draft| File.symlink(target, draft) }
+
   # Asks a program to end, and never forces it: the one of this number and this command, looked at again, as the system gives a number that
   # is free to another program.
   def close(process)
@@ -119,12 +170,42 @@ class Brain2::Computer
       bytes.force_encoding(Encoding::UTF_8).valid_encoding? ? bytes : line
     end
 
+    # The system's own folder of apps only for an installed Brain: anywhere else a stand-in inside the scratch home.
+    def icon_folders
+      if macos? then [ Harness.machine.own_home? ? "/Applications" : home.join("System", "Applications"), home.join("Applications") ]
+      else [ Brain::Launcher::Icon.new(instance, runner:).desktop_entry.dirname.to_s, home.join("Desktop") ]
+      end
+    end
+
+    def children(folder)
+      Dir.children(folder).select { it.end_with?(macos? ? ".app" : ".desktop") }.sort
+    rescue SystemCallError
+      []
+    end
+
+    def icon_text(path)
+      file = macos? ? File.join(path, "Contents/Info.plist") : path
+      File.binread(file, 262_144).force_encoding(Encoding::UTF_8).scrub if File.file?(file) && !File.symlink?(path)
+    rescue SystemCallError
+      nil
+    end
+
+    def in_place_of(path)
+      draft = File.join(File.dirname(path), ".#{File.basename(path)}.#{SecureRandom.hex(6)}.tmp")
+      yield draft
+      File.rename(draft, path)
+      Brain2::Aside.disk.dir(File.dirname(path))
+    rescue SystemCallError
+      raise Refused.new(:command_stays)
+    ensure
+      File.delete(draft) if there?(draft)
+    end
+
     def text_of(name)
       home.read(path(name))
     rescue Harness::Refused
       nil
     end
-
 
     def comes_to_be?
       LOOKS.times do
