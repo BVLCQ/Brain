@@ -68,10 +68,11 @@ class Brain::NativeExtensions::WatchdogTest < ActiveSupport::TestCase
     end
   end
 
-  # What a Mac that sleeps does to both: neither runs, and the clock goes on.
+  # What a Mac that sleeps does to both: neither runs, and the clock goes on. It sleeps for longer than the limit, and some 7 s of it all count:
+  # the other 17 are the room of a busy machine, as with 7 a slow hosted Mac was taken for a hang (#477).
   test "takes a start that slept for no hang, on either side" do
-    code = "both = [ Process.pid, dog.instance_variable_get(:@beside).pid ]; fork { both.each { Process.kill(:STOP, it) }; sleep 16; both.each { Process.kill(:CONT, it) } }; sleep 18"
-    said, status = serve(14, 5, code, after: 6)
+    code = "both = [ Process.pid, dog.instance_variable_get(:@beside).pid ]; fork { both.each { Process.kill(:STOP, it) }; sleep 26; both.each { Process.kill(:CONT, it) } }; sleep 28"
+    said, status = serve(24, 5, code, after: 6)
 
     assert_predicate status, :success?, said
     assert_match(/pronto\nde pé/, said)
