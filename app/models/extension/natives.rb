@@ -167,7 +167,7 @@ module Extension::Natives
       end
       core_alone(job, on)
     rescue StandardError => error
-      Rails.logger.warn("native extensions: the update's pre-check could not run: #{error.class}: #{error.message}")
+      Rails.logger.warn("native extensions: the update's pre-check could not run: #{error.class} #{Brain::Commands::Logged.place(error)}")
       core_alone(job, on.to_a)
     end
 

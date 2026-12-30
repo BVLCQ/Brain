@@ -16,14 +16,21 @@ end
 
 ActiveSupport.on_load(:action_controller) { ActionController::LogSubscriber.prepend RefusalsOutOfTheLog }
 
-# A refusal the page's face leaves to Rails (Commandable#render_error) is written with its message once more, by the
-# middleware that answers for it: the same words go from that line too, the cause's as the error's own.
+# An error no page answers is written with its message by the middleware that answers for it, and so are its causes. A refusal's
+# goes from there too, and that of a request Rails could not read (a malformed JSON, a bad `%`, bytes that are no text), which
+# quotes the request; and with either, what each of its causes says.
 module RefusalsOutOfTheErrorLog
   private
     def compose_exception_message(wrapper)
-      said = [ wrapper, *wrapper.wrapped_causes ].map(&:exception).select { it.is_a?(Brain::Error) || it.is_a?(ActiveRecord::RecordInvalid) }.map(&:message)
+      said = [ wrapper, *wrapper.wrapped_causes ].drop_while { !quotes?(it.unwrapped_exception) }.map(&:message)
 
-      super.map { |line| said.reduce(line) { |kept, message| kept.to_s.sub("(#{message})", "([FILTERED])") } }
+      super.map { |line| said.reduce(line.to_s) { |kept, message| kept.sub("(#{message})", "([FILTERED])") } }
+    end
+
+    def quotes?(error)
+      case error
+      when Brain::Error, ActiveRecord::RecordInvalid, ActionController::BadRequest, ActionDispatch::Http::Parameters::ParseError then true
+      end
     end
 end
 

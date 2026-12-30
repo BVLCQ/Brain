@@ -135,6 +135,11 @@ class Setup::TreeTest < ActiveSupport::TestCase
     assert_equal "31/02/2027", tree.goals.sole[:horizon], "what he typed stays as he typed it"
   end
 
+  test "says that a title nobody can see is missing, whatever invisible is in it" do
+    untitled = "Dê um título a este objetivo ou tire o que há nele"
+    [ "\u200B", "\u2060\u2028\uFEFF" ].each { assert_equal untitled, refused(title: it, why: "Porque sim").goals.sole.errors[:title], it.inspect }
+  end
+
   test "takes nothing the model computes, and nothing that is not a line" do
     [ [ { title: "Festas", progress: "80" } ], [ { title: "Festas", code: "GOAL-1" } ], [ { title: "Festas", projects: [ { title: "Fotos", health: "ok" } ] } ],
       [ "Festas" ], "Festas", [ { title: [ "Festas" ] } ], [ { title: "Festas", projects: "Fotos" } ] ].each do |goals|

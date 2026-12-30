@@ -225,12 +225,12 @@ class Original::Text
       @pdf_interrupted = nil
       @pdf_text = (PDF_TEXTS.fetch(original.sha256) { Original::PdfText.new(in_folder.path).read } unless pdf_unreadable)
     rescue Original::PdfText::Unreadable => error
-      Rails.logger.info("#{original.code}: the PDF could not be read (#{error.message})")
+      Rails.logger.info("#{original.code}: the PDF could not be read (#{error.why})")
       Rails.cache.write(unreadable_key, error.why.to_s)
       @pdf_unreadable = error.why
       @pdf_text = nil
     rescue Original::PdfText::Interrupted => error
-      Rails.logger.info("#{original.code}: the PDF was not read this time (#{error.message})")
+      Rails.logger.info("#{original.code}: the PDF was not read this time (#{error.why})")
       @pdf_interrupted = error.why
       @pdf_text = nil
     end

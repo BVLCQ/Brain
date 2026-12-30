@@ -108,8 +108,30 @@ class RefusalsOutOfTheLogTest < ActionDispatch::IntegrationTest
     assert_no_match(/Zuleica/, log)
   end
 
+  test "keeps what a request nobody could read says out of the log" do
+    get dev_session_path
+    broken = { "a JSON cut in the middle" => -> { post "/tarefas", params: "{\"title\": Zuleica-demo", headers: { "CONTENT_TYPE" => "application/json", "Accept" => "text/html" } },
+      "a bad percent" => -> { get "/tarefas?nome=Zuleica%" }, "bytes that are no text" => -> { get "/tarefas?nome=Zuleica%ff" }, "a name twice over" => -> { get "/tarefas?Zuleica=1&Zuleica[a]=2" } }
+
+    broken.each do |how, call|
+      log = info_log { in_production(&call) }
+      assert_response :bad_request, how
+      assert_no_match(/Zuleica(?!=\[FILTERED\]|=1|\[a\]=2)/, log, how)
+    end
+  end
+
   private
-    # A request as production has it: a refusal with a status of its own (refusal_pages.rb) is logged too, which is Rails' default.
+    # Where an error has its page, and its line in the log.
+    def in_production
+      config = Rails.application.env_config
+      was = config.slice("action_dispatch.show_detailed_exceptions", "action_dispatch.show_exceptions")
+      config.merge!("action_dispatch.show_detailed_exceptions" => false, "action_dispatch.show_exceptions" => :all)
+      yield
+    ensure
+      config.merge!(was)
+    end
+
+    # A request as production has it, where an error with a status of its own is logged too.
     def asked
       Rack::MockRequest.env_for("/", "action_dispatch.show_exceptions" => :all, "action_dispatch.log_rescued_responses" => true, "action_dispatch.logger" => Rails.logger)
     end

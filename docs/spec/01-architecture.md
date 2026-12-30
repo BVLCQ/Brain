@@ -342,8 +342,12 @@ and the usage fold do:
   another type, an `enum:`, or `code: true` for a record's code, a digest or an hour; and even then only what is shaped as
   one stays (`Brain::Commands::Logged`), so a new command cannot leak by default (`test/static/log_words_test.rb`). The same
   rule reads a page's query, what a job is given and a file's key, of which the folder stays
-  (`config/initializers/words_out_of_the_log.rb`). A refusal is logged by its class. A record's own address stays, and a
-  person's has the code made of their name.
+  (`config/initializers/words_out_of_the_log.rb`). A number of more than six digits stays only under a param declared as a
+  number, and what an address says with no `=` goes. A refusal, a request nobody could read, and an error a job or the queue met
+  are logged by their class and place, never by their message. **What can still be his there:** a record's own address, a
+  person's with the code made of their name; a one-word name that whoever calls gives a param; the message of any other error
+  that a page met, which is the program's own; and the detail of a refused update, restore or backup, which may hold a path of
+  this computer.
 
 ## 9. Configuration
 

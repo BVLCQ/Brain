@@ -46,7 +46,7 @@
       "goto": "/422.html"
     },
     {
-      "expect_text": "O Brain recusou esta mudança"
+      "expect_text": "O Brain recusou este pedido"
     },
     {
       "screenshot": "erro-422"

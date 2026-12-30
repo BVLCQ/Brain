@@ -7,7 +7,7 @@ class LogWordsStaticTest < ActiveSupport::TestCase
 
   test "keeps every text a command takes out of the log, and what is a code, a date, a number or a closed choice in it" do
     declarations = Brain::Commands::Catalog.declarations
-    filter = ActiveSupport::ParameterFilter.new(Rails.application.env_config["action_dispatch.parameter_filter"])
+    filter = ActionDispatch::Request.new(Rails.application.env_config.dup).parameter_filter
     kept = Hash.new { |all, name| all[name] = [] }
 
     declarations.flat_map { |declaration| leaves(declaration.params) }.each do |name, spec|

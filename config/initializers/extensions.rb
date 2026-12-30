@@ -38,7 +38,7 @@ Rails.application.config.after_initialize do
       begin
         Extension::NativesJob.perform_later
       rescue StandardError => error
-        Rails.logger.warn("native extensions: the job after the start was not enqueued: #{error.class}: #{error.message}")
+        Rails.logger.warn("native extensions: the job after the start was not enqueued: #{error.class} #{Brain::Commands::Logged.place(error)}")
       end
     end
   end

@@ -2,11 +2,14 @@
 require_relative "../config/boot"
 require "bundler/audit/cli"
 require "bundler/audit/database"
+require "open3"
 
 # `check --update`, wherever it is asked (config/ci.rb, the Forgejo job, script/deps-report): bundler-audit gives up on the
 # first network blink, and CI went red with nothing wrong. Here the advisories are asked for up to three times. If they still
 # do not come, the copy at hand serves, and it is said, while its last advisory is less than seven days old; an older one, or
-# none, is red: a gem is never passed by a list nobody could read. That exit is 2, apart from an advisory's 1.
+# none, is red: a gem is never passed by a list nobody could read. Fresh or not, the copy has to be whole: git leaves the folder
+# of a clone whose checkout failed, and an advisory missing there would pass its gem. That exit is 2, whatever went wrong, apart
+# from an advisory's 1, which script/deps-report reads as one found.
 module GemAudit
   TRIES = 3
   WAIT = 5
@@ -32,7 +35,10 @@ module GemAudit
         update(database) || (out.puts("bundler-audit: the advisories did not come (try #{try} of #{TRIES})"))
       end
 
-      fresh || recent?(database, now:, out:)
+      whole?(database, out:) && (fresh || recent?(database, now:, out:))
+    rescue StandardError => error
+      out.puts "bundler-audit: NOT CHECKED: #{error.class}, #{error.message.lines.first.to_s.strip}"
+      false
     end
 
     private
@@ -46,15 +52,28 @@ module GemAudit
         false
       end
 
-      def recent?(database, now:, out:)
-        at = database.new.last_updated_at if database.exists?
-        days = (now - at) / 86_400 if at
+      # Its own repository, with a commit, and every file as that commit has it.
+      def whole?(database, out:)
+        return true if database.exists? && git(database, "rev-parse", "--verify", "HEAD^{commit}") && git(database, "status", "--porcelain")&.empty?
 
-        if days&.between?(-1, DAYS)
+        out.puts "bundler-audit: NOT CHECKED: #{database.exists? ? "the copy at hand is not whole: delete #{database.path} and ask again" : "there is no copy at hand"}"
+        false
+      end
+
+      # What git answers of the copy itself, and never of a repository around it; nil when it cannot.
+      def git(database, *command)
+        said, _, status = Open3.capture3("git", "--git-dir", File.join(database.path, ".git"), "--work-tree", database.path.to_s, *command)
+        said if status.success?
+      end
+
+      def recent?(database, now:, out:)
+        at = database.new.last_updated_at
+
+        if ((now - at) / 86_400).between?(-1, DAYS)
           out.puts "bundler-audit: checking with the copy at hand, whose last advisory is of #{at.utc.strftime("%Y-%m-%d")}"
           true
         else
-          out.puts "bundler-audit: NOT CHECKED: #{at ? "the copy at hand is of #{at.utc.strftime("%Y-%m-%d")}, over #{DAYS} days old" : "there is no copy at hand"}"
+          out.puts "bundler-audit: NOT CHECKED: the copy at hand is of #{at.utc.strftime("%Y-%m-%d")}, over #{DAYS} days old"
           false
         end
       end

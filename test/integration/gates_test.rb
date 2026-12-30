@@ -675,7 +675,7 @@ class GatesTest < ActionDispatch::IntegrationTest
     as_owner do
       post GATES["confirm"][:path], headers: PAGE
       assert_response :unprocessable_content
-      assert_match "antes do portão", CGI.unescapeHTML(response.body)
+      assert_equal Rails.public_path.join("422.html").read, response.body
       assert_equal 0, dialogs, "Rails would hide the dialog's own failure behind the refusal that caused it"
       post "#{GATES["confirm"][:path]}.json", params: {}.to_json, headers: { "Content-Type" => "application/json" }
       assert_equal [ 403, "antes do portão" ], [ response.status, response.parsed_body.dig("error", "message") ]

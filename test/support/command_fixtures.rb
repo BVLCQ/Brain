@@ -40,6 +40,14 @@ class CommandFixturesController < ApplicationController
   }.freeze
 
   # Raises the refusal the path names, or a framework's that the command layer maps to one.
+  def fault
+    case params[:fault]
+    when "in_a_view" then render inline: "<% raise Brain::Error::NotFound %>"
+    else
+      begin raise Brain::Error::NotFound rescue Integer("três") end
+    end
+  end
+
   def refuse
     case params[:code]
     when "record_not_found" then raise ActiveRecord::RecordNotFound
@@ -61,6 +69,7 @@ module CommandFixtures
         post "fixtures/owner_act" => "command_fixtures#owner_act"
         post "fixtures/door" => "command_fixtures#door"
         post "fixtures/approval" => "command_fixtures#approval"
+        get "fixtures/fault/:fault" => "command_fixtures#fault"
         get "fixtures/refuse/:code" => "command_fixtures#refuse"
         get "fixtures/read_writes" => "command_fixtures#read_writes"
       end

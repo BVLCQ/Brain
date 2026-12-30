@@ -6,7 +6,7 @@ class Brain::OneLineTest < ActiveSupport::TestCase
 
   test "takes a text with something written and refuses a blank one, and each character some reader ends a line at" do
     [ "Forno a lenha", "Pão\tde queijo", " Broa " ].each { assert Brain::OneLine.of?(it), it.inspect }
-    [ nil, "", "  ", "\u00a0" ].each { assert_not Brain::OneLine.of?(it), it.inspect }
+    [ nil, "", "  ", "\u00a0", "\u200b", "\u2060 \ufeff\u202e" ].each { assert_not Brain::OneLine.of?(it), it.inspect }
     BREAKS.each { |name, char| assert_not Brain::OneLine.of?("Forno#{char}a lenha"), name }
     assert_not Brain::Extensions.one_line?("Forno\va lenha")
   end

@@ -24,6 +24,10 @@ module Commandable
   # was sent from (Configurations::BaseController#back_to).
   FORM_KEYS = %w[ authenticity_token commit _method utf8 return_to ].freeze
 
+  # The page of a refusal the HTML face has no form for, one of public/'s: F-06's own status where there is a page for it, and
+  # the one of a refused change where there is none.
+  REFUSAL_PAGES = Hash.new(422).merge("usage" => 400, "not_found" => 404).freeze
+
   included do
     class_attribute :command_declarations, instance_accessor: false, default: {}.freeze
 
@@ -330,15 +334,26 @@ module Commandable
       request.format.json? ? render_error(error) : raise(exception)
     end
 
-    # Every refusal has one shape (F-06). The HTML face keeps what Rails does with an exception, but for a refusing disk,
-    # which any page may meet.
+    # Rails answers an error by its cause too, so a view that broke on a refusal, or a fault in the rescue of one, comes to
+    # `render_error` as the refusal it hides. Rails' own question of who answers an error writes a line of the log.
+    def rescue_with_handler(exception)
+      @fault = (exception if rescue_handlers.none? { |name, _| exception.is_a?(name.constantize) })
+      super
+    end
+
+    # Every refusal has one shape (F-06). On the HTML face it is a page, after the forms and the redirects that know better, but
+    # for a refusing disk, which any page may meet. What only hides one is a fault: Rails reports it and answers 500, and so it
+    # does with any Brain::Error raised to it.
     def render_error(error)
       if request.format.json?
         render "commands/error", formats: :json, layout: false, locals: { error: }, status: error.status
       elsif error.is_a?(Brain::Error::DiskRefused)
         redirect_back_or_to root_path, status: :see_other, alert: error.message
+      elsif @fault || performed?
+        raise(@fault.nil? || @fault.is_a?(ActionView::Template::Error) ? error : @fault)
       else
-        raise error
+        status = REFUSAL_PAGES[error.code]
+        render file: Rails.public_path.join("#{status}.html"), layout: false, content_type: "text/html", status:
       end
     end
 

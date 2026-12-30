@@ -112,7 +112,7 @@ class Setup::Tree::Node
     def title_refusal(taken)
       holder = taken[Folding.fold(title)]
 
-      if title.empty?
+      if !Brain::OneLine.written?(title)
         say("untitled.#{name}")
       elsif !Brain::OneLine.of?(title)
         say(:one_line)

@@ -317,14 +317,29 @@ class CommandErrorsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # Rails looks at an error's cause for who answers it, so each of these came to the refusal's page as the refusal it hides.
+  test "answers a fault with the page of a fault, and reports it, though there is a refusal in it" do
+    draw_command_fixtures do
+      get "/dev/session"
+
+      { "in_a_view" => "Brain::Error::NotFound", "while_rescuing" => "ArgumentError" }.each do |fault, reported|
+        report = assert_error_reported(reported.constantize) { as_in_production { get "/fixtures/fault/#{fault}" } }
+        assert_equal [ 500, Rails.root.join("public/500.html").read ], [ response.status, response.body ], fault
+        assert_not report.handled?, fault
+      end
+      assert_no_error_reported { as_in_production { get "/fixtures/refuse/not_found" } }
+    end
+  end
+
   private
-    # Where no page tells the details of an error.
+    # Where an error has its page, and no page tells its details.
     def as_in_production
-      config, key = Rails.application.env_config, "action_dispatch.show_detailed_exceptions"
-      was, config[key] = config[key], false
+      config = Rails.application.env_config
+      was = config.slice("action_dispatch.show_detailed_exceptions", "action_dispatch.show_exceptions")
+      config.merge!("action_dispatch.show_detailed_exceptions" => false, "action_dispatch.show_exceptions" => :all)
       yield
     ensure
-      config[key] = was
+      config.merge!(was)
     end
 
     def with_tokens(&)

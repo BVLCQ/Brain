@@ -49,7 +49,7 @@ class AgentText
     @refs = []
     @sections = resolve(parse, tags)
   rescue StandardError => error
-    Rails.logger.warn("AgentText fell back to plain text: #{error.class}: #{error.message}")
+    Rails.logger.warn("AgentText fell back to plain text: #{error.class} #{Brain::Commands::Logged.place(error)}")
     @sections = plain
   end
 
