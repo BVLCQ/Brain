@@ -43,6 +43,10 @@ class CommandFixturesController < ApplicationController
   def fault
     case params[:fault]
     when "in_a_view" then render inline: "<% raise Brain::Error::NotFound %>"
+    when "in_a_view_on_a_full_disk" then render inline: "<% raise Brain::Error::DiskRefused %>"
+    when "after_the_answer"
+      render json: { ok: true }
+      raise Brain::Error::NotFound
     when "hiding_a_missing_record"
       begin raise ActiveRecord::RecordNotFound rescue Integer("três") end
     else

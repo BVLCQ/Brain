@@ -69,6 +69,17 @@ class Project::TrackableTest < ActiveSupport::TestCase
     assert_health [ "travado", "travado", "sem movimento há 15d" ], projects(:reforma)
   end
 
+  test "is stuck with no deliverable left to deliver, while a task of it is open" do
+    project = projects(:reforma)
+    project.deliverables.each { it.update!(state: "cancelado") }
+    project.tasks.active.each { it.update_columns(owner_id: people(:heitor_demo).id) }
+    travel_to Time.utc(2026, 12, 25, 15)
+    assert_health [ "travado", "travado", "sem movimento há 15d" ], project
+
+    project.tasks.active.each { it.update_columns(status: "descartada") }
+    assert_equal "em-dia", Project.find(project.id).health.level
+  end
+
   test "is not stuck at two weeks exactly, nor with nothing open" do
     travel_to Time.utc(2026, 12, 24, 15)
     deliverables(:forno_instalado).update!(due_on: nil)

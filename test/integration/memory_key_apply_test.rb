@@ -11,6 +11,7 @@ class MemoryKeyApplyTest < ActionDispatch::IntegrationTest
   APPLYING = "O servidor está sendo aplicado no job ao lado."
   WAITING = "Ela ainda não está em uso: a extensão Hindsight está desligada, e o servidor de memória continua com a chave de antes. Ligue a extensão, e o Brain leva a nova para ele."
   CHOICE_WAITS = "A extensão de memória está desligada: a escolha ficou guardada e passa a valer quando você ligar a extensão."
+  INSTALL_WAITS = "A extensão de memória está desligada: a escolha ficou guardada, e passa a valer depois que você ligar a extensão e instalar a memória."
   CAUGHT_UP = "o que mudou da memória enquanto ela estava desligada vai agora para o servidor, num job em Memória"
 
   setup do
@@ -159,12 +160,28 @@ class MemoryKeyApplyTest < ActionDispatch::IntegrationTest
       assert_match(/#{CHOICE_WAITS}\z/, flash[:notice])
       assert_no_match APPLYING, flash[:notice]
 
+      older = memory_run(:succeeded, kind: :memory_repair)
+      patch("/configuracoes/memoria/#{path}.json", params:)
+      assert_response :success
+      assert_equal older, Memory::SetupJobs.visible.last
+      assert_nil response.parsed_body.dig("data", "job"), "no job of this choice"
+
       switch "ligar"
       assert_equal "Hindsight ligada · #{CAUGHT_UP}", flash[:notice]
       perform_enqueued_jobs
       assert_equal [ "memory_apply", true ], Run.last.then { [ it.kind, it.succeeded? ] }
       assert_includes @env.sole, NEW
     end
+  end
+
+  test "names the install still to do, of a choice made with the extension off and no server ever started here" do
+    with_key "embeddings", mode: "embed", provider: "openai"
+    switch "desligar"
+
+    patch "/configuracoes/memoria/provedor", params: { slot: "embeddings", provider: "cohere", secret: NEW }
+    assert_match(/#{INSTALL_WAITS}\z/, flash[:notice])
+    patch "/configuracoes/memoria/modo", params: { mode: "full", provider: "anthropic", secret: NEW }
+    assert_match(/#{INSTALL_WAITS}\z/, flash[:notice])
   end
 
   test "says it in the setup's step too, when the extension comes back from there" do

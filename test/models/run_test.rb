@@ -129,7 +129,7 @@ class RunTest < ActiveSupport::TestCase
 
       assert run.reload.failed?
       assert_empty RunKinds.voices(run)
-      assert_equal "Este pedido esperou mais de uma hora para começar, com o Brain desligado ou o computador dormindo, e nada foi enviado. " \
+      assert_equal "Este pedido esperou mais de uma hora para começar, por exemplo com o Brain desligado ou o computador dormindo, e nada foi enviado. " \
         "Se ainda quiser, tente de novo.", run.steps.first.message
       assert_equal({ "kind" => "test_door", "step" => "one", "attempt" => 1, "waited" => true }, run.events.order(:id).last.particulars)
 
@@ -152,14 +152,16 @@ class RunTest < ActiveSupport::TestCase
   test "never says that nothing was sent of a door's run cut halfway, or of one pressed again" do
     cut = start(:test_door, arguments: { crash: "one" })
     assert_raises(RunKinds::Crash) { cut.execute_now }
+    between = start(:test_door)
+    between.steps.first.finish
     again = failed(:test_door)
     acting_as(:owner) { again.retry }
 
     travel 2.days do
-      [ cut, again ].each do |run|
+      [ cut, between, again ].each do |run|
         assert_no_difference(-> { RunKinds.calls(run) }) { run.reload.execute_now }
         assert run.reload.failed?
-        assert_match(/ficou mais de uma hora parado.*Confira o que ele já fez/, run.steps.first.message)
+        assert_match(/ficou mais de uma hora parado.*Confira o que ele já fez/, run.steps.find(&:failed?).message)
       end
     end
   end

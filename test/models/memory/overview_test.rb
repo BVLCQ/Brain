@@ -67,12 +67,13 @@ class Memory::OverviewTest < ActiveSupport::TestCase
   test "counts each bank's documents, pending work and last sync from its own record" do
     synced = 3.hours.ago.floor
     Memory::Document.create!(bank: "memory", document_id: "SRC-0901", signature: "a").confirm(now: synced)
+    Memory::Document.create!(bank: "memory", document_id: "SRC-0902", signature: "d").confirm(now: synced - 2.days)
     Memory::Document.create!(bank: "memory", document_id: "DEC-0146", signature: "b")
     Memory::Document.create!(bank: "knowledge", document_id: "SRC-0905", signature: "c", state: "failed")
 
     banks = Memory::Overview.new.banks
 
-    assert_equal 1, banks.fetch("memory").documents
+    assert_equal 2, banks.fetch("memory").documents
     assert_equal 1, banks.fetch("memory").pending
     assert_equal synced, banks.fetch("memory").last_sync_at
     assert_not_predicate banks.fetch("memory"), :empty?

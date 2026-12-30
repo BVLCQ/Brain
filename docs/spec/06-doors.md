@@ -73,8 +73,8 @@ Every door has the following:
    the server normalises, or the agent mangles in its copy of the read-back, fails every time, and ends at the owner's hand.
 
 **His press is of its hour** (ADR-0003, the amendment of 2026-12-30). A send that waited in the queue for more than an hour (Brain was off, the computer
-slept) does not go out: its run ends as failed, saying that it waited and that nothing was sent, or, for one cut halfway or pressed again, to look at what
-it already did. Tentar de novo sends it, under the same yes.
+slept, a long job was ahead of it) does not go out: its run ends as failed, saying that it waited and that nothing was sent, or, for one that had done a
+step, was cut halfway or was pressed again, to look at what it already did. Tentar de novo sends it, under the same yes.
 
 **The run's record** (P6-01b). Each run is one `Doors::Attempt`, an immutable row written when the agent has
 answered: the door, the payload's kind and digest (the approval's: the prompt is built from the approved payload

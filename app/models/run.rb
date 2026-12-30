@@ -476,9 +476,10 @@ class Run < ApplicationRecord
 
     # A door's run nobody took up for so long that his press is no longer of now: Brain was off, or the computer slept (ADR-0003, the
     # amendment of 2026-12-30). `updated_at` is when he pressed for one that waits, and when it was last at work for one cut halfway.
+    # Only one no step of which ever ran has sent nothing for sure.
     def waited_too_long(step)
       if definition&.as == "door" && updated_at < PRESS_LASTS.ago
-        step.pending? && attempts == 1 ? :waited : :waited_halfway
+        step.pending? && attempts == 1 && steps.none?(&:ended?) ? :waited : :waited_halfway
       end
     end
 

@@ -51,12 +51,12 @@ module MemoryChange
       end
     end
 
-    # What happens next, for the notice: the job that applies it, or the install he has still to press for.
+    # What happens next, for the notice: the job that applies it, the extension he has to turn on, or the install he has still to press for.
     def told_next(setup)
       if @applying then t("configurations.memory_modes.update.applying")
       elsif setup.unsupported then setup.unsupported
       elsif setup.mode == "none" then nil
-      elsif Memory.extension.nil? then t("configurations.memory_modes.update.waiting")
+      elsif Memory.extension.nil? then t(Memory::SetupJobs.server_started? ? "waiting" : "waiting_install", scope: "configurations.memory_modes.update")
       else t("setup.memory.install_next")
       end
     end

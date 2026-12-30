@@ -333,7 +333,8 @@ class CommandErrorsTest < ActionDispatch::IntegrationTest
 
   # An agent told "não encontrado" goes looking for a record, where Brain is what broke.
   test "answers a fault on the JSON face as a fault, and reports it, though there is a refusal in it" do
-    faults = { "in_a_view" => "Brain::Error::NotFound", "while_rescuing" => "ArgumentError", "hiding_a_missing_record" => "ArgumentError" }
+    faults = { "in_a_view" => "Brain::Error::NotFound", "in_a_view_on_a_full_disk" => "Brain::Error::DiskRefused", "after_the_answer" => "Brain::Error::NotFound",
+      "while_rescuing" => "ArgumentError", "hiding_a_missing_record" => "ArgumentError" }
 
     draw_command_fixtures do
       get "/dev/session"

@@ -4698,8 +4698,8 @@ pt-BR:
     failures:
       unexpected: "Este passo deu um erro inesperado. Tente de novo."
       interrupted: "O Brain parou no meio deste passo. Confira o que ele já fez e tente de novo."
-      waited: "Este pedido esperou mais de uma hora para começar, com o Brain desligado ou o computador dormindo, e nada foi enviado. Se ainda quiser, tente de novo."
-      waited_halfway: "Este pedido ficou mais de uma hora parado, com o Brain desligado ou o computador dormindo, e o Brain não continua sozinho depois de tanto tempo. Confira o que ele já fez e, se ainda quiser, tente de novo."
+      waited: "Este pedido esperou mais de uma hora para começar, por exemplo com o Brain desligado ou o computador dormindo, e nada foi enviado. Se ainda quiser, tente de novo."
+      waited_halfway: "Este pedido ficou mais de uma hora parado, por exemplo com o Brain desligado ou o computador dormindo, e o Brain não continua sozinho depois de tanto tempo. Confira o que ele já fez e, se ainda quiser, tente de novo."
       unknown_step: "Esta versão do Brain não sabe fazer este passo."
     refusals:
       unknown_kind: "%{action}: esta versão do Brain não conhece este job."
@@ -5458,6 +5458,7 @@ pt-BR:
       update:
         applying: "O servidor está sendo aplicado no job ao lado."
         waiting: "A extensão de memória está desligada: a escolha ficou guardada e passa a valer quando você ligar a extensão."
+        waiting_install: "A extensão de memória está desligada: a escolha ficou guardada, e passa a valer depois que você ligar a extensão e instalar a memória."
         llm_key_only_full: "A chave do LLM só entra no modo completo. Nada foi guardado."
         pages_stay: "Os modelos mentais foram desligados: as páginas já escritas ficam no servidor, sem aparecer, e voltam a aparecer no modo completo."
         embeddings_key_of_whom: "Falta dizer de que provedor é a chave dos embeddings. Nada foi guardado."

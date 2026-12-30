@@ -143,7 +143,9 @@ class Doors::Calendar::SendingTest < ActiveSupport::TestCase
 
   test "neither writes nor takes out an event whose time has come" do
     id, = written(@bread)
-    run = send_out(create: [ @rye ], delete: [ @bread.merge("id" => id) ]) { travel_to Current.zone.parse("2026-12-15 09:10") }
+    travel_to Current.zone.parse("2026-12-15 07:50")
+    rye = event("Centeio", "2026-12-15 08:30", "2026-12-15 09:30")
+    run = send_out(create: [ rye ], delete: [ @bread.merge("id" => id) ]) { travel_to Current.zone.parse("2026-12-15 08:40") }
     assert_equal [ "concluido", [ @bread ], "2 eventos já tinham começado: ficaram como estavam." ], [ run.status, events.values, run.steps.sole.message ]
   end
 

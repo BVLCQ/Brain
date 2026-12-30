@@ -30,7 +30,9 @@ class ExtensionsOffTest < ActionDispatch::IntegrationTest
 
   # The kinds of live job, each started by the command that starts it, or with what it is given; one that is not here is started
   # with nothing. A new kind is run, and one that only breaks is refused, until somebody says what it takes or why it is not run.
-  STARTED_BY = { "backup" => "doors.backup", "inbox_dump" => "inbox.agent_run", "memory_apply" => "memory.mode_set", "memory_repair" => "memory.repair", "question_resume" => "questions.resume" }.freeze
+  STARTED_BY = { "backup" => "doors.backup", "inbox_dump" => "inbox.agent_run", "memory_repair" => "memory.repair", "question_resume" => "questions.resume" }.freeze
+  # Memory's own job, which no command starts with its extension off: one that waited in the queue as the extension went off.
+  SET_BEFORE = { "memory_apply" => -> { MemorySetup.current.configure(mode: "embed") } }.freeze
   KINDS_NOT_RUN = {
     "memory_install" => "his own press on Memória, which downloads the programs it names, from the hosts Memory::Runtime::InstallerTest holds",
     "calendar_send" => "a door's, on his yes to the exact item, sent by his agent: ExtensionDoorTest; ZeroEgressTest has every door off",
@@ -115,7 +117,7 @@ class ExtensionsOffTest < ActionDispatch::IntegrationTest
       everything_off
       run = nil
       left = leaving do
-        run = STARTED_BY.key?(kind) ? started_by(STARTED_BY[kind]) : acting_as(:owner) { Run.start(kind) }
+        run = STARTED_BY.key?(kind) ? started_by(STARTED_BY[kind]) : acting_as(:owner) { SET_BEFORE[kind]&.call; Run.start(kind) }
         assert_equal kind, run.kind
         Run::ExecutionJob.perform_now(run)
       end
