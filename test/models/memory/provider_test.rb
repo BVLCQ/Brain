@@ -29,6 +29,20 @@ class Memory::ProviderTest < ActiveSupport::TestCase
     end
   end
 
+  test "walks a lazy answer inside the question, and leaves an act's as it is" do
+    late = Class.new do
+      def self.answer = [ 1 ].lazy.map { [ Current.voice, ActiveRecord::Base.current_preventing_writes ] }
+      def self.facts(*) = answer
+      def self.store(*) = answer
+    end
+    provider = Memory::Provider.new("hindsight", late)
+
+    acting_as(:owner) do
+      assert_equal [ [ "extension", true ] ], provider.facts
+      assert_kind_of Enumerator::Lazy, provider.store
+    end
+  end
+
   test "checks whether the server is up as a question, and makes its bank as an act" do
     held = Brain::Extensions::MemoryProvider::CHECKS.index_with { provider.check(it, server: "http://127.0.0.1:1")[:held] }
 

@@ -4,6 +4,6 @@
   data: { home_block: "#{block.extension}.#{block.key}" } do %>
   <div class="card-body gap-2">
     <h2 id="home-block-<%= block.extension %>-<%= block.key %>" class="text-lg font-semibold"><%= t(block.label) %></h2>
-    <%= extension_part block.extension, block.template, block: block.model %>
+    <%= block.unanswered ? extension_unanswered(block.extension) : extension_part(block.extension, block.template, block: block.model) %>
   </div>
 <% end %>

@@ -18,8 +18,8 @@ class Cockpit
   # The deliverable a goal tile points to: the one late the longest, or else the next one due.
   NextDeliverable = Data.define(:id, :title, :due, :overdue_days)
   # A block an extension that is on adds to Início (spec/11 §3, P2-12): its title, its template, and what its `with`
-  # answered for it.
-  Block = Data.define(:key, :extension, :label, :template, :model)
+  # answered for it. `unanswered` is one that asked for a change instead (Brain::Extensions::ChangeRefused).
+  Block = Data.define(:key, :extension, :label, :template, :model, :unanswered)
 
   # The review queue the page's shell already read for its badge, so the page reads it once.
   def initialize(review_queue: nil)
@@ -38,17 +38,16 @@ class Cockpit
   end
 
   # The extensions' blocks, in the order they were turned on (P2-12). A block whose `with` answers nil has nothing to
-  # show, and one that fails is reported and left out: Início is the daily loop, and one extension never breaks it.
+  # show, one that asked for a change has its card, which says so, and any other that fails is reported and left out: Início is the daily
+  # loop, and one extension never breaks it.
   def blocks
     Brain::Extensions.slots(:home_block).filter_map do |entry|
       with = entry.attributes[:with]
       model = Brain::Extensions.asking(entry.extension) { with.constantize.call } if with
-      if with.nil? || model
-        Block.new(key: entry.key, extension: entry.extension, label: entry.attributes[:label], template: entry.attributes[:template], model:)
-      end
+      block_of(entry, model:) if with.nil? || model
     rescue StandardError => error
       Rails.error.report(error, handled: true, context: { extension: entry.extension, home_block: entry.key })
-      nil
+      block_of(entry, unanswered: true) if Brain::Extensions::ChangeRefused === error
     end
   end
 
@@ -62,6 +61,11 @@ class Cockpit
   # How many items wait in the whole queue, beyond the five shown.
   def needs_total
     review_queue.total
+  end
+
+  # The kinds of it that could not be read (ReviewQueue#unread).
+  def needs_unread
+    review_queue.unread
   end
 
   # The owner's open tasks and the pending deliverables due by the seventh day, the late ones included, by date.
@@ -123,6 +127,10 @@ class Cockpit
   end
 
   private
+    def block_of(entry, model: nil, unanswered: false)
+      Block.new(key: entry.key, extension: entry.extension, label: entry.attributes[:label], template: entry.attributes[:template], model:, unanswered:)
+    end
+
     def review_queue
       @review_queue ||= ReviewQueue.new
     end

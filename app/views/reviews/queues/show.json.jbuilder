@@ -2,6 +2,8 @@ json.data do
   json.kinds @queue.kinds
   json.counts @queue.counts
   json.total @queue.total
+  # The kinds an extension could not answer: their items are in no count, and nobody knows how many wait.
+  json.unread @queue.unread.map(&:key)
   json.items @items do |item|
     plan = item.plan&.lines
     json.kind item.kind

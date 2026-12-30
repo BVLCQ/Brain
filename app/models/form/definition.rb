@@ -19,7 +19,8 @@
 # to some params (the due date alone, Tarefa › Prazo). `aside` is a partial the dialog draws under the form, outside it,
 # for what stands beside the command (the progress declared now, with Retirar, beside Declarar progresso). `now` is the page
 # that shows the record as it is, offered with a refusal that is about no field of the form: what he sends again from a form
-# opened on an older record is refused again.
+# opened on an older record is refused again. `only_typed` is the sentence of an edit whose record could not be read: the form has the fields in
+# `values` and no other, since one drawn with a value the record does not have would be sent as a change.
 class Form::Definition
   # What the models name a field in a refusal, where the command's param is called another thing.
   ERROR_FIELDS = { "due_on" => "due", "effort_minutes" => "effort", "blocked_by" => "blocked" }.freeze
@@ -30,16 +31,17 @@ class Form::Definition
   # What an input of one line takes out of a text, or shows nothing of.
   LINE_BREAK = /[\n\r\u0085\u2028\u2029]/
 
-  attr_reader :declaration, :url, :method, :values, :originals, :changed_only, :error, :back, :title_values, :aside, :now
+  attr_reader :declaration, :url, :method, :values, :originals, :changed_only, :error, :back, :title_values, :aside, :now, :only_typed
 
   def initialize(declaration, url:, method:, back:, values: {}, originals: nil, changed_only: false, only: nil, error: nil, field_errors: {}, title_values: {},
-    aside: nil, now: nil)
+    aside: nil, now: nil, only_typed: nil)
     @declaration = declaration
     @url = url
     @back = back
     @title_values = title_values
     @aside = aside
     @now = now
+    @only_typed = only_typed
     @method = method
     @values = values.to_h.stringify_keys
     @originals = (originals || values).to_h.stringify_keys
@@ -75,13 +77,13 @@ class Form::Definition
     message = self.class.owner_words(refusal.message)
     placed = fields.any? { it.name == field } ? { field_errors: { field => message } } : { error: message }
 
-    self.class.new(declaration, url:, method:, back:, values:, originals:, changed_only:, only: @only, title_values:, aside:, now:, **placed)
+    self.class.new(declaration, url:, method:, back:, values:, originals:, changed_only:, only: @only, title_values:, aside:, now:, only_typed:, **placed)
   end
 
   private
     # A narrowed form shows its one field, and a phone those it may give (`phone:`, Brain::Commands::Declaration): an edit leaves the rest be.
     def offers?(param)
-      (@only.nil? || @only.include?(param)) && (!Current.from_a_phone? || declaration.phone_takes?(param))
+      (@only.nil? || @only.include?(param)) && (only_typed.nil? || values.key?(param)) && (!Current.from_a_phone? || declaration.phone_takes?(param))
     end
 
     def field(param, spec)

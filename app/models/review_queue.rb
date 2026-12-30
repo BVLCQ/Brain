@@ -80,8 +80,8 @@ class ReviewQueue
 
   # `kind` filters the items; the counts stay the whole queue's, for the badges. `items` are the whole queue's, already
   # scanned, for a queue of one kind to share (`of_kind`).
-  def initialize(kind: nil, items: nil)
-    @all_items = items
+  def initialize(kind: nil, items: nil, unread: [])
+    @all_items, @unread = items, unread
     @extension_kinds = Brain::Extensions.slots(:review_item_kind)
 
     if kind && kinds.exclude?(kind.to_s)
@@ -94,13 +94,17 @@ class ReviewQueue
   # This queue filtered by `kind`, reading the items it has already read: a page that shows one kind beside the shell's
   # counts scans the open tasks for duplicates once, not twice.
   def of_kind(kind)
-    kind ? self.class.new(kind:, items: all_items) : self
+    kind ? self.class.new(kind:, items: all_items, unread:) : self
   end
 
   # The Core's kinds, then those of the extensions that are on.
   def kinds
     KINDS + @extension_kinds.map(&:key)
   end
+
+  # The extensions' kinds whose items could not be read (their registry entries): what waits there is not known, so no page says there is
+  # nothing, and every count is of the others.
+  def unread = all_items && @unread
 
   # The word each kind takes in the address, the extensions' kinds among them.
   def filters
@@ -171,7 +175,7 @@ class ReviewQueue
 
     # An extension's waiting items in the queue's anatomy, never batch-accepted (D-08), each with a code of one of the
     # extension's own record types, or, for one that keeps none, of those of the extensions it requires. A failing kind, or one that answers anything else, is reported and leaves the queue
-    # without its items: the badge on every page counts the queue, so one extension never breaks it.
+    # without its items, which `unread` says: the badge on every page counts the queue, so one extension never breaks it.
     def extension_items(entry)
       label = I18n.t(entry.attributes[:label])
       prefixes = ExtensionPage.record_types_of(entry.extension).map { it.attributes[:prefix] }
@@ -187,6 +191,7 @@ class ReviewQueue
       end
     rescue StandardError => error
       Rails.error.report(error, handled: true, context: { extension: entry.extension, review_item_kind: entry.key })
+      @unread += [ entry ]
       []
     end
 

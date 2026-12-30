@@ -349,8 +349,8 @@ module Brain
 
           nothing = ::Current.defaults.keys.excluding(:zone).index_with(nil)
           ::Current.set({ **nothing, **kept, actor_kind: EXTENSION_ACTOR_KIND, actor_name: name.to_s }) { ::ActiveRecord::Base.while_preventing_writes(&) }
-        rescue ::ActiveRecord::ReadOnlyError
-          raise Refused.new(:question_wrote, field: "name", extension: name.to_s)
+        rescue StandardError => error
+          raise ChangeRefused.of_a_write(error, extension: name.to_s) || error
         end
 
         # The seconds a call may wait: the caller's, the time left before the deadline, or Outbound's default.
@@ -368,7 +368,8 @@ module Brain
         # The records of these codes, of the types of the extensions that are on, by the type's entry.
         def owned(codes)
           codes.filter_map { ::Codes.parse(it) }.uniq.group_by { registry.record_type_with_prefix(::Codes.split(it).first) }
-            .select { |entry, _| entry && !entry.declared? && on?(entry.extension) }.map { |entry, same| [ entry, entry.attributes[:model].constantize.where(code: same).to_a ] }
+            .select { |entry, _| entry && !entry.declared? && on?(entry.extension) }
+            .map { |entry, same| [ entry, asking(entry.extension) { entry.attributes[:model].constantize.where(code: same).to_a } ] }
         end
 
         # An event of a record as an extension reads it: one of Brain 2's may be two of Brain's.

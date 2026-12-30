@@ -98,12 +98,20 @@ class JumpMenu
     def extension_record(code, type = extension_record_type(Codes.split(code).first))
       if type && (path = record_path(type, code))
         if Brain::Extensions.on?(type.extension)
-          title = Brain::Extensions.asking(type.extension) { type.attributes[:model].constantize.find_by(code:)&.then { it.try(:title).to_s } }
+          title = extension_title(type, code)
           Result.new(kind: :record, code:, title:, path:, reason: :exact_code) if title
         elsif Extension::RecordTable.new(type).holds?(code)
           Result.new(kind: :area_off, code:, title: Brain::Extensions.registry.shown_title(type.extension), path:, reason: :area_off)
         end
       end
+    end
+
+    # Nil when there is no such record. One whose title asked for a change is there, by its code alone: one extension never breaks ⌘K.
+    def extension_title(type, code)
+      Brain::Extensions.asking(type.extension) { type.attributes[:model].constantize.find_by(code:)&.then { it.try(:title).to_s } }
+    rescue Brain::Extensions::ChangeRefused => error
+      Rails.error.report(error, handled: true, context: { extension: type.extension, code: })
+      ""
     end
 
     # A package's record whose code begins as its type's codes began in another version (P7-06c): the letters are nobody's now.

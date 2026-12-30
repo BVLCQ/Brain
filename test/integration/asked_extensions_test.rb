@@ -1,11 +1,12 @@
 require "test_helper"
 require "support/curious_extension"
 require "support/mcp_calls"
+require "support/empty_brain"
 
 # An extension asked for something while Brain answers somebody speaks for itself and writes nothing (issue 464, spec/11 §5.4). From every place
 # where the Core asks, one that tries to write a row, and to do an act that is the owner's in person, is refused, and the page is drawn.
 class AskedExtensionsTest < ActionDispatch::IntegrationTest
-  include CuriousExtension, McpCalls, DiskFixtures, ExportFixtures
+  include CuriousExtension, McpCalls, DiskFixtures, ExportFixtures, EmptyBrain
 
   # Each page of his that asks it, and what it asks on that page.
   PAGES = {
@@ -36,27 +37,131 @@ class AskedExtensionsTest < ActionDispatch::IntegrationTest
     parts = { "/curioso" => "h1", "/curioso/BUN-0001" => "h1", "/planejamento/GOAL-91?aba=curioso" => "[data-record-tab]", "/" => "main",
       "/configuracoes/curioso" => "[data-settings-panel=curioso]", "/configuracao/curioso" => "main footer" }
 
-    %i[ write act ].each do |refused|
+    %i[ write act queued record gate ].each do |refused|
       parts.each do |address, still_there|
         Curioso::Hand.lets_out = refused
         get address
 
         assert_response :success, "#{refused} at #{address}"
         assert_select still_there
-        assert_select "[data-extension-unanswered]", text: I18n.t("extension_pages.unanswered", title: "Curioso") unless address == "/"
+        assert_select "[data-extension-unanswered]", text: I18n.t("extension_pages.unanswered", title: "Curioso")
         assert_equal I18n.locale, :"pt-BR"
       end
     end
     assert_nothing_written
   end
 
-  test "says so inside a block's card when only its template is refused" do
-    Curioso::Hand.lets_out = nil
-    just_before(Brain::Extensions, :drawing) { |*| Curioso::Hand.lets_out = :write }
-    get "/"
+  test "says so inside a block's card, when its class is refused and when only its template is" do
+    %w[ block block_template ].each do |place|
+      lets_out :write, at: place
+      get "/"
 
+      assert_response :success
+      assert_select "[data-home-block='curioso.curioso'] [data-extension-unanswered]", { count: 1 }, place
+    end
+  end
+
+  test "draws no template over an answer that was refused, and reports the refusal" do
+    lets_out :write, at: "page"
+    error = assert_error_reported(Brain::Extensions::Refused) { get "/curioso" }.error
+
+    assert_equal [ :question_wrote, "curioso" ], [ error.reason, error.instance_variable_get(:@values)[:extension] ]
     assert_response :success
-    assert_select "[data-home-block='curioso.curioso'] [data-extension-unanswered]"
+    assert_select "[data-extension-unanswered]", count: 1
+    assert_select "[data-curioso-page]", count: 0
+    assert_not_includes Curioso::Hand.tries.map(&:place), "page_template"
+  end
+
+  test "tells no other fault as a change it asked for" do
+    { off: Brain::Extensions::Refused, broken: NoMethodError }.each do |fault, error|
+      %w[ page page_template ].each do |place|
+        lets_out fault, at: place
+        raised = assert_raises(error, ActionView::Template::Error) { get "/curioso" }
+        assert_kind_of error, raised.cause || raised, "#{fault} at #{place}"
+      end
+    end
+  end
+
+  test "says in Revisão, in Início and to an agent that what waits could not be read, whatever the fault" do
+    empty_the_brain
+    load_curioso
+    %i[ write broken ].each do |fault|
+      lets_out fault, at: "review"
+      line = I18n.t("reviews.unread", kind: "Curioso", extension: "Curioso")
+
+      get "/revisao"
+      assert_select "[data-review-unread=curioso]", text: line
+      assert_select "[data-reviews-empty]", count: 0
+      assert_select "[data-reviews-none]", count: 0
+      assert_select "[data-review-filter=curioso]", text: /Curioso\s+não lido/
+
+      get "/revisao?tipo=perguntas"
+      assert_select "[data-review-unread=curioso]"
+      assert_select "[data-reviews-none]"
+
+      get "/revisao?tipo=curioso"
+      assert_select "[data-reviews-none]", count: 0
+
+      get "/"
+      assert_select "[data-needs] [data-review-unread=curioso]", text: line
+      assert_select "[data-needs-empty]", count: 0
+
+      acting_as(:owner) { assert_equal [ 0, %w[ curioso ] ], ReviewQueue.new.then { [ it.total, it.unread.map(&:key) ] } }
+    end
+
+    Curioso::Hand.clear
+    get "/revisao"
+    assert_select "[data-review-unread]", count: 0
+  end
+
+  test "comes back with only what he typed when a refused save cannot read the record" do
+    lets_out :write, at: "form"
+    post "/curioso/edit", params: { code: "BUN-0001", title: "Pão queimado" }
+
+    assert_response :unprocessable_entity
+    assert_select "#form-dialog [data-form-only-typed]", text: I18n.t("extension_pages.only_typed", title: "Curioso")
+    assert_select "#form-dialog [name=title]" do |(field)|
+      assert_equal "Pão queimado", field["value"]
+    end
+    assert_select "#form-dialog [name=code][value='BUN-0001']"
+    assert_select "#form-dialog [name=note]", count: 0
+
+    Curioso::Hand.clear
+    post "/curioso/edit", params: { code: "BUN-0001", title: "Pão queimado" }
+    assert_select "#form-dialog [data-form-only-typed]", count: 0
+    assert_select "#form-dialog [name=note][value='Sem glúten']"
+  end
+
+  test "shows a record in ⌘K by its code when its title was refused, and none that is not there" do
+    lets_out :write, at: "record"
+    acting_as(:owner) do
+      found = assert_error_reported(Brain::Extensions::Refused) { @found = JumpMenu.new("BUN-0001").results.first } && @found
+      assert_equal [ "BUN-0001", "", "/curioso/BUN-0001" ], [ found.code, found.title, found.path ]
+      assert_not_includes JumpMenu.new("BUN-0009").results.map(&:code), "BUN-0009"
+    end
+    get "/ir-para?q=BUN-0001"
+    assert_response :success
+    assert_includes response.body, "BUN-0001"
+  end
+
+  test "loads another extension's records inside the question" do
+    Curioso::Hand.as_loaded = true
+    acting_as(:owner) do
+      Brain::Extensions.find_records([ BUN ])
+      Brain::Extensions.histories([ BUN ])
+      Brain::Extensions.records("curioso.bun")
+    end
+
+    assert_operator Curioso::Hand.tries.count { it.place == "loaded" }, :>=, 3
+    assert_asked %w[ loaded record ]
+  end
+
+  test "names the extension whose question it was, when one is asked inside another's" do
+    error = assert_raises(Brain::Extensions::Refused) do
+      Brain::Extensions.asking("processes") { Brain::Extensions.asking("curioso") { Area.insert({ slug: "curioso-x", name: "x" }) } }
+    end
+
+    assert_match(/curioso/, error.message)
   end
 
   test "opens the page, with why, in place of a form whose values were refused" do
@@ -107,9 +212,10 @@ class AskedExtensionsTest < ActionDispatch::IntegrationTest
     acting_as(:owner) do
       assert_equal "way_title", Phone::Look.title_of("curioso")
       assert_equal "way_look", Phone::Look.of("curioso").said
+      Current.set(opening_program: "curioso") { Phone::Way.open_program("curioso") }
       assert_equal [ "HTTP_WAY_REFUSES" ], Phone::Way.new(extension: "curioso", address: "https://balcao.example.com", door: 1).refuses
     end
-    assert_asked %w[ way_title way_look way_refuses ]
+    assert_asked %w[ way_title way_look way_refuses way_open_program ]
   ensure
     Phone::Look::Asked.clear
   end
@@ -121,10 +227,11 @@ class AskedExtensionsTest < ActionDispatch::IntegrationTest
     Dir.mktmpdir do |typed|
       acting_as(:owner) do
         Brain2::Import.look(typed)
-        Brain2::Import::Keys.look(typed)
+        MemorySetup.current.update_columns(mode: "off") if MemorySetup.current.persisted?
+        assert_equal [ "import_key_values" ], Brain2::Import::Keys.look(typed).choices.values.pluck("key")
       end
     end
-    assert_asked %w[ import_look import_keys ]
+    assert_asked %w[ import_look import_keys import_key_values ]
   end
 
   test "reads the portfolio for an agent as the extension whose tool it is" do
@@ -151,7 +258,7 @@ class AskedExtensionsTest < ActionDispatch::IntegrationTest
 
   test "is asked with nothing of the request, whoever makes it" do
     given = { presence: "agent", quote: "pode fechar", via: "mcp", device: Object.new, scopes: %w[ read relay ], run: Object.new, undoing: Object.new, command: "x.y",
-      caller_voice: { voice: "owner" }, lent_voice: "owner", for_a_phone: true, letting_in: Object.new, recorded_event_ids: [ 1 ] }
+      caller_voice: { voice: "owner" }, lent_voice: "owner", for_a_phone: true, letting_in: Object.new, recorded_event_ids: [ 1 ], opening_program: "curioso" }
     names = Current.defaults.keys - %i[ zone presence actor_kind actor_name ]
     assert_empty names - given.keys, "a new attribute of Current: say here what it lends"
 
@@ -197,6 +304,8 @@ class AskedExtensionsTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def lets_out(fault, at:) = (Curioso::Hand.lets_out, Curioso::Hand.lets_out_at = fault, at)
+
     # Each extension asked a question while the block runs, in order.
     def names_asked
       names = []

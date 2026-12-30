@@ -100,7 +100,8 @@ class ExtensionPointsTest < ActionDispatch::IntegrationTest
       assert_error_reported(ArgumentError) { get reviews_path }
       assert_response :success
       assert_select "[data-review=BATCH-0003]", count: 1
-      assert_select "[data-review-filter=wrong]", count: 0
+      assert_select "[data-review-filter=wrong]", text: /não lido/
+      assert_select "[data-review-unread=wrong]", count: 1
       assert_select "[data-review=BATCH-0009], [data-review=TASK-0901]", count: 0
     end
   end

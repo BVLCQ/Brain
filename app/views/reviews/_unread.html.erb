@@ -1,0 +1,6 @@
+<%# The kinds of the queue that could not be read (ReviewQueue#unread), one sentence each, in Revisão and in Início: what waits there is not
+    known, so neither page says that nothing does. %>
+<% unread.each do |entry| %>
+  <%= tag.p t("reviews.unread", kind: review_filter_name(entry.key), extension: Brain::Extensions.registry.shown_title(entry.extension)), role: "status",
+    class: class_names("alert alert-soft alert-warning text-sm", local_assigns[:class]), data: { review_unread: entry.key } %>
+<% end %>

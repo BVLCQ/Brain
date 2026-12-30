@@ -316,7 +316,8 @@ A code the CLI does not know (a newer Brain's) exits 1.
 | `brain_settings` | `show`, `update` (B-12), `credentials_set` (write-only), `egress` (the register, P6-01c: the 100 newest rows, newest first — the calls and the door runs, never the content), `phones` (P8-16: his authorised phones, with their last use and when they end; never a code, a number or the address, and authorising is no command). P3-13's commands: `settings.show`, `profile_update`, `profile_propose`, `profile_apply`, `profile_discard`, `area_add`, `area_update`, `number_key_set`, `number_key_reset`, `credential_set`, `shift_add`, `shift_remove`, `source_add`, `source_update`, `source_remove`, `repository_add`, `repository_remove`, `door_on`, `door_off`, `rule_withdraw` (#138: a permission he gave an agent, taken back by any presence; `show` lists what each agent holds), `theme_set`. P3-16b's and P3-16e's: `extension_on`, `extension_off`, `native_off`, `update_check` (it looks and installs nothing) |
 | `brain_health` | `checks`, `recheck`, `fix` and `fix_safe` (relay; the fixes marked safe only, P3-16e) |
 
-`brain_review.queue` gives each item a `plan`: every line the owner's gate would show him of what his yes writes and settles
+`brain_review.queue` names in `unread` the kinds of an extension that could not be read: they are in no count, and what waits there is not known.
+It gives each item a `plan`: every line the owner's gate would show him of what his yes writes and settles
 (#102), or null when a yes alone approves nothing (a question that grants no rule, a door, an extension's item) or the act
 would be refused. An agent that relays his yes shows him those lines first. In `plan` and `effect`, what is between “ ” is
 what somebody wrote, never Brain's own statement; so in `title` and `why`. A value over 500 characters is cut there and says

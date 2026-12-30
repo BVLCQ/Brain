@@ -3,6 +3,6 @@
 class Configurations::InstanceController < Configurations::BaseController
   def show
     @instance = Configurations::Instance.new(address: request.base_url)
-    @importable = Brain2::Import.importer.present?
+    @importable = Brain2::Import.importer_name.present?
   end
 end

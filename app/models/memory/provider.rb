@@ -1,6 +1,7 @@
 # The memory provider as the Core calls it (spec/11 §5.4). Each call of the contract (Brain::Extensions::MemoryProvider) is a question, which
 # the extension answers with every write refused, or an act, which changes its server. Both are in the extension's own voice, whoever
-# wanted the memory. A call to the server goes out from inside, so nothing here opens a transaction, and the deadline is the caller's.
+# wanted the memory. A question's answer that is worked out as it is walked (an Enumerator) is walked inside it. A call to the server goes out
+# from inside, so nothing here opens a transaction, and the deadline is the caller's.
 class Memory::Provider
   QUESTIONS = %i[ recall status facts version bank_documents knowledge_listing transfer_operation transfer_download environment decide usage price
     reflect mental_models mental_model ].freeze
@@ -22,7 +23,7 @@ class Memory::Provider
       return super unless respond_to_missing?(name)
 
       if question?(name, args)
-        Brain::Extensions.asking(@extension) { @contract.public_send(name, *args, **options, &) }
+        Brain::Extensions.asking(@extension) { @contract.public_send(name, *args, **options, &).then { it.is_a?(Enumerator) ? it.to_a : it } }
       else
         Brain::Extensions.acting_as(@extension) { @contract.public_send(name, *args, **options, &) }
       end

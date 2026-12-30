@@ -3579,6 +3579,7 @@ pt-BR:
         one: "em 1 dia"
         other: "em %{count} dias"
   reviews:
+    unread: "O Brain não conseguiu ler “%{kind}”, da extensão %{extension}. Pode haver itens dela esperando você, e a contagem não os inclui."
     actions:
       options: "Opções"
       free_answer: "Resposta (com as suas palavras)"
@@ -3660,6 +3661,7 @@ pt-BR:
       purpose_empty: "O único lugar de decisões: propostas, perguntas, duplicatas e envios."
       filters: "Filtrar por tipo"
       all: "Todas"
+      not_read: "não lido"
       filter_names:
         proposal: "Propostas"
         ask: "Perguntas"
@@ -6602,6 +6604,7 @@ pt-BR:
         turned_off_waits: "%{title} desligada: as telas e os comandos dela já saíram, e os dados continuam guardados. O código sai da memória quando terminar o que está rodando agora e o Brain reiniciar."
   extension_pages:
     unanswered: "A extensão %{title} não mostrou esta parte: para isso ela pediu uma mudança que só acontece quando você manda. Nada mudou."
+    only_typed: "Aqui está só o que você digitou: a extensão %{title} não mostrou os outros campos, porque para isso ela pediu uma mudança que só acontece quando você manda. Eles ficam como estão."
     "off":
       title: "%{title} desligada"
       opened: "Você abriu"

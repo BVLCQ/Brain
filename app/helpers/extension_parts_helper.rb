@@ -7,17 +7,14 @@ module ExtensionPartsHelper
     return extension_unanswered(extension) if @unanswered == extension
 
     Brain::Extensions.drawing(extension) { render(template:, locals:) }
-  rescue ActionView::Template::Error => error
-    raise unless [ ActiveRecord::ReadOnlyError, *ExtensionAnswers::REFUSALS ].any? { error.cause.is_a?(it) }
-
-    Rails.error.report(error.cause, handled: true, context: { extension:, template: })
+  rescue Brain::Extensions::ChangeRefused => error
+    Rails.error.report(error, handled: true, context: { extension:, template: })
     extension_unanswered(extension)
   end
 
   def unanswered_line(extension) = t("extension_pages.unanswered", title: Brain::Extensions.registry.shown_title(extension))
 
-  private
-    def extension_unanswered(extension)
-      tag.p(unanswered_line(extension), role: "status", class: "alert alert-soft alert-warning text-sm", data: { extension_unanswered: extension })
-    end
+  def extension_unanswered(extension)
+    tag.p(unanswered_line(extension), role: "status", class: "alert alert-soft alert-warning text-sm", data: { extension_unanswered: extension })
+  end
 end

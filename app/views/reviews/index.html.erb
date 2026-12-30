@@ -8,7 +8,9 @@
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: reviews_purpose(@total) %>
 
-<% if @total.zero? %>
+<%= render "reviews/unread", unread: @unread, class: "mb-3" %>
+
+<% if @total.zero? && @unread.empty? %>
   <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="reviews-empty-title" data-reviews-empty data-empty>
     <div class="card-body gap-3">
       <h2 id="reviews-empty-title" class="flex items-center gap-2 text-lg font-semibold">
@@ -25,24 +27,27 @@
       <% [ nil, *@kinds ].each do |kind| %>
         <% count = kind ? @counts[kind] : @total %>
         <% active = @filter == (kind && @filters[kind]) %>
-        <% if count.positive? || active %>
+        <% unread = @unread.any? { it.key == kind } %>
+        <% if count.positive? || active || unread %>
           <%= link_to review_filter_path(kind, @filters), class: class_names("btn btn-xs", active ? "btn-neutral" : "btn-soft"),
             aria: { current: ("page" if active) }, data: { review_filter: kind || "all" } do %>
             <%= kind ? review_filter_name(kind) : t(".all") %>
-            <span class="opacity-70"><%= count %></span>
+            <span class="opacity-70"><%= unread ? t(".not_read") : count %></span>
           <% end %>
         <% end %>
       <% end %>
     </nav>
 
     <% if @entries.empty? %>
-      <section class="card card-border bg-base-100" aria-labelledby="reviews-none-title" data-reviews-none data-empty>
-        <div class="card-body gap-3">
-          <h2 id="reviews-none-title" class="text-lg font-semibold"><%= t(".none.title") %></h2>
-          <p><%= t(".none.text") %></p>
-          <div data-next-step><%= link_to t(".none.all"), reviews_path, class: "btn btn-sm" %></div>
-        </div>
-      </section>
+      <% if @unread.none? { @filter.nil? || @filters[it.key] == @filter } %>
+        <section class="card card-border bg-base-100" aria-labelledby="reviews-none-title" data-reviews-none data-empty>
+          <div class="card-body gap-3">
+            <h2 id="reviews-none-title" class="text-lg font-semibold"><%= t(".none.title") %></h2>
+            <p><%= t(".none.text") %></p>
+            <div data-next-step><%= link_to t(".none.all"), reviews_path, class: "btn btn-sm" %></div>
+          </div>
+        </section>
+      <% end %>
     <% else %>
       <% if (batchable = @entries.map(&:item).select(&:batch_acceptable)).any? %>
         <div class="flex flex-wrap items-center gap-2 rounded-box border border-base-300 bg-base-100 px-3 py-2" data-review-batch>

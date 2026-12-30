@@ -287,7 +287,7 @@ rules of its point:
   | record tab | `on` (a Core record page with tabs: `GOAL`), `label`, `template`, `with` | after the record page's own tabs; a Core tab's name is never taken |
   | Início block | `label`, `template`, `with` | Início's right column, after the goals (pick A of `inicio`); a `with` that answers nil, a `with` that fails and a template that fails each leave it out, the failures reported |
   | ⌘K action | `label`, `path` | last in the jump menu's list (pick B of `jump`) |
-  | review item kind | `label`, `filter` (no Core kind's or filter's), `items` | Revisão and Precisa de você, after the Core's kinds, in the one anatomy; its `items` answers `Brain::Extensions::ReviewItem`s (texts as strings, the day a `Date`, each code of one of the extension's own record types, or, for one that keeps none, of those of the extensions it requires), never batch-accepted, opened on the extension's page, where it is decided; a kind that fails, or answers anything else, leaves the queue without its items |
+  | review item kind | `label`, `filter` (no Core kind's or filter's), `items` | Revisão and Precisa de você, after the Core's kinds, in the one anatomy; its `items` answers `Brain::Extensions::ReviewItem`s (texts as strings, the day a `Date`, each code of one of the extension's own record types, or, for one that keeps none, of those of the extensions it requires), never batch-accepted, opened on the extension's page, where it is decided; a kind that fails, or answers anything else, leaves the queue without its items, and both pages say that it could not be read (§5.4) |
   | settings panel | `label`, `path` (one section right under `/configuracoes`, none of the Core's, nor Atalhos or Extensões, still to come), `template`, `with` | after Configurações' own sections; routed like a page |
   | health check | `label`, `with` | Saúde, after the Core's checks; `with` answers a `Brain::Extensions::HealthFinding` (`ok`, `aviso` or `erro`, and its cause), and one that fails is an `erro` |
   | wizard step | `label`, `template`, `at` (`:extensoes`, the default, or `:inicio`) | the setup wizard (spec/08 §4), at `/configuracao/<key>`, after O que você quer usar while the extension is on; `at: :inicio` is a way to begin on Boas-vindas, shown while the extension is **off** too, whose choice turns it on and opens the step. A key that is a Core step's is refused |
@@ -408,8 +408,9 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
    It reads another extension's records only as `find_record` and `records` show them, and their history as `histories` does: the fields and
    the events that extension exports, and nothing while it is off.
 
-   **A question or an act (issue 464, [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md)).** The Core calls an extension's code in two ways, and
-   `test/static/asked_extensions_test.rb` finds any other:
+   **A question or an act (issue 464, [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md)).** The Core calls an extension's code in two ways.
+   `test/static/asked_extensions_test.rb` finds, outside them, a name turned into a class, an official's class called by its name, a call on a class
+   held under one of the names it lists, and a template that is not the Core's; a class handed on under another name it does not see:
 
    - **a question changes nothing**: `Brain::Extensions.asking(name)`. Its class answers in its own voice, with nothing of the request that wanted the answer
      (who is there, by what way, from which phone, the owner's words, a token's scopes, a caller's voice), and every write to the database is refused
@@ -424,7 +425,7 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
    | the values an edit form opens with (`form_values`), a command's `plan`, a read command | question |
    | review items, health check, the text of an export, an MCP resource, the portfolio's read tools | question |
    | a record's title in ⌘K, and what `find_record`, `records` and `histories` show another extension | question |
-   | a phone way's `title`, `look` and `refuses`; an instance import's `look`, `keys`, `key_values`, `goals` and `state` | question |
+   | a phone way's `title`, `look` and `refuses`, and its `open_program`, which the owner presses and which may open a program, never write; an instance import's `look`, `keys`, `key_values`, `goals` and `state` | question |
    | a command, a routine, a subscriber, an import entry, an instance import's `bring`, a phone way's `turn_on` and `turn_off` | act |
    | the undo of an extension's event | the act of whoever undoes it, judged by each inverse as any undo is |
    | a memory provider's `recall`, `status`, `facts`, `version`, listings, `usage`, `price`, `environment`, `decide`, `reflect`, its reading of mental models, and the checks `health` and `recall` | question |
@@ -433,10 +434,15 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
    The Core holds a memory provider only as `Memory::Provider`, which knows which of its calls is which. A question may go over the network: the call's
    row in the register is written all the same (J-07), and is the only one that is.
 
-   A package has no code of its own (R1): its pages are the Core's templates and classes. When a class or a template is refused, its place in the page says
-   so in one sentence and the rest of the page stands; a block, a review kind and a health check say so as they do of any fault. This holds an
+   A package has no code of its own (R1): its pages are the Core's templates and classes. When a class or a template asked for a change (it tried to write, or to do what
+   is the owner's, in person or by his yes, however what refused it was wrapped), its place in the page says so in one sentence and the rest of the page
+   stands, an Início block's card among them; ⌘K shows the record by its code, without its title; and an edit refused while its record cannot be read comes
+   back with what he typed alone. Any other fault stays an error, but where one extension must not break what is everybody's: another fault of a block leaves it
+   out, a health check says it failed, and a review kind that could not be read, whatever the fault, is said in Revisão and in Precisa de você, with counts of
+   the rest, and in `unread` to an agent. This holds an
    honest mistake and an act done by drawing. It is **no wall against code that means harm**, which runs in Brain's own process: it could
-   set `Current` itself, open a connection of its own, or write a file. Nor is it a clock: a slow answer still holds the page that asked,
+   set `Current` itself, open a connection of its own, or write a file; a raw `WITH … INSERT` passes `while_preventing_writes`, which `while_preventing_writes(false)`
+   opens again; and a new thread has neither the voice nor the guard. Nor is it a clock: a slow answer still holds the page that asked,
    Início and every page's count of Revisão included; only a phone way's answer is waited for on a thread of its own.
 5. **Doors belong to the Core.** The extension declares the door. The Core starts the restricted agent with only
    that door's tools, keeps closing tools out of Auto-sync, writes the egress register, stores the result as data and

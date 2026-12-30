@@ -9,7 +9,7 @@ module Curioso
     def self.register_points(ext)
       ext.record_type :bun, model: "Curioso::Bun", prefix: "BUN"
       ext.command "curioso.edit", summary: "curioso.label", kind: "fact", inverse: "curioso.edit", with: "Curioso::Edit", path: "/curioso/edit",
-        params: { code: { type: :string, required: true }, title: { type: :string, max: 80 } }, example: { code: "BUN-0001" }, ui: true
+        params: { code: { type: :string, required: true }, title: { type: :string, max: 80 }, note: { type: :string, max: 80 } }, example: { code: "BUN-0001" }, ui: true
       ext.page :curioso, path: "/curioso", title: "curioso.label", template: "curioso/pages/show", with: "Curioso::Page"
       ext.record_tab :curioso, on: "GOAL", label: "curioso.label", template: "curioso/tabs/show", with: "Curioso::Tab"
       ext.home_block :curioso, label: "curioso.label", template: "curioso/blocks/show", with: "Curioso::Block"

@@ -12,6 +12,7 @@ class ReviewsController < ApplicationController
     @kinds, @filters = queue.kinds, queue.filters
     @counts = queue.counts
     @total = queue.total
+    @unread = queue.unread
     @entries = queue.entries
     @open = @entries.find { it.item.code == open_code } || @entries.first
   end

@@ -13,12 +13,16 @@
       <%= link_to t("home.needs.review"), reviews_path, class: "link text-sm" %>
     </div>
 
+    <%= render "reviews/unread", unread: %>
+
     <% if needs.empty? %>
-      <p class="flex items-center gap-2" data-needs-empty data-empty>
-        <%= icon "check-circle", class: "size-5 shrink-0 text-success" %>
-        <span><span class="text-success"><%= t("home.needs.empty") %></span>
-          <span class="text-sm text-muted" data-next-step><%= t("home.needs.empty_next") %></span></span>
-      </p>
+      <% if unread.empty? %>
+        <p class="flex items-center gap-2" data-needs-empty data-empty>
+          <%= icon "check-circle", class: "size-5 shrink-0 text-success" %>
+          <span><span class="text-success"><%= t("home.needs.empty") %></span>
+            <span class="text-sm text-muted" data-next-step><%= t("home.needs.empty_next") %></span></span>
+        </p>
+      <% end %>
     <% else %>
       <% first, *rest = needs %>
       <%= render "reviews/item", entry: first, actions: true, link: [ t("home.needs.decide"), review_item_path(first.item) ],

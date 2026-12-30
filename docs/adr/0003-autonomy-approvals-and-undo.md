@@ -422,5 +422,7 @@ event that said he did it. Three rules, which the owner can overrule:
    with facts still allowed, which an event would then record as the extension's.
 2. **An act keeps its way.** What an extension changes goes by its command (`Brain::Extensions.run`), and the undo of its event is the act of whoever presses
    Desfazer. *Fallback:* none: an undo in the extension's voice would be refused wherever it takes back an owner act.
-3. **A refused answer never takes the page.** Its place says, in one sentence, that the extension asked for a change only he makes, and that nothing changed.
+3. **A refused answer never takes the page.** Its place says, in one sentence, that the extension asked for a change only he makes, and that nothing changed:
+   a write, an act of his in person, or one that takes his yes (`gate_required`, the answer to every act of his in an extension's voice). A review kind that
+   could not be read is said to be so where its items would be, since an empty queue there would be a false "nothing".
    Any other fault of its code stays what it was. *Fallback:* the page of an error.

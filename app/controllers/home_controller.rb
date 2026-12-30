@@ -11,6 +11,7 @@ class HomeController < ApplicationController
     @numbers = cockpit.numbers
     @needs = cockpit.needs_you
     @needs_total = cockpit.needs_total
+    @needs_unread = cockpit.needs_unread
     @agenda = cockpit.agenda
     @wins = cockpit.recent_wins
     @goals = cockpit.goals

@@ -17,7 +17,7 @@
 <div class="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
   <div class="flex min-w-0 flex-col gap-4">
     <%= render "home/brief", brief: @brief, text: @brief_text %>
-    <%= render "home/needs", needs: @needs, total: @needs_total %>
+    <%= render "home/needs", needs: @needs, total: @needs_total, unread: @needs_unread %>
   </div>
 
   <div class="flex min-w-0 flex-col gap-4">

@@ -134,7 +134,7 @@ class ExtensionCommandsController < ApplicationController
 
     # The command's form on its own address: an edit opens with the record's values (the handler answers them) and sends
     # only what changed (U11); a refused one comes back with what the owner typed, over the record's own in an edit, since what
-    # he did not touch was not sent.
+    # he did not touch was not sent. When the record's values were refused, it has what he typed alone, and says so.
     def form_definition(values: nil, error: nil)
       edit = served.edits?
       # A form that is not an edit opens with the code the request names, so its record-aware choices (the mover's
@@ -143,9 +143,11 @@ class ExtensionCommandsController < ApplicationController
       values = values ? (edit ? originals.merge(values) : values) : originals
 
       Form::Definition.new(served.declaration, url: served.path, method: served.verb.to_sym, back: page_path, values:, originals: (originals if edit), changed_only: edit,
-        title_values: { code: record_code }, now: page_path)
+        title_values: { code: record_code }, now: page_path, only_typed: (only_typed_line if edit && @unanswered))
         .then { error ? it.refused(error, values:) : it }
     end
+
+    def only_typed_line = t("extension_pages.only_typed", title: Brain::Extensions.registry.shown_title(@unanswered))
 
     # What the browser posted, as text, the browser's own keys left out.
     def typed
