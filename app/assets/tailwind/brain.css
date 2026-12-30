@@ -238,6 +238,105 @@
     visibility: hidden;
   }
 
+  /* On his phone (the phone's door alone, layouts/application.html.erb) whatever a thumb presses is 44 px or more, each way (P8-18, ui-style.md §8).
+     One rule for the shared controls, so no page sizes its own. A link inside a sentence stays a word of it. The size of the text does not
+     change, nor does any page of the computer. This outranks the utilities of the same layer on purpose. */
+  :root[data-phone] {
+    .btn,
+    .tab,
+    .input,
+    .input > input,
+    .select,
+    .file-input,
+    .menu li > :is(a, button),
+    .breadcrumbs a,
+    :is(a, button).rounded-field,
+    summary,
+    label:has(> :is(.checkbox, .radio, .toggle)) {
+      min-height: 2.75rem;
+    }
+
+    .btn,
+    .tab,
+    label:has(> :is(.checkbox, .radio, .toggle)) {
+      min-width: 2.75rem;
+    }
+
+    .input:has(> input) {
+      padding-block: 0;
+    }
+
+    :is(.link, a.b-code, a.badge):not(:is(p:not(.flex), [data-agent-text]) *) {
+      align-items: center;
+      display: inline-flex;
+      min-height: 2.75rem;
+      min-width: 2.75rem;
+
+      /* The three dots are only a block's. */
+      &.truncate {
+        display: block;
+        line-height: 2.75rem;
+      }
+    }
+
+    /* The chip is drawn as small as it is on the computer, in the middle of what is pressed. */
+    a.b-code:not(:is(p:not(.flex), [data-agent-text]) *) {
+      background: none;
+      isolation: isolate;
+      position: relative;
+
+      &::before {
+        @apply absolute inset-x-0 top-1/2 -z-10 h-5 -translate-y-1/2 rounded-selector bg-neutral;
+        content: "";
+      }
+    }
+
+    kbd {
+      display: none;
+    }
+
+    /* A name with no space in it breaks, and never makes its card wider than the screen. */
+    main .grid > * {
+      min-width: 0;
+    }
+
+    main :is(h1, h2, h3, summary, dd, bdi, .link, .menu a, p, li, [class*="min-w-"]):not(td *) {
+      overflow-wrap: anywhere;
+    }
+
+    /* With the letters twice as big a phone is half as wide: what stands side by side goes one under the other. */
+    @media (width < 20rem) {
+      main {
+        overflow-wrap: anywhere;
+      }
+
+      main :is(dl, a).grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      main :is(li, li *).flex:not(.flex-col) {
+        flex-wrap: wrap;
+      }
+
+      main .btn {
+        height: auto;
+        max-width: 100%;
+      }
+
+      main :is(.btn, .truncate) {
+        white-space: normal;
+      }
+
+      main [class*="min-w-"]:not([class*="min-w-["]) {
+        min-width: 0;
+      }
+
+      #shell-sidebar {
+        max-width: 100dvw;
+      }
+    }
+  }
+
   /* Reduced motion turns transitions and animations off (E-19, ui-style.md §8). */
   @media (prefers-reduced-motion: reduce) {
     *,

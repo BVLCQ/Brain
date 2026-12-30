@@ -1,0 +1,7 @@
+<%# The access is over (ADR-0035 item 11), with nothing of his on it: whoever reads it may be who found the phone. %>
+<% content_for :title, t(".title") %>
+<h1><%= t(".title") %></h1>
+<p><%= t(".about") %></p>
+<p><%= t(".back") %></p>
+<%= link_to t(".code"), phone_path, class: "press" %>
+<p class="quiet"><%= t(".history") %></p>

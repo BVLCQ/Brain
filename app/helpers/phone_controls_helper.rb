@@ -33,6 +33,9 @@ module PhoneControlsHelper
     super if src.blank? || within_reach?(src, :get)
   end
 
+  # Whether the page is asked for at the phone's door, by a phone that is in or by whoever else.
+  def at_the_phone? = request.env.key?(PhonePortGuard::VISIT)
+
   # Whether whoever reads this page may ask for the address: always at the computer, and what the door lets by on a phone.
   def within_reach?(address, verb = :get)
     return true unless Current.from_a_phone?

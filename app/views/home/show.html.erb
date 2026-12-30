@@ -13,6 +13,7 @@
 <% end %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose", day: day_label(Current.today)) %>
 <%= render "home/shift_hint" %>
+<%= render "home/phone_icon" if Current.from_a_phone? %>
 
 <div class="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
   <div class="flex min-w-0 flex-col gap-4">

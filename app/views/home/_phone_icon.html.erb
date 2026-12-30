@@ -1,0 +1,6 @@
+<%# On his phone, in the browser and not in the window the icon opens: how to put Brain on the home screen (P8-18, the owner's pick A of
+    `celular`). %>
+<div class="mb-4 flex items-center gap-3 rounded-box border border-base-300 bg-base-100 p-3 [@media(display-mode:standalone)]:hidden" data-phone-icon>
+  <span class="flex-1 text-sm"><%= t("home.phone_icon.text") %></span>
+  <%= link_to t("home.phone_icon.show"), phone_icon_path, class: "btn btn-sm" %>
+</div>

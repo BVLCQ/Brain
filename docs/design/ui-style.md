@@ -249,7 +249,9 @@ The expected members, each built only when it is needed (P2-01 shipped `b-code` 
 
 - WCAG 2.2 AA contrast in both themes. axe-core runs in the system tests, from the `axe-core-api` gem and loaded only in tests.
 - Visible focus: `focus-visible` outlines in `--color-primary`, never removed.
-- Targets are at least 24×24 px.
+- Targets are at least 24×24 px. On the owner's phone, at its own door, they are at least 44×44: one rule of the shared controls in `brain.css`, under `:root[data-phone]`. A link inside a sentence is a word of it. PhoneWidthsTest
+  measures every page a phone opens at 360, 390 and 430 px, so a control of a new kind joins that rule and no page sizes its own. It measures them too with names that have no space and at 180 px, which is what letters
+  twice as big leave.
 - The Configurações tabs keep that minimum by their box's height, never by their type: daisyUI's `tabs-sm` fixes it
   whatever the font draws, and the suite reads the box itself as a lower bound, so a page rendered without its built
   stylesheet is caught wherever it renders.

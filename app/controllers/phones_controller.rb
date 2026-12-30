@@ -1,5 +1,5 @@
-# What a phone that is not in yet gets (ADR-0035 items 7, 8 and 13): the field for the code, then the number to compare. It
-# answers at the phone's door alone, and shows nothing of the owner's; the door writes the cookie.
+# What a phone that is not in gets (ADR-0035 items 7, 8, 11 and 13): the field for the code, the number to compare, and that its access is
+# over. It answers at the phone's door alone, and shows nothing of the owner's; the door writes the cookie.
 class PhonesController < ApplicationController
   allow_unauthenticated_access
   # The page of who has no session has no token to give back: the door takes a write from this very address alone.
@@ -11,10 +11,12 @@ class PhonesController < ApplicationController
   PACE = ActiveSupport::Cache::MemoryStore.new
   rate_limit to: 10, within: 1.minute, by: -> { "door" }, with: -> { render_field :too_many, status: :too_many_requests }, store: PACE, only: :create
 
-  layout false
+  layout "phone"
 
+  # `espera` is in the address the number's page asks by itself. With no number any more, he refused it or its time went by.
   def show
     @number = visit.device&.number
+    @problem = :over if @number.nil? && params[:espera]
   end
 
   def create
@@ -25,8 +27,15 @@ class PhonesController < ApplicationController
     end
   end
 
+  # Where the door sends a phone that was in and is not any more: taken away, or too long without use.
+  def ended
+  end
+
   # Where the door sends what a phone of his may not ask for (Phone::Door).
-  def refused = refuse_to_a_phone
+  def refused
+    resume_phone(visit)
+    refuse_to_a_phone
+  end
 
   private
     def visit = request.env[PhonePortGuard::VISIT]

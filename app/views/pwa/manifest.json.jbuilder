@@ -4,7 +4,7 @@
 json.id "/"
 json.name t("pwa.name")
 json.short_name t("pwa.name")
-json.description t("pwa.description")
+json.description t(request.env.key?(PhonePortGuard::VISIT) ? "pwa.phone_description" : "pwa.description")
 json.lang "pt-BR"
 json.icons [ { src: "/icon.png", type: "image/png", sizes: "512x512" } ]
 json.start_url "/"

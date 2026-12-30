@@ -8,7 +8,7 @@ class PhoneDoorTest < ActionDispatch::IntegrationTest
 
   VERBS = %w[ GET HEAD POST PUT PATCH DELETE OPTIONS ].freeze
   # What may be asked for at the door, by who asks. What a page and a command say of themselves is PhoneReachTest's.
-  ANYONE = [ "GET /celular", "POST /celular", "GET /parado", "GET /manifest.json" ].freeze
+  ANYONE = [ "GET /celular", "POST /celular", "GET /celular/acesso", "GET /parado", "GET /manifest.json" ].freeze
   DEVICE = [ "GET /service-worker.js" ].freeze
 
   test "with no way on, answers 404 and nothing else to every route and verb, /up included" do
@@ -171,10 +171,69 @@ class PhoneDoorTest < ActionDispatch::IntegrationTest
 
     page, asset_answer = door("GET", "/", cookie: secret), door("GET", "/assets/#{asset}", cookie: secret)
     assert_equal [ 303, 404 ], [ page.status, asset_answer.status ]
-    [ page, asset_answer, door("GET", "/celular", cookie: secret) ].each do |answer|
+    assert_equal [ %("cache", "storage"), nil ], [ asset_answer["clear-site-data"], asset_answer["set-cookie"] ], "the next page is to say why"
+    [ page, door("GET", "/celular", cookie: secret) ].each do |answer|
       assert_equal %("cache", "storage"), answer["clear-site-data"]
       assert_match(/\A__Host-brain_phone=; path=\/; max-age=0;/, answer["set-cookie"])
     end
+  end
+
+  test "a phone taken away is told so wherever it was going, by a page that says nothing of his, and a stranger is told nothing" do
+    open_way
+    secret, device = authorized
+    in_person { device.take_away }
+
+    [ %w[ GET / ], %w[ GET /tarefas ], %w[ GET /tarefas/TASK-0901 ], %w[ POST /tarefas ], %w[ GET /configuracoes/privacidade ] ].each do |verb, path|
+      answer = door(verb, path, cookie: secret)
+      assert_equal [ 303, "/celular/acesso", %("cache", "storage") ], [ answer.status, answer["location"], answer["clear-site-data"] ], path
+      assert_nothing door(verb, path) unless path == "/"
+    end
+    %w[ /tarefas.json /cable /service-worker.js /nada ].each { assert_equal 404, door("GET", it, cookie: secret).status, it }
+
+    page = door("GET", "/celular/acesso")
+    assert_equal 200, page.status
+    assert_equal I18n.t("phones.ended.title"), Nokogiri::HTML5(page.body).title
+    assert_no_match(/demo|Forno|TASK|<script|<link/, page.body)
+  end
+
+  test "each page a phone gets with no way in asks for no file, and has the two themes' colours in it" do
+    open_way
+    [ "/celular", "/celular/acesso", "/parado" ].each do |path|
+      page = Nokogiri::HTML5(door("GET", path).body)
+      assert_empty page.css("link, script[src], img").map(&:to_html), path
+      assert_equal "reload", page.at_css("meta[name='turbo-visit-control']")["content"], path
+      style = page.at_css("style").text
+      PhonesHelper::COLOURS.each { |name| assert_equal 2, style.scan(/#{name}: [^;]+;/).size, "#{path} #{name}" }
+      assert_equal 2, style.scan(/--color-primary: ([^;]+);/).uniq.size, "light and dark"
+    end
+  end
+
+  test "says at the phone's door that the computer is another one, and names nothing of it" do
+    open_way
+    secret, = authorized
+    machine, Health::Checks.machine = Health::Checks.machine, FakeHealthMachine.new.tap { |fake| fake.define_singleton_method(:start_address) { "brain-abcdefghijkl" } }
+
+    assert_equal I18n.t("pwa.phone_description"), JSON.parse(door("GET", "/manifest.json").body)["description"]
+    worker = door("GET", "/service-worker.js", cookie: secret).body
+    assert_match %(const CACHE = "brain-offline-#{Brain::Constants::VERSION}"), worker
+    assert_no_match(/abcdefghijkl/, worker)
+    get pwa_service_worker_path(format: :js)
+    assert_match "brain-abcdefghijkl", response.body
+    assert_no_match(/AbortSignal/, response.body, "the computer's waits as it always did")
+  ensure
+    Health::Checks.machine = machine
+  end
+
+  test "names on the page of a computer that does not answer the program of an extension that ships with Brain, and no other's" do
+    open_way
+    generic, named = I18n.t("offline.phone.some_program"), I18n.t("offline.phone.program", program: "Padaria VPN")
+    assert_match generic, door("GET", "/parado").body
+
+    Batches::PhoneWay.phone_program = "  Padaria\nVPN "
+    assert_match named, door("GET", "/parado").body
+    Extension.find_by!(name: "batches").update_columns(kind: "native")
+    Phone::Look::Asked.clear
+    assert_match generic, door("GET", "/parado").body, "one of his own folder"
   end
 
   test "thirty days without use end it, and a day before they do not" do

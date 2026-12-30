@@ -16,7 +16,7 @@ module PhoneDoor
   class Way
     class << self
       attr_accessor :address, :calls, :failing, :kept, :window
-      attr_reader :says, :title
+      attr_reader :says, :title, :phone_program
 
       # What a page was told a moment ago is not kept for a test's next page.
       def says=(said)
@@ -27,6 +27,11 @@ module PhoneDoor
       def title=(title)
         Phone::Look::Asked.clear
         @title = title
+      end
+
+      def phone_program=(name)
+        Phone::Look::Asked.clear
+        @phone_program = name
       end
 
       def turn_on(port:)
@@ -48,7 +53,7 @@ module PhoneDoor
 
       def open_program = calls << [ :program ]
 
-      def respond_to?(name, *) = name == :look ? !says.nil? : name == :title ? !title.nil? : name == :open_program ? !!window : super
+      def respond_to?(name, *) = name == :look ? !says.nil? : name == :title ? !title.nil? : name == :open_program ? !!window : name == :phone_program ? !phone_program.nil? : super
     end
   end
 
@@ -65,7 +70,7 @@ module PhoneDoor
       PhonesController::PACE.clear
       [ Batches, Caderno ].each do |extension|
         extension.const_set(:PhoneWay, Class.new(Way)) unless extension.const_defined?(:PhoneWay, false)
-        extension::PhoneWay.address, extension::PhoneWay.calls, extension::PhoneWay.failing, extension::PhoneWay.says, extension::PhoneWay.title, extension::PhoneWay.window = ORIGIN, [], false, nil, nil, nil
+        extension::PhoneWay.address, extension::PhoneWay.calls, extension::PhoneWay.failing, extension::PhoneWay.says, extension::PhoneWay.title, extension::PhoneWay.window, extension::PhoneWay.phone_program = ORIGIN, [], false, nil, nil, nil, nil
       end
       turn_on_test_extension
     end
@@ -73,6 +78,7 @@ module PhoneDoor
     teardown do
       # What waits for a phone is in the process's memory, and the next test's phone has the same id.
       Device.find_each { Phone::Said.take(it) }
+      Phone::Pressed.forget
       Brain::PhonePort.number = nil
       @data_before ? ENV["BRAIN_DATA_DIR"] = @data_before : ENV.delete("BRAIN_DATA_DIR")
       FileUtils.rm_rf(@data_dir)

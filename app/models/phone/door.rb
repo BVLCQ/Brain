@@ -10,8 +10,11 @@ class Phone::Door
   # The most a browser keeps a cookie. The device's own end comes first (Device::Access::UNUSED_FOR).
   KEPT_FOR = 400.days
 
+  # Where a phone that was in, and is not any more, is told so.
+  ENDED = "/celular/acesso"
+
   # What anyone who reaches the address may ask for: the pairing page, and what a browser asks for with no cookie.
-  FOR_ANYONE = { "/celular" => %w[ GET POST ], "/parado" => %w[ GET ], "/manifest.json" => %w[ GET ], "/icon.png" => %w[ GET ], "/icon.svg" => %w[ GET ] }.freeze
+  FOR_ANYONE = { "/celular" => %w[ GET POST ], ENDED => %w[ GET ], "/parado" => %w[ GET ], "/manifest.json" => %w[ GET ], "/icon.png" => %w[ GET ], "/icon.svg" => %w[ GET ] }.freeze
   # What a device of his may ask for that is no page and no command. Those say so themselves (Phone::Reach).
   FOR_A_DEVICE = { "/cable" => %w[ GET ], "/service-worker.js" => %w[ GET ] }.freeze
   ASSET = %r{\A/assets(/[\w-]+)*/[\w-]+(\.[\w-]+)+\z}
@@ -111,9 +114,20 @@ class Phone::Door
     # A cookie of no phone that is in, nor of the one that waits: taken away, unused for too long, or never Brain's.
     def dead? = @cookie.present? && !known? && !(@device&.offered? && @device.code_ends_at.future?)
 
-    # A page sends whoever is not in to the pairing page; anything else is not there.
+    # A phone that was in is told, wherever it was going, that it is no longer. A stranger's first page is the pairing page. What a page asks
+    # for by itself, and all else to a stranger, is not there. That leaves the dead cookie where it is, or the page he opens next would be a
+    # stranger's, with nothing on it.
     def turned_away
-      env["PATH_INFO"] == "/" ? answered(303, "location" => "/celular", **leaving) : answered(404, **leaving)
+      if dead? && asked_by_a_page? then answered(404, **FORGET)
+      elsif dead? then answered(303, "location" => ENDED, **leaving)
+      elsif env["PATH_INFO"] == "/" then answered(303, "location" => "/celular")
+      else answered(404)
+      end
+    end
+
+    def asked_by_a_page?
+      path = env["PATH_INFO"]
+      FOR_A_DEVICE.key?(path) || ASSET.match?(path) || path.end_with?(".json")
     end
 
     def pass

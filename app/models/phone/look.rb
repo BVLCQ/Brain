@@ -54,6 +54,14 @@ class Phone::Look
       Asked.shared([ name, :title ]) { Phone::Way.reading(name) { it.title.to_s.squish.first(TITLE_MAX).presence if it.respond_to?(:title) } }
     end
 
+    # What the program that brings the phone here is called on the phone, for the page of a computer that does not answer. Only one that ships
+    # with Brain is named there: that page has no room to say whose the words are.
+    def program_of(name)
+      return unless Extension.find_by(name:)&.kind == "official"
+
+      Asked.shared([ name, :program ]) { Phone::Way.reading(name) { it.phone_program.to_s.squish.first(TITLE_MAX).presence if it.respond_to?(:phone_program) } }
+    end
+
     private
       def read(name)
         said = Phone::Way.reading(name) { it.respond_to?(:look) ? it.look(port: Brain::PhonePort.number) : {} }

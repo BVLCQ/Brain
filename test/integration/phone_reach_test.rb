@@ -10,7 +10,7 @@ class PhoneReachTest < ActionDispatch::IntegrationTest
   COMMANDS = %w[ actions.close actions.drop actions.open actions.park actions.reopen actions.unpark actions.update decisions.add deliveries.record
     events.undo forms.preview inbox.note plan.tree questions.answer ].freeze
   PAGES = %w[ decisions#index decisions#new decisions#show documents#index documents#show documents/notes#new form_options#show goals#show home#show
-    people#index people#show proposals#show questions#show reviews#index tasks#edit tasks#index tasks#new tasks#show tasks/closures#new
+    people#index people#show phone_icons#show proposals#show questions#show reviews#index tasks#edit tasks#index tasks#new tasks#show tasks/closures#new
     timelines#show wins#index wins#new wins#show ].freeze
 
   # What is his in person, or what a phone is never given, by what it is.
@@ -123,7 +123,7 @@ class PhoneReachTest < ActionDispatch::IntegrationTest
 
   test "says nothing of what was asked, and an address nobody has is the same empty 404" do
     answer = ask("POST", "/configuracoes/instancia/importar", params: { import: { folder: "/Users/marina-demo/brain" } })
-    assert_no_match(/marina-demo|import/i, answer.body)
+    assert_no_match(/marina-demo|instancia|importar/i, answer.body)
     assert_refused_there ask("GET", "/portfolio"), "the extension is off, and Ligar is the computer's"
     asked = Rack::MockRequest.env_for("/configuracoes/privacidade", "HTTP_HOST" => HOST, "HTTP_COOKIE" => "#{Phone::Door::COOKIE}=#{@secret}", "REMOTE_ADDR" => "127.0.0.1", "puma.socket" => Listener.new(PORT), "REQUEST_URI" => "/configuracoes/privacidade")
     Rails.application.call(asked)

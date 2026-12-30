@@ -1,7 +1,7 @@
 <%# Pastas no Drive (spec/06 §7, the owner's pick B of `drive-pastas`): a card for each folder that waits for his yes, with exactly what goes to
     Drive and its own button, those that are there with their Desfazer, and beside them what each yes sets going. %>
 <% if page.one? %>
-  <p class="mb-3 text-sm"><%= link_to t("opportunity_drive.page.all"), OpportunityDrive::FoldersPage::PATH, class: "link" %></p>
+  <p class="mb-3 flex text-sm"><%= link_to t("opportunity_drive.page.all"), OpportunityDrive::FoldersPage::PATH, class: "link" %></p>
 <% end %>
 <% if page.root.nil? %>
   <section class="card card-border bg-base-100" data-empty>

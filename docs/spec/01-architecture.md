@@ -318,13 +318,14 @@ and the usage fold do:
     backup snapshots the primary database only ([`06`](06-doors.md) §6), so the cable file is never backed up; the
     rows SQLite frees may linger in the file until it is vacuumed, which is why the data directory as a whole is the
     owner's data (never read, never copied whole).
-- **The owner's phone** (N-14; the door is P8-14's and P8-14b's, the rest is planned to P8-18; [ADR-0035](../adr/0035-brain-from-the-phone.md), proposed). Brain keeps binding `127.0.0.1` only. A phone comes in by a second loopback port of
+- **The owner's phone** (N-14; the door is P8-14's and P8-14b's, what the phone sees is P8-18's; [ADR-0035](../adr/0035-brain-from-the-phone.md), proposed). Brain keeps binding `127.0.0.1` only. A phone comes in by a second loopback port of
   its own, port 8840 or the next free one (`Brain::PhonePort`), which answers 404, empty, while no extension gives a way in (`Phone::Way`). What that listener accepted is a phone's, asked of the socket and never of a header.
   - `Phone::Door` answers there, before Rails reads the request. It takes the way's exact `Host` and `Origin`, a short list of headers, no `Authorization`, and only the paths it names: the pairing page
     for anyone, and the assets, the service worker and `/cable` for a device. A page or a command opens itself to a device (`phone_pages`, `phone:`; `Phone::Reach`), and the action asks again. One that says nothing
     answers "Faça no computador" (403) to a device, and 404 to anyone else.
   - A device is let in by the owner at the computer, for a number both screens show (`Device::Pairing`), and by its own cookie, `__Host-brain_phone`, whose digest is looked up on each request. It ends after 30 days without use,
-    or at once with Tirar o acesso, which closes its live socket too (`Device::Access`).
+    or at once with Tirar o acesso, which closes its live socket too (`Device::Access`). From then on any page it asks for leads to `/celular/acesso`, which says so and nothing of his, and an open one goes there by itself.
+  - A press that comes twice, with the token of the same form, is done once (`Phone::Pressed`): on a phone the network may take the answer of what Brain did.
   - The code is on Configurações › Celular alone, as text and as a QR that Brain draws (`Phone::Qr`, inline, with no service and no gem). That page is `no-store` and out of Turbo's cache, its address never has the code, and what it asks for
     while it waits is a signature that names nothing (P8-16).
   - Every answer there is `no-store`. `/mcp`, agents' tokens and the launcher's code are never answered. A phone is the owner, but not in person: its voice is `phone`, which `Autonomy::Policy` lets act only inside a command that says so, and never through a door nor to approve.

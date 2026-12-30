@@ -15,6 +15,7 @@ class ApplicationController < ActionController::Base
   before_action :set_shell, if: :framed?
   before_action :tell_a_phone, if: -> { Current.from_a_phone? && framed? && request.get? && request.headers["X-Sec-Purpose"] != "prefetch" }
   before_action :read_extension_views
+  around_action :press_once, if: -> { Current.from_a_phone? && !request.get? && params[:authenticity_token].present? }
   # After the frame, which reads a lot and decides nothing, and before what a controller loads for its act (Gateable).
   around_action :hold_gate, if: :gated_command?
   # Declared first, so it runs last: what the redirect says is whole by then.
@@ -44,6 +45,19 @@ class ApplicationController < ActionController::Base
     def tell_a_phone
       *@said_before, last = Phone::Said.take(Current.device)
       last&.each { |kind, words| flash.now[kind] = words }
+    end
+
+    # The second press of one whose answer never got to the phone leads where the first led (Phone::Pressed). With Brain still at the first
+    # the answer is empty, which a page takes for none: it says so, and he presses again.
+    def press_once
+      press = Digest::SHA256.digest([ request.path, request.request_parameters.to_query ].join("?"))
+      led = Phone::Pressed.once(Current.device, press) do
+        yield
+        response.location if response.redirect?
+      end
+      return if performed?
+
+      led == :busy ? render(html: "", status: :service_unavailable) : redirect_to(led, status: :see_other)
     end
 
     # The events the toast's Desfazer takes back: what the request recorded, unless a controller knows that one inverse

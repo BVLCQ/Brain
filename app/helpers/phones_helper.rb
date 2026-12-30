@@ -35,6 +35,20 @@ module PhonesHelper
     end
   end
 
+  # What the pages with no stylesheet need of the two themes (layouts/phone), read where the colours live.
+  COLOURS = %w[ color-scheme --color-base-100 --color-base-200 --color-base-300 --color-base-content --color-primary --color-primary-content --color-error --brain-muted ].freeze
+
+  def phone_colours
+    light, dark = PhonesHelper.colours
+    ":root { #{light} } @media (prefers-color-scheme: dark) { :root { #{dark} } }"
+  end
+
+  def self.colours
+    @colours ||= Rails.root.join("app/assets/tailwind/themes.css").read.scan(/^@plugin [^{]+\{(.*?)^\}/m).map do |(theme)|
+      COLOURS.map { |name| "#{name}: #{theme[/^\s*#{name}: ([^;]+);/, 1]};" }.join(" ")
+    end
+  end
+
   private
     def phone_day(time)
       at = time.in_time_zone(Current.zone)

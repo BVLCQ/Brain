@@ -1,29 +1,12 @@
-<!DOCTYPE html>
 <%# "Faça no computador" (ADR-0035 item 9; the owner's pick A of `celular`): where a phone asked for what only the computer does. It says
-    where and why, and nothing of what was asked. It stands as the server's own error pages do (public/404.html). A frame that asked gets it in
-    its place, for Turbo shows nothing else there. %>
-<html lang="<%= I18n.locale %>">
-  <head>
-    <title><%= t(".title") %></title>
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="color-scheme" content="light dark">
-    <style>
-      body { display: grid; font: 100%/1.4 system-ui, sans-serif; margin: 0; min-height: 100dvh; place-items: center; text-align: center; }
-      main { max-width: 30em; padding: 2em; }
-      h1 { font-size: 1.5em; margin: 0; }
-      p { margin: 1em 0 0; }
-      a { align-items: center; color: inherit; display: inline-flex; font-weight: 700; min-height: 3rem; text-underline-offset: .0925em; }
-    </style>
-  </head>
-  <body>
-    <main>
-      <% frame = request.headers["Turbo-Frame"].presence %>
-      <%= content_tag(frame ? "turbo-frame" : "div", id: frame) do %>
-        <h1><%= t(".title") %></h1>
-        <p><%= t(".about") %></p>
-        <p><%= t(".why.page") %></p>
-        <%= link_to t(".home"), root_path, data: { turbo_frame: "_top" } %>
-      <% end %>
-    </main>
-  </body>
-</html>
+    where and why, and nothing of what was asked. A frame that asked gets it in its place, for Turbo shows nothing else there. %>
+<% content_for :title, t(".title") %>
+<% frame = request.headers["Turbo-Frame"].presence %>
+<%= content_tag(frame ? "turbo-frame" : "div", id: frame) do %>
+  <%= link_to t(".home"), root_path, class: "link link-hover mb-2 inline-block text-sm", data: { turbo_frame: "_top" } %>
+  <h1 class="mb-4 text-xl font-bold"><%= t(".title") %></h1>
+  <div class="flex flex-col gap-2 rounded-box border-2 border-base-300 bg-base-100 p-4" data-phone-refused>
+    <p><%= t(".about") %></p>
+    <p class="text-sm text-muted"><%= t(".why.page") %></p>
+  </div>
+<% end %>

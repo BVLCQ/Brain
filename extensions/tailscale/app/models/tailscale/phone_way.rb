@@ -23,6 +23,9 @@ module Tailscale
     class << self
       def title = I18n.t("tailscale.title")
 
+      # The app's name on the phone.
+      def phone_program = "Tailscale"
+
       # What Tailscale adds to a request that came from the open internet.
       def refuses = %w[ Tailscale-Funnel-Request ]
 

@@ -1,0 +1,10 @@
+<%# What each page of his needs on the phone (phone_controller.js): the end of his access, a press with no answer, and Voltar. %>
+<div hidden data-controller="phone" data-phone-ended-value="<%= phone_ended_path %>" data-phone-known-value="<%= pwa_service_worker_path(format: :js) %>"
+  data-action="brain:unanswered@document->phone#unanswered visibilitychange@document->phone#ask pagehide@window->phone#leave pageshow@window->phone#comeBack">
+  <template data-phone-target="unanswered">
+    <div class="alert alert-error" data-controller="toast" data-live-stay data-phone-unanswered>
+      <span class="min-w-0 wrap-anywhere"><%= t(".unanswered") %></span>
+      <button type="button" class="btn btn-ghost btn-xs" data-action="toast#dismiss"><%= t("layouts.shell.toasts.dismiss") %></button>
+    </div>
+  </template>
+</div>

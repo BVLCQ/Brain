@@ -25,7 +25,7 @@
             <% end %>
           </div>
           <% if areas.processes_on? %>
-            <p class="text-sm" data-area-processes>
+            <p class="flex flex-wrap items-center gap-x-1 text-sm" data-area-processes>
               <% if card.processes.any? %>
                 <%= safe_join(card.processes.map { link_to it["title"], "#{Opportunities::PortfolioPage::PROCESSES_PATH}/#{it["code"]}", class: "link link-hover" }, " · ") %>
               <% else %>

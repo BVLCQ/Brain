@@ -1,0 +1,18 @@
+<%# What the phone's service worker shows when the computer does not answer (P8-18; the owner's pick A of `celular`): what to look at, the
+    first thing first. It is kept whole, with its styles in it, and goes back to the page he wanted by itself once Brain answers. %>
+<% content_for :title, t(".title") %>
+<h1><%= t(".title") %></h1>
+<ol>
+  <li><%= t(".awake") %></li>
+  <li><%= t(".signed_in") %></li>
+  <li><%= @program ? t(".program", program: @program) : t(".some_program") %></li>
+</ol>
+<p><%= t(".lives_there") %></p>
+<%= link_to t(".again"), "", class: "press" %>
+<p class="quiet"><%= t(".by_itself") %></p>
+<%= javascript_tag nonce: true do %>
+  setInterval(async () => {
+    const answer = await fetch("<%= offline_path %>", { cache: "no-store", signal: AbortSignal.timeout(4_000) }).catch(() => null)
+    if (answer?.ok) location.replace(location.pathname + location.search)
+  }, 5_000)
+<% end %>

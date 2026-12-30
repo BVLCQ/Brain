@@ -1,0 +1,157 @@
+{
+  "name": "P8-18-mobile",
+  "phone": true,
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "all_themes_on_mobile": true,
+  "video": false,
+  "steps": [
+    {
+      "goto": "/"
+    },
+    {
+      "expect_url": "/celular"
+    },
+    {
+      "screenshot": "1-pairing"
+    },
+    {
+      "phone": "code"
+    },
+    {
+      "wait_for": "#number"
+    },
+    {
+      "screenshot": "2-number"
+    },
+    {
+      "phone": "refuse"
+    },
+    {
+      "wait_for": "[role=alert]",
+      "timeout": 10000
+    },
+    {
+      "screenshot": "3-refused"
+    },
+    {
+      "phone": "code"
+    },
+    {
+      "wait_for": "#number"
+    },
+    {
+      "phone": "let_in"
+    },
+    {
+      "wait_for": "[data-phone-icon]",
+      "timeout": 10000
+    },
+    {
+      "screenshot": "4-home"
+    },
+    {
+      "goto": "/tarefas"
+    },
+    {
+      "screenshot": "5-tasks"
+    },
+    {
+      "goto": "/tarefas/TASK-0011"
+    },
+    {
+      "screenshot": "6-task"
+    },
+    {
+      "goto": "/tarefas/nova"
+    },
+    {
+      "wait_for": "dialog[open]"
+    },
+    {
+      "screenshot": "7-new-task"
+    },
+    {
+      "goto": "/revisao"
+    },
+    {
+      "screenshot": "8-review"
+    },
+    {
+      "goto": "/documentos/SRC-0001"
+    },
+    {
+      "screenshot": "9-document"
+    },
+    {
+      "goto": "/configuracoes/privacidade",
+      "status": 403
+    },
+    {
+      "expect_text": "Faça no computador"
+    },
+    {
+      "screenshot": "10-at-the-computer"
+    },
+    {
+      "goto": "/celular/icone?aparelho=iphone"
+    },
+    {
+      "screenshot": "11-icon-iphone"
+    },
+    {
+      "goto": "/celular/icone?aparelho=android"
+    },
+    {
+      "screenshot": "12-icon-android"
+    },
+    {
+      "goto": "/"
+    },
+    {
+      "wait_for": "[data-phone-icon]"
+    },
+    {
+      "phone": "off"
+    },
+    {
+      "goto": "/tarefas"
+    },
+    {
+      "expect_text": "O seu computador não respondeu"
+    },
+    {
+      "screenshot": "13-computer-off"
+    },
+    {
+      "phone": "on"
+    },
+    {
+      "expect_text": "Pedir três orçamentos de exaustão",
+      "timeout": 15000
+    },
+    {
+      "wait_for": "turbo-cable-stream-source[connected]",
+      "state": "attached",
+      "timeout": 15000
+    },
+    {
+      "phone": "take_away"
+    },
+    {
+      "expect_text": "Este celular não entra mais",
+      "timeout": 15000
+    },
+    {
+      "expect_url": "/celular/acesso"
+    },
+    {
+      "screenshot": "14-access-ended"
+    }
+  ]
+}

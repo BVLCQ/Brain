@@ -4,7 +4,7 @@
     follows the system until the owner picks a theme, which Brain keeps for every browser (Preference#theme, P3-13). %>
 <%# Live updates (E-13, P2-14): on the owner's pages a committed change refreshes the page, morphed in place. %>
 <% turbo_refreshes_with method: :morph, scroll: :preserve if @shell %>
-<html lang="<%= I18n.locale %>" data-controller="theme" <%= tag.attributes(data: { theme: @shell&.data_theme }) %>
+<html lang="<%= I18n.locale %>" data-controller="theme" <%= tag.attributes(data: { theme: @shell&.data_theme, phone: (true if at_the_phone?) }) %>
     data-theme-light-label-value="<%= t(".theme.light") %>" data-theme-dark-label-value="<%= t(".theme.dark") %>">
   <head>
     <%= render "layouts/head" %>
@@ -49,11 +49,12 @@
     <%# A gate's dialog over the page, when a command asks for the owner's yes (gates/_dialog, P3-04). %>
     <div id="gate"><%= render "gates/dialog", dialog: @gate if @gate %></div>
     <%= render "layouts/shell/toasts" %>
+    <%= render "layouts/shell/phone" if Current.from_a_phone? %>
 
     <% if @shell %>
       <%= render "layouts/shell/jump" if within_reach?(jump_path) %>
       <%= render "layouts/shell/ask" if within_reach?(conversations_path) %>
-      <%= render "layouts/shell/cheatsheet" %>
+      <%= render "layouts/shell/cheatsheet" unless at_the_phone? %>
 
       <%# The owner's stream: the socket opens on his session only (ApplicationCable::Connection). A page asks on it
           what it missed (OwnerPagesChannel). %>

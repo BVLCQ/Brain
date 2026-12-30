@@ -69,3 +69,22 @@ and the configuration lists the public ports under `AllowFunnel`; no page docume
 10. *(P8-17)* Funnel turned on by hand for Brain's address: the door closed within a minute, and Saúde red.
 11. *(P8-17b)* That the address goes down as Brain stops and is back after a restart of the computer, with Tailscale starting before and after Brain.
 12. *(P8-17b)* "Abrir o Tailscale" on each system with a window: that it shows the window and not a second copy.
+
+## What he looks at on his own phone (P8-19)
+
+What P8-18 proved in Chrome with a phone's size, touch and name, and a real phone has to show. Each line is one thing to do and what to see.
+
+1. **The camera.** At the computer, Configurações › Celular › Autorizar um celular; point the phone's camera and open the address. *See:* "Confira o número", the same number on both screens, and Início by itself a few seconds after "É este, autorizar".
+2. **The icon, iPhone.** Início › Mostrar como, and follow the four steps. *See:* the names of the buttons are the ones on the page. Open the icon: Brain with no bar of Safari's, already in. If it asks for a code instead, show another at the computer and type it: write that down, with the version of iOS.
+3. **The icon, Android.** The same, on the Android tab. *See:* "Instalar" is offered and the icon opens a window of its own, already in.
+4. **A computer asleep.** Put the computer to sleep and open Brain on the phone. *See:* within ten seconds "O seu computador não respondeu". Wake it: the page he wanted comes by itself.
+5. **Tailscale off on the phone.** Turn it off there and open Brain. *See:* the same page, whose third question names Tailscale. Turn it on: Brain comes back.
+6. **The company's VPN.** Turn it on, on the phone. *See:* the same page as in 5, and Brain back when it goes off.
+7. **After the pocket.** Open Tarefas, lock the phone for ten minutes, change a title at the computer, unlock. *See:* the new title in a few seconds, with nothing pressed.
+8. **A press with no network.** Open a new task, write its title, turn on airplane mode, press Criar. *See:* "O computador não respondeu…", with the words he wrote still there. Turn it off and press again: one task, not two.
+9. **Taken away.** With Tarefas open on the phone, press Tirar o acesso at the computer. *See:* "Este celular não entra mais" by itself. Press Voltar as many times as he likes: none of his pages comes back. Do it on the icon's window too, which is the same phone when its cookie was copied.
+10. **What stays behind.** After 9, in the iPhone's Ajustes › Safari › Avançado › Dados dos Sites, look for the address. *See:* nothing, or a few KB with no page of his: `Clear-Site-Data` is what only a real Safari answers for.
+11. **Big letters.** Raise the size of the text in the phone's own settings to the largest, and open Início, Tarefas and one task. *See:* nothing cut at the edge, and every button there.
+12. **The keyboard.** In a new task, write in the last field. *See:* Criar above the keyboard, or a short scroll away.
+13. **Sideways.** Turn the phone with Tarefas open. *See:* the same page, and no key drawn on any button.
+14. **The wrong clock.** If the phone's date is ever wrong by a day, `https` itself may refuse the address, before Brain. *See:* the browser's own warning, and Brain back with the date right.

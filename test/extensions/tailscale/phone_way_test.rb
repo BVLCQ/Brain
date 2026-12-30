@@ -106,7 +106,7 @@ class Tailscale::PhoneWayTest < ActiveSupport::TestCase
     worlds.each do |changes|
       world changes
       said = Current.set(presence: "system") do
-        ActiveRecord::Base.while_preventing_writes { Brain::Extensions.acting_as("tailscale") { assert_kind_of String, Tailscale::PhoneWay.title; Tailscale::PhoneWay.look(port: 8840) } }
+        ActiveRecord::Base.while_preventing_writes { Brain::Extensions.acting_as("tailscale") { assert_kind_of String, Tailscale::PhoneWay.title; assert_equal "Tailscale", Tailscale::PhoneWay.phone_program; Tailscale::PhoneWay.look(port: 8840) } }
       end
       assert_kind_of Hash, said, changes.inspect
       required = said[:problem] ? said[:problem].values_at(:title, :text, :step) : said[:accept].values_at(:title, :text, :what, :label)

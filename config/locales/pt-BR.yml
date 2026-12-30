@@ -41,7 +41,38 @@ pt-BR:
   pwa:
     name: "Brain 3"
     description: "Seu segundo cérebro, neste computador."
+    phone_description: "Seu segundo cérebro, no seu computador."
+  # The steps of the phone he is on (P8-18). The names in quotes are the ones iOS and Chrome write in Portuguese.
+  phone_icons:
+    show:
+      title: "O Brain na tela de início"
+      home: "← Início"
+      phones: "Qual é o seu celular"
+      names:
+        iphone: "iPhone"
+        android: "Android"
+      steps:
+        iphone:
+          - "Abra o Brain no Safari, já autorizado."
+          - "Toque em Compartilhar, o quadrado com a seta para cima. Se ele não estiver à vista, toque antes nos três pontos."
+          - "Escolha “Adicionar à Tela de Início”. Se aparecer “Abrir como app da web”, deixe ligado."
+          - "Toque em “Adicionar”."
+        android:
+          - "Abra o Brain no Chrome, já autorizado."
+          - "Toque nos três pontos, no alto à direita."
+          - "Escolha “Adicionar à tela inicial”."
+          - "Toque em “Instalar”."
+      window: "O ícone abre o Brain numa janela só dele. Se ela pedir um código, mostre outro no computador e digite: ela entra como mais um celular."
   offline:
+    phone:
+      title: "O seu computador não respondeu"
+      awake: "O computador está ligado e acordado?"
+      signed_in: "Você entrou na sua conta dele, depois de ligar?"
+      program: "O %{program} está ligado neste celular? Ele desliga quando você liga outra VPN, como a da empresa."
+      some_program: "O programa que liga este celular ao computador está ligado aqui? Ele desliga quando você liga outra VPN, como a da empresa."
+      lives_there: "O Brain mora no computador. Sem ele, não há nada para mostrar aqui."
+      again: "Tentar de novo"
+      by_itself: "Também tento sozinho, a cada poucos segundos."
     show:
       title: "O Brain está parado"
       body: "Abra o Brain pelo ícone do app para ligá-lo de novo. Esta página volta sozinha quando ele responder."
@@ -284,13 +315,23 @@ pt-BR:
   phones:
     unnamed: "Celular"
     show:
-      title: "Entrar neste celular"
-      code: "O código que está na tela do computador"
+      title: "Este celular ainda não entrou no Brain"
+      how: "No computador, abra Configurações › Celular e aperte “Autorizar um celular”. Aponte a câmera para o código que aparece lá, ou digite as letras e os números dele aqui."
+      code: "Código do computador"
       send: "Continuar"
-      compare: "Confira na tela do computador se o número é este:"
-      wait: "Se for, aperte Autorizar no computador. Esta página continua sozinha."
+      compare: "Confira o número"
+      number: "O número é %{number}"
+      same: "No computador tem que aparecer este mesmo número. Se for ele, aperte “É este, autorizar” lá."
+      wait: "Esta página abre sozinha quando você autorizar."
       refused: "Este código não vale. Peça outro no computador e tente de novo."
+      over: "Este pedido não vale mais: foi recusado no computador, ou o tempo dele acabou. Mostre outro código lá e tente de novo."
       too_many: "Muitas tentativas seguidas. Espere um minuto e tente de novo."
+    ended:
+      title: "Este celular não entra mais"
+      about: "O acesso dele foi retirado no computador, ou acabou depois de 30 dias sem uso. As páginas do Brain não ficaram guardadas aqui."
+      back: "Para voltar, autorize de novo em Configurações › Celular, no computador."
+      code: "Tenho um código"
+      history: "O histórico do navegador ainda pode ter o nome das páginas que foram abertas. Para tirar, apague o histórico por ele."
     refusals:
       problem: "O caminho continua fechado: ainda falta alguma coisa. Veja nesta página o que é."
       in_person: "Só você, no computador, abre o caminho do celular e autoriza um."
@@ -317,7 +358,7 @@ pt-BR:
         door: "O que sai do Brain só sai pelo computador, sobre o texto exato."
         dupe: "Unir duas tarefas mexe nas duas, e isso se decide no computador."
         export: "O que sai do Brain só sai pelo computador, sobre o texto exato."
-      home: "Ir para o Início"
+      home: "← Início"
       badge: "no computador"
       waiting: "Lá, está em Revisão, esperando você."
   # Configurações › Agentes (F-09, spec/07 §6): the agents Brain connects, and what it says when it writes nothing in an
@@ -3562,6 +3603,8 @@ pt-BR:
         close: "Fechar a atividade"
         loading: "Carregando a atividade"
         done_alone: "O que o agente fez sozinho hoje"
+      phone:
+        unanswered: "O computador não respondeu, e pode já ter feito. Aperte de novo: o que já foi feito não se repete."
       toasts:
         dismiss: "Fechar"
         undo: "Desfazer"
@@ -3724,6 +3767,9 @@ pt-BR:
     show:
       title: "Início"
       purpose: "Hoje, %{day}. O que importa, o que espera você e como estão seus objetivos."
+    phone_icon:
+      text: "Ponha o Brain na tela de início, como um app."
+      show: "Mostrar como"
     shift_hint:
       text: "Segure Shift para ver os atalhos."
       dismiss: "Entendi"

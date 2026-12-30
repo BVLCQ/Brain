@@ -812,10 +812,12 @@ text: what a picture or the video shows is not searched. The browser has no addr
 
 ## 9. Operations
 
-- **The phone** (N-14; what the phone itself shows is planned to P8-18). An official extension, `tailscale`, off by default, gives the owner's phone a way to this Brain. The computer has to be on, awake and
+- **The phone** (N-14). An official extension, `tailscale`, off by default, gives the owner's phone a way to this Brain. The computer has to be on, awake and
   signed in: Brain does not wake it nor keep it awake. On Linux, Tailscale asks once for the administrator's permission, which Brain never uses; the page leads him to Tailscale's own instructions. On Windows,
   Tailscale runs on Windows and not inside WSL2. Each minute Brain asks how the address stands (`Phone::WatchJob`): one the open internet can reach closes the door, makes Saúde red and is said in History, and one that
   could not be taken back is asked for again. As Brain stops, the address goes down, and the next start puts the same one up again (`Phone::Way.rest`, `settle`), or a minute's look does, when Tailscale starts after Brain. Uninstalling takes the address back first, and says so when it cannot. The facts and their sources: [`../reference/tailscale.md`](../reference/tailscale.md).
+  When the computer is off, asleep or out of reach, the phone's own copy of `/parado` says so, what to look at first, and tries again each five seconds (P8-18). Its worker waits eight seconds for a page and twenty for an act, since a computer that sleeps
+  refuses nothing. `/celular/icone` says how to put Brain on the home screen of an iPhone and of an Android; that window comes in by the phone's cookie, or asks for a code of its own.
 - **Logs:** `<data>/log/` (rotated); Auto-sync run logs are kept per run.
 - **Support bundle:** one button. It zips the logs and the Health results (no data, no secrets) for
   troubleshooting.

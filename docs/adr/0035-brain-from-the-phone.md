@@ -221,3 +221,19 @@ it is. So on one shared port, a device in the network could write `Host: localho
 - **A Tailscale that starts after Brain** is waited for, a minute at a time, and the page says that the address is coming back.
 - **"Abrir o Tailscale" is a press of Brain's own page that opens its window** by the system's opener, with the app as its one argument. It takes the press
   itself (`Current.opening_program`), as letting a phone in does: his voice alone is not enough, since code of an extension runs as a page of his is drawn. It runs as the extension, writes nothing, and finds the program by itself: nothing of the request or of a `look` reaches it. *Fallback:* words that say where its icon is.
+
+## Amendment (P8-18, interpretation, 2026-12-30): what the phone sees
+
+- **A phone that was in is told that it is not** (item 11). Its dead cookie brings it, from whatever page it asked for, to `/celular/acesso`, which anybody may read and which says nothing of the owner's. What a page asks for by itself still gets
+  the empty 404, and so does a stranger, who learns no address. That 404 empties the caches and leaves the dead cookie, or the next page he opened would be a stranger's: an empty one. *Fallback:* the pairing page, as before.
+- **An open page leaves by itself.** When its live socket goes, while it has none, or when the phone wakes, it asks the door for a file that only a phone of his gets. Refused, it goes to that page. With no answer, or with the way off, it stays: nothing was taken. *Fallback:* at its next press.
+- **"Faça no computador" is a page of Brain's like any other**, with its menu, since only a phone that is in reads it. The pages of a phone that is not in, and of a computer that does not answer, ask for no file, so their colours are written in them, read from
+  `themes.css`, and follow the system: which theme he chose is his.
+- **What was done is not done twice.** A press whose answer was lost says so, and the same press again is known by the token of its form, which each page draws anew: it leads where the first led (`Phone::Pressed`, ten minutes, in the memory of the
+  process, as `Phone::Said`). A restart in between forgets it. The computer's pages have no such network, and stay as they were. *Fallback:* words that ask him to look before pressing again.
+- **A computer that sleeps refuses nothing, so the worker stops waiting**: eight seconds for a page, twenty for an act. The proxy's own 502 and 504 count as no answer. At the computer the worker is the one it was. *Fallback:* the browser's own limit, a minute or more.
+- **The program is named by its extension** (`phone_program`, optional; [spec/11](../spec/11-extensions.md) §3), and only by one that ships with Brain. With another, the page speaks of "o programa que liga este celular ao computador". *Fallback:* always that.
+- **The pages that wait ask by a small request, and change only when the answer does.** The number's page reloaded itself every three seconds, which takes a screen reader back to the top each time. *Fallback:* the page that reloads itself.
+- **The door's worker and manifest name nothing of the computer's**: the start address, which the computer's worker has in the name of its cache, was in the phone's too (item 12).
+- **The history of the browser keeps the titles of his pages**, and nothing of Brain's can take them out. The page of the ended access says so. *Fallback:* one title for every page, which a screen reader pays for.
+- **44 px is one rule of the shared controls, on the phone's door alone** ([ui-style.md](../design/ui-style.md) §8). A narrow window of the computer keeps its sizes. *Fallback:* by the kind of pointer, which changes the computer's pages on a touch screen.

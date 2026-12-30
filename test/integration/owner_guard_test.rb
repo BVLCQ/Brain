@@ -27,7 +27,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
   # Pages open to anyone because they show nothing of the owner's: the installable app's offline page, which the service
   # worker fetches with no cookies (Q-12). Rails' manifest and service worker sit outside ApplicationController.
   # The phone's pairing page is nobody's yet, and answers at the phone's door alone (PhoneDoorTest).
-  PUBLIC = %w[ offline#show phones#create phones#refused phones#show ].freeze
+  PUBLIC = %w[ offline#show phones#create phones#ended phones#refused phones#show ].freeze
 
   # The doors a token alone opens that declared no command (Authentication: `allow_unauthenticated_access`, the lower
   # door): the recall hook (P5-06, spec/05 §5), which verifies the harness's token and its `read` scope itself, before
@@ -272,7 +272,8 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
       # The setup's own address is no page: it goes to the step to resume at (P8-04a). The demo's goes to its card (P8-04l).
       follow_redirect! if route.name.in?(%w[ setup setup_demo ])
 
-      assert_response :success, path_for(route)
+      # How to put Brain on a phone's home screen is a page of the phone's alone (P8-18).
+      assert_response route.name == "phone_icon" ? :not_found : :success, path_for(route)
     end
   end
 

@@ -75,5 +75,19 @@ module AxeAssertions
     assert_no_selector "[data-controller~=live-job][data-live-job-following-value=true] " \
       "turbo-cable-stream-source:not([connected])", visible: :all, wait: SETTLE_WAIT
     assert_no_selector "html[aria-busy], html[data-refresh-due]", visible: :all, wait: SETTLE_WAIT
+    assert_nothing_moves
+  end
+
+  # Whether something of the page still moves. What moves with a scroll, or for ever, does not count.
+  MOVING = <<~JS.squish
+    document.getAnimations().some((it) => it.timeline === document.timeline && it.playState === "running" && it.effect.getComputedTiming().endTime !== Infinity)
+  JS
+
+  # Reduced motion leaves each element a transition of a moment, and one inside another ends after it: what a refresh has just drawn had for
+  # axe the size and the colour it started from.
+  def assert_nothing_moves
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + SETTLE_WAIT
+    sleep 0.02 while (moving = page.evaluate_script(MOVING)) && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+    assert_not moving, "the page still moves"
   end
 end

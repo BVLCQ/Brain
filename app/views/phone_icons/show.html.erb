@@ -1,0 +1,18 @@
+<% content_for :title, t(".title") %>
+<%= link_to t(".home"), root_path, class: "link link-hover mb-2 inline-block text-sm" %>
+<h1 class="mb-4 text-xl font-bold"><%= t(".title") %></h1>
+<nav class="tabs tabs-box mb-5" aria-label="<%= t(".phones") %>">
+  <% PhoneIconsController::PHONES.each do |phone| %>
+    <%= link_to t(".names.#{phone}"), phone_icon_path(aparelho: phone), class: [ "tab flex-1", phone == @phone ? "tab-active" : "text-muted" ],
+      aria: { current: ("page" if phone == @phone) }, data: { turbo_action: "replace" } %>
+  <% end %>
+</nav>
+<ol class="mb-5 flex flex-col gap-4" data-icon-steps="<%= @phone %>">
+  <% t(".steps.#{@phone}").each.with_index(1) do |step, number| %>
+    <li class="flex items-start gap-3">
+      <span class="badge badge-soft badge-primary w-7 shrink-0 text-sm font-semibold" aria-hidden="true"><%= number %></span>
+      <span class="min-w-0"><%= step %></span>
+    </li>
+  <% end %>
+</ol>
+<p class="text-sm text-muted"><%= t(".window") %></p>

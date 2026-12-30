@@ -1,17 +1,12 @@
 require "test_helper"
 require "support/phone_door"
 require "support/package_fixtures"
-require "support/route_pages"
+require "support/phone_pages"
 require "turbo/broadcastable/test_helper"
 
 # What a page shows to a phone, and what History says of one (ADR-0035 items 9 and 10; P-21's pick A), through the real door.
 class PhonePageTest < ActionDispatch::IntegrationTest
-  include PhoneDoor, PackageFixtures, Turbo::Broadcastable::TestHelper
-
-  # What a phone opens over a page: the forms, which RoutePages leaves to their own tests.
-  FORMS = %w[ /tarefas/nova /tarefas/TASK-0901/editar /tarefas/TASK-0901/prazo /tarefas/TASK-0901/conclusao/nova /decisoes/nova /conquistas/nova /documentos/notas/nova ].freeze
-  # What answers a form that asks, and no page.
-  ANSWERS = %w[ form_options#show form_previews#show ].freeze
+  include PhoneDoor, PhonePages, PackageFixtures, Turbo::Broadcastable::TestHelper
 
   setup do
     open_way
@@ -20,14 +15,8 @@ class PhonePageTest < ActionDispatch::IntegrationTest
   end
 
   test "opens each page of Brain's that is a phone's, with no control the door refuses, and says where to do the others" do
-    every_extension_on
-    a_report
-    pages = RoutePages.all + FORMS + %w[ /relatorios/REL-0001 ]
-    asked = pages.flat_map { controls_of(it) }
+    asked = every_page.flat_map { controls_of(it) }
 
-    opened = pages.map { Rails.application.routes.recognize_path(it).values_at(:controller, :action).join("#") }
-    phones = RoutePages.routes.map { RoutePages.endpoint(it) }.uniq.select { |endpoint| endpoint.split("#").then { |name, action| "#{name.camelize}Controller".constantize.open_to_a_phone?(action, verb: "GET", params: {}) } }
-    assert_empty phones - opened - ANSWERS, "a page a phone opens, and this test does not"
     [ [ "GET", "/tarefas/TASK-0901/conclusao/nova" ], [ "POST", "/tarefas/TASK-0901/conclusao" ], [ "PATCH", "/tarefas/TASK-0901" ], [ "POST", "/tarefas" ],
       [ "POST", "/revisao/ASK-0901/resposta" ], [ "GET", "/pessoas" ] ].each { assert_includes asked, it }
   end
@@ -137,8 +126,11 @@ class PhonePageTest < ActionDispatch::IntegrationTest
 
   test "says why it is the computer's, in the refusal page as in the box" do
     page = Nokogiri::HTML(ask("GET", "/configuracoes/privacidade").body)
-    assert_equal [ "Faça no computador", I18n.t("phones.refused.about"), I18n.t("phones.refused.why.page") ], page.css("h1, p").map { it.text.squish }.reject(&:empty?).first(3)
-    assert_equal "/", page.at_css("a")["href"]
+    assert_equal [ "Faça no computador", I18n.t("phones.refused.about"), I18n.t("phones.refused.why.page") ], page.css("main h1, main p").map { it.text.squish }.reject(&:empty?)
+    assert_equal [ "/" ], page.css("main a").map { it["href"] }
+    assert_equal I18n.t("phones.refused.home"), page.at_css("main a").text
+    assert page.at_css("nav a[href='/tarefas']"), "with the menu of any other page"
+    assert_equal "Faça no computador", page.title
   end
 
   test "says each of two acts whose page had not come yet, and gives what waits to one page alone" do
@@ -188,6 +180,36 @@ class PhonePageTest < ActionDispatch::IntegrationTest
 
     sign_in
     assert_not_includes who_in("/atividade"), "Sistema, pelo iPhone de demonstração"
+  end
+
+  test "does once a press that comes twice, by the token of its form, and asks Brain again for the same words pressed on another page" do
+    before, ActionController::Base.allow_forgery_protection = ActionController::Base.allow_forgery_protection, true
+    press = ->(page) { page.at_css("dialog form[action='/tarefas']").then { |form| { task: { title: "Ligar para o moinho" }, authenticity_token: form.at_css("[name=authenticity_token]")["value"] } } }
+    first = press.(page_of("/tarefas/nova"))
+    answers = 2.times.map { ask("POST", "/tarefas", params: first) }
+    assert_equal [ [ 303 ], 1 ], [ answers.map(&:status).uniq, answers.map { it["location"] }.uniq.size ]
+    assert_equal 1, Task.where(title: "Ligar para o moinho").count
+
+    assert_nil ask("POST", "/tarefas", params: press.(page_of("/tarefas/nova")))["location"], "Brain asks whether it is the same task"
+  ensure
+    ActionController::Base.allow_forgery_protection = before
+  end
+
+  test "asks him to put Brain on the home screen on the phone alone, with the steps of the phone he is on" do
+    assert page_of("/").at_css("[data-phone-icon] a[href='/celular/icone']")
+    assert_equal "iphone", page_of("/celular/icone").at_css("[data-icon-steps]")["data-icon-steps"]
+    @device.update!(kind: "android")
+    assert_equal "android", page_of("/celular/icone").at_css("[data-icon-steps]")["data-icon-steps"]
+    assert_equal "iphone", page_of("/celular/icone?aparelho=iphone").at_css("[data-icon-steps]")["data-icon-steps"]
+    assert_equal "android", page_of("/celular/icone?aparelho=outro").at_css("[data-icon-steps]")["data-icon-steps"]
+    @device.update!(kind: "outro")
+    assert_equal "iphone", page_of("/celular/icone").at_css("[data-icon-steps]")["data-icon-steps"]
+
+    sign_in
+    get "/"
+    assert_select "[data-phone-icon], html[data-phone], [data-controller=phone]", 0
+    get "/celular/icone"
+    assert_response :not_found
   end
 
   test "forgets in a minute what no page asked for" do
@@ -251,14 +273,6 @@ class PhonePageTest < ActionDispatch::IntegrationTest
     end
 
     def sign_in = get(dev_session_path)
-
-    # Every official extension, beside the test-only one that is the phone's way.
-    def every_extension_on = turn_on(*Rails.root.glob("extensions/*/extension.yml").map { it.dirname.basename.to_s })
-
-    def a_report
-      type = Brain::Extensions.registry.package("reports").types.sole
-      in_person { Brain::Extensions.run("reports.generate") { ExtensionRecord.generate(type, { "tipo" => "projeto", "projeto" => "PROJ-91" }) } }
-    end
 
     # The sample package with these pages, in the registry the phone's way is in.
     def with_package(screens)

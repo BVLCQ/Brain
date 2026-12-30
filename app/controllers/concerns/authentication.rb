@@ -93,13 +93,14 @@ module Authentication
       end
     end
 
-    # "Faça no computador" (ADR-0035 item 9): a page of its own, inside the frame that asked, or the refusal on the JSON face.
+    # "Faça no computador" (ADR-0035 item 9): a page of Brain's like any other, inside the frame that asked, or the refusal on the JSON face.
     def refuse_to_a_phone
       if request.format.json?
         error = Brain::Error::ForbiddenPresence.new(I18n.t("autonomy.refusals.phone"))
         render json: { ok: false, error: error.to_h }, status: error.status
       else
-        render "phones/refused", formats: :html, layout: false, status: :forbidden
+        @shell ||= set_shell unless turbo_frame_request?
+        render "phones/refused", formats: :html, layout: turbo_frame_request? ? false : "application", status: :forbidden
       end
     end
 

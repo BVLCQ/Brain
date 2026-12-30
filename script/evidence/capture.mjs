@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+import { spawn } from "node:child_process";
+import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
@@ -27,7 +29,11 @@ const KNOWN_STEP_KEYS = new Set([
   "wait_for",
   "timeout",
   "state",
+  "status",
+  "phone",
 ]);
+// What happens at the computer while the scenario is his phone's (phone.rb). `code` also opens the address its QR says.
+const PHONE_WORDS = new Set(["code", "let_in", "refuse", "take_away", "off", "on"]);
 
 function parseArgs(argv) {
   const opts = {
@@ -149,6 +155,9 @@ function loadScenario(scenarioPath) {
       throw new Error(`Step ${idx} must be a JSON object.`);
     }
     const keys = Object.keys(step);
+    if (step.phone && !(scenario.phone === true && PHONE_WORDS.has(step.phone))) {
+      throw new Error(`Step ${idx} has no such phone word: ${step.phone}`);
+    }
     const unknown = keys.filter((k) => !KNOWN_STEP_KEYS.has(k));
     if (unknown.length > 0) {
       throw new Error(`Step ${idx} has unknown keys: ${unknown.join(", ")}`);
@@ -164,7 +173,27 @@ function loadScenario(scenarioPath) {
     themes,
     allThemesOnMobile: Boolean(scenario.all_themes_on_mobile),
     video,
+    phone: scenario.phone === true,
     steps: scenario.steps,
+  };
+}
+
+// `"phone": true` in a scenario: the browser is his phone, at the `https` address of the checkout that phone.rb serves by itself. It takes
+// the place of the URL that --head names.
+async function startPhone(repoRoot) {
+  const child = spawn(path.join(repoRoot, "bin/rails"), ["runner", path.join(repoRoot, "script/evidence/phone.rb")], { cwd: repoRoot, stdio: ["pipe", "pipe", "inherit"] });
+  const lines = readline.createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+  const answer = async () => {
+    const { value, done } = await lines.next();
+    if (done) throw new Error("script/evidence/phone.rb ended");
+    return JSON.parse(value);
+  };
+  const ended = new Promise((resolve) => child.once("exit", resolve));
+
+  return {
+    ...(await answer()),
+    tell: (word) => { child.stdin.write(`${word}\n`); return answer(); },
+    stop: () => { child.stdin.end(); return ended; },
   };
 }
 
@@ -181,7 +210,7 @@ async function applyTheme(page, theme) {
   }, daisyTheme);
 }
 
-async function runPass({ browser, side, url, viewportName, theme, recordVideo, outDir, steps, link }) {
+async function runPass({ browser, side, url, viewportName, theme, recordVideo, outDir, steps, link, phone }) {
   const vpConfig = VIEWPORTS[viewportName];
   const videoTmpDir = recordVideo ? path.join(outDir, ".video-tmp") : null;
   if (videoTmpDir) fs.mkdirSync(videoTmpDir, { recursive: true });
@@ -218,12 +247,15 @@ async function runPass({ browser, side, url, viewportName, theme, recordVideo, o
       if (step.goto) {
         const target = new URL(step.goto, url).toString();
         const response = await page.goto(target, { waitUntil: "load", timeout: Math.max(timeout, 15000) });
-        if (!response || response.status() >= 400) {
+        if (!response || (step.status ? response.status() !== step.status : response.status() >= 400)) {
           const status = response ? response.status() : "no response";
           throw new Error(`Step ${index} goto ${step.goto} returned HTTP ${status}`);
         }
         await waitForTurboSettle(page);
         await applyTheme(page, theme);
+      } else if (step.phone) {
+        const said = await phone.tell(step.phone);
+        if (said.code) await page.goto(new URL(`/celular#${said.code}`, url).toString(), { waitUntil: "load", timeout: 15000 });
       } else if (step.sign_in) {
         await signIn(page, step.sign_in, { link, url });
         await waitForTurboSettle(page);
@@ -355,7 +387,13 @@ async function main() {
   }
   const link = opts.linkFile ? takeLink(opts.linkFile) : null;
 
-  const browser = await chromium.launch({ headless: !opts.headed, slowMo: opts.slowMo });
+  const phone = scenario.phone ? await startPhone(repoRoot) : null;
+  if (phone) targets.splice(0, targets.length, { side: "after", url: phone.origin });
+  const browser = await chromium.launch({
+    headless: !opts.headed,
+    slowMo: opts.slowMo,
+    args: phone ? [`--host-resolver-rules=MAP ${phone.name} 127.0.0.1:${phone.port}`, "--ignore-certificate-errors"] : [],
+  });
   try {
     for (const target of targets) {
       for (const viewportName of scenario.viewports) {
@@ -376,6 +414,7 @@ async function main() {
             outDir,
             steps: scenario.steps,
             link,
+            phone,
           });
 
           report.runs.push(runRecord);
@@ -386,6 +425,7 @@ async function main() {
     }
   } finally {
     await browser.close();
+    await phone?.stop();
   }
 
   report.finished_at = new Date().toISOString();
