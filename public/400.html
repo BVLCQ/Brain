@@ -1,129 +1,85 @@
-<!doctype html>
-
+<!DOCTYPE html>
 <html lang="pt-BR">
-
   <head>
-
     <title>O Brain não entendeu o pedido (400)</title>
-
     <meta charset="utf-8">
-    <meta name="viewport" content="initial-scale=1, width=device-width">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-
+    <meta name="color-scheme" content="light dark">
+    <!-- public/400.html: served when Rails cannot answer, so it asks for no other file. Its colours are themes.css's own,
+         and the five pages share this style (test/static/error_pages_test.rb holds both). -->
     <style>
-
-      *, *::before, *::after {
-        box-sizing: border-box;
-      }
-
-      * {
-        margin: 0;
-      }
-
-      html {
-        font-size: 16px;
-      }
-
-      body {
-        background: #FFF;
-        color: #261B23;
-        display: grid;
-        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Aptos, Roboto, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-        font-size: clamp(1rem, 2.5vw, 2rem);
-        -webkit-font-smoothing: antialiased;
-        font-style: normal;
-        font-weight: 400;
-        letter-spacing: -0.0025em;
-        line-height: 1.4;
-        min-height: 100dvh;
-        place-items: center;
-        text-rendering: optimizeLegibility;
-        -webkit-text-size-adjust: 100%;
-      }
-
-
-      #error-id {
-        fill: #f0eff0;
+      :root {
+        --base-100: #ffffff;
+        --base-200: #f4f5f7;
+        --base-300: #e5e8ee;
+        --base-content: #191c22;
+        --muted: #525a67;
+        --primary: #3b5bdb;
+        --primary-content: #ffffff;
       }
 
       @media (prefers-color-scheme: dark) {
-        body {
-          background: #101010;
-          color: #e0e0e0;
-        }
-
-
-        #error-id {
-          fill: #2c2c2c;
+        :root {
+          --base-100: #151922;
+          --base-200: #0d0f13;
+          --base-300: #252b38;
+          --base-content: #e7eaef;
+          --muted: #8f99a8;
+          --primary: #748ffc;
+          --primary-content: #0d0f13;
         }
       }
+
+      * { box-sizing: border-box; margin: 0; }
+
+      body {
+        background: var(--base-200);
+        color: var(--base-content);
+        display: grid;
+        font: 0.875rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+        min-height: 100dvh;
+        padding: 1rem;
+        place-items: center;
+      }
+
+      main { max-width: 28rem; width: 100%; }
+
+      article {
+        background: var(--base-100);
+        border: 1px solid var(--base-300);
+        border-radius: 0.75rem;
+        display: grid;
+        gap: 0.75rem;
+        padding: 1.5rem;
+      }
+
+      .code { color: var(--muted); font-size: 0.78125rem; }
+
+      h1 { font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
 
       a {
-        color: inherit;
-        font-weight: 700;
-        text-decoration: underline;
-        text-underline-offset: 0.0925em;
+        background: var(--primary);
+        border-radius: 0.5rem;
+        color: var(--primary-content);
+        font-weight: 600;
+        justify-self: start;
+        margin-top: 0.25rem;
+        padding: 0.625rem 1rem;
+        text-decoration: none;
       }
 
-      b, strong {
-        font-weight: 700;
-      }
-
-      i, em {
-        font-style: italic;
-      }
-
-      main {
-        display: grid;
-        gap: 1em;
-        padding: 2em;
-        place-items: center;
-        text-align: center;
-      }
-
-      main header {
-        width: min(100%, 12em);
-      }
-
-      main header svg {
-        height: auto;
-        max-width: 100%;
-        width: 100%;
-      }
-
-      main article {
-        width: min(100%, 30em);
-      }
-
-      main article p {
-        font-size: 75%;
-      }
-
-      main article br {
-        display: none;
-
-        @media(min-width: 48em) {
-          display: inline;
-        }
-      }
-
+      a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
     </style>
-
   </head>
-
   <body>
-
-    <!-- This file lives in public/400.html -->
-
     <main>
-      <header>
-        <svg height="172" viewBox="0 0 480 172" width="480" xmlns="http://www.w3.org/2000/svg"><path d="m124.48 3.00509-45.6889 100.02991h26.2239v-28.1168h38.119v28.1168h21.628v35.145h-21.628v30.82h-37.308v-30.82h-72.1833v-31.901l50.2851-103.27391zm115.583 168.69891c-40.822 0-64.884-35.146-64.884-85.7015 0-50.5554 24.062-85.700907 64.884-85.700907 40.823 0 64.884 35.145507 64.884 85.700907 0 50.5555-24.061 85.7015-64.884 85.7015zm0-133.2831c-17.572 0-22.709 21.8984-22.709 47.5816 0 25.6835 5.137 47.5815 22.709 47.5815 17.303 0 22.71-21.898 22.71-47.5815 0-25.6832-5.407-47.5816-22.71-47.5816zm140.456 133.2831c-40.823 0-64.884-35.146-64.884-85.7015 0-50.5554 24.061-85.700907 64.884-85.700907 40.822 0 64.884 35.145507 64.884 85.700907 0 50.5555-24.062 85.7015-64.884 85.7015zm0-133.2831c-17.573 0-22.71 21.8984-22.71 47.5816 0 25.6835 5.137 47.5815 22.71 47.5815 17.302 0 22.709-21.898 22.709-47.5815 0-25.6832-5.407-47.5816-22.709-47.5816z" id="error-id"/></svg>
-      </header>
       <article>
-        <p><strong>O Brain não entendeu o pedido.</strong> Confira o endereço e tente de novo.</p>
+        <p class="code">Brain · erro 400</p>
+        <h1>O Brain não entendeu o pedido</h1>
+        <p>O endereço pode ter vindo cortado, ou com um erro. Confira o endereço e tente de novo, ou volte ao Início.</p>
+        <a href="/">Ir para o Início</a>
       </article>
     </main>
-
   </body>
-
 </html>

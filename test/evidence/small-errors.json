@@ -1,0 +1,64 @@
+{
+  "name": "small-errors",
+  "description": "The five pages the web server gives when Rails cannot answer, in Brain's look, light and dark, each with what to do next.",
+  "seed": "bin/rails demo:reset",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "all_themes_on_mobile": true,
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/400.html"
+    },
+    {
+      "expect_text": "O Brain não entendeu o pedido"
+    },
+    {
+      "screenshot": "erro-400"
+    },
+    {
+      "goto": "/404.html"
+    },
+    {
+      "expect_text": "Esta página não existe"
+    },
+    {
+      "screenshot": "erro-404"
+    },
+    {
+      "goto": "/406-unsupported-browser.html"
+    },
+    {
+      "expect_text": "Este navegador não serve para o Brain"
+    },
+    {
+      "screenshot": "erro-406"
+    },
+    {
+      "goto": "/422.html"
+    },
+    {
+      "expect_text": "O Brain recusou esta mudança"
+    },
+    {
+      "screenshot": "erro-422"
+    },
+    {
+      "goto": "/500.html"
+    },
+    {
+      "expect_text": "Algo deu errado no Brain"
+    },
+    {
+      "screenshot": "erro-500"
+    }
+  ]
+}

@@ -15,7 +15,9 @@ Before building a component, read three things:
 2. **Tokens only.** Raw colour values (hex, rgb, hsl, oklch) live in exactly one file,
    `app/assets/tailwind/themes.css`, inside the two theme blocks. Everything else uses semantic utilities
    (`bg-base-200`, `text-primary`, `badge-success`), the custom semantic tokens of §2, or `color-mix()` over them. A
-   static test fails on a colour literal anywhere else.
+   static test fails on a colour literal anywhere else. The five pages in `public/`, served when Rails cannot answer, are
+   the exception: no stylesheet reaches them, so they carry the themes' own values, which `test/static/error_pages_test.rb`
+   compares with that file.
 3. **A closed type scale.** There are seven sizes and no others (§3). A static test fails on `text-[…]` arbitrary
    sizes and on any size utility outside the scale.
 4. **Calm.** The page shows one primary action per area and no decorative colour. Uppercase is for section labels
