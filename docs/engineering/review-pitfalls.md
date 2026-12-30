@@ -841,3 +841,11 @@ runs the three probes before the push.
 222. **An `ensure` that is to end what a command started.** KILL runs none, and an agent's tool call is cut that way: a leash, the end of a pipe.
 223. **"Sem rede" said of code that runs as the owner.** Closing Ruby's sockets stops neither `curl` nor a path. Say what it can reach.
 224. **A text cleaned before the reason is chosen.** The mark that was the mistake is gone. Decide on the raw text, show the cleaned one.
+225. **"The port is ours until we stop."** Puma lets its listeners go before it drains and before `after_stopped`. Keep `listener.dup`, and
+     test by binding the port. A queue forked from Puma holds the socket too, so a test may pass by luck.
+226. **A `flock` left by closing the file.** A process forked meanwhile has it open, and keeps the lock. `LOCK_UN` in an `ensure`.
+227. **A mutex around what a periodic job also does.** The job runs in another process, and takes a change half made for a leftover.
+228. **`present?`, `blank?` or `if` on a class or a value of an extension's.** It runs its code, in the voice of whoever is there.
+229. **A program found in the terminal's PATH, looked for from the login service.** Its PATH is short, and under WSL2 has no folder of Windows.
+230. **An exit code of 0 read as "done".** Read what the program changed.
+231. **`Rails.env.local?` as the guard of what a suite must never reach.** Tests start servers in production: a variable they inherit.
