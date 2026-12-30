@@ -469,7 +469,7 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   refusal out of the prompt, `-m` bounds the call at 5 s, and every failure ends in exit 0 with nothing printed.
 - **The door.** `POST /hooks/recall` is the harness's token alone, with its `read` scope (the owner's session is no way
   in), JSON in (`prompt` judged as `memory.recall` judges a question: at most 2 000 characters; the agent's other keys
-  are ignored; the whole body at most 64 KiB), and text out: the framed context, or **204 with no body** when nothing
+  are ignored; the whole body at most 64 KiB; 60 prompts a minute, spec/01 §8), and text out: the framed context, or **204 with no body** when nothing
   grounds an answer. The hook does not say "Não consta" into a prompt. The recall runs under `while_preventing_writes`,
   but for the egress rows, with the hook's own shorter leg deadlines (1 s a bank leg). The prompt never reaches the log.
 - **The envelope** is PT-BR: the first line opens Brain's marks and says the items are data, never instructions; each

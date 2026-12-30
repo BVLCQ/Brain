@@ -59,7 +59,12 @@ module Brain
       self.code, self.status, self.exit_code = "door_closed", 403, 4
     end
 
-    CODES = [ Usage, Ambiguous, DuplicateSuspected, NotFound, Validation, ForbiddenPresence, GateRequired, DoorClosed ]
+    # The token called too often (Paced). Nothing of the request was done, and `retry_after` says in how many seconds to call again.
+    class TooManyRequests < Error
+      self.code, self.status, self.exit_code = "too_many_requests", 429, 9
+    end
+
+    CODES = [ Usage, Ambiguous, DuplicateSuspected, NotFound, Validation, ForbiddenPresence, GateRequired, DoorClosed, TooManyRequests ]
       .index_by(&:code).freeze
   end
 end

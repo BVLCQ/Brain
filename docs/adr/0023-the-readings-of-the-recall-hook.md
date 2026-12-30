@@ -96,6 +96,6 @@ until this task.
 - Hermes, Codex and Cursor are connected without the hook until each is verified: their rows in the P5-06 checklist say
   so, and their Agentes note says the hook is not yet theirs.
 - The hook's deadlines, like ADR-0013's, are measured again on a live server once P5-01's real-machine checks run (#295),
-  and rate limits on `/hooks/recall` are P10-01's.
+  and rate limits on `/hooks/recall` are P10-01's (done on 2026-12-30: 60 prompts a minute for each token, spec/01 §8).
 - The route keeps Brain 2's own path, `/hooks/recall`, English among Portuguese paths: it is a program's door, not a page
   or a command, and the oracle names it.

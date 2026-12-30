@@ -311,11 +311,6 @@ module Commandable
       request.get? || request.head?
     end
 
-    # The credential of the request's bearer token, when it is a live one Brain issued.
-    def bearer_token
-      Brain::BearerAuth.authenticate(Brain::BearerAuth.extract_bearer(request.authorization))
-    end
-
     # What Rails raises, in F-06's terms on the JSON face; the HTML face keeps what Rails does with it (a 404 page).
     def render_not_found(exception)
       refuse_json exception, Brain::Error::NotFound.new

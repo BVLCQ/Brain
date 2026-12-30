@@ -41,6 +41,7 @@ class Brain::PhonePortTest < ActiveSupport::TestCase
       assert_match(/\A413/, status(phone, "POST / HTTP/1.1", "Host: x\r\nContent-Length: #{limit + 1}"))
       assert_match(/\A413/, status(phone, "POST / HTTP/1.1", "Host: x\r\nTransfer-Encoding: chunked", "#{(limit + 1).to_s(16)}\r\n#{"a" * (limit + 1)}"))
       assert_equal "computer #{limit + 1} #{phone}", ask(main, "POST / HTTP/1.1", "Host: x\r\nContent-Length: #{limit + 1}", "a" * (limit + 1))
+      assert_match(/\A413/, status(main, "POST / HTTP/1.1", "Host: x\r\nContent-Length: #{1.gigabyte + 1}"), "but one that could fill the disk")
     end
   end
 

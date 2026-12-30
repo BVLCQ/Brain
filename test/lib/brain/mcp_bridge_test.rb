@@ -44,15 +44,16 @@ class Brain::McpBridgeTest < ActiveSupport::TestCase
       Errno::ECONNREFUSED.new("connect(2) for 127.0.0.1:8790 with #{TOKEN}"),
       Brain::McpBridge::TooLarge.new,
       [ 500, "text/html", "<h1>erro</h1>" ],
-      [ 200, "text/html", "<h1>não é JSON-RPC</h1>" ]
+      [ 200, "text/html", "<h1>não é JSON-RPC</h1>" ],
+      [ 429, "application/json", { jsonrpc: "2.0", id: nil, error: { code: -32_000, message: I18n.t("brain.errors.too_many_requests"), data: { status: 429, retry_after: 60 } } }.to_json ]
     ]
-    requests = [ LIST, INITIALIZED ] + (3..7).map { { jsonrpc: "2.0", id: it, method: "tools/list" }.to_json }
+    requests = [ LIST, INITIALIZED ] + (3..8).map { { jsonrpc: "2.0", id: it, method: "tools/list" }.to_json }
 
     out, err, status = bridge(requests, answers:)
 
     assert_equal 0, status
     errors = out.lines.map { JSON.parse(it) }
-    assert_equal [ 2, 3, 4, 5, 6, 7 ], errors.pluck("id")
+    assert_equal [ 2, 3, 4, 5, 6, 7, 8 ], errors.pluck("id")
     assert errors.all? { it.dig("error", "code") == Brain::McpBridge::BRAIN_ERROR }
     assert_includes errors[0].dig("error", "message"), "401"
     assert_includes errors[0].dig("error", "message"), "Token inválido"
@@ -61,6 +62,7 @@ class Brain::McpBridgeTest < ActiveSupport::TestCase
     assert_includes errors[3].dig("error", "message"), "limite"
     assert_equal 500, errors[4].dig("error", "data", "status")
     assert_includes errors[5].dig("error", "message"), "não respondeu"
+    assert_includes errors[6].dig("error", "message"), I18n.t("brain.errors.too_many_requests")
     assert_not_includes out + err, TOKEN
   end
 

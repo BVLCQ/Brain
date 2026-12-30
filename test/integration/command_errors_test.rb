@@ -17,7 +17,8 @@ class CommandErrorsTest < ActionDispatch::IntegrationTest
     "validation" => [ 422, 4, %w[ field ] ],
     "forbidden_presence" => [ 403, 4, [] ],
     "gate_required" => [ 403, 4, %w[ review_url review_code ] ],
-    "door_closed" => [ 403, 4, [] ]
+    "door_closed" => [ 403, 4, [] ],
+    "too_many_requests" => [ 429, 9, [] ]
   }.freeze
 
   test "keeps the spec's table of codes, statuses and exit codes" do

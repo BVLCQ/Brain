@@ -185,6 +185,9 @@ module ActiveSupport
 
     include ZeroEgress, StoredFiles, HealthMachine, AfterCommitErrors, ExtensionMatrix
 
+    # The tests of one process share its count of each token's calls, and a sweep makes hundreds in a minute (Paced).
+    setup { Paced::STORE.clear }
+
     # The presences a domain method is tested under (AGENTS.md, Testing): the owner, an agent, an agent relaying the
     # owner's words, an unattended Auto-sync run, and the system's own steps.
     PRESENCE_CASES = {

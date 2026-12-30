@@ -30,6 +30,27 @@ class ForeignOriginGuard
     end
 end
 
+# Refuses a JSON body over 4 MiB unread (P10-01a): Rails parses the whole of it before a controller asks who calls, so anybody on this
+# computer could hold a thread and the memory with one. `/mcp` keeps the same number itself, in its own protocol. A form's own
+# cap is Rack's (4 MiB; its files go to the disk), and no body at all passes the server's (config/puma.rb).
+class HeavyJsonGuard
+  MAX = 4.megabytes
+
+  def initialize(app)
+    @app = app
+  end
+
+  # The server has read a body in chunks by now, and says its length.
+  def call(env)
+    if env["CONTENT_LENGTH"].to_i > MAX && Mime[:json] == Rack::MediaType.type(env["CONTENT_TYPE"]) && env["PATH_INFO"] != "/mcp"
+      error = Brain::Error::Usage.new(I18n.t("brain.errors.body_too_large"))
+      [ 413, { "content-type" => "application/json; charset=utf-8" }, [ { ok: false, error: error.to_h }.to_json ] ]
+    else
+      @app.call(env)
+    end
+  end
+end
+
 # Sends the session cookie only when the request changed the session. Rails sends it with every answer, as it was when the
 # request came in; so the preview of what the owner had just typed, sent before his save and answered after it, put the
 # session from before the save back, and the save's toast, which rides the session with its Desfazer, was gone (#104).
@@ -68,6 +89,7 @@ Rails.application.configure do
   config.host_authorization = { exclude: ->(request) { request.path.in?(%w[ /up /release ]) || request.env.key?(PhonePortGuard::VISIT) } }
 
   config.middleware.insert_after ActionDispatch::HostAuthorization, ForeignOriginGuard
+  config.middleware.insert_after ForeignOriginGuard, HeavyJsonGuard
 
   # The live updates' socket (/cable) passes through the guard above like every request, and Action Cable's own Origin
   # check stays on behind it, as a second layer that compares the scheme too: the app's own pages pass it, http on the

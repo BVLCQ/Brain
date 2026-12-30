@@ -273,8 +273,8 @@ How to change it:
 | P9-03d | 9 | The switch, part 4: memory made again, with the cost preview in full mode, and the drill of the whole, there and back ([checklist](checklists/P9-03.md)) | UI | Sim — imp-troca A | P9-03c | H-02, N-08 |
 | P9-04 | 9 | OWNER: user 1 | owner | — | P9-03a P9-03b P9-03c P9-03d | A-06 |
 | P9-05 | 9 | Report | docs | — | P9-04 | — |
-| P10-01a | 10 | Hardening: the dependency audit, the CSP and Trusted Types review, and rate limits on `/mcp` and `/hooks/recall` | code | — | P9-03d | M-06 |
-| P10-01b | 10 | Hardening: the importer, the natural-date parser and the agent-text renderer under generated input | code | — | P9-03d | M-06 |
+| P10-01a | 10 | Hardening: the dependency audit, the CSP and Trusted Types review, and rate limits on `/mcp` and `/hooks/recall` ([checklist](checklists/P10-01.md)) | code | — | P9-03d | M-06 |
+| P10-01b | 10 | Hardening: the importer, the natural-date parser and the agent-text renderer under generated input ([checklist](checklists/P10-01.md)) | code | — | P9-03d | M-06 |
 | P10-02a | 10 | Accessibility: every page and dialog reviewed against WCAG 2.2 AA in both themes, with the report and the fixes | code | — | P9-03d | E-01, E-19 |
 | P10-02b | 10 | Accessibility: the daily loop driven by the keyboard alone and by the mouse alone, and what that shows | code | — | P10-02a | E-01, E-19 |
 | P10-03 | 10 | User guide ([checklist](checklists/P10-03.md)) | docs | — | P9-03d | L-07, U5 |

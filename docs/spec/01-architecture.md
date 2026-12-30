@@ -290,6 +290,9 @@ and the usage fold do:
     parameter, gives no session, mints no code and answers nothing, and the program behind it reads none of its arguments. `/parado` names it without a
     session; it is made from the data folder's place, and tells nobody the place. That page's policy lets it frame that
     address and no other.
+  - **Cookies ignore ports.** Another server on `127.0.0.1` that the owner opens in the same browser receives the session's cookie with
+    his visit, and could use it. The code of any program running as him could already read his files, so this is known and accepted: the
+    cookie's name, `HttpOnly` and the `Origin` rule keep pages out, not programs of his own computer.
   - `GET /dev/session` signs in as the demo owner in development and test only. `dev_routes_test` proves the
     production route set has no `/dev` route.
   - **The preview** (Q-09 A). `BRAIN_PREVIEW=1` signs the demo owner in on arrival, and `BRAIN_PREVIEW_HOSTS`
@@ -332,6 +335,22 @@ and the usage fold do:
 - CSRF is on for every form. Every response sends `frame-ancestors 'none'`, and a strict CSP allows no inline
   script. The importmap's inline tags carry the request's nonce. The policy is written outermost, so public files,
   error pages and refusals carry it too.
+  - `style-src` keeps `'unsafe-inline'`: the server draws widths and grid places as `style=` attributes, which no nonce covers, and Turbo's
+    progress bar adds a `<style>`. What styles alone could carry away has nowhere to go, since images, fonts and connections are the app's own.
+  - Brain's own scripts make HTML of a string only where `test/static/html_sinks_test.rb` names it. Trusted Types are listed, not enforced:
+    the test environment alone serves the report-only policy ([`testing.md`](../engineering/testing.md) §5), because Turbo itself writes such
+    strings, and a policy that let Turbo's by would let everything by. No policy names an address to report to.
+- **How often a token may call** (P10-01a, `Paced`). A token's calls count together over `/mcp` and the commands' JSON face: 1,200 in a
+  minute, all at once if it likes, so no agent at work meets it and a loop does. The recall hook has a count of its own, 60 a minute,
+  since each may wait for the memory. Whoever sends no token Brain knows shares one count of 60, whatever they make up; a good token is
+  never in it. The owner's session is never counted, nor is the request a tool makes inside.
+  - The refusal is 429 with `Retry-After: 60`, before anything is read or written: `too_many_requests` in the envelope, a JSON-RPC error at
+    `/mcp`, and nothing at all from the hook's script, whose prompt goes on.
+  - The counts are Rails' `rate_limit`, by the token's digest, in the process's memory: a restart forgets them, and there is no store whose
+    failure could shut an agent or the owner out.
+- **How heavy a request may be** (P10-01a). A JSON body over 4 MiB is refused unread (413), as `/mcp` does itself, since Rails parses it before
+  asking who calls; and no body passes 1 GB (`config/puma.rb`), since Puma writes it to the disk first. The phone's port takes 64 KB.
+- **What the owner sends in is kept, never opened by an image, PDF or video library**: Active Storage has no analyzer, previewer or variant.
 - Agents use bearer **access tokens**. They are minted per connected harness by "Conectar", stored as digests,
   scoped (`read`, `write`, `relay`), revocable and listed under Configurações › Agentes. Auto-sync gets a
   fresh token per run, with presence `unattended`.

@@ -81,6 +81,11 @@ threads threads_count, threads_count
 # Specifies the `port` and loopback host that Puma will listen on; default is 127.0.0.1:3000 (B-10).
 port ENV.fetch("PORT", 3000), ENV.fetch("BINDING", "127.0.0.1")
 
+# The heaviest body it takes, 1 GB. Puma writes a body to the disk before the app is asked anything, so without a cap any page open in the
+# owner's browser could fill it, and be refused only afterwards (P10-01a). Far over what his own pages send (the setup's files, 160 MB),
+# so a file too large for them is still refused in their words.
+http_content_length_limit 1024 * 1024 * 1024
+
 # The phone's own port, on this machine alone, which answers nothing until the owner turns a way to it on (ADR-0035).
 require_relative "../lib/brain/phone_port"
 if Brain::PhonePort.wanted?

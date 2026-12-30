@@ -19,6 +19,7 @@ module Brain
         "forbidden_presence" => 4,
         "gate_required" => 4,
         "door_closed" => 4,
+        "too_many_requests" => 9,
         "unauthorized" => 5,
         "insecure_credentials" => 5,
         "unreachable" => 6,

@@ -10,7 +10,8 @@ class Brain::ErrorTest < ActiveSupport::TestCase
     "validation" => [ 422, 4 ],
     "forbidden_presence" => [ 403, 4 ],
     "gate_required" => [ 403, 4 ],
-    "door_closed" => [ 403, 4 ]
+    "door_closed" => [ 403, 4 ],
+    "too_many_requests" => [ 429, 9 ]
   }
 
   test "has exactly the F-06 codes" do

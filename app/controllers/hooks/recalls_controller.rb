@@ -15,6 +15,8 @@ class Hooks::RecallsController < ApplicationController
   skip_forgery_protection only: :create
   before_action :refuse_other_formats, only: :create
   before_action :authenticate_hook, only: :create
+  # Beside the count of all the token's calls (Paced), one of its own: a recall costs more than a read does.
+  rate_limit to: Paced::PROMPTS, within: Paced::WINDOW, scope: "recall", by: :bearer_digest, with: :refuse_the_pace, store: Paced::STORE, only: :create
   before_action :read_envelope, only: :create
 
   def create

@@ -93,6 +93,14 @@ class RecallHookScriptTest < ActiveSupport::TestCase
       out, err, status = run_hook(envelope("o que está atrasado?"), env: @env.except("BRAIN_HOOK_URL"))
       assert status.success?
       assert_empty out + err
+
+      # Its own pace spent (Paced::PROMPTS): the prompt goes on without the memory, and the agent sees nothing.
+      Paced::STORE.increment("rate-limit:recall:#{AccessToken.digest(token_of(harness))}", Paced::PROMPTS, expires_in: Paced::WINDOW)
+      out, err, status = run_hook(envelope("o que está atrasado com voce?"))
+      assert status.success?
+      assert_empty out + err
+      Paced::STORE.clear
+      assert_includes run_hook(envelope("o que está atrasado com voce?")).first, "TASK-0908"
     end
   end
 

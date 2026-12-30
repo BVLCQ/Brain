@@ -449,7 +449,7 @@ Rails.application.routes.draw do
   resources :commands, only: :index
 
   resources :command_probes, only: %i[ index create ]
-  match "/mcp", to: BrainMcp::Endpoint, via: :all
+  match "/mcp", to: "mcp#serve", via: :all
 
   # The recall hook of coding agents (spec/05 §5, H-05, P5-06): what the hook Conectar installs posts the agent's prompt to,
   # with the harness's token. Brain answers the framed context as text, or nothing. Brain 2's own path, kept.

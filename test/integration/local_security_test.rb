@@ -116,6 +116,19 @@ class LocalSecurityTest < ActionDispatch::IntegrationTest
     assert_equal [ true ], source.lines.grep(/insert_before.*TrustedTypesReportOnly/).map { it.strip.end_with?("if Rails.env.test?") }
   end
 
+  test "refuses a JSON body over 4 MiB before it is read, whoever sends it, and takes one of 4 MiB" do
+    [ {}, { "Authorization" => "Bearer inventado" }, { "Authorization" => "Bearer #{WRITE_TOKEN}" } ].each do |who|
+      [ "application/json", "application/json; charset=utf-8", "text/x-json" ].each do |type|
+        assert_equal 413, heavy(HeavyJsonGuard::MAX + 1, type, **who), type
+      end
+    end
+    assert_equal({ "ok" => false, "error" => { "code" => "usage", "message" => I18n.t("brain.errors.body_too_large") } }, response.parsed_body)
+
+    assert_not_equal 413, heavy(HeavyJsonGuard::MAX, "application/json", "Authorization" => "Bearer #{WRITE_TOKEN}")
+    assert_not_equal 413, heavy(HeavyJsonGuard::MAX + 1, "multipart/form-data; boundary=broa"), "a form's files have limits of their own"
+    assert_equal 403, heavy(HeavyJsonGuard::MAX + 1, "application/json", "Origin" => "https://evil.example.com"), "a foreign page learns nothing more"
+  end
+
   # They would start a program of this computer on whatever arrives, and nothing in Brain reads what they find.
   test "opens no file of the owner's with an image, PDF or video library as it is kept" do
     assert_equal [ :disabled, [], [] ], [ ActiveStorage.variant_processor, ActiveStorage.analyzers, ActiveStorage.previewers ]
@@ -190,6 +203,12 @@ class LocalSecurityTest < ActionDispatch::IntegrationTest
   end
 
   private
+    # A body said to be that heavy: the guard judges the length the server gives, and reads nothing.
+    def heavy(bytes, type, **headers)
+      post command_probes_path(format: :json), params: "{}", headers: { "Content-Type" => type, "CONTENT_LENGTH" => bytes.to_s, **headers }
+      response.status
+    end
+
     def checksum_of(bytes)
       OpenSSL::Digest::MD5.base64digest(bytes)
     end

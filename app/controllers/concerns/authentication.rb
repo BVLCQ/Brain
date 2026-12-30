@@ -7,6 +7,8 @@ module Authentication
   # request, whatever its scopes, and is refused by the second check before anything is read or run, so a page with no
   # JSON face, or one added later, never runs its reads for an agent.
   included do
+    include Paced
+
     before_action :require_authentication
     before_action :refuse_beyond_a_phone, if: -> { Current.from_a_phone? }
     before_action :require_owner_presence
@@ -104,6 +106,15 @@ module Authentication
       end
     end
 
+    # A token on the JSON face, unless it is a tool's call, which was counted when it came to /mcp.
+    def paced?
+      bearer_presented? && !request.env.key?(BrainMcp::InternalDispatch::VIA_KEY)
+    end
+
+    def refuse_the_pace
+      raise too_many
+    end
+
     def bearer_presented?
       request.format.json? && Brain::BearerAuth.extract_bearer(request.authorization).present?
     end
@@ -120,7 +131,7 @@ module Authentication
     # other action refuses the presence below. How the call came in is the transport's to say: /mcp marks the requests it
     # dispatches in the Rack env (BrainMcp::InternalDispatch), which no HTTP header can reach, and every other is the CLI's.
     def authenticate_by_token
-      if (credential = Brain::BearerAuth.authenticate(Brain::BearerAuth.extract_bearer(request.authorization)))
+      if (credential = bearer_token)
         Current.presence = credential.presence
         Current.scopes = credential.scopes
         Current.actor_name = credential.signer
