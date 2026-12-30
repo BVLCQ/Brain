@@ -5460,6 +5460,7 @@ pt-BR:
     memory_modes:
       update:
         applying: "O servidor está sendo aplicado no job ao lado."
+        waiting: "A extensão de memória está desligada: a escolha ficou guardada e passa a valer quando você ligar a extensão."
         llm_key_only_full: "A chave do LLM só entra no modo completo. Nada foi guardado."
         pages_stay: "Os modelos mentais foram desligados: as páginas já escritas ficam no servidor, sem aparecer, e voltam a aparecer no modo completo."
         embeddings_key_of_whom: "Falta dizer de que provedor é a chave dos embeddings. Nada foi guardado."

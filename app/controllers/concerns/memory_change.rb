@@ -6,12 +6,13 @@ module MemoryChange
   extend ActiveSupport::Concern
 
   private
-    # `mode` left out is no choice of one (MemorySetup#mode_chosen?).
+    # `mode` left out is no choice of one (MemorySetup#mode_chosen?). With the memory's extension off nothing can create the server again:
+    # no job starts, the notice says what it waits for, and it goes there as the extension comes back (Memory::SetupJobs.apply_missed).
     def change_memory(mode: nil, slots: {})
       Memory::SetupJobs.refuse_when_busy unless (mode || MemorySetup.current.mode) == "none"
 
       MemorySetup.current.configure(mode:, slots:).tap do |setup|
-        @applying = setup.mode != "none" && setup.unsupported.nil? && (Memory::SetupJobs.server_started? || Setup::Step.address(params[:return_to]).nil?)
+        @applying = setup.mode != "none" && setup.unsupported.nil? && Memory.extension.present? && (Memory::SetupJobs.server_started? || Setup::Step.address(params[:return_to]).nil?)
         Memory::SetupJobs.apply if @applying
       end
     end
@@ -54,7 +55,9 @@ module MemoryChange
     def told_next(setup)
       if @applying then t("configurations.memory_modes.update.applying")
       elsif setup.unsupported then setup.unsupported
-      elsif setup.mode != "none" then t("setup.memory.install_next")
+      elsif setup.mode == "none" then nil
+      elsif Memory.extension.nil? then t("configurations.memory_modes.update.waiting")
+      else t("setup.memory.install_next")
       end
     end
 end

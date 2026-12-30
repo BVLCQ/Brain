@@ -671,7 +671,8 @@ none holds it, it is only saved: before the first install, with memory off, for 
 decider, whose key Brain sends itself. While a memory job runs, such a key is refused before anything is saved. With the extension
 off, the server started here goes on with the key it was made with: the notice says the new one is not in use yet, and what changed
 in memory while it was off goes to the server as the extension comes back, by the same job, started by the system. The extension
-stays off while another memory job runs.
+stays off while another memory job runs. A mode or a provider chosen while it is off is saved the same way: no job starts, since none could
+create the server again, and the notice says that the choice waits for the extension.
 
 Every apply on this screen is a live job, and every write of this screen is a command (the last, `memory.update`, with
 P5-10h).

@@ -25,7 +25,7 @@ class Configurations::MemoryProvidersController < Configurations::BaseController
 
     respond_to do |format|
       format.html { redirect_to back_to(settings_memory_path), status: :see_other, notice: summary }
-      format.json { render json: { ok: true, data: { slot:, provider:, job: Memory::SetupJobs.visible.last&.id }, summary: } }
+      format.json { render json: { ok: true, data: { slot:, provider:, job: (Memory::SetupJobs.visible.last&.id if @applying) }, summary: } }
     end
   end
 end
