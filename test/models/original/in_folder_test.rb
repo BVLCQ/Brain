@@ -109,6 +109,20 @@ class Original::InFolderTest < ActiveSupport::TestCase
     assert_not drive_path(in_folder(original, "linux"), "/mnt/c/Brain/files/ata.md").drvfs?
   end
 
+  test "looks for Windows' opener where the login service's PATH has none, and a demo's stays without" do
+    said = Pathname(Dir.mktmpdir("brain-opener")).join("path")
+    opened = ->(inside) do
+      Rails.configuration.x.demo = inside
+      @launcher.call([ "/bin/sh", "-c", 'printf %s "$PATH" > "$0"', said.to_s ]).join
+      said.read
+    end
+    assert_equal "#{ENV["PATH"]}:/mnt/c/Windows", opened.call(false)
+    assert_equal ENV["PATH"], opened.call(true)
+  ensure
+    Rails.configuration.x.demo = false
+    said&.dirname&.rmtree
+  end
+
   test "says so in words when the system has no file manager to launch" do
     Original::InFolder.launcher = ->(_command) { raise Errno::ENOENT, "xdg-open" }
 

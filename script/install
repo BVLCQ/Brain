@@ -871,6 +871,8 @@ write_launchd_plist() {
     printf '  </dict>\n'
     printf '  <key>RunAtLoad</key>\n  <true/>\n'
     printf '  <key>KeepAlive</key>\n  <dict>\n    <key>SuccessfulExit</key>\n    <false/>\n  </dict>\n'
+    # The whole stop: the phone's address goes in ten seconds at most, and the queue in five (Brain::PhonePort::REST).
+    printf '  <key>ExitTimeOut</key>\n  <integer>25</integer>\n'
     printf '  <key>ProcessType</key>\n  <string>Interactive</string>\n'
     printf '  <key>StandardOutPath</key>\n  <string>%s</string>\n' "$(xml_escape "$DATA_DIR/log/brain.log")"
     printf '  <key>StandardErrorPath</key>\n  <string>%s</string>\n' "$(xml_escape "$DATA_DIR/log/brain.log")"

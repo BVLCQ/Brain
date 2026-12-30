@@ -42,6 +42,8 @@ module Tailscale
       Process.detach(Process.spawn(environment, *command, in: File::NULL, out: File::NULL, err: File::NULL, unsetenv_others: true, close_others: true, pgroup: true))
     }
 
+    # Where Windows' own opener is under WSL2: the login service's PATH has no folder of Windows.
+    WINDOWS = "/mnt/c/Windows".freeze
     NOT_RUN = [ 126, 127 ].freeze
     CLOSED = /failed to connect|is tailscale running|not running/i
     REFUSED = /access denied|permission denied|--operator|must be root/i
@@ -63,7 +65,9 @@ module Tailscale
     def window? = window.present?
 
     def show
-      self.class.opener.call(window, ENV.to_h.slice(*KEPT, "PATH")) if window?
+      raise Failed.new(:unusable) unless window?
+
+      self.class.opener.call(window, ENV.to_h.slice(*KEPT).merge("PATH" => [ ENV["PATH"], WINDOWS ].compact.join(":")))
     end
 
     # What it says in JSON. The parser's own error quotes the text, so it goes no further.

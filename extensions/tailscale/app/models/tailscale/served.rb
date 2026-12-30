@@ -2,8 +2,12 @@ module Tailscale
   # What this computer serves through Tailscale, as Tailscale lists it. The owner may serve other things of his: they are looked at to
   # keep away from them, and to see whether the internet reaches a port of Brain's (Funnel), and none is kept.
   class Served
-    LOOPBACK = %w[ localhost 127.0.0.1 ::1 [::1] 0.0.0.0 ].freeze
-    TARGET = %r{\A(?:[a-z0-9+-]+://)?(?:(?<host>\[[^\]]*\]|[^:/]*):)?(?<port>\d{1,5})(?:/.*)?\z}i
+    # What a proxy leads to: an address, or the port of this computer alone.
+    TARGET = %r{\A(?:[a-z0-9+.-]+://)?(?:(?<host>\[[^\]]*\]|[^:/?\#\[\]]*):)?(?<port>\d{1,5})(?:[/?\#].*)?\z}i
+    # One with no number, so on 80 or 443, which are never Brain's; or a socket file.
+    NO_NUMBER = %r{\A(?:unix:|https?(?:\+insecure)?://(?:\[[^\]]*\]|[^:@/?\#\[\]]+)(?:[/?\#].*)?\z)}i
+    # A name of another machine: its last part has a letter that no number has, and it does not say `localhost`.
+    ELSEWHERE = /\A(?!.*localhost)(?:[a-z0-9_-]+\.)*(?!0x)[a-z0-9_-]*[a-z][a-z0-9_-]*\.?\z/i
 
     def self.read(program) = new(program.json("serve", "status", "--json"))
 
@@ -29,14 +33,10 @@ module Tailscale
     # Whether he put something else beside Brain's at the same address.
     def shared?(name, port) = group(group(@kept, "Web")["#{name}:#{port}"], "Handlers").many?
 
-    # Whether Funnel opens to the internet one of these ports of the computer, or the address itself.
-    def public?(ports, address: nil)
-      @all.any? do |part|
-        group(part, "AllowFunnel").select { |_, open| open }.keys.any? do |at|
-          forwarded = group(group(part, "TCP")[at.rpartition(":").last], nil)["TCPForward"]
-          targets = group(group(group(part, "Web")[at], "Handlers"), nil).values.map { group(it, nil)["Proxy"] }
-          at == address || [ forwarded, *targets ].compact.any? { ports.include?(port_of(it)) }
-        end
+    # Whether Funnel opens to the internet one of these ports of the computer. What it opens in one part may be served in another.
+    def public?(ports)
+      @all.flat_map { |part| group(part, "AllowFunnel").select { |_, open| open }.keys }.any? do |at|
+        @all.flat_map { |part| targets(part, at) }.any? { reaches?(it, ports) }
       end
     end
 
@@ -53,10 +53,27 @@ module Tailscale
 
       def brains(handler, door) = group(handler, nil)["Proxy"].to_s.match?(%r{\Ahttp://127\.0\.0\.1:#{door}/?\z})
 
-      # The port of this computer that a target leads to; nil when it leads to another machine.
-      def port_of(target)
+      def targets(part, at)
+        forwarded = group(group(part, "TCP")[at.rpartition(":").last], nil)["TCPForward"]
+        [ forwarded, *group(group(group(part, "Web")[at], "Handlers"), nil).values.map { group(it, nil)["Proxy"] } ].compact
+      end
+
+      # Whether a target may lead to one of these ports of this computer: no other number and no other machine is said in a way Brain can
+      # read. One that it cannot read is taken as Brain's, since the internet is on the other side.
+      def reaches?(target, ports)
         found = TARGET.match(target.to_s)
-        found[:port].to_i if found && (found[:host].to_s.empty? || LOOPBACK.include?(found[:host].downcase))
+        return !target.to_s.match?(NO_NUMBER) unless found
+
+        ports.include?(found[:port].to_i) && !another_machine?(found[:host].to_s)
+      end
+
+      def another_machine?(host)
+        return true if host.match?(ELSEWHERE)
+
+        address = IPAddr.new(host.delete("[]")).native
+        !address.loopback? && address.to_i.positive?
+      rescue IPAddr::Error
+        false
       end
   end
 end

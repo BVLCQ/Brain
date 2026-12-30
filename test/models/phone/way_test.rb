@@ -349,6 +349,63 @@ class Phone::WayTest < ActiveSupport::TestCase
     assert_equal ORIGIN, Phone::Way.open.origin
   end
 
+  test "a stop while the address is being put up again waits for that, and takes it down" do
+    open_and_rest
+    turning, go = Queue.new, Queue.new
+    just_before(Batches::PhoneWay, :turn_on) { turning << true && go.pop }
+    starts = Thread.new { Phone::Way.settle }
+    turning.pop
+    stops = Thread.new { Phone::Way.rest }
+    sleep 0.3
+    go << true
+    [ starts, stops ].each(&:join)
+    assert_equal [ [ :off, true ], nil, ORIGIN ], [ Batches::PhoneWay.calls.last, Phone::Way.kept, Phone::Way.resting.origin ]
+  end
+
+  test "a stop asks for an address that rests too: a start that failed halfway may have put it up" do
+    open_and_rest
+    assert_difference -> { Batches::PhoneWay.calls.size } do
+      Phone::Way.rest
+    end
+    assert_equal [ [ :off, true ], ORIGIN ], [ Batches::PhoneWay.calls.last, Phone::Way.resting.origin ]
+  end
+
+  test "a stop that never gets the lock says so, and waits longer than a look that has it" do
+    assert_operator Phone::Way::REST_PATIENCE, :>, Phone::Look::Asked::LIMIT
+    assert_operator Phone::Way::REST_PATIENCE, :<, Brain::PhonePort::REST
+    open_way
+    stub_const(Phone::Way, :REST_PATIENCE, 0.2) do
+      elsewhere { File.open(File.join(@data_dir, Phone::Way::LOCK), "w") { |lock| lock.flock(File::LOCK_EX) && assert_error_reported(Phone::Way::Failed) { Phone::Way.rest } } }
+    end
+    assert_equal ORIGIN, Phone::Way.open.origin, "the next start finds it as it was"
+  end
+
+  test "a process forked while the way is at work does not keep the lock" do
+    open_way
+    child = nil
+    just_before(Batches::PhoneWay, :turn_off) { child = fork { sleep 30 and exit! } }
+    in_person { Phone::Way.turn_off }
+    assert File.open(File.join(@data_dir, Phone::Way::LOCK), &->(lock) { lock.flock(File::LOCK_EX | File::LOCK_NB) })
+  ensure
+    Process.kill("KILL", child) && Process.wait(child) if child
+  end
+
+  test "a way that is turned off as the minute's look reads it is no error" do
+    open_way
+    just_after(Phone::Way, :open) { FileUtils.rm_f(Phone::Way.path) }
+    Phone::Way.watch
+    assert_nil Phone::Way.kept
+  end
+
+  test "what a crash left open stays by his word alone" do
+    open_way
+    Phone::Way.settle
+    assert_equal ORIGIN, Phone::Way.open.origin
+    acting_as(:system) { Extension.find_by!(name: "batches").phone_way_closed(ORIGIN) }
+    Phone::Way.settle
+    assert_equal [ nil, [], [ :off, true ] ], [ Phone::Way.kept, Phone::Way.leaving, Batches::PhoneWay.calls.last ], "the copy he restored has it off"
+  end
+
   test "a program of his opens by his press in person alone" do
     Batches::PhoneWay.window = Caderno::PhoneWay.window = true
     [ { presence: "agent", quote: "abre" }, { presence: "owner", via: "phone" }, { presence: "system" }, { presence: "unattended" }, {} ].each do |who|

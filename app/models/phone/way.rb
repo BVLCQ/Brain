@@ -16,8 +16,8 @@ class Phone::Way
   LOCK = "phone.lock"
   # How long, in seconds, one that turns a way on or takes one back waits for another that does.
   PATIENCE = 30
-  # The same as Brain stops, which has seconds of its own (Brain::PhonePort::Plugin).
-  REST_PATIENCE = 3
+  # The same as Brain stops: more than a look that has the lock takes (Phone::Look::Asked), and less than the stop has (Brain::PhonePort::REST).
+  REST_PATIENCE = 6
   # One `https` name in lower case, with a port when it is not 443, and nothing after it.
   ADDRESS = %r{\Ahttps://(?<host>(?=.{1,253}(?::|/?\z))[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+)(:(?<port>[1-9]\d{1,4}))?/?\z}
 
@@ -106,23 +106,28 @@ class Phone::Way
     end
 
     # Once Brain's server is up and knows its number (Brain::PhonePort::Plugin): an address whose port is no longer Brain's, or whose
-    # extension is off or gone, is taken back, and so is one that a cut, or a failure, left on. The one that rests goes on again.
+    # extension is off or gone, is taken back, and so is one that a cut, or a failure, left on. The one that rests goes on again. One that a
+    # crash left open stays so only by his word, as the one that rests: he may have restored a copy since.
     def settle
       Current.set(presence: "system") do
-        close if kept && !open
+        way = kept
+        close if way && !(way.standing? && his_word?(way))
         nothing_waits? || alone { take_back(resume) }
       end
     end
 
-    # As Brain stops (Brain::PhonePort::Plugin), with its port still held: the address goes, so what takes the port meanwhile gets no phone's
-    # cookie. The lock stays taken until the process ends, or the minute's look would put the address back behind it.
+    # As Brain stops, with its port held until the process ends (Brain::PhonePort::Plugin): the address goes, so what takes the port after gets
+    # no phone's cookie. The lock stays taken until then too, or the minute's look would put the address back behind it. One that rests is
+    # asked for as well: a start, or a minute's look, may have been putting it up.
     def rest
-      return unless kept
+      return unless kept || resting
 
       @resting_lock = File.open(folder.join(LOCK), File::RDWR | File::CREAT, 0o600)
-      return unless locked?(@resting_lock, patience: REST_PATIENCE) && (way = kept)
+      raise Failed, "the address may still be on: another had the lock as Brain stopped" unless locked?(@resting_lock, patience: REST_PATIENCE)
 
-      File.rename(path, resting_path)
+      way = kept
+      File.rename(path, resting_path) if way
+      way ||= resting or return
       Current.set(presence: "system") { Brain::Extensions.acting_as(way.extension) { giver(way.extension)&.turn_off } }
     rescue *FAILURES => error
       # Brain stops all the same.
@@ -136,7 +141,8 @@ class Phone::Way
 
       Current.set(presence: "system") do
         alone(patience: 0) do
-          why = Phone::Look.now(open.extension).problem.then { it.title if it&.closes } if open
+          on = open
+          why = Phone::Look.now(on.extension).problem.then { it.title if it&.closes } if on
           close if why
           take_back(why || (resume if Brain::PhonePort.number))
         end
@@ -200,6 +206,9 @@ class Phone::Way
       def alone(patience: PATIENCE)
         File.open(folder.join(LOCK), File::RDWR | File::CREAT, 0o600) do |lock|
           locked?(lock, patience:) && yield
+        ensure
+          # Closing the file is not enough: a queue forked meanwhile has it open too, and would keep the lock.
+          lock.flock(File::LOCK_UN)
         end
       end
 

@@ -87,7 +87,8 @@ idempotent: running it again checks and repairs.
    (the main file moves last going forward, first going back).
 5. Register **one login service**: a launchd agent `app.brain.<instance>` on macOS, or a systemd user unit on
    Linux and WSL2. It runs Puma with Solid Queue on `127.0.0.1:8790`, or the next free port, which is recorded
-   (B-09, B-10). Until the switch the label is `app.brain3.default` for the standard data folder and `app.brain3.<12 hex digits>`,
+   (B-09, B-10). launchd is asked for twenty-five seconds for a stop (`ExitTimeOut`), in which the phone's address goes and the queue ends
+   ([ADR-0035](../adr/0035-brain-from-the-phone.md)). Until the switch the label is `app.brain3.default` for the standard data folder and `app.brain3.<12 hex digits>`,
    made from the folder's address, for any other (§7, #383), and the port is recorded in `<data>/port`
    and kept on the next run. Where no service manager answers (a container, WSL2 without systemd), the installer
    starts Brain detached, says so, and says how to turn systemd on in WSL2. **Starting with the system** is on, unless the

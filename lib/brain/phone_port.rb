@@ -18,8 +18,9 @@ module Brain
     # The most connections the listener holds open at a time, slow, idle and live ones together: far under the 256 files launchd gives
     # a process, so what comes by the phone's side never leaves the computer's without one (item 13).
     CONNECTIONS = 32
-    # How long, in seconds, a stop waits for the address to go: the login service gives the whole stop thirty, and the oldest way of starting twenty.
-    REST = 8
+    # How long, in seconds, a stop waits for the address to go. The queue ends in five after it, and the shortest wait for the whole stop is
+    # twenty (Brain::Launcher::Service#stop_recorded, script/install); launchd is told twenty-five, and systemd waits ninety.
+    REST = 10
 
     class << self
       # The port Puma listens on for the phone, or nil.
@@ -78,6 +79,10 @@ module Brain
     # Runs as Puma's launcher starts, before it opens its listeners, and adds this one to them, already open: between the look for a
     # free number and Puma's use of it, nobody takes it. `rails server` has loaded the whole app by then, so what needs the number waits
     # for `after_booted`. A restart in place inherits the socket it had.
+    #
+    # Puma lets its listeners go as it begins to stop, before it says that it stopped. `@held` is the same socket once more, which keeps the
+    # port Brain's until the process ends: nobody has it while the address still leads there. A phone that comes meanwhile waits, and is
+    # told no as the process ends.
     class Plugin
       def initialize(_loader = nil) = nil
 
@@ -85,8 +90,8 @@ module Brain
 
       def start(launcher)
         launcher.events.after_booted { settle }
-        # Puma answers nobody any more, and has let no port go yet. It is asked before the queue's plugin ends its processes.
-        launcher.events.after_stopped { rest }
+        # Puma answers nobody any more. It is asked before the queue's plugin ends its processes.
+        launcher.events.after_stopped { rest(launcher.log_writer) }
         first = PhonePort.first or return launcher.log_writer.log("* The phone has no port: the number it was given is none")
         taken = launcher.options[:binds].map { URI.parse(it).port }
         PhonePort.computer = taken
@@ -98,6 +103,7 @@ module Brain
           listener = PhonePort.listen(first:, besides: taken) or return launcher.log_writer.log("* No port is free for the phone, from #{first} on")
           port = listener.local_address.ip_port
         end
+        @held = listener.dup
         inherited[url(port)] = listener.extend(FewConnections)
         launcher.options[:binds] += [ url(port) ]
         PhonePort.number = port
@@ -115,8 +121,10 @@ module Brain
           in_the_app { ::Phone::Way.settle }
         end
 
-        def rest
-          in_the_app { ::Phone::Way.rest }.join(REST) if defined?(::Rails) && ::Rails.application&.initialized?
+        def rest(log)
+          return unless defined?(::Rails) && ::Rails.application&.initialized?
+
+          in_the_app { ::Phone::Way.rest }.join(REST) or log.log("* The phone's address may still be on: its extension did not answer in #{REST} seconds")
         end
 
         def in_the_app(&asked) = Thread.new { ::Rails.application.reloader.wrap { ::Rails.error.handle(&asked) } }

@@ -31,7 +31,7 @@ module Tailscale
         return computer.state unless computer.state == :running
 
         @served = Served.read(program)
-        if served.public?([ @port, *@way.computer_ports ], address: kept&.authority) then :funnel
+        if served.public?([ @port, *@way.computer_ports ]) then :funnel
         elsif name.nil? || !computer.https then :https
         elsif kept && kept.name != name then :renamed
         elsif kept && @way.open? && !served.leads?(*kept.to_a, @port) then :lost

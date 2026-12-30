@@ -22,8 +22,12 @@ class Original::InFolder
 
   # The system's own file manager is launched detached, with no input or output, so a reveal never waits on it.
   class_attribute :launcher, default: ->(command) {
-    Process.detach(Process.spawn(*command, in: File::NULL, out: File::NULL, err: File::NULL, pgroup: true, close_others: true))
+    Process.detach(Process.spawn(surroundings, *command, in: File::NULL, out: File::NULL, err: File::NULL, pgroup: true, close_others: true))
   }
+
+  # The login service's PATH has no folder of Windows, where WSL2's file manager is. A demo's has no opener on purpose
+  # (Brain::Demo::Environment).
+  def self.surroundings = Demo.inside? ? {} : { "PATH" => "#{ENV["PATH"]}:/mnt/c/Windows" }
 
   attr_reader :original
 

@@ -208,10 +208,13 @@ it is. So on one shared port, a device in the network could write `Host: localho
 
 ## Amendment (P8-17b, interpretation, 2026-12-29): the address while Brain is stopped, and the button that opens Tailscale
 
-- **The address goes down at a clean stop and the same one goes up at the next start.** It answers the row "Whatever takes the phone's port while Brain is stopped" above. Puma has stopped answering and still holds the port when the address is taken
-  back, so there is no moment when another program can have it. His word stands, so History says nothing. Only that address comes back, on the same port, with the extension on and the name he accepted; otherwise the door closes and he turns it on.
+- **The address goes down at a clean stop and the same one goes up at the next start.** It answers the row "Whatever takes the phone's port while Brain is stopped" above. Puma lets its listeners go as it begins to stop, before the
+  address is taken back, so Brain keeps the same socket once more (`PhonePort::Plugin`) until its process ends, and there is no moment when another program can have the port with the address on. A phone that comes meanwhile waits
+  in the system's queue, unread, and is let go as the process ends. A queue whose Puma was killed holds the port with the others it inherited, for the seven seconds it takes to see that and end. His word stands, so History says nothing. Only that address comes back, on the same port, with the extension on and the name he accepted; otherwise the door closes and he turns it on.
   *Fallback:* the address stays up while Brain is stopped, as before.
-- **A crash is not covered**, nor a stop with Tailscale off: the address stays, and the start finds it. A stop waits eight seconds for it at most.
+- **A crash is not covered**, nor a stop with Tailscale off: the address stays, and the start finds it. A stop waits ten seconds for it at most, and says in the log when it gave up.
+  The queue ends in five after it, within the twenty that the shortest stop has. launchd does not say how long it waits, so the service's file asks for twenty-five; a service from before this is told so when Brain is installed again, not by an update inside Brain.
+- **A start after a crash asks History too**: an address left open whose last word there is not his turning it on is closed.
 - **What puts it up again is his word in two places**: the file Brain left as it stopped, and the last thing History has of that way, which must be the turning on of this very address. So a copy he restored while Brain was stopped, which never heard of it or
   has it off, opens nothing, and neither does another port, another name or an extension that went off. The start does it as the system, and no request does. *Fallback:* the file alone.
 - **A socket file in place of the port would cover both, and cannot be used**: Tailscale asks for `root` to serve one, even from its operator, and refuses it on Windows ([`tailscale.md`](../reference/tailscale.md)).

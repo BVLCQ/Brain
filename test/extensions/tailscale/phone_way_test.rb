@@ -154,7 +154,8 @@ class Tailscale::PhoneWayTest < ActiveSupport::TestCase
 
   test "Funnel on a port of Brain's keeps the address off, however it is written, and on another thing of his does not" do
     Brain::PhonePort.computer = [ 8790 ]
-    [ "http://127.0.0.1:8840", "http://localhost:8840/", "localhost:8790", "8790", "https+insecure://[::1]:8840/x" ].each do |target|
+    [ "http://127.0.0.1:8840", "http://localhost:8840/", "localhost:8790", "8790", "https+insecure://[::1]:8840/x", "http://localhost.:8840", "http://127.1:8840", "http://#{0x7f000001}:8840", "http://0x7f000001:8840",
+      "http://[::ffff:127.0.0.1]:8840", "http://[::]:8840", "http://[::ffff:0.0.0.0]:8840", "http://voce@127.0.0.1:8840", "http://voce:x@localhost:8840", ":8840?x", "http://127.0.0.1:8840?x", "http://127.0.0.1:8840#x", "http://forno-demo.localhost:8840", "http://localhost.localdomain:8840", "http://a b:8840", "?" ].each do |target|
       world "serve" => funnel("Proxy" => target)
       assert_problem :funnel, "way", target
       assert look.problem.closes
@@ -163,8 +164,12 @@ class Tailscale::PhoneWayTest < ActiveSupport::TestCase
     assert_problem :funnel, "way"
     world "serve" => { "Foreground" => { "s1" => funnel("Proxy" => "http://127.0.0.1:8840") } }
     assert_problem :funnel, "way"
+    accept = funnel("Proxy" => "http://127.0.0.1:8840").slice("AllowFunnel")
+    world "serve" => funnel("Proxy" => "http://127.0.0.1:8840").except("AllowFunnel").merge("Foreground" => { "s1" => accept })
+    assert_problem :funnel, "way", "opened in one part and served in another"
 
-    [ funnel("Proxy" => "http://127.0.0.1:8123"), funnel("Proxy" => "http://forno-demo.local:8840"), funnel("Path" => "/srv/8840"), funnel("Proxy" => DOOR).merge("AllowFunnel" => { "#{NAME}:443" => false }) ].each do |his|
+    [ funnel("Proxy" => "http://127.0.0.1:8123"), funnel("Proxy" => "http://forno-demo.local:8840"), funnel("Proxy" => "http://forno-demo:8840"), funnel("Proxy" => "http://[fd00::7]:8840"), funnel("Proxy" => "http://localhost"), funnel("Proxy" => "http://127.0.0.1/8840"),
+      funnel("Proxy" => "http://127.0.0.1:88400"), funnel("Proxy" => "unix:/tmp/8840"), funnel("Path" => "/srv/8840"), funnel("Proxy" => DOOR).merge("AllowFunnel" => { "#{NAME}:443" => false }) ].each do |his|
       world "serve" => his
       assert_nil look.problem, his.inspect
     end
@@ -291,11 +296,11 @@ class Tailscale::PhoneWayTest < ActiveSupport::TestCase
 
   test "Abrir o Tailscale opens its window where it has one, and leads to the maker's page where it has none" do
     opened = []
-    before, Tailscale::Program.opener = Tailscale::Program.opener, ->(command, environment) { opened << [ command, environment.keys ] }
+    before, Tailscale::Program.opener = Tailscale::Program.opener, ->(command, environment) { opened << [ command, environment ] }
     world "status" => status("NeedsLogin")
     assert_equal [ false, "https://tailscale.com/kb/1065/macos-variants" ], on_system("apple_silicon") { look.problem.open.then { [ it.program, it.url ] } }
     assert_equal "https://tailscale.com/kb/1031/install-linux", on_system("linux") { look.problem.open.url }
-    press_open "tailscale"
+    assert_error_reported(Tailscale::Program::Failed) { assert_raises(Phone::Way::Failed, "it says nothing is opening") { press_open "tailscale" } }
     assert_empty opened
 
     inside = @tailscale.join("Tailscale.app/Contents/MacOS").tap(&:mkpath).join("Tailscale")
@@ -305,11 +310,12 @@ class Tailscale::PhoneWayTest < ActiveSupport::TestCase
     assert_equal [ I18n.t("tailscale.open_window"), true, nil ], look.problem.open.then { [ it.label, it.program, it.url ] }
     press_open "tailscale"
     assert_equal [ "open", @tailscale.join("Tailscale.app").to_s ], opened.sole.first
-    assert_not_includes opened.sole.last, "TAILSCALE_BE_CLI"
+    assert_not_includes opened.sole.last.keys, "TAILSCALE_BE_CLI"
 
     Tailscale::Program.new(Tailscale::Program::PLACES["wsl2"].sole).show
     assert_equal [ "explorer.exe", 'C:\Program Files\Tailscale\tailscale-ipn.exe' ], opened.last.first
-    assert_nil Tailscale::Program.new("/usr/bin/tailscale").show
+    assert_equal "/mnt/c/Windows", opened.last.last["PATH"].split(":").last, "the login service's PATH has no folder of Windows"
+    assert_raises(Tailscale::Program::Failed) { Tailscale::Program.new("/usr/bin/tailscale").show }
   ensure
     Tailscale::Program.opener = before
   end

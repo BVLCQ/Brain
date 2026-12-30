@@ -351,6 +351,7 @@ class InstallerTest < ActiveSupport::TestCase
     assert_includes plist, "<key>PORT</key>\n    <string>8790</string>"
     assert_includes plist, "<key>LANG</key>\n    <string>en_US.UTF-8</string>"
     assert_includes plist, "<string>#{data}/log/brain.log</string>"
+    assert_includes plist, "<key>ExitTimeOut</key>\n  <integer>25</integer>", "launchd's own limit is not written down, and this stop takes fifteen"
     if (plutil = tool("plutil"))
       assert system(plutil, "-lint", "-s", @home.join("Library/LaunchAgents/#{LABEL}.plist").to_s), "the plist is not a valid property list"
     end

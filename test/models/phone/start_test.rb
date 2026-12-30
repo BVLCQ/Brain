@@ -22,7 +22,16 @@ class Phone::StartTest < ActiveSupport::TestCase
         end
         asked = ->(what) { File.write(File.join(ENV["BRAIN_DATA_DIR"], "asked"), "\#{name} \#{what}\\n", mode: "a") }
         extension.const_set(:PhoneWay, Class.new do
-          define_singleton_method(:turn_off) { asked.call("off") }
+          define_singleton_method(:turn_off) do
+            data = Pathname(ENV["BRAIN_DATA_DIR"])
+            data.join("computer").write(Brain::PhonePort.computer.inspect)
+            data.join("asking").write("")
+            # What another program of this computer does, which wants the port for the phone's cookie: it keeps trying.
+            free = 20.times.any? { sleep(0.05) && TCPServer.new("127.0.0.1", ENV["BRAIN_PHONE_PORT"].to_i).close || true rescue false }
+            data.join("port").write("\#{name} \#{free ? "free" : "held"}\n", mode: "a")
+            sleep 60 if data.join("slow").exist?
+            asked.call("off")
+          end
           define_singleton_method(:turn_on) { |port:| asked.call("on") && "https://padaria-demo.rede.example" }
         end)
       end
@@ -62,7 +71,36 @@ class Phone::StartTest < ActiveSupport::TestCase
     held&.close
   end
 
+  { "no queue" => [ nil, :one ], "the queue in Puma, and launchd, which tells Puma alone" => [ "1", :one ], "the queue in Puma, and systemd, which tells every process" => [ "1", :all ] }.each do |what, (queue, told)|
+    test "the port is Brain's until the process ends, so nobody has it with the address still on: #{what}" do
+      open_way
+      waiting = nil
+      serving(queue:, told:, stopping: -> { wait_until { @data.join("asking").exist? } && waiting = TCPSocket.new("127.0.0.1", @first).tap { it.write("GET / HTTP/1.1\r\n\r\n") } }) { answers }
+      assert_equal [ "batches held" ], @data.join("port").readlines(chomp: true)
+      assert_equal [ @first + LANE - 1 ].inspect, @data.join("computer").read, "what a Funnel to the computer's own port is known by"
+      assert_equal "", (waiting.read rescue ""), "a phone that came meanwhile is answered nothing, and is let go"
+      TCPServer.new("127.0.0.1", @first).close
+    ensure
+      waiting&.close
+    end
+  end
+
+  test "an extension that does not answer holds the stop for its time and no longer, and the log says so" do
+    open_way
+    @data.join("slow").write("")
+    ended = nil
+    serving(stopping: -> { ended = Process.clock_gettime(Process::CLOCK_MONOTONIC) }) { answers }
+    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - ended, :<, 40, "it sleeps for sixty"
+    assert_match(/address may still be on/, @data.join("log").read)
+    assert @data.join("phone-way-resting.json").exist?, "and the next start asks again"
+  end
+
   private
+    def open_way = @data.join("phone-way.json").write({ extension: "batches", address: "https://padaria-demo.rede.example", door: @first }.to_json)
+
+    # The door, and what looks at the way as Brain starts, are both up.
+    def answers = wait_until { @data.join("log").read.include?("Use Ctrl-C") && sleep(2) }
+
     def environment
       { "RAILS_ENV" => "production", "BRAIN_DATA_DIR" => @data.to_s, "SECRET_KEY_BASE" => "0" * 64, "PORT" => (@first + LANE - 1).to_s, "BRAIN_PHONE_PORT" => @first.to_s,
         "PIDFILE" => @data.join("pid").to_s, "BRAIN_DEMO" => nil, "BRAIN_PREVIEW" => nil, "BINDING" => "127.0.0.1", "SOLID_QUEUE_IN_PUMA" => nil, "WEB_CONCURRENCY" => nil }
@@ -70,14 +108,16 @@ class Phone::StartTest < ActiveSupport::TestCase
 
     def asked = @data.join("asked").then { it.exist? ? it.readlines(chomp: true) : [] }
 
-    def serving
+    # `told` is who gets the signal to stop: the server alone, or each process of it.
+    def serving(queue: nil, told: :one, stopping: nil)
       log = @data.join("log").to_s
-      pid = Process.spawn(environment.merge("RUBYOPT" => [ ENV["RUBYOPT"], "-r#{@data.join("ways.rb")}" ].compact.join(" ")), "bin/rails", "server", chdir: Rails.root.to_s, out: log, err: log)
+      pid = Process.spawn(environment.merge("SOLID_QUEUE_IN_PUMA" => queue, "RUBYOPT" => [ ENV["RUBYOPT"], "-r#{@data.join("ways.rb")}" ].compact.join(" ")), "bin/rails", "server", chdir: Rails.root.to_s, out: log, err: log, pgroup: true)
       yield
       assert_match(/Listening on http:\/\/127\.0\.0\.1:#{@first + LANE - 1}/, File.read(log))
     ensure
       if pid
-        Process.kill("TERM", pid)
+        Process.kill("TERM", told == :all ? -pid : pid)
+        stopping&.call
         Process.wait(pid)
       end
     end

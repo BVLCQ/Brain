@@ -5,7 +5,7 @@ name: tailscale
 version: "1.0.0"
 requires_brain: ">=3.0 <4"
 title: "Celular pelo Tailscale"
-summary: "Abre um caminho só seu do seu celular até este computador, pela sua rede do Tailscale. Você liga em Configurações › Celular."
+summary: "Abre um caminho só seu do seu celular até este computador, pela sua rede do Tailscale. Você liga na tela Celular, em Configurações."
 category: operations
 requires: {}
 enhances: {}
