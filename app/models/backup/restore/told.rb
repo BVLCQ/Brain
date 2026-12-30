@@ -16,9 +16,10 @@ class Backup::Restore::Told
   # How long after it ended the page still waits for it to be told: two of the five-minute looks that do it.
   TOLD_BY = 10.minutes
 
-  # It ended, and what it came to is not told yet, some seconds later (Outcome.settle): its packages come only then.
+  # It ended, and what it came to is not told yet, some seconds later (Outcome.settle): its packages come only then. Judged of the state this page
+  # read: the job's file may have come since.
   def being_told?
-    !running? && Backup::Restore.unsettled? && state["finished_at"].present? && Time.iso8601(state["finished_at"]).after?(TOLD_BY.ago)
+    state&.dig("finished_at").present? && !running? && Backup::Restore.unsettled? && Time.iso8601(state["finished_at"]).after?(TOLD_BY.ago)
   end
   # With its record lost or unreadable there is no step to show, and the Brains to go back to are there all the same.
   def steps = Brain::Updater::Restore::Job::STEPS.map { [ it, state.to_h.dig("steps", it, "state") || "pending" ] }

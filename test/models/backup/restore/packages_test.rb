@@ -271,6 +271,7 @@ class Backup::Restore::PackagesTest < ActiveSupport::TestCase
     assert_predicate Backup::Restore::Told.new, :being_told?
     travel(9.minutes) { assert_predicate Backup::Restore::Told.new, :being_told? }
     travel(11.minutes) { assert_not Backup::Restore::Told.new.being_told? }
+    assert_not Backup::Restore::Told.new(nil).being_told?, "of a page that read before the job's file was there"
   end
 
   test "a restore that died leaves its packages until the next one begins, and the next takes them away" do
