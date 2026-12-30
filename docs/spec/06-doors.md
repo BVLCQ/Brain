@@ -270,7 +270,7 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
   - **The read-back** compares the whole text and names what it did not compare. The Doc's link is made from its id, never taken
     from the agent's answer.
   - **One yes is one send, and a run goes out under its own yes alone**, never under another given to the same text
-    (`Approval.verify`'s `only`; a door's retry likewise, under its attempt's). A run that stopped with no answer may have written:
+    (`Approval.verify`'s `only`). A run that stopped with no answer may have written:
     taken up again it sends nothing and asks for another yes, whose dialog says so. So does an older run, once anything he was shown
     (the text, the place, the last send nothing confirms) is not what would leave now.
   - **What a send may not work beside** (`Export::Drive.busy`): another send, an update, and a restore until it is told, which

@@ -56,6 +56,7 @@ class Doors::Attempt::RetryOfMigrationTest < ActiveSupport::TestCase
     def shape
       { columns: @database.columns(:doors_attempts).map { [ it.name, it.sql_type, it.null, it.default ] }.sort_by(&:first),
         indexes: @database.indexes(:doors_attempts).map { [ it.columns, it.unique ] }.sort_by(&:to_s),
+        counted: @database.select_value("SELECT sql FROM sqlite_schema WHERE name = 'doors_attempts'").include?("AUTOINCREMENT"),
         keys: @database.foreign_keys(:doors_attempts).map { [ it.column, it.to_table ] }.sort }
     end
 end
