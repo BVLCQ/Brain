@@ -51,7 +51,7 @@ module Switching
   # All of it is read on that Mac: what the page reads later would be asked of the system that runs the tests, where a Linux has no such icon.
   def standing
     on_a_mac do
-      Brain2::Switch::Standing.new.tap { [ it.state, it.away, it.on, it.agents, it.names, it.names_owed ] unless it.aside.nil? || it.state == "unread" }
+      Brain2::Switch::Standing.new.tap { [ it.state, it.away, it.on, it.agents, it.names, it.names_owed, it.memory ] unless it.aside.nil? || it.state == "unread" }
     end
   end
 
