@@ -2,14 +2,20 @@
 class Brain2::Switch::Plan
   attr_reader :folder
 
-  def initialize(folder:, now:, wrote:, running:, agents:)
-    @folder, @now, @wrote, @running, @agents = folder, now, wrote, running, agents
+  def initialize(folder:, now:, wrote:, running:, agents:, switched:)
+    @folder, @now, @wrote, @running, @agents, @switched = folder, now, wrote, running, agents, switched
   end
+
+  # Whether Brain 2 is stopped already, and only the part that came later, or an agent, is missing.
+  def completes? = @switched && nothing_on?
 
   # Whether something was written in Brain 2 since the import: none of it is here.
   def wrote? = @wrote
   def fingerprint = @now["fingerprint"]
   def to_h = { "folder" => folder, "fingerprint" => fingerprint, "wrote" => wrote?, "auto_sync" => auto_sync?, "running" => @running, "agents" => @agents.map { [ it.place.path, it.act, it.left ] } }
+
+  # What an agent may do from here on without asking him again, over everything else.
+  def warning = (say(:agents_permissions) if @agents.any?(&:renames?))
 
   # The files of the agents he is told will change.
   def agent_files = @agents.select(&:act).map { it.place.path }
@@ -21,8 +27,10 @@ class Brain2::Switch::Plan
   private
     def auto_sync? = AutoSync::Settings.current.enabled?
 
+    def nothing_on? = @running.values_at("services", "lines", "screens").all?(&:empty?)
+
     def stops
-      return [ say(:nothing_on) ] if @running.values_at("services", "lines", "screens").all?(&:empty?)
+      return [ say(:nothing_on) ] if nothing_on?
 
       [ *named(:services, @running["services"]), (say(:crontab, count: @running["lines"].size) if @running["lines"].any?), (say(:screen) if @running["screens"].any?) ]
     end
@@ -35,9 +43,9 @@ class Brain2::Switch::Plan
     # Each agent by name: the ones that go, those Brain 2's entry leaves, which of these are left with no Brain, and why one stays as it is.
     def agents
       going, taking = @agents.select(&:renames?), @agents.select(&:takes?)
-      [ *named(:agents_go, names_of(going)), *named(:agents_take, names_of(taking)), *named(:agents_alone, names_of(taking - going)),
+      [ *named(:agents_go, names_of(going)), *named(:agents_take, names_of(taking)), *named(taking.one? ? :agents_alone_only : :agents_alone, names_of(taking - going)),
         *@agents.select(&:left).map { say(:agents_left, agent: it.place.name, why: Gate::Line.say("brain2_switch.agents.why.#{it.left}")) },
-        *(@agents.any?(&:act) ? [ say(:agents_open), say(:agents_permissions) ] : [ say(:agents_none) ]) ]
+        *(@agents.any?(&:act) ? [ say(:agents_open) ] : [ say(:agents_none) ]) ]
     end
 
     def names_of(findings) = findings.map { it.place.name }

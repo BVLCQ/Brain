@@ -857,6 +857,8 @@ text: what a picture or the video shows is not searched. The browser has no addr
   - It removes only what carries Brain 3's mark, so Brain 2's `brain` stays. The data folder goes only when its exact
     name is typed (spaces around it aside), and never when it is the home folder, one above it, or one right under
     the root.
+  - While something of a Brain 2 that he switched from is kept only in that folder, the page says what, and the folder goes only with a yes of its own to that
+    ([`09`](09-import-from-v2.md) §4).
   - It is the owner's alone, in person (`Uninstall`): an agent, even relaying him, is refused. Its event,
     `uninstall_started`, is irreversible.
   - It waits for a restore, or an import into this Brain, that is under way (P9-01c).

@@ -31,17 +31,19 @@ class Brain2::Switch
       origin = Brain2::Import.origin
       Brain2::Import.at(origin["folder"]) do |folder|
         now = Brain2::Import.asking { it.look(folder) }
-        Plan.new(folder:, now:, wrote: now["fingerprint"] != origin["fingerprint"], running: running(folder), agents: Brain2::Agents.new(folder).outward)
+        Plan.new(folder:, now:, wrote: now["fingerprint"] != origin["fingerprint"], running: running(folder), agents: Brain2::Agents.new(folder).outward,
+          switched: Brain2::Aside.current&.switched?)
       end
     rescue Brain2::Computer::Refused => refused
       refuse refused
     end
 
+    # While something is kept: all of it, or, once the way back ended, the entries of the agents it could not give back, and those alone.
     def way_back
       refuse :not_installed unless available?
 
       aside = Brain2::Aside.current
-      refuse :nothing_kept unless aside&.open?
+      refuse :nothing_kept unless aside&.way_back?
       refuse :kept_unread if aside.unread?
       refuse :folder_gone unless File.directory?(aside.folder)
 
@@ -79,7 +81,7 @@ class Brain2::Switch
         step(:copy, idempotent: true) { |run| Brain2::Switch.new(run).copy }
         step(:stop, idempotent: true) { |run| Brain2::Switch.new(run).stop }
         step(:agents, idempotent: true) { |run| Brain2::Switch.new(run).pass_agents }
-        step(:record, idempotent: true) { |run| run.record_brain2_set_aside(**Brain2::Switch.numbers) }
+        step(:record, idempotent: true) { |run| Brain2::Switch.new(run).record_switch }
       end
       Run.define BACK, as: :owner_act, in_person: true, alone: ->(_arguments, but) { Brain2::Switch.busy(but:) } do
         step(:quiet, idempotent: true) { |run| Brain2::Switch.new(run).quiet }
@@ -88,9 +90,6 @@ class Brain2::Switch
         step(:record, idempotent: true) { |run| Brain2::Switch.new(run).record_return }
       end
     end
-
-    # What the last switch took, for the History: how many, and no name.
-    def numbers = Brain2::Aside.current.then { { services: it.services.size, lines: it.lines.size, agents: it.agents.size } }
 
     # In his words: a refusal of the page's own by its key, or what this computer did not let Brain do.
     def refuse(reason)
@@ -152,8 +151,14 @@ class Brain2::Switch
     end
   end
 
-  # Before Brain 2 is on again: there are never two that work by themselves.
+  # What the switch changed, for the History: how many, and no name.
+  def record_switch
+    Brain2::Aside.current.then { @run.record_brain2_set_aside(services: it.services.size, lines: it.lines.size, agents: it.changed_agents.size) }
+  end
+
+  # Before Brain 2 is on again: there are never two that work by themselves. Where it is back already, what he chose since stays.
   def quiet
+    raise Run::Skipped, I18n.t("brain2_switch.notes.back_already") unless Brain2::Aside.current&.open?
     raise Run::Skipped, I18n.t("brain2_switch.notes.quiet_already") unless turn_auto_sync_off
   end
 
@@ -161,7 +166,7 @@ class Brain2::Switch
     in_words do
       aside = journal
       raise Brain2::Computer::Refused.new(:folder_gone) unless File.directory?(aside.folder)
-      next unless aside.open?
+      raise Run::Skipped, I18n.t("brain2_switch.notes.back_already") unless aside.open?
 
       # This step may be taken up days after the one before it, with Auto-sync on again.
       again = turn_auto_sync_off
@@ -183,27 +188,33 @@ class Brain2::Switch
   end
 
   # One the switch changed and whose file cannot be read or written now stops the job, to be tried again, with everything else already back. That may
-  # be days later, with Auto-sync on again, so it goes off here too.
+  # be days later, with Auto-sync on again, so it goes off here too. One left for any other reason holds nothing: its entry stays kept, and a way back
+  # of its own gives it back once he mended it.
   def return_agents
     in_words do
       aside = journal
-      next unless aside.open?
-
-      again = turn_auto_sync_off
+      again = turn_auto_sync_off if aside.open?
       aside.agents_returning
       left = Brain2::Agents.new(aside.folder, computer: @computer).give_back(aside)
       stuck = left.select { it.left.in?(%i[ unread skill_stays ]) && aside.agent(it.place.path) }
-      raise Run::Failure, told_of(stuck) if stuck.any?
+      raise Run::Failure, told_of(stuck, aside) if stuck.any?
 
-      notes = [ (I18n.t("brain2_switch.notes.quiet_again") if again), told_of(left).presence ].compact
+      notes = [ (I18n.t("brain2_switch.notes.quiet_again") if again), told_of(left, aside).presence ].compact
       raise Run::Warning, notes.join(" ") if notes.any?
     end
   end
 
-  # The journal is closed only here, once everything was gone through.
+  # The journal is closed only here, once everything was gone through, and what it still has is what an agent's own file, read again, does not. The
+  # History comes first: it tells of what the journal is about to let go.
   def record_return
-    Brain2::Aside.current.then { it.returned if it.open? }
-    @run.record_brain2_put_back(**self.class.numbers)
+    in_words do
+      aside = journal
+      out = Brain2::Agents.new(aside.folder, computer: @computer).out(aside).map { it.place.path }
+      services, lines = aside.open? ? [ aside.services.size, aside.lines.size ] : [ 0, 0 ]
+      outcome = if aside.open? then ("short" if out.any?) else out.any? ? "rest_short" : "rest" end
+      @run.record_brain2_put_back(services:, lines:, agents: aside.agents.size - out.size, **{ outcome: }.compact)
+      aside.returned(out)
+    end
   end
 
   private
@@ -211,7 +222,12 @@ class Brain2::Switch
       Brain2::Aside.current.tap { raise Brain2::Computer::Refused.new(:copy_broken) if it.nil? || it.unread? }
     end
 
-    def told_of(left) = left.map { I18n.t("brain2_switch.agents.left", agent: it.place.name, why: I18n.t(it.left, scope: "brain2_switch.agents.why")) }.join(" ")
+    # On the way back, one whose skill alone stayed has Brain 2's entry in its file already.
+    def told_of(left, aside = nil)
+      kept, others = left.partition { it.left != :skill_stays && aside&.keeps_of?(it.place.path) }
+      said = others.map { I18n.t("brain2_switch.agents.left", agent: it.place.name, why: I18n.t(it.left, scope: "brain2_switch.agents.why")) }
+      [ *said, *kept.map(&:kept_words), (I18n.t("brain2_switch.agents.mend") if kept.any?) ].compact.join(" ")
+    end
 
     # Those that are Brain 2's in a look of now: since the first one the routines were let go, and a number may be another program's.
     def close_screens(folder)

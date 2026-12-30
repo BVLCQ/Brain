@@ -30,9 +30,11 @@ module Harness::Registration::Json
     generate(data)
   end
 
-  # The entry of a name, as the agent has it, or nil (P9-03b). One that is no object says nothing.
+  # The entry of a name, as the agent has it, or nil when the name is free (P9-03b). One that is no object, `null` included, says nothing and has
+  # the name all the same.
   def entry(text, name)
-    servers(parse(text))&.fetch(name, nil)&.then { it.is_a?(Hash) ? it : {} }
+    all = servers(parse(text)).to_h
+    all[name].then { it.is_a?(Hash) ? it : {} } if all.key?(name)
   end
 
   # The text without that entry, and what puts it back where it was: only the entry and its place.

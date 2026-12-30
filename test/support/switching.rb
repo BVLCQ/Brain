@@ -59,7 +59,7 @@ module Switching
 
   # The job cut right before each command of the system and each file that goes in or out, one cut each time, on a computer made anew. `only`
   # says which files, and then no command.
-  def each_cut(start, fresh: -> { }, only: nil)
+  def each_cut(start, fresh: -> { }, only: nil, at_least: only ? 8 : 10)
     moves = nil
     (0..).each do |at|
       install_brain2
@@ -83,7 +83,7 @@ module Switching
       assert_predicate run, :interrupted?
       yield run, "cut #{at}"
     end
-    assert_operator moves, :>=, (only ? 8 : 10), "there were moves to cut"
+    assert_operator moves, :>=, at_least, "there were moves to cut"
   end
 
   # The seam answers one call; this one arms itself again.

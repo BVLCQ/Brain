@@ -58,9 +58,9 @@
   <div class="card-body gap-3">
     <h2 id="switch-back" class="font-semibold"><%= t(".back") %></h2>
     <%# A button that does nothing yet has no key. %>
-    <% back = @standing.open? && @standing.state != "unread" %>
+    <% back = @standing.way_back? %>
     <% works = back && !@busy %>
-    <p class="text-sm"><%= if !back then t(".back_before") elsif @busy then t(".back_busy") else t(".back_open") end %></p>
+    <p class="text-sm"><%= if !back then t(".back_before") elsif @busy then t(".back_busy") elsif @standing.open? then t(".back_open") else t(".back_owed") end %></p>
     <p class="text-sm text-muted"><%= t(".back_keeps") %></p>
     <div class="flex flex-wrap items-center gap-2">
       <%= hotkey_button_to t(".back_submit"), settings_instance_import_switch_path, method: :delete, key: ("v" if works), class: "btn", disabled: !works, form: { class: "contents" }, data: { command: ("brain2-back" if works) } %>

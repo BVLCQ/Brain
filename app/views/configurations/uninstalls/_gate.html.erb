@@ -9,7 +9,8 @@
     <% else %>
       <%= form_with model: uninstall, url: settings_instance_uninstall_path, method: :post, scope: :uninstall, class: "flex flex-col gap-3" do |form| %>
         <p class="text-sm"><%= t(".intro") %></p>
-        <% if @brain2&.open? && @brain2.aside.keeps? %>
+        <% kept = @brain2&.aside if @brain2&.aside&.keeps? %>
+        <% if kept %>
           <div role="note" class="alert alert-soft alert-warning text-sm" data-uninstall-brain2><%= t("configurations.import_switches.card.uninstalling") %></div>
         <% end %>
 
@@ -34,6 +35,12 @@
             <%= form.check_box :delete_data, class: "checkbox checkbox-sm checkbox-error" %>
             <%= t(".delete_data") %>
           </label>
+          <% if kept %>
+            <label class="label text-sm text-base-content whitespace-normal" data-uninstall-delete-brain2>
+              <%= form.check_box :delete_brain2, class: "checkbox checkbox-sm checkbox-error" %>
+              <%= kept.unread? ? t("configurations.import_switches.card.delete_unread") : t("configurations.import_switches.card.delete_kept", what: brain2_counts(kept.kept)) %>
+            </label>
+          <% end %>
           <label class="flex flex-col gap-1">
             <span class="text-xs text-muted"><%= t(".confirmation", name: uninstall.data_folder_name) %></span>
             <%= form.text_field :confirmation, value: "", autocomplete: "off", class: "input input-sm w-full sm:w-64" %>

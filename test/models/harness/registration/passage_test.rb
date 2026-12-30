@@ -77,6 +77,18 @@ class Harness::Registration::PassageTest < ActiveSupport::TestCase
     end
   end
 
+  test "a name with nothing in it is taken, and what a server does not say is nil" do
+    assert_equal [ {}, {} ], [ FORMATS[:json].entry('{"mcpServers": {"brain3": {}, "brain": null}}', "brain"), FORMATS[:yaml].entry("mcp_servers:\n  brain:\n", "brain") ]
+    said = FORMATS[:toml].entry("[mcp_servers.brain]\nurl = \"http://127.0.0.1:9\"\n", "brain")
+    assert_equal [ nil, nil, {} ], said.values_at("command", "args", "env")
+  end
+
+  test "takes a YAML entry out only when the file reads as the same without it" do
+    twice = "mcp_servers:\n  brain:\n    command: outro\n  brain:\n    command: /pao/brain\n    args: [mcp]\n"
+    assert_equal "/pao/brain", FORMATS[:yaml].entry(twice, "brain")["command"]
+    assert_equal :unsupported, assert_raises(Harness::Refused) { FORMATS[:yaml].lift(twice, "brain") }.reason
+  end
+
   test "a text inside a multi-line string is not a table" do
     text = "notas = \"\"\"\n[mcp_servers.brain]\ncommand = \"x\"\n\"\"\"\n"
     assert_nil FORMATS[:toml].entry(text, "brain")

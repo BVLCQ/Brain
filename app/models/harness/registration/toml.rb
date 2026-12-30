@@ -40,12 +40,12 @@ module Harness::Registration::Toml
     Harness::Registration::Block.split(text).first.join
   end
 
-  # The entry of a name, read only as far as it says what it runs (P9-03b): its program, its words, and which Brain 2 it is for.
+  # The entry of a name, read only as far as it says what it runs (P9-03b): its program, its words, and which Brain 2 it is for. What it does not
+  # say is nil: a server with an address alone runs nothing.
   def entry(text, name)
     if (range = range_of(text.lines, name))
       said = text.lines[range].join
-      { "command" => value(said, /^\s*command\s*=\s*(.+)$/), "args" => value(said, /^\s*args\s*=\s*(.+)$/),
-        "env" => { "BRAIN_HOME" => (value(said, HOME) if said.match?(HOME)) }.compact }
+      { "command" => value(said, /^\s*command\s*=\s*(.+)$/), "args" => value(said, /^\s*args\s*=\s*(.+)$/), "env" => { "BRAIN_HOME" => value(said, HOME) }.compact }
     end
   end
 
@@ -75,7 +75,7 @@ module Harness::Registration::Toml
 
     # A value on one line, in the strings JSON writes too. Any other is not read.
     def value(text, pattern)
-      JSON.parse(text[pattern, 1].to_s)
+      text[pattern, 1]&.then { JSON.parse(it) }
     rescue JSON::ParserError
       raise Harness::Refused.new(:unsupported)
     end

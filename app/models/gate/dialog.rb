@@ -9,11 +9,11 @@ class Gate::Dialog
   # `id` and `act` are the styleguide's, which shows every gate's dialog on one page with its own words. `tickets` are a
   # batch's, one per item it approves (P3-08: a ticket approves one approvable), in place of the one `ticket`.
   def initialize(gate, ticket:, params:, scope:, url:, method:, back:, preview:, warning: nil, refusal: nil, id: "gate-dialog", act: nil,
-    when_text: nil, tickets: nil)
+    when_text: nil, submit: nil, tickets: nil)
     raise ArgumentError, "a gate shows Gate::Lines, never a bare text" unless preview.nil? || preview.all?(Gate::Line)
 
     @gate, @ticket, @params, @scope, @url, @method, @back, @preview, @refusal = gate, ticket, params, scope, url, method, back, preview, refusal
-    @id, @act, @when_text, @tickets, @warning = id, act, when_text, tickets, warning
+    @id, @act, @when_text, @submit, @tickets, @warning = id, act, when_text, submit, tickets, warning
   end
 
   def title
@@ -34,7 +34,7 @@ class Gate::Dialog
   end
 
   def submit
-    I18n.t("gates.submits.#{name}", default: I18n.t("gates.kinds.#{kind}.submit"))
+    @submit || I18n.t("gates.submits.#{name}", default: I18n.t("gates.kinds.#{kind}.submit"))
   end
 
   # What the act carries, in lines: the controller's own, or one per param, named in the owner's words. Those of an

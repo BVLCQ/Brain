@@ -1,6 +1,6 @@
 # 0036 — The switch from Brain 2, and the way back
 
-**Status:** accepted (interpretation of B-10, C-07, C-08, N-02, N-10, spec/09 §4; P9-03a, and P9-03b for items 9 to 14). The owner may overrule any item; each names its fallback. The options
+**Status:** accepted (interpretation of B-10, C-07, C-08, N-02, N-10, spec/09 §4; P9-03a, and P9-03b for items 9 to 16). The owner may overrule any item; each names its fallback. The options
 of each are in [the checklist](../plan/checklists/P9-03.md).
 
 ## Context
@@ -12,7 +12,7 @@ the maps of Brain 2 ([`../reference/v2/`](../reference/v2/README.md)) do not set
 ## Decision
 
 1. **The disk says what was taken, not the database.** Each switch has a numbered folder in `brain2-switch/`, in Brain's data folder, with a copy of each file and a
-   journal. A restore moves `storage/` and `files/` alone (ADR-0025 item 13), so an older database forgets nothing. The folders are never deleted.
+   journal. A restore moves `storage/` and `files/` alone (ADR-0025 item 13), so an older database forgets nothing. The folders and the copies are never deleted; an agent's entry is (item 14).
    - *Fallback:* the same in the events, which a restore would take back.
 2. **Copy, journal, let go, take away, in that order, each flushed.** Whatever is out of its place is in the journal, and the way back finds each thing in place or
    puts it there. So a job is taken up, or given up for the other one, from any point.
@@ -50,9 +50,17 @@ the maps of Brain 2 ([`../reference/v2/`](../reference/v2/README.md)) do not set
     - *Fallback:* the name alone, which would take another program's.
 13. **Only Brain 2's own entry is kept of an agent's file**, in the journal (0600 in a folder 0700). A copy of the file would hold other programs' tokens. No event, page, error or log has any of it.
     - *Fallback:* none.
-14. **The way back clears the name first and closes the journal last.** An agent that cannot be read stops it only when the switch had changed it, with the routines and the others already back; one he changed, or that left this
-    computer, is told, and holds nothing.
-    - *Fallback:* the journal closed at once, and Brain 2's entry lost to who tries again.
+14. **An entry is kept exactly while it is not back in its agent.** The way back clears the name first, and its last step reads each agent's file again: an entry that is there leaves the journal, with the values of its
+    `env`; one that is not stays. An agent he changed, whose file he closed to writing, or that left this computer holds nothing else: the routines, the crontab and the others are back, the job ends with a warning, and the step and
+    the page say that the entry is still kept and what to do. "Voltar para o Brain 2" stays there for it, and does only that: no routine, no line and no Auto-sync is touched twice. A new switch goes on in that same journal, so
+    the entry never stays in one that nobody reads. An agent whose file cannot be read stops the job, to be tried again, with everything else back.
+    - *Fallback:* the whole way back open until every agent is back, which would say that Brain 2 is not on when it is.
+15. **Brain's own entry is known by the token file it reads, with or without a record of the agent.** An older database restored forgets that an agent was connected; its file does not. An entry that reads none of ours is said to be one that
+    Brain does not recognise, never somebody else's.
+    - *Fallback:* left and said, for him to mend by hand.
+16. **What is kept goes with the data only by a yes of its own.** Desinstalar with "Apagar também meus dados" says what is kept of Brain 2 and refuses until he ticks that it goes too: an entry whose agent is gone for good has no
+    other end, and uninstalling has to stay possible.
+    - *Fallback:* no such tick, and his data folder left to delete by hand.
 
 ## Consequences
 
@@ -60,5 +68,7 @@ the maps of Brain 2 ([`../reference/v2/`](../reference/v2/README.md)) do not set
 - After the way back the page still looks: routines that are gone, or were on and are not, are said. An installed Brain alone looks; a checkout says that it cannot tell.
 - Extended attributes of a service's file are not kept: its bytes and its mode are.
 - The next parts (the names, memory) add their steps to the same two jobs and their entries to the same journal, as the agents' did: "Completar a troca" offers it to who switched before.
-- What he allowed inside an agent goes by the server's name, so what was for `brain` is of this Brain after the switch. Brain neither reads nor writes those lists; the gate says it.
+- What he allowed inside an agent goes by the server's name, so what was for `brain`, a server that only read, is of this Brain after the switch, and this one writes too. Brain neither reads nor writes those lists; the gate says it over
+  everything else, and the way back's says it too.
+- Brain 2's recall hook is in its own folder (`.claude/settings.local.json`), not in an agent's home, so neither job touches it. An agent opened inside that folder goes on with Brain 2, and the gate says so.
 - A Claude Code project's own servers (its local scope), and a server he registered by hand under another name, are not looked for.

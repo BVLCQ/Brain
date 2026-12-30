@@ -53,6 +53,9 @@ class Harness::Registration
     about_path { yield text(@home.read(path)), @format }
   end
 
+  # Whether he closed the file to writing. A write goes by its folder and would pass over that, so the switch asks first.
+  def read_only? = @home.mode(path).then { it.present? && it & 0o200 == 0 }
+
   # :written, or :unchanged when Brain's server is already as it writes it now.
   def register(server)
     about_path do

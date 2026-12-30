@@ -41,13 +41,13 @@
   </section>
 <% end %>
 
-<% if @brain2&.open? %>
+<% if @brain2&.open? || @brain2&.way_back? %>
   <% stopped = @brain2.state == "alone" %>
   <section class="card card-border bg-base-100" aria-labelledby="instance-switch" data-instance-switch>
     <div class="card-body flex-row flex-wrap items-center gap-3">
       <div class="min-w-0 flex-1 basis-64">
         <h2 id="instance-switch" class="card-title text-base"><%= t(stopped ? "title" : "title_other", scope: "configurations.import_switches.card") %></h2>
-        <p class="text-sm text-muted"><%= stopped ? t("configurations.import_switches.card.note") : t(@brain2.state, scope: "configurations.import_switches.standing") %></p>
+        <p class="text-sm text-muted"><%= if stopped then t("configurations.import_switches.card.note") elsif @brain2.open? then t(@brain2.state, scope: "configurations.import_switches.standing") else t("configurations.import_switches.card.owed") end %></p>
       </div>
       <%= hotkey_link_to t("configurations.import_switches.card.open"), settings_instance_import_switch_path, key: "v", class: "btn btn-sm" %>
     </div>

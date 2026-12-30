@@ -62,13 +62,15 @@ class Configurations::ImportSwitchesController < Configurations::BaseController
     def asked = @asked ||= action_name == "create" ? Brain2::Switch.plan : Brain2::Switch.way_back
 
     def gate_words
-      if action_name == "create" then { act: t("brain2_switch.gate.act"), when_text: t("brain2_switch.gate.when") }
+      if action_name == "create" && asked.completes? then { act: t("brain2_switch.gate.act_complete"), when_text: t("brain2_switch.gate.when"), submit: t("brain2_switch.gate.submit_complete") }
+      elsif action_name == "create" then { act: t("brain2_switch.gate.act"), when_text: t("brain2_switch.gate.when") }
       else { act: t("brain2_switch.gate.act_back"), when_text: t("brain2_switch.gate.when_back") }
       end
     end
 
     def gate_payload = asked.to_h
     def gate_preview = asked.lines
+    def gate_warning = (asked.warning if action_name == "create")
 
     def refuse_beside(message)
       @refusal = message unless @wrote

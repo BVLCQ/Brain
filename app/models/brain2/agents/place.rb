@@ -1,13 +1,17 @@
 # One agent of this computer, by the file its servers are in: its own, or the one of a config folder he gave it (P9-03b). `harness` is what connects
-# it to this Brain, when something does. It judges a text of that file, and writes nothing.
+# it to this Brain; for one that is not connected, or that an older database restored does not know, it is what Conectar would save, which reads the
+# same token file, so this Brain's own entry is known all the same. It judges a text of that file, and writes nothing.
 class Brain2::Agents::Place
   OLD, NEW = Brain::ServerName::NAMES
 
   attr_reader :harness
 
-  def initialize(kind, config_dir, harness)
-    @agent, @config_dir, @harness = Harness::Agent.fetch(kind), config_dir, harness
+  def initialize(kind, config_dir, harness = nil)
+    @agent, @config_dir = Harness::Agent.fetch(kind), config_dir
+    @harness = harness || Harness.new(slug: kind, name: @agent.name, agent_kind: kind, config_dir:)
   end
+
+  def known? = harness.persisted?
 
   def to_h = { "kind" => @agent.kind, "config_dir" => @config_dir }
   def name = @config_dir.empty? ? @agent.name : I18n.t("brain2_switch.agents.apart", agent: @agent.name)
@@ -33,7 +37,8 @@ class Brain2::Agents::Place
     end
   end
 
-  # And the way back. `kept` is what the journal has of it: with an `entry` when Brain 2's was taken from here.
+  # And the way back. `kept` is what the journal has of it: with an `entry` when Brain 2's was taken from here. The block says the same, so one that
+  # he put back himself is back.
   def homeward(text, format, kept)
     entry, here = kept&.fetch("entry", nil), format.entry(text, NEW)
 
@@ -46,7 +51,7 @@ class Brain2::Agents::Place
       end
     else
       if kept && entry.nil? && here then :changed
-      elsif entry.nil? || (here && same?(text, format, entry)) then left_behind(NEW)
+      elsif entry.nil? || (here && (same?(text, format, entry) || yield(here))) then (left_behind(NEW) if known? || kept)
       else here ? :occupied : :give
       end
     end
@@ -54,7 +59,7 @@ class Brain2::Agents::Place
 
   private
     def home = Harness.machine.home
-    def ours(text, format, name) = harness&.state_in(text, format, name)
-    def left_behind(name) = (:skill if harness&.skill_waits?(name))
+    def ours(text, format, name) = harness.state_in(text, format, name)
+    def left_behind(name) = (:skill if harness.skill_waits?(name))
     def same?(text, format, entry) = format.lift(text, NEW).last.except("at", "left") == entry.except("at", "left")
 end

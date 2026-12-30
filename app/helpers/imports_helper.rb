@@ -11,6 +11,11 @@ module ImportsHelper
     report.uncompared ? "#{sentence} #{t("configurations.imports.report_body.goals_uncompared")}" : sentence
   end
 
+  # What of Brain 2's is kept, away or on (Brain2::Aside, Brain2::Switch::Standing): "3 rotinas e o registro dele em 1 agente".
+  def brain2_counts(numbers)
+    numbers.map { |key, count| t(key, scope: "configurations.import_switches.standing.what", count:) }.to_sentence
+  end
+
   # A goal's numbers on one side, or that it is not there.
   def imported_goal(numbers)
     return "–" unless numbers

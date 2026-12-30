@@ -29,6 +29,6 @@ class Configurations::UninstallsController < Configurations::BaseController
     end
 
     def uninstall_params
-      params.expect(uninstall: [ :delete_data, :confirmation, items: [] ])
+      params.expect(uninstall: [ :delete_data, :delete_brain2, :confirmation, items: [] ])
     end
 end

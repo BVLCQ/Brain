@@ -23,7 +23,7 @@
 #   gate_destination  where it goes (default: the method and the path, which names the record)
 #   gate_preview      the lines the dialog shows of it (default: one per param, named as its form names it, with no before
 #                     and after: a `structural` command, P3-09, overrides it with the diff of what it changes)
-#   gate_words        the act and when it asks, where the command's own words are false for one of its records
+#   gate_words        the act, when it asks and its button, where the command's own words are false for one of its records
 #   gate_warning      what this very payload loses that most do not, which the dialog says over those lines
 #   prepare_gated_act what must be ready before the transaction takes SQLite's one write lock (default: nothing). It
 #                     decides nothing: the gate asks inside the transaction, on a payload worked out there. A move, whose
@@ -170,7 +170,7 @@ module Gateable
       planned&.lines
     end
 
-    # The act and when it asks, for a command whose own words are false for one of its records (`act:`, `when_text:`).
+    # The act, when it asks and its button, for a command whose own words are false for one of its records (`act:`, `when_text:`, `submit:`).
     def gate_words
       {}
     end

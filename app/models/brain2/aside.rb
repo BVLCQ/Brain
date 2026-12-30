@@ -4,9 +4,10 @@
 #
 # The order is what makes the way back work at any moment: the copy, flushed; the journal that names it; then the system lets go of the
 # service; then its file leaves. So whatever left its place is in the journal, and putting back finds each thing in place or puts it there.
-# Nothing here is ever deleted.
+# No copy of a routine is ever deleted.
 #
-# Of his agents it has only Brain 2's own entry in each, and whether Brain has the name `brain` now (P9-03b, Brain::ServerName).
+# Of his agents it has only Brain 2's own entry in each, and whether Brain has the name `brain` now (P9-03b, Brain::ServerName). An entry is here
+# exactly while it is not back in its agent, so a journal that the way back closed may still have some: `owes?`.
 class Brain2::Aside
   PLACE, JOURNAL = "brain2-switch", "journal.json"
 
@@ -17,9 +18,12 @@ class Brain2::Aside
     # The last switch's, or nil. One whose journal never came to be took nothing.
     def current = place.glob("[0-9]*/#{JOURNAL}").map { it.dirname.basename.to_s.to_i }.max&.then { new(it) }
 
-    # The one that is open, taken up, or a new one of this Brain 2's folder.
+    # The one that is open, taken up, or a new one of this Brain 2's folder. One that still has an agent's entry is begun again, so that entry goes on
+    # in the only journal that is read.
     def open_for(folder)
-      return current if current&.open?
+      last = current
+      return last if last&.open?
+      return last.begin_again(folder) if last&.owes?
 
       number = place.glob("[0-9]*").map { it.basename.to_s.to_i }.max.to_i + 1
       new(number, { "folder" => folder, "began_at" => Time.current.iso8601, "services" => {} }).tap(&:save)
@@ -50,12 +54,20 @@ class Brain2::Aside
   # The agents the switch changed, by the file of each, and what is kept of one.
   def agents = @data["agents"].to_h
   def agent(path) = agents[path]
-  def registrations = agents.count { |_, kept| kept.key?("entry") }
+  def keeps_of?(path) = agents[path].to_h.key?("entry")
+  def registrations = agents.keys.count { keeps_of?(it) }
+  # Those that this switch changed, without the ones that an earlier way back left.
+  def changed_agents = agents.reject { |_, kept| kept["owed"] }
   # Whether the switch went through them: from then on a new one connects as `brain`.
   def agents? = open? && !unread? && @data["agents_at"].present?
 
-  # Whether something of Brain 2's is here, and maybe nowhere else.
-  def keeps? = unread? || services.any? || lines.any? || registrations.positive?
+  # Whether the way back ended with an agent's entry still here, and whether a way back has anything to do.
+  def owes? = !open? && registrations.positive?
+  def way_back? = open? || owes?
+
+  # Whether something of Brain 2's is here, and maybe nowhere else, and how much.
+  def keeps? = unread? || kept.any?
+  def kept = (open? ? { "services" => services.size, "lines" => lines.size } : {}).merge("agents" => registrations).select { |_, count| count.positive? }
 
   # What is not in its place now, by name, and how many lines.
   def services_out(computer) = services.reject { File.exist?(computer.path(it)) }
@@ -93,8 +105,14 @@ class Brain2::Aside
 
   # What was kept of one before stays, unless this is newer.
   def keep_agent(path, kept)
-    @data["agents"] = agents.merge(path => agents[path].to_h.merge(kept))
+    @data["agents"] = agents.merge(path => agents[path].to_h.merge(kept).except("owed"))
     save
+  end
+
+  # Another switch, in this same journal: the routines are back since the last one, and what his agents still wait for stays.
+  def begin_again(folder)
+    @data = { "folder" => folder, "began_at" => Time.current.iso8601, "services" => {}, "agents" => agents.transform_values { it.merge("owed" => true) } }
+    tap(&:save)
   end
 
   def agents_passed = close(:agents)
@@ -102,7 +120,12 @@ class Brain2::Aside
   def agents_returning = @data.delete("agents_at") && save
 
   def switched = close(:switched)
-  def returned = close(:returned)
+  # The end of the way back, when it was, and of the agents only those of these files, which are not back.
+  def returned(out)
+    @data["agents"] = agents.slice(*out)
+    @data["returned_at"] ||= Time.current.iso8601
+    save
+  end
 
   # Puts each thing in its place, on if it was on. What is there already stays as it is: `differs` names a file that is not the one kept, and `waits`
   # one the system did not turn on now.

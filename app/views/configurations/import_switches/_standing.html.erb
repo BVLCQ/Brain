@@ -1,14 +1,14 @@
 <%# Which of the two is on now, told by the disk and by this computer and not by what a job came to (Brain2::Switch::Standing). %>
 <% state = standing.state %>
-<% what = ->(numbers) { numbers.map { |key, count| t(".what.#{key}", count:) }.to_sentence } %>
 <% tone = { "alone" => "alert-success", "returned" => "alert-info" }.fetch(state, "alert-warning") %>
 <section class="alert alert-soft <%= tone %> text-sm" aria-labelledby="switch-standing" data-switch-standing="<%= state %>">
   <div class="grid min-w-0 gap-1">
     <h2 id="switch-standing" class="font-semibold"><%= t(".title") %></h2>
     <p><%= t(".#{state}", at: (settings_time(standing.aside.at(:returned)) if state.start_with?("returned"))) %></p>
-    <% if state.in?(%w[ alone again halfway unseen ]) && standing.away.any? %><p data-switch-away><%= t(".away", what: what.(standing.away)) %></p><% end %>
-    <% if state.in?(%w[ halfway again ]) %><p data-switch-on><%= standing.on.any? ? t(".still_on", what: what.(standing.on)) : t(".nothing_on") %></p><% end %>
-    <% if state == "returned_short" %><p data-switch-lost><%= t(".lost", what: what.(standing.lost)) %></p><% end %>
+    <% if state.in?(%w[ alone again halfway unseen ]) && standing.away.any? %><p data-switch-away><%= t(".away", what: brain2_counts(standing.away)) %></p><% end %>
+    <% if state.in?(%w[ halfway again ]) %><p data-switch-on><%= standing.on.any? ? t(".still_on", what: brain2_counts(standing.on)) : t(".nothing_on") %></p><% end %>
+    <% if state == "returned_short" %><p data-switch-lost><%= t(".lost", what: brain2_counts(standing.lost)) %></p><% end %>
+    <% standing.owed.each do |finding| %><p data-switch-owed="<%= finding.left || "ready" %>"><%= finding.kept_words %><%= " #{t(finding.left, scope: "brain2_switch.agents.todo")}" if finding.left %></p><% end %>
     <% if standing.waiting.any? %><p data-switch-waiting><%= t(".waiting", agents: standing.waiting.map { it.place.name }.to_sentence) %></p><% end %>
     <% standing.left.each do |finding| %><p data-switch-left><%= t(".left", agent: finding.place.name, why: t(finding.left, scope: "brain2_switch.agents.why")) %></p><% end %>
     <p data-switch-auto-sync><%= if !standing.auto_sync? then t(".auto_sync_off") elsif state.in?(%w[ returned again ]) then t(".both") else t(".auto_sync_on") end %></p>

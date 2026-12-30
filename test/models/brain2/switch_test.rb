@@ -204,7 +204,9 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
 
   test "a switch taken up after Brain 2 came back on does not say that only this one is on" do
     run = start_switch
-    just_before(Brain2::Switch, :numbers) { raise Switching::Cut }
+    steps = 0
+    last = ->(*) { (steps += 1) == 4 ? raise(Switching::Cut) : just_before(Brain2::Switch, :new, &last) }
+    just_before(Brain2::Switch, :new, &last)
     assert_raises(Switching::Cut) { switch!(run) }
     @machine.install "com.segundo-cerebro.idle"
     acting_as(:owner) { on_a_mac { assert run.reload.resume } }
@@ -288,8 +290,8 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
   end
 
   test "each job is in the History once, however many times its last step runs" do
-    { switch! => :record_brain2_set_aside, go_back! => :record_brain2_put_back }.each do |run, record|
-      assert_no_difference(-> { Event.count }) { acting_as(:owner) { run.public_send(record, **Brain2::Switch.numbers) } }
+    { switch! => :record_switch, go_back! => :record_return }.each do |run, record|
+      assert_no_difference(-> { Event.count }) { acting_as(:owner) { Brain2::Switch.new(run).public_send(record) } }
     end
   end
 
@@ -570,6 +572,8 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
     switch!
     uninstall = -> { Uninstall.new(items: %w[ service ], delete_data: true).tap(&:valid?).errors.full_messages.join }
     assert_match(/O que era do Brain 2 neste computador está guardado/, uninstall.call)
+    said = Uninstall.new(items: %w[ service ], delete_data: true, delete_brain2: true).tap(&:valid?).errors.full_messages.join
+    assert_no_match(/O que era do Brain 2 neste computador está guardado/, said, "his yes to it lets it go: it may never have where to go back to")
     go_back!
     assert_no_match(/O que era do Brain 2 neste computador está guardado/, uninstall.call)
   end

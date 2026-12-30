@@ -1,0 +1,71 @@
+{
+  "name": "P9-03b-guardado",
+  "description": "An agent left on the way back (P9-03b): the gate names it, the rest goes back, and the step, the page and Desinstalar say that Brain 2's entry is still kept.",
+  "seed": "After P9-03b-depois.json, on the same scratch computer and its server: in the scratch HOME's .codex/config.toml, inside Brain's block, a table [mcp_servers.brain.tools.brain_tasks] with approval_mode added by hand, and the text evidencia-p9-03b-guardado in launch-code.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03b-guardado"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "click": "[data-command=brain2-back]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "e o registro do Brain 2 dele continua guardado aqui"
+    },
+    {
+      "screenshot": "p9-03b-12-volta-com-um-mudado"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-switch-standing=returned_short] [data-switch-owed=changed]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "body:not(:has(dialog[open]))"
+    },
+    {
+      "screenshot": "p9-03b-13-um-guardado"
+    },
+    {
+      "goto": "/configuracoes/instancia"
+    },
+    {
+      "expect_text": "O Brain 2 já voltou, mas o registro dele"
+    },
+    {
+      "screenshot": "p9-03b-14-instancia-guardado"
+    },
+    {
+      "goto": "/configuracoes/instancia/desinstalar"
+    },
+    {
+      "wait_for": "[data-uninstall-delete-brain2]"
+    },
+    {
+      "screenshot": "p9-03b-15-desinstalar"
+    }
+  ]
+}

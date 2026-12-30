@@ -2275,7 +2275,7 @@ pt-BR:
       service_unreadable: "O Brain não consegue ler o arquivo do serviço de login, então não se desinstala: o sistema poderia ligar este Brain de novo. Peça ao seu agente para reinstalar o Brain, que refaz esse arquivo, e tente de novo."
       restoring: "Uma restauração ou importação está em andamento e troca os dados deste Brain. Espere ela terminar para desinstalar."
       switching: "A troca com o Brain 2 está em andamento: espere ela terminar para desinstalar."
-      brain2_kept: "O que era do Brain 2 neste computador está guardado na pasta de dados deste Brain. Volte para o Brain 2 antes de apagá-la, em Instância › Ver a troca e a volta."
+      brain2_kept: "O que era do Brain 2 neste computador está guardado na pasta de dados deste Brain. Volte para o Brain 2 antes de apagá-la, em Instância › Ver a troca e a volta, ou marque que isso também pode ser apagado."
       folder_name: "Para apagar os dados, digite o nome da pasta de dados: %{name}."
     unavailable: "Este Brain não foi instalado nesta máquina: não há serviço, ícone ou versões a remover."
     refusals:
@@ -4183,6 +4183,11 @@ pt-BR:
       harness_config_folder_changed:
         cleaned:
           "true": "mudou a pasta de config de %{agent}; tirou da pasta anterior o que o Brain tinha deixado lá e revogou o token"
+      run_brain2_put_back:
+        outcome:
+          short: "voltou para o Brain 2; o registro dele em algum agente não pôde voltar, e continua guardado"
+          rest: "devolveu aos agentes o registro do Brain 2 que ainda estava guardado"
+          rest_short: "tentou devolver aos agentes o registro do Brain 2 que ainda estava guardado, e nem tudo pôde voltar"
       run_failed:
         canceled:
           "true": "registrou um erro depois do cancelamento de %{record}"

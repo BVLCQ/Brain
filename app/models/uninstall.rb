@@ -39,6 +39,8 @@ class Uninstall
   attribute :items, default: -> { [] }
   attribute :delete_data, :boolean, default: false
   attribute :confirmation, :string
+  # His yes to delete, with the data, what is kept of Brain 2 and nowhere else.
+  attribute :delete_brain2, :boolean, default: false
 
   validate :service_readable, :nothing_switching
   validate :something_chosen, :service_goes_with_versions_and_data, :folder_named, :brain2_not_kept_there, unless: :blocked?
@@ -145,9 +147,10 @@ class Uninstall
       errors.add(:base, I18n.t("uninstalls.errors.service_needed")) if ((items & offered).include?("versions") || delete_data) && items.exclude?("service")
     end
 
-    # The routines of a Brain 2 that he switched from are kept in the data folder alone (Brain2::Aside).
+    # What was of a Brain 2 that he switched from, its routines and its entry in an agent, is kept in the data folder alone (Brain2::Aside) while it is not
+    # back. It may never go back, with its agent gone for good, so a yes of its own lets it go with the data.
     def brain2_not_kept_there
-      errors.add(:base, I18n.t("uninstalls.errors.brain2_kept")) if delete_data && Brain2::Aside.current&.then { it.open? && it.keeps? }
+      errors.add(:base, I18n.t("uninstalls.errors.brain2_kept")) if delete_data && !delete_brain2 && Brain2::Aside.current&.keeps?
     end
 
     def folder_named

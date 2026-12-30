@@ -87,8 +87,197 @@ class Brain2::AgentsTest < ActiveSupport::TestCase
     switch!
     turn_off "brain2_import"
     Run.where(kind: Brain2::Switch::KINDS).each { |run| run.steps.each(&:delete); run.delete }
-    assert_equal "concluido", go_back!.status
+    forget_the_agents
+    back = go_back!
+    assert_equal [ "concluido", "feito" ], [ back.status, step(back).state ], step(back).message
     assert_same_home @as_before
+    assert_not Brain2::Aside.current.keeps?
+  end
+
+  test "an agent left on the way back keeps its entry until he mends it, holds nothing else, and gets it back byte for byte" do
+    codex, claude, skill = path(".codex/config.toml"), path(".claude.json"), path(".claude/skills/brain/SKILL.md")
+    {
+      changed: [ codex, "Codex", ->(text) { text.sub("# <<< Brain 3 <<<", "\n[mcp_servers.brain.tools.x]\napproval_mode = \"approve\"\n# <<< Brain 3 <<<") } ],
+      skill_changed: [ skill, "Claude Code", ->(text) { "#{text}\nnota minha\n" } ],
+      old_taken: [ claude, "Claude Code", ->(text) { JSON.pretty_generate(JSON.parse(text).tap { it["mcpServers"]["brain3"] = { "command" => "outro" } }) + "\n" } ],
+      occupied: [ path(".cursor/mcp.json"), "Cursor", ->(_) { JSON.pretty_generate("mcpServers" => { "brain" => nil }) } ],
+      read_only: [ codex, "Codex", nil ]
+    }.each do |why, (file, agent, change)|
+      anew
+      install_brain2
+      switch!
+      as_it_was, mode = file.binread, file.stat.mode
+      change ? file.binwrite(change.(as_it_was)) : file.chmod(0o444)
+      his = home[file.relative_path_from(@harness_machine.root).to_s]
+
+      gate = way_back.lines.map(&:to_s).join
+      [ "“#{agent}” fica como está, e o registro do Brain 2 dele continua guardado aqui", words(:why, why), words(:todo, why) ].each { assert_includes gate, it }
+      back = go_back!
+      said = "O registro do Brain 2 em #{agent} continua guardado aqui: #{words(:why, why)}. #{I18n.t("brain2_switch.agents.mend")}"
+      assert_equal [ "concluido", "aviso", said ], [ back.status, step(back).state, step(back).message ]
+      assert_equal [ his, @before ], [ home[file.relative_path_from(@harness_machine.root).to_s], @machine.picture ], "#{why}: his file stays, and all of the rest is back"
+      assert_equal [ false, "returned_short", { "agents" => 1 }, [ why ], true ], standing.then { [ it.open?, it.state, it.lost, it.owed.map(&:left), it.way_back? ] }
+      assert_equal 1, Brain2::Aside.current.agents.size, "of the others nothing stays"
+      assert_equal({ "agents" => 3, "lines" => 1, "outcome" => "short", "services" => 3 }, returns.last.particulars) unless why == :occupied || why == :old_taken
+
+      # What he does with the rest in the meantime is his: the second way back is about the agent alone.
+      acting_as(:owner) { Preference.current.change_auto_sync(enabled: true, prov: "declarado", source: "painel") }
+      @machine.agents.children.each(&:delete)
+      again = go_back!
+      assert_equal [ "concluido", %w[ pulado pulado aviso feito ], said ], [ again.status, again.steps.map(&:state), step(again).message ]
+      assert_equal [ "rest_short", 0 ], returns.last.particulars.values_at("outcome", "agents")
+
+      file.chmod(mode)
+      file.binwrite(as_it_was)
+      assert_equal [ nil ], standing.owed.map(&:left)
+      assert_match(/já pode voltar/, standing.owed.sole.kept_words)
+      last = go_back!
+      assert_equal [ "concluido", %w[ pulado pulado feito feito ] ], [ last.status, last.steps.map(&:state) ], step(last).message
+      assert_same_home @as_before, why
+      assert_equal [ [], true, { "agents" => 1, "lines" => 0, "outcome" => "rest", "services" => 0 } ], [ @machine.agents.children, AutoSync::Settings.current.enabled?, returns.last.particulars ]
+      assert_equal [ false, {}, [] ], standing.then { [ it.way_back?, it.aside.agents, it.owed ] }
+      assert_equal I18n.t("brain2_switch.refusals.nothing_kept"), assert_raises(Brain::Error::Validation) { way_back }.message
+      acting_as(:owner) { Preference.current.change_auto_sync(enabled: false, prov: "declarado", source: "painel") }
+    end
+  end
+
+  test "an agent left with its changed entry can be disconnected instead, and gets Brain 2's back" do
+    switch!
+    write ".codex/config.toml", read(".codex/config.toml").sub("[mcp_servers.brain]\n", "[mcp_servers.brain]\nstartup_timeout_sec = 9\n")
+    go_back!
+    acting_as(:owner) { harness("codex").disconnect }
+    assert_equal "feito", step(go_back!).state
+    assert_equal @first[".codex/config.toml"].first.lines.sort, home[".codex/config.toml"].first.lines.sort, "in a file that changed since it goes to the end"
+  end
+
+  test "an older database that lost the agents still knows this Brain's own entry, and says truly what it cannot tell" do
+    switch!
+    write ".codex/config.toml", read(".codex/config.toml").sub("[mcp_servers.brain]\n", "[mcp_servers.brain]\nstartup_timeout_sec = 9\n")
+    write ".claude.json", read(".claude.json").sub("claude-code.token", "outro.token")
+    codex, claude = read(".codex/config.toml"), read(".claude.json")
+    forget_the_agents
+    assert_equal [ :taken ], standing.left.map(&:left), "only the one that reads no token file of ours is somebody else's"
+
+    back = go_back!
+    { "Codex" => :changed, "Claude Code" => :occupied }.each { |agent, why| assert_includes step(back).message, "O registro do Brain 2 em #{agent} continua guardado aqui: #{words(:why, why)}." }
+    assert_equal [ codex, claude, @as_before[".hermes/config.yaml"] ], [ read(".codex/config.toml"), read(".claude.json"), home[".hermes/config.yaml"] ]
+    write ".codex/config.toml", codex.sub("startup_timeout_sec = 9\n", "")
+    write ".claude.json", claude.sub("outro.token", "claude-code.token")
+    go_back!
+    assert_same_home @as_before
+  end
+
+  test "a new switch keeps what an agent still waits for, in the one journal that is read" do
+    switch!
+    whole = read(".codex/config.toml")
+    write ".codex/config.toml", whole.sub("[mcp_servers.brain]\n", "[mcp_servers.brain]\nstartup_timeout_sec = 9\n")
+    go_back!
+    run = switch!
+    assert_equal [ "concluido", 1, 4, "alone" ], [ run.status, Brain2::Aside.place.children.size, Brain2::Aside.current.registrations, standing.state ]
+    assert_equal [ 4, 3 ], Event.where(action: "run_brain2_set_aside").order(:id).map { it.particulars["agents"] }, "the one it did not change is not counted"
+    write ".codex/config.toml", whole
+    go_back!
+    assert_same_home @as_before
+    assert_equal @before, @machine.picture
+  end
+
+  test "a cut before any move of the second way back can go on, or be asked again" do
+    claude_and_cursor
+    there = lambda do
+      switch!
+      whole = read(".claude.json")
+      write ".claude.json", whole.sub('"type": "stdio"', '"type": "outro"')
+      go_back!
+      write ".claude.json", whole
+      start_back
+    end
+    each_cut(there, fresh: -> { anew }, only: OURS, at_least: 5) do |run, where|
+      resume(run)
+      assert_equal "concluido", go_back!(run).status, where
+      assert_equal [ @as_before, "returned", false ], [ home, standing.state, Brain2::Aside.current.keeps? ], where
+    end
+    each_cut(there, fresh: -> { anew }, only: OURS, at_least: 5) do |_, where|
+      go_back! if standing.way_back?
+      assert_equal [ @as_before, false ], [ home, Brain2::Aside.current.keeps? ], where
+    end
+  end
+
+  test "an entry leaves the journal once it is read back in its agent, and only then" do
+    switch!
+    inside = -> { Brain2::Aside.place.glob("**/*").select(&:file?).map(&:read).join }
+    assert_includes inside.call, "/opt/homebrew/bin/brain"
+    go_back!
+    [ "/opt/homebrew/bin/brain", "BRAIN_HOME" ].each { assert_not_includes inside.call, it }
+
+    # Its open agent writes the old file over before the last step reads it again: it is not back.
+    switch!
+    old = read(".cursor/mcp.json")
+    run = start_back
+    watch = ->(_, to) { to.to_s == path(".hermes/config.yaml").to_s ? write(".cursor/mcp.json", old) : just_before(File, :rename, &watch) }
+    just_before(File, :rename, &watch)
+    go_back!(run)
+    assert_equal [ [ "Cursor" ], 1 ], [ standing.owed.map { it.place.name }, Brain2::Aside.current.registrations ]
+    go_back!
+    assert_same_home @as_before
+  end
+
+  test "Brain 2's entry that he put back himself is back, however he wrote it" do
+    switch!
+    write ".cursor/mcp.json", JSON.generate("mcpServers" => { "brain" => { "command" => "#{@brain2}/brain", "args" => [ "mcp" ], "env" => { "A" => "1" } } })
+    his = read(".cursor/mcp.json")
+    assert_equal "feito", step(go_back!).state
+    assert_equal [ his, false ], [ read(".cursor/mcp.json"), Brain2::Aside.current.keeps? ]
+  end
+
+  test "a config folder that is the agent's own is one agent, and the one that is connected" do
+    acting_as(:owner) { harness("codex").change_config_folder(path(".codex").to_s, url: ConnectedAgent::URL) }
+    perform_enqueued_jobs
+    before = home
+    said = plan.lines.map(&:to_s)
+    assert_equal 2, said.join.scan("Codex").size, said.join("\n")
+    assert_includes said.join, "“Codex, na pasta de config que você deu”", "the one that is connected"
+    assert_includes said.map(&:strip), "“Cursor”", "the only one left with no Brain"
+    switch!
+    assert_equal "brain", harness("codex").server_name
+    go_back!
+    assert_equal before, home
+  end
+
+  test "a config file he closed to writing is left both ways, and said, while Conectar does as it did" do
+    path(".codex/config.toml").chmod(0o444)
+    before = home[".codex/config.toml"]
+    assert_includes plan.lines.map(&:to_s), "“Codex” fica como está: #{words(:why, :read_only)}."
+    run = switch!
+    assert_equal [ "Codex ficou como estava: #{words(:why, :read_only)}.", before ], [ step(run).message, home[".codex/config.toml"] ]
+    assert_equal [ "feito", before ], [ step(go_back!).state, home[".codex/config.toml"] ]
+
+    acting_as(:owner) { harness("codex").disconnect }
+    connect_agent "codex"
+    assert_equal "0444", path(".codex/config.toml").stat.mode.to_s(8).last(4)
+  end
+
+  test "a name that is there with nothing in it is taken, and a server with only an address is nobody's of ours" do
+    codex = read(".codex/config.toml").sub(/# >>> brain: .*?# <<< brain <<<\n/m, "[mcp_servers.brain]\nurl = \"http://127.0.0.1:9\"\n")
+    write ".claude.json", JSON.pretty_generate(JSON.parse(read(".claude.json")).tap { it["mcpServers"].delete("brain"); it["mcpServers"]["brain"] = nil })
+    write ".codex/config.toml", codex
+    write ".hermes/config.yaml", read(".hermes/config.yaml").sub(/^  brain:\n(    .*\n)+/, "  brain:\n")
+    before = home
+    run = switch!
+    [ "Claude Code", "Codex", "Hermes" ].each { assert_includes step(run).message, "#{it} ficou como estava: #{words(:why, :taken)}." }
+    assert_equal [ before.except(".cursor/mcp.json"), %w[ brain3 brain3 brain3 ] ], [ home.except(".cursor/mcp.json"), names ]
+    assert_equal "feito", step(go_back!).state
+    assert_same_home before
+  end
+
+  test "a server that comes to the place of Brain 2's entry between the look and the write stays" do
+    acting_as(:owner) { harness("codex").disconnect }
+    switch!
+    foreign = "[mcp_servers.brain]\ncommand = \"outro\"\nargs = []\n"
+    run = start_back
+    watch = ->(_, to) { to.to_s.include?("config.toml") ? write(".codex/config.toml", foreign) : just_before(File, :chmod, &watch) }
+    just_before(File, :chmod, &watch)
+    go_back!(run)
+    assert_equal [ foreign, [ :occupied ] ], [ read(".codex/config.toml"), standing.owed.map(&:left) ]
   end
 
   test "keeps Brain 2's own entry alone, for him alone, and tells nobody what is in the files" do
@@ -164,8 +353,13 @@ class Brain2::AgentsTest < ActiveSupport::TestCase
       "1 deles não está conectado a este Brain, e fica sem nenhum até você conectá-lo em Agentes.", "“Cursor”", "O nome do app não muda." ].each { |line| assert_includes said.map(&:strip), line }
     assert said.any? { it.start_with?("Feche esses agentes") }
     assert_equal @as_before, home, "and nothing is written"
+    assert_match(/O deste Brain também escreve/, plan.warning.to_s)
+    acting_as(:owner) { connected.each(&:disconnect) }
+    CONFIGS.except("cursor").each_value { path(it).delete }
+    assert_includes plan.lines.map(&:to_s), "Ele não está conectado a este Brain, e fica sem nenhum até você conectá-lo em Agentes."
+    assert_nil plan.warning, "with no name that changes there is nothing to warn of"
 
-    CONFIGS.each_value { path(it).delete }
+    path(".cursor/mcp.json").delete
     assert_includes plan.lines.map(&:to_s), "Nenhum agente deste computador muda."
   end
 
@@ -251,7 +445,8 @@ class Brain2::AgentsTest < ActiveSupport::TestCase
     run = go_back!
 
     assert_equal [ "concluido", "aviso" ], [ run.status, step(run).state ]
-    { "Cursor" => :occupied, "Codex" => :changed, "Hermes" => :gone }.each { |agent, why| assert_includes step(run).message, "#{agent} ficou como estava: #{I18n.t(why, scope: "brain2_switch.agents.why")}." }
+    { "Cursor" => :occupied, "Codex" => :changed, "Hermes" => :gone }.each { |agent, why| assert_includes step(run).message, "O registro do Brain 2 em #{agent} continua guardado aqui: #{words(:why, why)}." }
+    assert step(run).message.end_with?(I18n.t("brain2_switch.agents.mend")), "what to do is not cut from the end of a step's short text"
     assert_equal left, [ read(".cursor/mcp.json"), read(".codex/config.toml") ]
     assert_not path(".hermes").exist?, "the folder of an agent that left is not made again"
     assert_equal [ "returned_short", { "agents" => 3 } ], standing.then { [ it.state, it.lost ] }
@@ -264,7 +459,7 @@ class Brain2::AgentsTest < ActiveSupport::TestCase
     write ".hermes/config.yaml", "mcp_servers: [\n"
     run = go_back!
     assert_equal [ "falhou", "agents" ], [ run.status, run.steps.find(&:failed?).key ]
-    assert_match(/Cursor ficou como estava.*Hermes ficou como estava/, step(run).message)
+    assert_match(/em Cursor continua guardado aqui.*em Hermes continua guardado aqui/, step(run).message)
     assert_equal [ %w[ brain3 brain3 ], true, "brain3" ], [ names.first(2), Brain2::Aside.current.open?, Harness.server_name ]
     assert_equal 3, @machine.picture[:files].size
 
@@ -275,6 +470,20 @@ class Brain2::AgentsTest < ActiveSupport::TestCase
     assert_equal "concluido", go_back!(run).status
     assert_equal [ false, I18n.t("brain2_switch.notes.quiet_again") ], [ AutoSync::Settings.current.enabled?, step(run).message ], "never two, days later too"
     assert_same_home @as_before
+  end
+
+  test "one whose skill alone does not move stops the way back, and is not said to have its entry kept" do
+    switch!
+    skills = path(".claude/skills").tap { it.chmod(0o500) }
+    run = go_back!
+    assert_equal [ "falhou", "Claude Code ficou como estava: #{words(:why, :skill_stays)}." ], [ run.status, step(run).message ]
+    assert_equal @as_before[".claude.json"], home[".claude.json"]
+
+    skills.chmod(0o755)
+    assert_equal "concluido", go_back!.status
+    assert_same_home @as_before
+  ensure
+    skills&.chmod(0o755)
   end
 
   test "an agent nobody connected and the switch never touched does not hold the way back" do
@@ -355,6 +564,15 @@ class Brain2::AgentsTest < ActiveSupport::TestCase
     # The copy of this Brain has its own tests (Brain2::SwitchTest).
     def start_switch = super.tap { skip_the_copy(it) }
 
+    # A database restored from before any of them was connected.
+    def forget_the_agents
+      AccessToken.where(harness: Harness.where(slug: CONNECTED)).delete_all
+      Harness.where(slug: CONNECTED).delete_all
+    end
+
+    def words(kind, reason) = I18n.t(reason, scope: [ "brain2_switch.agents", kind ])
+    def way_back = on_a_mac { acting_as(:owner) { Brain2::Switch.way_back } }
+    def returns = Event.where(action: "run_brain2_put_back").order(:id)
     def names = CONNECTED.map { harness(it).server_name }
     def connected = CONNECTED.map { harness(it) }
     def harness(kind) = Harness.find_by!(slug: kind)

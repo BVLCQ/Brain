@@ -3,7 +3,8 @@
 #
 # Each agent's file changes in one write, so a cut leaves it before or after, never between; its skill follows, and is found by its folder. What to do
 # in each is judged from what its file says at that moment, so either job may be taken up at any point, or given up for the other. An
-# agent with something changed by hand, his or ours, is left whole and said. Of a file only Brain 2's own entry is ever kept or told of.
+# agent with something changed by hand, his or ours, is left whole and said. Of a file only Brain 2's own entry is ever kept or told of, and it is
+# kept exactly while it is not back in its agent: `out` reads which those are.
 class Brain2::Agents
   OLD, NEW = Brain::ServerName::NAMES
   # An open agent writes its own config: how many times a file that changed under Brain is read again.
@@ -11,13 +12,26 @@ class Brain2::Agents
 
   # What is to be done in one agent, or why it is left as it is. Neither when there is nothing to do there.
   Finding = Data.define(:place, :act, :left) do
-    def self.of(place, verdict) = new(place:, act: (verdict if verdict.in?(ACTS)), left: (verdict unless verdict.nil? || verdict.in?(ACTS)))
+    # A file he closed to writing is left, where the verdict would write it.
+    def self.of(place, verdict)
+      verdict = :read_only if verdict.in?(WRITES) && place.registration.read_only?
+      new(place:, act: (verdict if verdict.in?(ACTS)), left: (verdict unless verdict.nil? || verdict.in?(ACTS)))
+    end
 
     def takes? = act.in?(%i[ both take ])
     def renames? = act.in?(%i[ both rename ])
+    def writes? = act.in?(WRITES)
+
+    # Of an agent whose entry of Brain 2's is still kept: why it is not back, or that it can go back now.
+    def kept_words
+      if left then I18n.t("brain2_switch.agents.kept", agent: place.name, why: I18n.t(left, scope: "brain2_switch.agents.why"))
+      else I18n.t("brain2_switch.agents.ready", agent: place.name)
+      end
+    end
   end
   # `both`: Brain 2's entry and Brain's own name. `take` and `give`: Brain 2's entry alone. `skill`: the skill that a cut left behind.
-  ACTS = %i[ both rename take give skill ].freeze
+  WRITES = %i[ both rename take give ].freeze
+  ACTS = [ *WRITES, :skill ].freeze
 
   def initialize(folder, computer: Brain2::Computer.new)
     @folder, @computer = folder, computer
@@ -25,7 +39,10 @@ class Brain2::Agents
 
   # What the switch would do in each agent now, with nothing written; then the same of the way back, by what was kept.
   def outward = findings { |place, text, format| place.outward(text, format) { mine?(it) } }
-  def homeward(aside) = findings(aside) { |place, text, format| place.homeward(text, format, aside.agent(place.path)) }
+  def homeward(aside) = findings(aside) { |place, text, format| place.homeward(text, format, aside.agent(place.path)) { theirs?(it) } }
+
+  # The agents whose entry of Brain 2's is kept and is not in their own file, as the files are now.
+  def out(aside) = homeward(aside).select { aside.keeps_of?(it.place.path) && (it.writes? || it.left) }
 
   # Goes through them. `named` are the files he read of before his yes: another that would change is left for his next one. Answers what was left.
   def pass(aside, named:)
@@ -44,16 +61,16 @@ class Brain2::Agents
   end
 
   private
-    # Each agent that is on this computer, by the file its servers are in, and those the journal has.
+    # Each agent that is on this computer and those the journal has, each file once: a config folder may be the agent's own, and what is connected there says it.
     def places(aside = nil)
-      kept = aside ? aside.agents.values.map { [ it["kind"], it["config_dir"] ] } : []
-      connected = Harness.order(:id).select { Harness::Agent[it.agent_kind] }.index_by { [ it.agent_kind, it.config_dir.to_s ] }
-      [ *Harness::Agent::ALL.keys.map { [ it, "" ] }, *connected.keys, *kept ].uniq.map { |kind, config_dir| Place.new(kind, config_dir, connected[[ kind, config_dir ]]) }
+      kept = aside ? aside.agents.values.map { Place.new(it["kind"], it["config_dir"]) } : []
+      connected = Harness.order(:id).select { Harness::Agent[it.agent_kind] }.map { Place.new(it.agent_kind, it.config_dir.to_s, it) }
+      [ *Harness::Agent::ALL.keys.map { Place.new(it, "") }, *connected, *kept ].group_by(&:path).values.map { |same| same.find(&:known?) || same.first }
     end
 
     def findings(aside = nil)
       places(aside).filter_map do |place|
-        if !place.there? then Finding.of(place, :gone) if aside&.agent(place.path)&.key?("entry")
+        if !place.there? then Finding.of(place, :gone) if aside&.keeps_of?(place.path)
         else Finding.of(place, place.registration.reading { |text, format| yield place, text, format })
         end
       rescue Harness::Refused
@@ -91,7 +108,7 @@ class Brain2::Agents
       found = nil
       place.registration.rewrite do |text, format|
         kept = aside.agent(place.path)
-        found = Finding.of(place, place.homeward(text, format, kept))
+        found = Finding.of(place, place.homeward(text, format, kept) { theirs?(it) })
         text = format.rename(text, NEW, OLD) if found.renames?
         found.act.in?(%i[ both give ]) ? format.give_back(text, NEW, kept["entry"]) : text
       end
@@ -103,4 +120,7 @@ class Brain2::Agents
       said = { command: entry["command"], args: entry["args"], home: (entry["env"]["BRAIN_HOME"] if entry["env"].is_a?(Hash)) }
       Brain2::Import.asking { |importer| importer.registered?(@folder, **said) { |path| @computer.real(path) } }
     end
+
+    # On the way back the extension may be off, and then nobody can say.
+    def theirs?(entry) = Brain2::Import.importer ? mine?(entry) : false
 end

@@ -212,22 +212,26 @@ Until a part is built, the page says that what it changes stays as it is.
 Brain cannot tell stops the switch, in words: a service or a marked line of Brain 2's that does not say plainly whose it is, a bridge whose command leads to no Brain 2's folder (a link to its program is followed), a crontab or a
 process list that does not read. The bridge is looked for again once the routines are out, and only a program with that number and that command is asked to close. While Brain 2 is in its daily round, the switch waits for it. What is written after his yes is said by the step.
 
-**The agents** ([ADR-0036](../adr/0036-the-switch-from-brain-2.md) items 9 to 14). The gate names each one: where the name changes, where Brain 2's entry leaves, which of those is not connected here and is left with no Brain until he
+**The agents** ([ADR-0036](../adr/0036-the-switch-from-brain-2.md) items 9 to 16). The gate names each one: where the name changes, where Brain 2's entry leaves, which of those is not connected here and is left with no Brain until he
 connects it, and which stays as it is and why. A `brain` that is not this Brain 2's is never taken, and an agent whose entry or skill was changed by hand is left whole. It asks him to close them, as an open agent sees the change only when it opens again and may write its old file over; and
-it says that what he allowed inside an agent goes by the name. One that changed after his yes waits for the next. Of an agent's file, only Brain 2's entry is kept. Conectar, Testar agora and Desconectar wait for the switch, and it for them.
-Who switched before this part has "Completar a troca" on the same page, the same job, whenever an agent can still go. The page says, read then, which wait and which were left.
+it says, over everything else, that what he allowed inside an agent goes by the name: Brain 2's server only read, and this one writes too. An agent whose config file he closed to writing is left. One that changed after his yes waits for the next. Of an agent's file, only Brain 2's entry is kept. Conectar, Testar agora and Desconectar wait for the switch, and it for them.
+Who switched before this part has "Completar a troca" on the same page, the same job with a gate that says so, whenever an agent can still go. The page says, read then, which wait and which were left.
 
 **Going back** is possible at any moment, after any step, a cut or a restart, with the importer's extension off and on a restored database: "Voltar para o
 Brain 2", on the same page and from a card on Configurações › Instância while something is kept. It is a live job too: this Brain's Auto-sync goes off first, so there are never two, and off again if he turned it on before the job was taken up; then
-each file goes back with its bytes and its mode, on if it was on, and the crontab as it was. Then his agents: this Brain is `brain3` again, in those connected since too, and Brain 2's entry is where it was; one the switch changed whose file does not read now stops the job there, to be tried again, and one he changed or that is gone is told. A file that took the place of a kept one stays as it is, on or off, and is
+each file goes back with its bytes and its mode, on if it was on, and the crontab as it was. Then his agents: this Brain is `brain3` again, in those connected since too, and Brain 2's entry is where it was; one the switch changed whose file does not read now stops the job there, to be tried again, and one he changed, closed to writing or that is gone is told and holds nothing. A file that took the place of a kept one stays as it is, on or off, and is
 named. A crontab that comes empty and was not left so is not written over. The bridge opens with Brain 2, by its icon. Brain 2 runs on its untouched folder. Anything done in Brain 3 stays in Brain 3, and every
 backup has the history as JSONL.
 
+**An entry of Brain 2's is kept exactly while it is not back in its agent.** The last step of the way back reads each file again: what is there leaves the journal, what is not stays, and the step and the page say which agent, why and what to
+do. While one is kept, "Voltar para o Brain 2" and the card on Instância stay, for that alone: no routine, line or Auto-sync is touched again. A new switch keeps it too. This Brain's own entry is known by the token file it reads, so an older
+database that forgot the agent changes nothing.
+
 **Which one is on** is what the page says first, read from the disk and from this computer and not from what a job came to: Brain 2 turned on again by itself, or a switch that
-stopped halfway, is seen there, and after the way back so are routines that are gone or off, and an entry that is not in its agent. Nothing of this computer is read before the first press, nor ever by a Brain that is not installed.
+stopped halfway, is seen there, and after the way back so are routines that are gone or off, and an entry that is still kept. Nothing of this computer is read before the first press, nor ever by a Brain that is not installed.
 
 Both are the owner's in person, at the computer: no command, tool or phone has them. Neither runs beside an import, a backup, a restore, an update, a door's send or a round
-of Auto-sync. Desinstalar waits for either, and does not delete the data folder while Brain 2's files are kept in it.
+of Auto-sync. Desinstalar waits for either, and deletes the data folder with something of Brain 2's kept in it only by a yes of its own, beside what it is.
 
 ## 5. Import parity (the safety net)
 

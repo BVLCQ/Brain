@@ -11,6 +11,8 @@ class Brain2::Switch::Standing
 
   def open? = aside.present? && aside.open?
   def switched? = open? && aside.switched?
+  # Whether "Voltar para o Brain 2" has something to do that can be read.
+  def way_back? = aside.present? && !aside.unread? && aside.way_back?
 
   # nil while no switch began. `alone`: only this Brain works by itself. `again`: Brain 2 has something on after the switch. `halfway`: a
   # switch that did not end. `returned_short`: something that went back is gone or off since. `unseen`: nobody can tell now, as in a checkout,
@@ -27,14 +29,17 @@ class Brain2::Switch::Standing
   end
 
   # What was taken and is still away, and what of Brain 2's is on: `services`, `lines` and `screens`, each with how many.
-  def away = @away ||= look { counted("services" => aside.services_out(@computer).size, "lines" => aside.lines_out(@computer).size, "agents" => agents_out.size) } || {}
+  def away = @away ||= look { counted("services" => aside.services_out(@computer).size, "lines" => aside.lines_out(@computer).size, "agents" => out.size) } || {}
 
   # After the way back: what of it is not in its place, or was on and is not now. nil when nobody can tell.
   def lost
     return @lost if defined?(@lost)
 
-    @lost = look { counted("services" => aside.services_off(@computer).size, "lines" => aside.lines_out(@computer).size, "agents" => agents_out.size) }
+    @lost = look { counted("services" => aside.services_off(@computer).size, "lines" => aside.lines_out(@computer).size, "agents" => out.size) }
   end
+
+  # The agents whose entry of Brain 2's a way back that ended did not put back, and why, as they are now.
+  def owed = (look { out } if aside&.owes?).to_a
 
   def on
     return @on if defined?(@on)
@@ -63,10 +68,7 @@ class Brain2::Switch::Standing
       nil
     end
 
-    # Those Brain 2's entry was taken from and is not in now.
-    def agents_out
-      Brain2::Agents.new(aside.folder, computer: @computer).homeward(aside).select { |finding| aside.agent(finding.place.path)&.key?("entry") && (finding.act || finding.left) && finding.act != :skill }
-    end
+    def out = @out ||= Brain2::Agents.new(aside.folder, computer: @computer).out(aside)
 
     def counted(numbers) = numbers.reject { |_, count| count.zero? }
 end

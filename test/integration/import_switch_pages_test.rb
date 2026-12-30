@@ -98,6 +98,9 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
 
     visit
     press :post
+    assert_select "[data-gate-act]", text: "Completar a troca"
+    assert_select "dialog button[type=submit]", text: /Completar a troca/
+    assert_select "[data-gate-warning]", text: /O servidor do Brain 2 só lia\. O deste Brain também escreve/
     [ "O Brain não encontrou nada do Brain 2 ligado neste computador.", "Em 1 agente, este Brain passa a se chamar “brain”", "“Claude Code”", "Sai de 1 agente o registro do Brain 2" ].each { assert_includes shown, it }
     confirm :post
     config.write(config.read.sub('"type": "stdio"', '"type": "outro"'))
@@ -105,6 +108,66 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     visit
     assert_select "[data-switch-left]", text: "Claude Code está como estava: o registro deste Brain foi mudado à mão."
     assert_select "[data-switch-use]", 0, "nothing more to complete"
+  end
+
+  test "after the way back says which agent's entry is still kept and what to do, and goes back again for that alone" do
+    config = Pathname(@harness_machine.root).join(".claude.json")
+    config.write(JSON.pretty_generate("mcpServers" => { "brain" => { "command" => "#{@brain2}/brain", "args" => [ "mcp" ] } }))
+    connect_agent
+    import_brain2
+    before = config.read
+    visit
+    press :post
+    assert_select "[data-gate-act]", text: "Usar o Brain 3 no lugar do Brain 2"
+    assert_includes shown, "Só espera o registro dele num agente que você mude à mão até lá"
+    switch!
+    whole = config.read
+    config.write(whole.sub('"type": "stdio"', '"type": "outro"'))
+    press :delete
+    [ "“Claude Code” fica como está, e o registro do Brain 2 dele continua guardado aqui", "desconecte-o em Agentes" ].each { assert_includes shown, it }
+    go_back!
+
+    visit
+    assert_select "[data-switch-standing=returned_short] [data-switch-owed=changed]", text: /\AO registro do Brain 2 em Claude Code continua guardado aqui: o registro deste Brain foi mudado à mão\. Desfaça essa mudança.*use “Voltar para o Brain 2” de novo\.\z/
+    assert_select "[data-switch-lost]", text: "Falta: o registro dele em 1 agente."
+    assert_select "[data-switch-back]", text: /Falta devolver o registro dele a um agente ou mais, e este botão faz só isso/
+    assert_select "[data-switch-back] button[aria-keyshortcuts=v]:not([disabled])"
+    on_a_mac { get "/configuracoes/instancia" }
+    assert_select "[data-instance-switch]", text: /O Brain 2 já voltou, mas o registro dele em algum agente não pôde voltar/
+    get "/configuracoes/instancia/desinstalar"
+    assert_select "[data-uninstall-brain2]"
+    assert_select "[data-uninstall-delete-brain2]", text: /só existe aqui: o registro dele em 1 agente/
+    assert_select "[data-uninstall-delete-brain2] input[type=checkbox]:not([checked])"
+
+    config.write(whole)
+    visit
+    assert_select "[data-switch-owed=ready]", text: /já pode voltar/
+    press :delete
+    assert_includes shown, "O resto já voltou antes."
+    assert_includes shown, "o que é do “brain” volta a valer para o Brain 2, cujo servidor só lê"
+    [ "Auto-sync deste Brain é desligado", "rotinas do Brain 2, como estavam", "crontab" ].each { assert_not_includes shown, it }
+    confirm :delete
+    go_back!(jobs.last)
+    visit
+    assert_select "[data-switch-standing=returned]"
+    assert_select "[data-switch-owed]", 0
+    assert_select "[data-switch-back] button[disabled]"
+    assert_equal before, config.read
+  end
+
+  test "Desinstalar lets what is kept of Brain 2 go with the data only by a yes of its own" do
+    import_brain2
+    switch!
+    asked = -> { post "/configuracoes/instancia/desinstalar", params: { uninstall: { items: %w[ service ], delete_data: "1", confirmation: "x", **it } } }
+    asked.call({})
+    assert_select "[data-uninstall-errors]", text: /marque que isso também pode ser apagado/
+    asked.call({ delete_brain2: "1" })
+    assert_select "[data-uninstall-errors]", text: /digite o nome da pasta/
+    assert_select "[data-uninstall-errors]", text: /marque que isso também/, count: 0
+    assert_select "[data-uninstall-delete-brain2]", text: /3 rotinas e 1 linha da agenda/
+    Brain2::Aside.place.join("0001/journal.json").write("{")
+    get "/configuracoes/instancia/desinstalar"
+    assert_select "[data-uninstall-delete-brain2]", text: /não consegue ler/
   end
 
   test "what Brain 2 wrote since the import stops the first press, and offers to import again" do

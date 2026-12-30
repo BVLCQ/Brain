@@ -32,6 +32,9 @@
       "timeout": 30000
     },
     {
+      "wait_for": "[data-gate-act]:has-text('Completar a troca')"
+    },
+    {
       "expect_text": "Em 2 agentes, este Brain passa a se chamar “brain”"
     },
     {
@@ -46,6 +49,10 @@
     },
     {
       "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
       "timeout": 30000
     },
     {

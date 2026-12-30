@@ -79,6 +79,9 @@
       "timeout": 30000
     },
     {
+      "expect_text": "O deste Brain também escreve"
+    },
+    {
       "expect_text": "Em 2 agentes, este Brain passa a se chamar “brain”"
     },
     {
@@ -99,6 +102,10 @@
     },
     {
       "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
       "timeout": 30000
     },
     {
@@ -149,6 +156,9 @@
       "expect_text": "Volta para 3 agentes o registro do Brain 2"
     },
     {
+      "expect_text": "volta a valer para o Brain 2, cujo servidor só lê"
+    },
+    {
       "screenshot": "p9-03b-7-volta-portao"
     },
     {
@@ -160,6 +170,10 @@
     },
     {
       "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
       "timeout": 30000
     },
     {

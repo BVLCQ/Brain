@@ -1,0 +1,62 @@
+{
+  "name": "P9-03b-devolvido",
+  "description": "The same agent mended (P9-03b): a second way back does that alone.",
+  "seed": "After P9-03b-guardado.json: the table added by hand taken out of the scratch .codex/config.toml, and the text evidencia-p9-03b-devolvido in launch-code.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03b-devolvido"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "wait_for": "[data-switch-owed=ready]"
+    },
+    {
+      "screenshot": "p9-03b-16-ja-pode-voltar"
+    },
+    {
+      "click": "[data-command=brain2-back]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "O resto já voltou antes"
+    },
+    {
+      "expect_text": "Volta para 1 agente o registro do Brain 2"
+    },
+    {
+      "screenshot": "p9-03b-17-segunda-volta-portao"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-switch-standing=returned]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "body:not(:has(dialog[open]))"
+    },
+    {
+      "screenshot": "p9-03b-18-devolvido"
+    }
+  ]
+}
