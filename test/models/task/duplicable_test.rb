@@ -542,7 +542,11 @@ class Task::DuplicableTest < ActiveSupport::TestCase
 
     [ { status: 500 }, { body: JSON.generate(answers: { same_task: { answer: "no" } }) } ].each do |answer|
       tasks(:forno).update_column(:status, "aberta")
-      stub_request(:post, SYSTEMONE).to_return { Task.where(id: tasks(:forno).id).update_all(status: "fechada"); answer }
+      # In a thread of its own, as another process does: the question's writes are refused.
+      stub_request(:post, SYSTEMONE).to_return do
+        Thread.new { Task.where(id: tasks(:forno).id).update_all(status: "fechada") }.join
+        answer
+      end
 
       error = assert_raises(Brain::Error::Validation) do
         acting_as(:agent) { tasks(:forno_novo).merge_or_propose(into: tasks(:forno), prov: "observado", source: "SRC-0001") }

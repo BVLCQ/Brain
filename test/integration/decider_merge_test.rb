@@ -73,7 +73,8 @@ class DeciderMergeTest < ActionDispatch::IntegrationTest
     assert @dup.reload.merged?
   end
 
-  # What changes while the decider thinks: its yes was about another pair, and its no too.
+  # What another process changes while the decider thinks: its yes was about another pair, and its no too. A thread of its own has
+  # neither the question's voice nor its writes refused, as another process.
   CHANGES = {
     "the duplicate's title" => [ -> { @dup.update_column(:title, "Outra coisa") }, /mudou enquanto o decisor julgava/ ],
     "the title of the one that stays" => [ -> { @keep.update_column(:title, "Outra coisa") }, /mudou enquanto o decisor julgava/ ],
@@ -86,7 +87,7 @@ class DeciderMergeTest < ActionDispatch::IntegrationTest
     test "writes nothing on a #{word} about a pair that changed meanwhile: #{name}" do
       latest = nil
       stub_request(:post, SYSTEMONE).to_return do
-        instance_exec(&change)
+        Thread.new { instance_exec(&change) }.join
         latest = Event.maximum(:id)
         { body: self.class.answer(word) }
       end
