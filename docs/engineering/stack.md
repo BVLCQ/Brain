@@ -122,7 +122,7 @@ These are filled in by P0-01 and kept current by every upgrade PR:
 | daisyUI | 5.8.3 | `vendor/daisyui/` header |
 | Heroicons | 2.2.0 | `app/assets/images/icons/README.md` |
 | axe-core-api (system tests; bundles axe-core of the same version) | 4.14.0 | `Gemfile.lock` |
-| mcp gem | 1.13.1 | `Gemfile.lock` |
+| mcp gem | 1.15.0 | `Gemfile.lock` |
 | Hindsight image | — | `config/brain/hindsight/compose.yaml` (digest) |
 | Playwright (evidence) | — | `script/evidence/package-lock.json` |
 | Chrome for system tests | — | CI image |
