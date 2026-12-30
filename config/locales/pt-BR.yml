@@ -292,6 +292,7 @@ pt-BR:
       refused: "Este código não vale. Peça outro no computador e tente de novo."
       too_many: "Muitas tentativas seguidas. Espere um minuto e tente de novo."
     refusals:
+      problem: "O caminho continua fechado: ainda falta alguma coisa. Veja nesta página o que é."
       in_person: "Só você, no computador, abre o caminho do celular e autoriza um."
       no_port: "O Brain não achou uma porta livre para o celular neste computador. Reinicie o Brain e tente de novo."
       no_way: "Esta extensão não está ligada, ou não abre caminho para o celular."

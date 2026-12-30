@@ -157,7 +157,7 @@ class PhonesMobileSystemTest < MobileSystemTestCase
     assert_fits "[data-phones-qr]"
     Device.offer(Device.waiting.pairing_code, user_agent: PhoneDoor::IPHONE)
     assert_fits "[data-phones-compare]"
-    in_person { Device.waiting.then { it.let_in(number: it.number, name: "x" * 80) } }
+    let_in(Device.waiting, name: "x" * 80)
     assert_fits "[data-phone=in]"
     [ { tirar: Device.last.id }, { tirar: "todos" }, { renomear: Device.last.id } ].each { assert_fits "[data-phones-question], [data-phones-rename]", **it }
     in_person { Phone::Way.turn_off }

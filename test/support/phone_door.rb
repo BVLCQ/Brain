@@ -15,7 +15,19 @@ module PhoneDoor
   # what it answers, a call, or nil for an extension with no `look`.
   class Way
     class << self
-      attr_accessor :address, :calls, :failing, :kept, :says, :title
+      attr_accessor :address, :calls, :failing, :kept
+      attr_reader :says, :title
+
+      # What a page was told a moment ago is not kept for a test's next page.
+      def says=(said)
+        Phone::Look::Asked.clear
+        @says = said
+      end
+
+      def title=(title)
+        Phone::Look::Asked.clear
+        @title = title
+      end
 
       def turn_on(port:)
         calls << [ :on, port ]
@@ -89,9 +101,14 @@ module PhoneDoor
     [ secret_in(answer), Device.waiting ]
   end
 
+  # "É este", pressed for this phone.
+  def let_in(device, **said)
+    in_person { Current.set(letting_in: device.id) { device.let_in(number: device.number, **said) } }
+  end
+
   def authorized
     secret, device = pair
-    in_person { device.let_in(number: device.number) }
+    let_in(device)
     [ secret, device ]
   end
 

@@ -1,6 +1,6 @@
 # How a way stands now, in the words of the extension that gives it (N-02): what the `look` of its class answers, read strictly. The Core
 # draws it on Configurações › Celular and asks it again before the way opens. An answer it cannot read, or none, is "não deu para saber",
-# and never "pronto". It is asked as a page is drawn, so the extension looks in a few seconds at most, and writes nothing.
+# and never "pronto". It is asked as a page is drawn, so the extension looks in less than Asked::LIMIT, and writes nothing.
 class Phone::Look
   # The two steps before his phones: the way's own, and the safe address.
   STEPS = %w[ way address ].freeze
@@ -25,32 +25,34 @@ class Phone::Look
   attr_reader :said, :problem, :accept, :notices
 
   class << self
-    # How the way of the extension `name` stands. One that has no `look` has nothing to say, and nothing against it.
-    def of(name)
-      giver = Phone::Way.giver(name)
-      return new(name) unless giver.respond_to?(:look)
+    # How the way of the extension `name` stands, for a page: what it answered in the last few seconds, or now. One that has no `look` has
+    # nothing to say, and nothing against it.
+    def of(name) = Asked.shared([ name, :look ]) { read(name) } || unknown(name)
 
-      ActiveRecord::Base.while_preventing_writes { new(name, **Brain::Extensions.acting_as(name) { giver.look(port: Brain::PhonePort.number) }) }
-    rescue StandardError => error
-      Rails.error.report(error, handled: true, context: { phone_way: name })
-      new(name, problem: { title: I18n.t("phones.look.unknown"), text: I18n.t("phones.look.unknown_text") })
-    end
+    # The same for the press that opens the door, which is never told what a page was.
+    def now(name) = Asked.afresh([ name, :look ]) { read(name) } || unknown(name)
 
-    # What the extension calls its step on the page ("… neste computador"), which is no state and is asked at any time; nil when it has none.
+    # What the extension calls its step on the page ("… neste computador"), which is no state; nil when it has none.
     def title_of(name)
-      giver = Phone::Way.giver(name)
-      giver.title.to_s.squish.first(TITLE_MAX).presence if giver.respond_to?(:title)
-    rescue StandardError => error
-      Rails.error.report(error, handled: true, context: { phone_way: name })
-      nil
+      Asked.shared([ name, :title ]) { Phone::Way.reading(name) { it.title.to_s.squish.first(TITLE_MAX).presence if it.respond_to?(:title) } }
     end
+
+    private
+      def read(name)
+        said = Phone::Way.reading(name) { it.respond_to?(:look) ? it.look(port: Brain::PhonePort.number) : {} }
+        raise ArgumentError, "a way answers a Hash of how it stands, not #{said.class}" unless said.is_a?(Hash)
+
+        new(name, **said)
+      end
+
+      def unknown(name) = new(name, problem: { title: I18n.t("phones.look.unknown"), text: I18n.t("phones.look.unknown_text") })
   end
 
   def initialize(name, said: nil, problem: nil, accept: nil, notices: [])
     @name, @said = name, text(said)
-    @problem = read(Problem, problem)
-    @accept = read(Accept, accept)
-    @notices = notices.map { read(Notice, it) }
+    @problem = read(Problem, problem, :title, :text)
+    @accept = read(Accept, accept, *Accept.members)
+    @notices = notices.map { read(Notice, it, :text) }
     raise ArgumentError, "a problem is at one of #{STEPS.join(", ")}" if @problem && STEPS.exclude?(@problem.step)
   end
 
@@ -60,8 +62,13 @@ class Phone::Look
   end
 
   private
-    def read(kind, said)
-      kind.new(**said.to_h.to_h { |key, value| [ key, key == :open ? leads(value) : text(value) ] }) if said
+    # `needed` are those it cannot go without: said, and not nil.
+    def read(kind, said, *needed)
+      return if said.nil?
+
+      kind.new(**said.to_h { |key, value| [ key, key == :open ? leads(value) : text(value) ] }).tap do |read|
+        raise ArgumentError, "#{kind.name.demodulize} says #{needed.to_sentence}" if needed.any? { read.public_send(it).nil? }
+      end
     end
 
     def text(value)
@@ -75,7 +82,7 @@ class Phone::Look
       return if said.nil?
 
       Open.new(**said).tap do |open|
-        text(open.label)
+        raise ArgumentError, "a button has words" unless text(open.label)
         raise ArgumentError, "a button leads to https, or to a page of Brain's" unless open.url.to_s.match?(%r{\A(https://[a-z0-9][^\s@\\]*|/[a-z0-9][^\s\\]*)\z}i)
       end
     end

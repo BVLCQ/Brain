@@ -69,7 +69,7 @@ class Phone::WayTest < ActiveSupport::TestCase
 
   test "opens nothing for an extension that failed, is off, has no way, or gave no address a phone can use" do
     Batches::PhoneWay.failing = true
-    assert_raises(RuntimeError) { open_way }
+    assert_error_reported(RuntimeError) { assert_raises(Phone::Way::Failed) { open_way } }
     Batches::PhoneWay.failing = false
 
     [ nil, "", "http://#{HOST}", "https://localhost:8443", "https://#{HOST}/x", "https://#{HOST}?x", "https://user@#{HOST}", "https://#{HOST}:99999", "https://#{HOST}\nx", "https://PADARIA.example",
@@ -104,6 +104,14 @@ class Phone::WayTest < ActiveSupport::TestCase
     end
   end
 
+  test "a request that finds its extension gone, once the door was found open, does not come in" do
+    open_way
+    secret, = authorized
+    assert_equal 200, door("GET", "/tarefas", cookie: secret).status
+    just_after(Phone::Way, :open) { @test_extension.update_columns(enabled: false) }
+    assert_nothing door("GET", "/tarefas", cookie: secret)
+  end
+
   test "what goes with its extension is not in the way of undoing the switch" do
     open_way
     Current.set(presence: "owner", via: "ui", recorded_event_ids: []) do
@@ -121,9 +129,9 @@ class Phone::WayTest < ActiveSupport::TestCase
       "asking" => [ Batches::PhoneWay.singleton_class, :turn_on ], "recording" => [ Extension, :phone_way_opened ], "opening" => [ Phone::Way.singleton_class, :path ]
     }
     cuts.each do |where, (owner, method)|
-      # `path` is asked for by the turning off that comes first, and by the opening last.
+      # `path` is asked for by what is on already, by the turning off that comes next, and by the opening last.
       calls = 0
-      with_method(owner, method, ->(original, *args, **named) { (calls += 1) > (method == :path ? 1 : 0) ? raise(Cut) : original.call(*args, **named) }) do
+      with_method(owner, method, ->(original, *args, **named) { (calls += 1) > (method == :path ? 2 : 0) ? raise(Cut) : original.call(*args, **named) }) do
         assert_raises(Cut, where) { open_way }
       end
       assert_nil Phone::Way.open, where

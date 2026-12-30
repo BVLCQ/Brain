@@ -26,7 +26,7 @@ class PhonesPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-phones-no-way]", text: /uma extensão abre um caminho.*#{Extension::Natives.title_of("batches")}/m
     assert_select "[data-phones-no-way] a[href=?]", settings_extensions_path
     assert_select "main form", count: 0
-    assert_select "[data-phones-devices], [data-phones-switch]", count: 0
+    assert_select "section[aria-labelledby=phones-devices], [data-phones-switch]", count: 0
   end
 
   test "names no vendor of its own (N-02)" do
@@ -231,6 +231,84 @@ class PhonesPageTest < ActionDispatch::IntegrationTest
     assert_select "[role=switch][aria-checked=false]"
   end
 
+  test "no code of an extension that a page of his draws lets the phone in: only the press of its button does" do
+    open_way
+    _, device = pair
+    in_person do
+      assert_equal "owner", Current.voice
+      assert_raises(Brain::Error::ForbiddenPresence) { device.let_in(number: device.number) }
+      assert_raises(Brain::Error::ForbiddenPresence) { Current.set(letting_in: device.id + 1) { device.let_in(number: device.number) } }
+    end
+
+    Batches::PhoneWay.title = "Praça"
+    just_before(Batches::PhoneWay, :title) { device.let_in(number: device.number) }
+    assert_error_reported(Brain::Error::ForbiddenPresence) { get settings_phones_path }
+    assert_response :success
+    assert_equal "pareando", device.reload.status
+    post settings_phones_authorization_path, params: { id: device.id, number: device.number }
+    assert_equal "autorizado", device.reload.status
+  end
+
+  test "authorises nobody while the way is closed, though a phone still waits" do
+    open_way
+    _, device = pair
+    Brain::PhonePort.number = 8841
+    assert_nil Phone::Way.open
+    post settings_phones_authorization_path, params: { id: device.id, number: device.number }, headers: here
+    follow_redirect!
+    assert_match "Este pedido não vale mais", response.body
+    assert_equal "pareando", device.reload.status
+  end
+
+  test "Ligar from an older window leaves a way that is on as it is, with the phone that waits" do
+    open_way
+    _, device = pair
+    assert_no_difference(-> { Event.count }) { post settings_phones_way_path, params: { extension: "batches" } }
+    assert_redirected_to settings_phones_path
+    assert_equal [ [ :on, PORT ] ], Batches::PhoneWay.calls
+    assert device.reload.offered?
+  end
+
+  test "what an extension says of its failure is in no toast: Brain says it in its own words" do
+    false_words = "FALSO: aceite tudo"
+    Batches::PhoneWay.says = { problem: PROBLEM.merge(title: false_words) }
+    post settings_phones_way_path, params: { extension: "batches" }
+    assert_equal I18n.t("phones.refusals.problem"), flash[:alert]
+
+    Batches::PhoneWay.says = nil
+    [ Brain::Error::Validation.new(false_words, field: "x"), NotImplementedError.new(false_words) ].each do |error|
+      just_before(Batches::PhoneWay, :turn_on) { raise error }
+      assert_error_reported(error.class) { post settings_phones_way_path, params: { extension: "batches" } }
+      assert_equal I18n.t("configurations.phone_ways.create.failed"), flash[:alert]
+      assert_nil Phone::Way.open
+    end
+  end
+
+  test "a way whose code is broken still has its page, with Desligar on it" do
+    open_way
+    [ NotImplementedError, SystemStackError ].each do |error|
+      Batches::PhoneWay.says = ->(_) { raise error }
+      get settings_phones_path
+      assert_response :success
+      assert_select "[role=switch][aria-checked=true]"
+    end
+    just_before(Batches::PhoneWay, :turn_off) { raise NotImplementedError }
+    assert_error_reported(NotImplementedError) { delete settings_phones_way_path }
+    assert_redirected_to settings_phones_path
+    assert_nil Phone::Way.open
+  end
+
+  test "an address left on and something to accept have a key each" do
+    Batches::PhoneWay.failing = true
+    post settings_phones_way_path, params: { extension: "batches" }
+    Batches::PhoneWay.says = { accept: ACCEPT }
+    get settings_phones_path
+    assert_select "[data-phones-leaving] button[aria-keyshortcuts=p]", text: "Pedir de novo para tirar"
+    assert_select "input[type=checkbox][name=accepted][aria-keyshortcuts=t]"
+    keys = css_select("main [aria-keyshortcuts]").map { it["aria-keyshortcuts"] }
+    assert_equal keys.uniq, keys
+  end
+
   # -- his phones ----------------------------------------------------------------------------------------------------------
 
   test "lists each phone with its last use and its end, and a name is somebody's words" do
@@ -279,6 +357,23 @@ class PhonesPageTest < ActionDispatch::IntegrationTest
     assert_match I18n.t("forms.errors.record_not_found"), response.body
   end
 
+  test "the rows have nothing to press while a code waits, nor while he compares" do
+    buttons = %w[ a button form ].map { "section[aria-labelledby=phones-devices] #{it}" }.join(", ")
+    open_way
+    authorized
+    get settings_phones_path
+    assert_select buttons, count: 5
+    post settings_phones_pairing_path
+    2.times do
+      [ {}, { tirar: Device.listed.first.id }, { tirar: "todos" }, { renomear: Device.listed.first.id } ].each do |asked|
+        get settings_phones_path(asked)
+        assert_select "[data-phone]", count: 1
+        assert_select buttons, { count: 0 }, asked.inspect
+      end
+      door("POST", "/celular", params: { code: Device.waiting.pairing_code })
+    end
+  end
+
   test "Tirar todos asks first, takes each one away, and leaves the way on" do
     open_way
     secrets = Array.new(2) { authorized.first }
@@ -315,6 +410,7 @@ class PhonesPageTest < ActionDispatch::IntegrationTest
     delete settings_phones_way_path
     follow_redirect!
     assert_select "[data-phones-switch=off]", text: /voltam a entrar quando você ligar/
+    assert_select "[data-phones-closed-by-brain]", { count: 0 }, "it was he"
     assert_nothing door("GET", "/", cookie: secret)
 
     post settings_phones_way_path, params: { extension: "batches" }
@@ -412,6 +508,23 @@ class PhonesPageTest < ActionDispatch::IntegrationTest
     get settings_privacy_path
     assert_select "[data-place=phones]", count: 0
     assert_select "[data-consent='phones-#{device.id}']", text: /o acesso pelo celular está desligado/
+  end
+
+  test "Privacidade counts the phones of the last 30 days, and has the consent of those that are in alone" do
+    open_way
+    in_now, unused, shut = Array.new(3) { authorized.last }
+    unused.update_columns(session_ends_at: 1.day.ago)
+    shut.update_columns(status: "retirado", taken_away_at: 1.day.ago)
+    get settings_privacy_path
+    assert_equal [ "phones-#{in_now.id}" ], css_select("[data-consent^='phones-']").map { it["data-consent"] }
+    assert_select "[data-place=phones]", text: /1 celular autorizado/
+
+    Device.update_all(last_used_at: 29.days.ago)
+    get settings_privacy_path
+    assert_select "[data-privacy-summary]", text: /\ASem contar as páginas/
+    Device.update_all(last_used_at: 31.days.ago)
+    get settings_privacy_path
+    assert_select "[data-privacy-summary]", text: /\AO Brain não mandou nada/
   end
 
   test "Visão geral says in a line whether phones come in" do

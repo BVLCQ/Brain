@@ -9,7 +9,7 @@ class Configurations::PhoneWaysController < Configurations::BaseController
   rescue Brain::Error, ActiveRecord::RecordInvalid
     raise
   rescue StandardError => error
-    Rails.error.report(error, handled: true, context: { phone_way: params[:extension].to_s })
+    Rails.error.report(error, handled: true, context: { phone_way: params[:extension].to_s }) unless error.is_a?(Phone::Way::Failed)
     redirect_to settings_phones_path, status: :see_other, alert: t("configurations.phone_ways.create.failed")
   end
 

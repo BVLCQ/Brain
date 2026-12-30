@@ -10,7 +10,7 @@ class Device::NameTest < ActiveSupport::TestCase
   test "comes in by the name he gives it, or keeps the one it came with" do
     { "Celular da bancada" => "Celular da bancada", "" => "iPhone", "  \u2003 " => "iPhone 2", "\u200B\u202E" => "iPhone 3", nil => "iPhone 4" }.each do |typed, name|
       _, device = pair
-      in_person { device.let_in(number: device.number, name: typed) }
+      let_in(device, name: typed)
       assert_equal name, device.reload.name, typed.inspect
     end
     assert_equal "Celular da bancada", Event.where(action: "device_authorized").first.particulars["name"]
@@ -18,7 +18,7 @@ class Device::NameTest < ActiveSupport::TestCase
 
   test "one too long is refused, and the phone still waits" do
     _, device = pair
-    refused = assert_raises(Brain::Error::Validation) { in_person { device.let_in(number: device.number, name: "x" * 200) } }
+    refused = assert_raises(Brain::Error::Validation) { let_in(device, name: "x" * 200) }
     assert_equal I18n.t("phones.refusals.name", max: 80), refused.message
     assert device.reload.offered?
   end

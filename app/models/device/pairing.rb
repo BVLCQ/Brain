@@ -105,9 +105,11 @@ module Device::Pairing
   end
 
   # The one act that lets a phone in: his, at the computer, for the number he was shown. An agent, relaying him or not, an
-  # unattended run, an extension and a phone never do it. With no `name` it keeps the one it came with.
+  # unattended run, an extension and a phone never do it. His voice alone is not enough, since the code of an extension that a page of his
+  # draws runs in it: only the press of "É este", for this very phone, says `Current.letting_in`. With no `name` it keeps the one it came with.
   def let_in(number:, name: nil)
     self.class.refuse_unless_in_person
+    raise Brain::Error::ForbiddenPresence, I18n.t("phones.refusals.in_person") unless Current.letting_in == id
 
     with_lock do
       unless offered? && ended.nil? && self.number == number.to_s

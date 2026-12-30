@@ -10,7 +10,7 @@
     <div class="card-body items-start gap-3">
       <h2 class="text-lg font-semibold"><%= t(".leaving.title") %></h2>
       <p class="text-sm"><%= t(".leaving.text", title: way_name(left)) %></p>
-      <% if index.zero? && @phones.way.nil? %><%= hotkey_button_to t(".leaving.again"), settings_phones_way_path, key: "t", method: :delete, class: "btn btn-sm" %><% end %>
+      <% if index.zero? && @phones.way.nil? %><%= hotkey_button_to t(".leaving.again"), settings_phones_way_path, key: "p", method: :delete, class: "btn btn-sm" %><% end %>
     </div>
   </section>
 <% end %>

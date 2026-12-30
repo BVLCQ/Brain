@@ -272,8 +272,8 @@ module Brain
       # traffic of one address to that port of this machine and answers the address (`https://…`); `turn_off` takes it back, asked
       # again too. `refuses`, when it has one, answers the headers that say a request may not come in (the open internet's). `look(port:)`,
       # when it has one, answers how the way stands now, for Configurações › Celular (Phone::Look): `said`, `problem`, `accept` and `notices`,
-      # all of them its own words. It is asked as the page is drawn and again before `turn_on`, so it writes nothing and gives up in a few
-      # seconds. `title`, when it has one, names its step on that page. One per extension. The Core decides who gets in, and which way is on (Phone::Way).
+      # all of them its own words, in a Hash. It is asked as the page is drawn and again before `turn_on`, so it writes nothing and gives up
+      # in less than 5 seconds. `title`, when it has one, names its step on that page. One per extension. The Core decides who gets in, and which way is on (Phone::Way).
       def phone_way(key, with:)
         unless Manifest::KEY.match?(key.to_s) && own_class?(with) && @registry.entries(:phone_way).none? { it.extension == manifest.name }
           refuse :point_invalid, field: "phone_way", key: key.to_s, point: point_name(:phone_way)

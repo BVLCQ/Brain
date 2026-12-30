@@ -73,7 +73,7 @@ class Phone::Door
     # which page asks, and nobody comes with a token or by a road the way refuses.
     def addressed?
       !env["REQUEST_URI"].to_s.match?(%r{\A[^/]}) && env["HTTP_HOST"] == @way.authority &&
-        !env.key?("HTTP_AUTHORIZATION") && @way.refuses.none? { env.key?(it) } &&
+        !env.key?("HTTP_AUTHORIZATION") && @way.refuses&.none? { env.key?(it) } &&
         (env.key?("HTTP_ORIGIN") ? env["HTTP_ORIGIN"] == @way.origin : env["REQUEST_METHOD"].in?(%w[ GET HEAD ]))
     end
 

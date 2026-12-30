@@ -41,9 +41,12 @@ The owner confirmed every row on 2026-12-11. **C** = Core · **E** = official ex
 - `accept`: `{ title:, text:, what:, label: }`, something he accepts before the address is on. `what` is the very thing (a name that becomes public). Brain keeps it in the event of the way that opened, and asks again only when it is another.
 - `notices`: a list of `{ text:, open: }`, worth knowing while it works.
 
-It is asked when the page is drawn, except while a code waits, and once more before `turn_on`, so what the page showed a while ago opens nothing. It runs as the extension and may write nothing, and it sets its own time limit, of a few
-seconds. One that fails, or answers anything else, reads "não deu para saber", with nothing to turn on. The words of an extension that did not
-ship with Brain stand in the quotation marks that say they are somebody's.
+The answer is a Hash, and `{}` when there is nothing to say; `nil` is no answer. `title` and `text` of a problem, the four of an `accept`, the `text` of a notice and the two of an `open` are always there. Anything else, and a `look` that
+fails, reads "não deu para saber", with nothing to turn on. The words of an extension that did not ship with Brain stand in the quotation marks that say they are somebody's, and never in a message of Brain's.
+
+It is asked when the page is drawn, except while a code waits, and once more before `turn_on`, so what the page showed a while ago opens nothing (`Phone::Look::Asked`). Pages share one answer for 3 seconds, and wait 5 seconds at most for it;
+the press that turns the way on always asks for its own. A `look` that takes longer is one nobody knows, and is asked again after a minute, so it sets a shorter limit of its own. It is asked in a thread of its own, so it finds nothing
+of the request there. `look`, `title` and `refuses` run as the extension, never with the owner's voice, and may write nothing. `turn_on` and `turn_off` run as the extension too, may write, and have no limit from the Core.
 
 **Outside the plan** (N-11): other memory providers (community extensions) and the team hub client. Each may
 come later as a new extension that only adds. Media transcription is the owner's agent's job, not Brain's (G-11).

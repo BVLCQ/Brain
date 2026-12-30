@@ -17,8 +17,9 @@ class Current < ActiveSupport::CurrentAttributes
   # token on the JSON face that /mcp dispatched, or a device of his at the phone's door; the transport says it, never a header.
   # `device` is the phone the request came from, which its events keep, and `for_a_phone` is true while a command that says a phone may
   # run it is running: the command layer alone says so (Commandable#authorize_command), and Autonomy::Policy asks.
+  # `letting_in` is the phone he pressed "É este" for (Configurations::PhoneAuthorizationsController), while that press runs.
   attribute :presence, :actor_kind, :actor_name, :run, :quote, :zone, :undoing, :command, :scopes, :caller_voice, :lent_voice, :via,
-    :recorded_event_ids, :device, :for_a_phone
+    :recorded_event_ids, :device, :for_a_phone, :letting_in
 
   # The events this request or job recorded, in order, so the owner's page can offer to take them back (E-11).
   def recorded_event_ids

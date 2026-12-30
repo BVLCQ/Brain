@@ -85,7 +85,7 @@ class Device::PairingTest < ActiveSupport::TestCase
 
   test "lets in the phone whose number he was shown, and records it with his word" do
     secret, device = pair
-    in_person { device.let_in(number: device.number) }
+    let_in(device)
 
     assert_equal [ "autorizado", nil, nil ], device.reload.then { [ it.status, it.code_digest, it.code_ends_at ] }
     assert Device.by_secret(secret).let_in?
@@ -96,20 +96,20 @@ class Device::PairingTest < ActiveSupport::TestCase
 
   test "lets in nothing by another number, too late, or before a phone offered the code" do
     waiting = in_person { Device.start_pairing }
-    assert_raises(Brain::Error::Validation) { in_person { waiting.let_in(number: waiting.number) } }
+    assert_raises(Brain::Error::Validation) { let_in(waiting) }
 
     _, device = pair
     wrong = format("%02d", (device.number.to_i + 1) % 100)
-    [ wrong, "", nil ].each { |number| assert_raises(Brain::Error::Validation) { in_person { device.let_in(number:) } } }
+    [ wrong, "", nil ].each { |number| assert_raises(Brain::Error::Validation) { let_in(device, number:) } }
     travel 2.minutes + 1.second
-    assert_raises(Brain::Error::Validation) { in_person { device.let_in(number: device.number) } }
+    assert_raises(Brain::Error::Validation) { let_in(device) }
     assert_equal "pareando", device.reload.status
   end
 
   test "nobody but him, at the computer, starts a pairing or lets a phone in" do
     _, device = pair
     STRANGERS.each do |who|
-      assert_raises(Brain::Error::ForbiddenPresence, who.inspect) { Current.set(who) { device.let_in(number: device.number) } }
+      assert_raises(Brain::Error::ForbiddenPresence, who.inspect) { Current.set(letting_in: device.id, **who) { device.let_in(number: device.number) } }
       assert_raises(Brain::Error::ForbiddenPresence, who.inspect) { Current.set(who) { Device.start_pairing } }
     end
     assert_equal [ device ], Device.where(status: "pareando").to_a

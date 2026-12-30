@@ -13,6 +13,12 @@ class Phone::Way
   # One `https` name in lower case, with a port when it is not 443, and nothing after it.
   ADDRESS = %r{\Ahttps://(?<host>(?=.{1,253}(?::|/?\z))[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+)(:(?<port>[1-9]\d{1,4}))?/?\z}
 
+  # What an extension's code may fail with while Brain goes on: also a method it left out, and one that calls itself for ever.
+  FAILURES = [ StandardError, ScriptError, SystemStackError ].freeze
+
+  # The extension could not turn its address on. What it said of it is its own words, for the log.
+  class Failed < StandardError; end
+
   attr_reader :extension, :host, :port, :door
 
   class << self
@@ -23,14 +29,18 @@ class Phone::Way
 
     # Turns the way of the extension `name` on, and any other off first. His act in person: no agent, relaying him or not, and no
     # phone opens the door. The extension is asked again how it stands (Phone::Look), so what the page showed a while ago opens nothing:
-    # a problem, or a thing he has to accept and that is not the one he `accepted`, is refused.
+    # a problem, or a thing he has to accept and that is not the one he `accepted`, is refused. One that is on already stays as it is, with
+    # the phone that is coming in by it.
     def turn_on(name, accepted: nil)
       raise Brain::Error::ForbiddenPresence, I18n.t("phones.refusals.in_person") unless Current.voice == "owner"
       Demo.refuse_inside
       raise Brain::Error::Validation.new(I18n.t("phones.refusals.no_port"), field: "port") unless (door = Brain::PhonePort.number)
       raise Brain::Error::Validation.new(I18n.t("phones.refusals.no_way"), field: "extension") unless (given = giver(name))
-      look = Phone::Look.of(name)
-      raise Brain::Error::Validation.new(look.problem.title, field: "extension") if look.problem
+      on = open
+      return on if on&.extension == name.to_s
+
+      look = Phone::Look.now(name)
+      raise Brain::Error::Validation.new(I18n.t("phones.refusals.problem"), field: "extension") if look.problem
       raise Brain::Error::Validation.new(I18n.t("phones.refusals.accept"), field: "accepted") unless look.accepted?(accepted)
 
       turn_off
@@ -47,6 +57,8 @@ class Phone::Way
         Device.drop_sockets
       end
       take_back
+    ensure
+      Phone::Look::Asked.forget
     end
 
     # An extension that goes off takes its way with it, whoever turned it off (Extension::PhoneWay). The door is closed by the switch
@@ -81,11 +93,19 @@ class Phone::Way
       Brain::Extensions.registry.entries(:phone_way).find { it.extension == name.to_s }&.attributes&.fetch(:with)&.constantize if Brain::Extensions.on?(name)
     end
 
+    # What the class of that extension answers to a question that changes nothing (how it stands, its title, what it refuses), whoever asked:
+    # as the extension, with no voice but its own, and nothing written.
+    def reading(name)
+      Current.set(presence: "system", via: nil, device: nil, lent_voice: nil, caller_voice: nil, letting_in: nil) do
+        Brain::Extensions.acting_as(name) { ActiveRecord::Base.while_preventing_writes { giver(name)&.then { yield it } } }
+      end
+    end
+
     private
       # Remembers the way as one to take back before the extension is asked, and opens the door last, when it is recorded.
       def ask(name, given, door, accepted)
         keep name, nil, door
-        address = Brain::Extensions.acting_as(name) { given.turn_on(port: door) }
+        address = turned_on(name, given, door)
         way = new(extension: name.to_s, address:, door:) if ADDRESS.match?(address.to_s)
         raise Brain::Error::Validation.new(I18n.t("phones.refusals.address"), field: "address") unless way && way.port <= 65_535
 
@@ -96,6 +116,15 @@ class Phone::Way
       rescue StandardError
         take_back
         raise
+      ensure
+        Phone::Look::Asked.forget
+      end
+
+      def turned_on(name, given, door)
+        Brain::Extensions.acting_as(name) { given.turn_on(port: door) }
+      rescue *FAILURES => error
+        Rails.error.report(error, handled: true, context: { phone_way: name })
+        raise Failed
       end
 
       # Whole or not at all, and the owner's alone.
@@ -124,7 +153,7 @@ class Phone::Way
         Brain::Extensions.acting_as(name) { entry.attributes[:with].constantize.turn_off }
         leaving_path(name).delete
         true
-      rescue StandardError => error
+      rescue *FAILURES => error
         Rails.error.report(error, handled: true, context: { phone_way: name })
         false
       end
@@ -148,9 +177,8 @@ class Phone::Way
 
   def origin = "https://#{authority}"
 
-  # The headers, as Rack names them, that say a request may not come in by this way.
+  # The headers, as Rack names them, that say a request may not come in by this way; nil when its extension went off meanwhile.
   def refuses
-    giver = self.class.giver(extension)
-    giver.respond_to?(:refuses) ? giver.refuses.map { "HTTP_#{it.to_s.upcase.tr("-", "_")}" } : []
+    self.class.reading(extension) { it.respond_to?(:refuses) ? it.refuses.map { |name| "HTTP_#{name.to_s.upcase.tr("-", "_")}" } : [] }
   end
 end
