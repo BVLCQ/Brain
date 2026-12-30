@@ -268,7 +268,7 @@ the bump, never by the list.
 
 `install.yml` runs `script/install` with `BRAIN_INSTALL_NO_OPEN=1` and expects `/up` healthy. Only then does
 `script/evidence/install-wizard` bring Playwright, run the installer again, and take the link it hands the browser through
-the whole setup ([`live-testing.md`](live-testing.md) §7). Each job keeps the log, the pictures and the video as its artifact.
+the whole setup ([`live-testing.md`](live-testing.md) §7), and then an extension from the installed command to the records it leaves (P7-07b). Each job keeps the log, the pictures and the video as its artifact.
 
 `bin/ci` runs the same steps locally, in the same order ([`workflow.md`](workflow.md) §5), minus the ones the job
 container has no business with: the dev setup, and the owner-data gate, which has its own workflow because it needs

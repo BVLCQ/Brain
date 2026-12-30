@@ -224,7 +224,7 @@ How to change it:
 | P7-06f | 7 | The store, part f: Abrir prévia at a draft on Criar com seu agente, by the demo of Boas-vindas with the draft on ([checklist](checklists/P7-04.md)) | UI | Sim — ext-criar A | P7-06d | N-03, P-17 |
 | P7-04b | 7 | The agent kit, part b: a refusal of `validate` says what is wrong at the place it names, and what would be right ([checklist](checklists/P7-04b.md); found by P7-07's run, [report](../reports/phase-7.md) §5) | code | — | P7-04 | N-03 |
 | P7-07 | 7 | End to end and the report ([checklist](checklists/P7-07.md)) | code | — | P7-01a P7-01b P7-01c P7-01d P7-01e P7-01f P7-01g P7-02 P7-02b P7-02c P7-03a P7-03b P7-04 P7-05 P7-06 P7-06b P7-06c P7-06d P7-06e P7-06f P7-06g | N-08, N-10 |
-| P7-07b | 7 | The kit, the demo and a declarative extension in a really installed release, on the three systems: steps of the Install workflow, WSL2 included | code | — | P7-07 | N-08, N-10 |
+| P7-07b | 7 | The kit, the demo and a declarative extension in a really installed release, on the three systems: steps of the Install workflow, WSL2 included ([checklist](checklists/P7-07b.md)) | code | — | P7-07 | N-08, N-10 |
 | P8-01 | 8 | Release build | code | — | P0-04 | B-08 |
 | P8-02 | 8 | The installer | UI | Sim — inst-falha C | P8-01 | B-03, B-05, B-06, B-09, B-10 |
 | P8-03 | 8 | App icon and `brain open` | code | — | P8-02 | B-03, Q-12 |

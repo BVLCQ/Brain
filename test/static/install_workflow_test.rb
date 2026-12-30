@@ -103,7 +103,7 @@ class InstallWorkflowTest < ActiveSupport::TestCase
     { @forgejo => "Install as a plain user, with no compiler", @github => "Install on a clean runner",
       @windows => "Install as a plain user, with no compiler" }.each do |job, install|
       order = [ install, "The browser, after the install", "Install again, and go through the setup by the link the installer gives",
-        "The logs, checked before they are kept", "Keep the log, the pictures and the video" ]
+        "An extension, from the installed command to the records it leaves", "The logs, checked before they are kept", "Keep the log, the pictures and the video" ]
       again = step(job, order[2])["run"]
 
       assert_equal order, job["steps"].map { it["name"] }.last(order.size)
@@ -111,6 +111,7 @@ class InstallWorkflowTest < ActiveSupport::TestCase
       assert_includes again, "script/evidence/install-wizard run"
       assert_includes again, "BRAIN_RELEASE_URL="
       assert_not_includes again, "BRAIN_INSTALL_NO_OPEN", "the installer has to open the browser here"
+      assert_match(/script\/evidence\/install-wizard extension"?$/, step(job, order[3])["run"].strip)
       assert_match(/install -y -q --no-install-recommends libatomic1\n.*install-wizard tools/, step(job, order[1])["run"], "Linux's pinned Node does not start without it") unless job == @github
       job["steps"][0...-order.size].each { |step| assert_no_match(/evidence\/(install-wizard|setup|capture) |playwright/, step["run"].to_s, step["name"]) }
     end
@@ -145,6 +146,23 @@ class InstallWorkflowTest < ActiveSupport::TestCase
     assert_empty Setup::CORE.map(&:path) - reached
   end
 
+  # P7-07b: the owner's acts are the browser's, on the pages, and the extension they name is the one the installed command made.
+  test "an extension goes in and out by the owner's pages, from the one folder, and each scenario reaches Windows" do
+    names = %w[install-extension-preview install-extension install-extension-restarted]
+    before, after = names.last(2).map { |name| JSON.parse(Rails.root.join("test/evidence/#{name}.json").read)["steps"] }
+    clicked = ->(steps) { steps.filter_map { it["click"]&.[](/\[data-command=(\S+)\]\z/, 1) } }
+
+    assert_equal %w[demo-open offer-read store-confirm package-create extension-remove-open extension-remove offer-read store-confirm], clicked.(before)
+    assert_equal %w[package-create extension-remove-open extension-remove offer-read], clicked.(after)
+    assert_equal [ "/tmp/forno-demo/forno_demo" ], (before + after).filter_map { it["value"] if it["fill"] == "#extension-source" }.uniq
+
+    copied = step(@windows, "A clean Ubuntu under WSL2, with a plain user")["run"].scan(%r{test/evidence/(\S+)\.json})
+    assert_equal [ "install-wizard", *names ].sort, copied.flatten.sort
+    assert_equal copied.flatten.sort, Rails.root.glob("test/evidence/install-*.json").map { it.basename(".json").to_s }.sort
+    runner = Rails.root.join("script/evidence/install-wizard").read
+    assert_no_match(/extensions (install|remove)|store-confirm|settings_extension/, runner, "a command never stands in for his press")
+  end
+
   # What `wsl -e` starts has no login's PATH, and useradd is in /usr/sbin (the first run on GitHub, 2026-12-29).
   test "gives root's commands on Windows a PATH with root's programs" do
     lines = @windows["steps"].flat_map { it["run"].to_s.lines.grep(/--user root/) }
@@ -166,7 +184,7 @@ class InstallWorkflowTest < ActiveSupport::TestCase
       assert_equal [ "config/**", "!config/locales/**", "config/locales/pt-BR/setup*.yml" ], paths.grep(/config/), "the last pattern that matches decides"
 
       %w[script/install script/release lib/brain/** lib/tasks/install.rake config/** app/controllers/setup/** app/views/setup/**
-         script/evidence/** test/evidence/install-wizard.json].each { assert_includes paths, it, path }
+         script/evidence/** test/evidence/install-*.json bin/brain*].each { assert_includes paths, it, path }
       assert_equal events.include?("schedule"), paths.include?("script/release-ruby"), "Intel's Ruby is built on GitHub alone"
     end
   end

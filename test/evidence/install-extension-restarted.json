@@ -1,0 +1,29 @@
+{
+  "name": "install-extension-restarted",
+  "description": "The same Brain after it stopped and started (P7-07b): the extension is on and its record there, another is made, the extension is removed, and its folder read again says both are kept.",
+  "seed": "script/evidence/install-wizard extension runs it in a Brain that the installer put there, in the clean-install jobs alone, signed in by the launcher's link (`--link`). It goes after install-extension.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "steps": [
+    {"sign_in": "/"},
+    {"goto": "/forno_demo"},
+    {"expect_text": "Fornada das 6h", "timeout": 20000},
+    {"fill": "[data-package-form] input[type=text]", "value": "Fornada das 15h", "timeout": 20000},
+    {"click": "[data-command=package-create]", "timeout": 20000},
+    {"wait_for": ":text('FORNO-0002')", "timeout": 20000},
+    {"screenshot": "install-extension-restarted-registro"},
+    {"goto": "/configuracoes/extensoes"},
+    {"click": "article[data-extension=forno_demo] [data-command=extension-remove-open]", "timeout": 20000},
+    {"wait_for": "dialog#extension-removal[open]", "timeout": 20000},
+    {"screenshot": "install-extension-restarted-remover"},
+    {"click": "dialog#extension-removal [data-command=extension-remove]", "timeout": 20000},
+    {"wait_for": "article[data-extension=forno_demo]", "state": "detached", "timeout": 20000},
+    {"wait_for": "#toasts:has-text('brain-records-forno_demo.html')", "timeout": 20000},
+    {"goto": "/configuracoes/extensoes"},
+    {"fill": "#extension-source", "value": "/tmp/forno-demo/forno_demo", "timeout": 20000},
+    {"click": "[data-command=offer-read]", "timeout": 20000},
+    {"wait_for": "dialog#extension-offer[open]", "timeout": 20000},
+    {"wait_for": "[data-records-kept=same]:has-text('2 registros')", "timeout": 20000},
+    {"screenshot": "install-extension-restarted-guardados"}
+  ]
+}

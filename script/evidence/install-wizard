@@ -8,9 +8,11 @@
 #   install-wizard run         installs again, which checks and repairs, and this time lets the installer open the
 #                              browser; the link it hands over opens test/evidence/install-wizard.json, with the video.
 #                              Then it stops Brain, and calls the address the installed window starts it by (P8-03b)
+#   install-wizard extension   after `run`: an extension made with the installed command and installed by its pages, the way
+#                              its author and its owner have (P7-07b, spec/11 §10). See make_and_install
 #   install-wizard logs        the installer's log and the end of Brain's, checked, then printed
 #
-# `run` writes to tmp/install-check, what it says included, which it prints once checked. `logs` alone fills
+# `run` and `extension` write to tmp/install-check, what they say included, which each prints once checked. `logs` alone fills
 # tmp/install-evidence, the folder the jobs upload, and only once script/evidence/leaks finds no sign-in code, session or
 # instance's key in it: on the public mirror anyone reads the log and the artifact. That check reads text. What a picture or
 # the video shows it cannot read; what keeps those clean is that a headless page has no address bar.
@@ -88,20 +90,28 @@ SH
   esac
 }
 
-run() {
+run() { held run; }
+extension() { held extension; }
+
+# held part: does the part in a process of its own, and prints what it said once that was checked.
+held() {
   local status=0
   mkdir -p "$RAW"
-  "$BASH" "$EVIDENCE/install-wizard" unchecked >"$RAW/run.log" 2>&1 || status=$?
-  refuse_secrets "$RAW/run.log"
-  cat "$RAW/run.log"
+  "$BASH" "$EVIDENCE/install-wizard" unchecked "$1" >"$RAW/$1.log" 2>&1 || status=$?
+  refuse_secrets "$RAW/$1.log"
+  cat "$RAW/$1.log"
   return "$status"
+}
+
+private_folder() {
+  PRIVATE="$(mktemp -d)"
+  trap 'rm -rf "$PRIVATE"' EXIT
+  stand_ins
 }
 
 install_and_browse() {
   local key port
-  PRIVATE="$(mktemp -d)"
-  trap 'rm -rf "$PRIVATE"' EXIT
-  stand_ins
+  private_folder
   key="$(cksum <"$DATA/master.key")"
   port="$(cat "$DATA/port")"
 
@@ -116,12 +126,17 @@ install_and_browse() {
   remember_code
   curl -fsS -o /dev/null "http://127.0.0.1:$port/up"
 
-  PATH="$HOME/.local/bin:$PATH" MISE_CEILING_PATHS="$ROOT" "$EVIDENCE/capture" "$ROOT/test/evidence/install-wizard.json" \
-    --head "http://127.0.0.1:$port" --link "$PRIVATE/link" --out "$RAW"
+  browse install-wizard "$port" "$RAW"
   [ ! -e "$DATA/launch-code" ] || fail "the one-time code is still good after the browser used it."
 
   if [ "$SYSTEM" = wsl ]; then windows_reaches "$port"; fi
   starts_by_address "$port"
+}
+
+# browse scenario port folder: the browser goes through the scenario, signed in by the link in $PRIVATE/link.
+browse() {
+  PATH="$HOME/.local/bin:$PATH" MISE_CEILING_PATHS="$ROOT" "$EVIDENCE/capture" "$ROOT/test/evidence/$1.json" \
+    --head "http://127.0.0.1:$2" --link "$PRIVATE/link" --out "$3"
 }
 
 # Brain is the system's login service, and it runs as one: without systemd the installer only warns. The clean container
@@ -174,19 +189,13 @@ windows_reaches() {
 # "Ligar o Brain", on the page the window shows while Brain is stopped (B-19): the system knows the address, and calling it,
 # with words of a stranger's in it, starts Brain and nothing else. It is called as a browser does, through the system.
 starts_by_address() {
-  local address page tries=0
+  local address page
   address="$(head -n 1 "$DATA/start-link/address" 2>/dev/null || true)"
   [[ "$address" =~ ^brain-[a-p]{12}$ ]] || fail "the installer registered no address for the window."
   page="$(curl -fsS "http://127.0.0.1:$1/parado")"
   case "$page" in *"href=\"$address:\""*) ;; *) fail "the page of a stopped Brain does not offer its address." ;; esac
 
-  stop_brain
-  while curl -fsS -o /dev/null --max-time 2 "http://127.0.0.1:$1/up" 2>/dev/null; do
-    tries=$((tries + 1))
-    [ "$tries" -lt 30 ] || fail "Brain did not stop, so nothing shows that the address starts it."
-    sleep 1
-  done
-  sleep 3 # /up is gone a moment before the service is
+  stop_brain "$1"
 
   case "$SYSTEM" in
     macos) open "$address:--help?ignored" ;;
@@ -194,8 +203,8 @@ starts_by_address() {
     wsl) /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -NonInteractive -Command "Start-Process '$address:--help?ignored'" </dev/null ;;
   esac || fail "the system refused the address."
 
-  tries=0
-  until curl -fsS -o /dev/null --max-time 2 "http://127.0.0.1:$1/up" 2>/dev/null; do
+  local tries=0
+  until answers "$1"; do
     tries=$((tries + 1))
     [ "$tries" -lt 90 ] || fail "the address did not start Brain."
     sleep 1
@@ -210,8 +219,11 @@ starts_by_address() {
   echo "The window's address starts a stopped Brain"
 }
 
+answers() { curl -fsS -o /dev/null --max-time 2 "http://127.0.0.1:$1/up" 2>/dev/null; }
+
+# stop_brain port: stops it as its service, or its process where there is none, and waits until it is gone.
 stop_brain() {
-  local service
+  local service tries=0
   case "$SYSTEM" in
     linux) kill "$(cat "$DATA/tmp/server.pid")" ;;
     *)
@@ -219,6 +231,140 @@ stop_brain() {
       # launchd answers before it is done, with an error that says so: what tells is whether Brain still answers.
       if [ "$SYSTEM" = macos ]; then launchctl bootout "gui/$(id -u)/$service" || true; else systemctl --user stop "$service"; fi ;;
   esac
+  while answers "$1"; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 30 ] || fail "Brain did not stop, so nothing shows that it starts again."
+    sleep 1
+  done
+  sleep 3 # /up is gone a moment before the service is
+}
+
+# An extension from its first file to its records without it (P7-07b, spec/11 §5 and §10), in the Brain the installer put here
+# and with nothing the installer did not bring: the kit runs as `brain3` with an environment of its own, in a folder that
+# is no checkout. Making, judging and previewing one is anybody's, so the command does it. Installing and removing one is
+# the owner's in person, and has no command: that is the browser's, on his pages, signed in by the launcher's link.
+#
+#   1. `new` makes it; `validate` takes it, and refuses a broken copy, naming the file;
+#   2. `preview` opens it in a demo, where the browser uses its page; then nothing of the demo is left, and no row or file
+#      of the installed Brain changed;
+#   3. the browser opens "Ver a demo" and closes it, installs the extension from its folder, makes a record, removes the
+#      extension, and installs it again, which finds the record (install-extension.json);
+#   4. Brain stops and starts. The extension is on and its record there; the browser makes another and removes the
+#      extension, and both records are still kept (install-extension-restarted.json).
+#
+# There is no `brain restart`: Brain stops by its service and starts by `brain3 open`, as the icon does.
+make_and_install() {
+  local port
+  port="$(cat "$DATA/port")"
+  private_folder
+  # The folder its owner types on Instaladas, as the scenario has it.
+  PACKAGE="$(sed -n 's/.*"#extension-source", "value": "\([^"]*\)".*/\1/p' "$ROOT/test/evidence/install-extension.json" | head -n 1)"
+  # Under WSL2 the machine may have slept since the step before, and Brain with it.
+  answers "$port" || open_brain
+  mkdir -m 700 "$PRIVATE/tmp" "$(dirname "$PACKAGE")"
+  KIT=(env -i "HOME=$HOME" "PATH=$HOME/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin" "TMPDIR=$PRIVATE/tmp" brain3 extensions)
+  cd "$(dirname "$PACKAGE")"
+
+  make_a_package
+  preview_it
+
+  open_brain
+  browse install-extension "$port" "$RAW/extension"
+  kept_records 1
+  echo "Installed from its folder, used, removed and installed again: its record stayed"
+
+  stop_brain "$port"
+  open_brain
+  browse install-extension-restarted "$port" "$RAW/extension-restarted"
+  kept_records 2
+  echo "The same after Brain stopped and started: both records stayed"
+}
+
+# Starts Brain when it is stopped, and leaves the link it would open in $PRIVATE/link.
+open_brain() {
+  rm -f "$PRIVATE/link"
+  if [ "$SYSTEM" = linux ]; then export DISPLAY="${DISPLAY:-:0}"; fi
+  PATH="$PRIVATE/bin:$PATH" "$HOME/.local/bin/brain3" open --no-update-check --no-focus || fail "brain3 open did not open Brain."
+  [ -s "$PRIVATE/link" ] || fail "brain3 open handed the browser no link."
+}
+
+make_a_package() {
+  local status=0
+  "${KIT[@]}" new "${PACKAGE##*/}"
+  "${KIT[@]}" validate "$PACKAGE" || fail "validate refused the package that new made."
+
+  mkdir broken
+  cp -R "$PACKAGE" broken/
+  sed 's/texts: \[dia\]/texts: [fornada]/' "$PACKAGE/screens.yml" >"broken/${PACKAGE##*/}/screens.yml"
+  "${KIT[@]}" validate "broken/${PACKAGE##*/}" >"$PRIVATE/refusal" 2>&1 || status=$?
+  cat "$PRIVATE/refusal"
+  [ "$status" = 4 ] || fail "validate ended with $status, and not 4, on a package whose page shows a field it does not have."
+  grep -q 'screens\.yml' "$PRIVATE/refusal" || fail "validate does not name the file that is wrong."
+}
+
+preview_it() {
+  local left pid port tries=0
+  what_he_has >"$PRIVATE/before"
+  : >"$PRIVATE/preview" # there before the process that fills it is
+  "${KIT[@]}" preview "$PACKAGE" >"$PRIVATE/preview" 2>"$PRIVATE/preview.err" &
+  pid=$!
+  until grep -q '"link"' "$PRIVATE/preview"; do
+    tries=$((tries + 1))
+    if ! kill -0 "$pid" 2>/dev/null || [ "$tries" -ge 300 ]; then
+      cat "$PRIVATE/preview" "$PRIVATE/preview.err"
+      kill "$pid" 2>/dev/null || true
+      fail "the preview did not open."
+    fi
+    sleep 1
+  done
+  (umask 077 && sed -n 's/.*"link": *"\([^"]*\)".*/\1/p' "$PRIVATE/preview" | head -n 1 >"$PRIVATE/link")
+  port="$(sed 's|^http://127\.0\.0\.1:\([0-9]*\)/.*|\1|' "$PRIVATE/link")"
+  browse install-extension-preview "$port" "$RAW/extension-preview" || { kill "$pid"; wait "$pid" || true; fail "the preview's page did not do."; }
+
+  kill -INT "$pid" # as Ctrl-C does
+  tries=0
+  while kill -0 "$pid" 2>/dev/null; do
+    tries=$((tries + 1))
+    if [ "$tries" -ge 60 ]; then kill -KILL "$pid"; fail "the preview did not end in a minute."; fi
+    sleep 1
+  done
+  wait "$pid" || fail "the preview did not end well when it was told to: $(cat "$PRIVATE/preview.err")"
+  ! answers "$port" || fail "the preview's Brain still answers after its command ended."
+  left="$(find "$PRIVATE/tmp" -maxdepth 1 -name 'brain-*')"
+  [ -z "$left" ] || fail "the preview left behind: $left"
+  ! pgrep -f "$(basename "$PRIVATE")/tmp/brain-demo-" >/dev/null || fail "a process of the preview is still running."
+  what_he_has >"$PRIVATE/after"
+  diff "$PRIVATE/before" "$PRIVATE/after" >/dev/null ||
+    fail "the preview changed the installed Brain: $(diff "$PRIVATE/before" "$PRIVATE/after" | sed -n 's/^[<>] \([^ ]*\) .*/\1/p' | sort -u | tr '\n' ' ')"
+  echo "The preview opened, answered and ended, and the installed Brain is as it was"
+}
+
+# A line for each table and each file of the installed Brain, with how many rows and a sum of what is in it. Left out is what an
+# idle Brain writes by itself, some of it every five minutes (config/recurring.yml), and the launcher's code, which goes by itself.
+what_he_has() {
+  local ruby release
+  # A clean machine has no SQLite to ask: the Ruby and the library are those that the installed command runs.
+  ruby="$(sed -n "s/^exec '\([^']*\)' .*/\1/p" "$HOME/.local/bin/brain3")"
+  release="$(sed -n "s/^exec '[^']*' '\([^']*\)\/bin\/brain' .*/\1/p" "$HOME/.local/bin/brain3")"
+  "$ruby" - "$DATA/storage/production.sqlite3" "$release"/vendor/bundle/ruby/*/gems/sqlite3-*/lib <<'RUBY'
+file, library = ARGV
+$LOAD_PATH.unshift(library)
+require "sqlite3"
+require "digest"
+database = SQLite3::Database.new(file, readonly: true)
+tables = database.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").flatten
+(tables - %w[connections_probes egress_entries events harnesses memory_usages run_steps runs sqlite_sequence]).each do |table|
+  rows = database.execute(%(SELECT * FROM "#{table}")).map(&:inspect).sort
+  puts "#{table} #{rows.size} #{Digest::SHA256.hexdigest(rows.join("\n"))}"
+end
+RUBY
+  (cd "$DATA" && find . -type f ! -path './log/*' ! -path './tmp/*' ! -path './update/*' ! -path './storage/production*' \
+    ! -name memory-runtime.json ! -name 'launch-*' -exec cksum {} + | awk '{ print $3, $2, $1 }' | sort)
+}
+
+kept_records() {
+  what_he_has >"$PRIVATE/now"
+  grep -q "^extension_records $1 " "$PRIVATE/now" || fail "the installed Brain does not keep the $1 record(s) of the extension that was removed."
 }
 
 logs() {
@@ -251,7 +397,12 @@ refuse_secrets() {
 }
 
 case "${1:-}" in
-  tools | libraries | run | logs) "$1" ;;
-  unchecked) install_and_browse ;; # `run` alone calls it, and holds what it says until it is checked
-  *) fail "usage: install-wizard tools|libraries|run|logs" ;;
+  tools | libraries | run | extension | logs) "$1" ;;
+  unchecked) # `held` alone calls it, and holds what it says until it is checked
+    case "${2:-}" in
+      run) install_and_browse ;;
+      extension) make_and_install ;;
+      *) fail "usage: install-wizard unchecked run|extension" ;;
+    esac ;;
+  *) fail "usage: install-wizard tools|libraries|run|extension|logs" ;;
 esac

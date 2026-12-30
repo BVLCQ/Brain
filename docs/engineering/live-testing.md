@@ -157,6 +157,8 @@ The same runner drives the **setup wizard** after a clean install:
   stand-in for the system's opener takes the link, which opens `test/evidence/install-wizard.json` (Boas-vindas, then each
   step to Início). An installed Brain has no `/dev/session`, so the link is the only way in, as it is for a person.
   - Then it stops Brain and calls the address the installed window starts it by (spec/08 §3), through the system: `/up` must answer again.
+  - Then `install-wizard extension` makes an extension with the installed command, previews it, installs it on Instaladas, uses it and removes it, and
+    again after Brain stops and starts (P7-07b): `test/evidence/install-extension*.json`, each signed in by a link of the launcher's or of the preview's.
   - The jobs upload the log, the pictures and the video. On the mirror anyone can read them, so
     `install-wizard logs` first looks in every file for a sign-in code, a session or the instance's key, however it is written
     (`script/evidence/leaks`), and keeps nothing if one is there. It cannot read what a picture or the video shows.

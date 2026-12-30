@@ -34,7 +34,7 @@ P7-02d, the weekly routine of `reports`, waits for the owner's answer to Q-124.
 |---|---|---|
 | The end to end of P7-07 passes: macOS | **met** | §4, in a browser on two instances with the demo; `extension_path_test` |
 | The same: Linux | **met, with no browser** | §4, in CI's image: the kit, the catalog's scripts, and the store's steps by `extension_path_test` |
-| The same: Windows | **not met** | no Windows here, and no job runs the kit there (§7): P7-07b |
+| The same: Windows | **waits for its first run** | the `install-windows` job does it since P7-07b, on the mirror, after the merge (§7) |
 | It merges with no person | **met on a copy** | the catalog's own scripts decided and asked for the merge; GitHub was a stand-in (§7) |
 | Every hard rule has a malicious package that is refused | **met** | §6 |
 | The switch from Brain 2 (P9-03) can start | **met for this phase's part** | what P9-03 still waits for is in its row |
@@ -109,14 +109,15 @@ R16 is partial by nature: a lint guesses at what a sentence means, and R9 is wha
 
 ## 7. Open items and what is not proven
 
-- **Windows.** The `install-windows` job on GitHub installs a release in WSL2, without a compiler, and goes through the setup in a browser. It does not
-  run the kit or install a declarative extension. The extension matrix runs the official extensions' suites on macOS and Linux, not on Windows. The task is P7-07b.
+- **Windows.** Since [P7-07b](../plan/checklists/P7-07b.md) the `install-windows` job on GitHub also runs the kit, opens the demo and installs, uses and removes a declarative
+  extension in WSL2. It runs after the merge: until its first green run this is not proven. The extension matrix runs the official extensions' suites on macOS and Linux, not on Windows.
 - **GitHub.** The fork, the pull request by a second account and the merge itself are the owner's to try (P7-05). Here the squash was made by hand, as
   the scripts asked, and the index was made with the library that `bin/publish-index` uses, not by that program.
 - **An agent that never saw Brain** has not tried the kit (P7-04).
-- **An installed release** was imitated by its layout (gems in `vendor/bundle`, a clean environment), not installed. No job opens the demo in a real one.
+- **An installed release** was imitated here by its layout. P7-07b does it in a really installed one: proven in CI's Ubuntu image, where the fault of §5 put back is red; on
+  macOS, the kit and the preview from an unpacked release, and the rest by its job after the merge.
 - **Turned off by the real `removed.yaml`**: only a test list was used.
-- On Linux no browser was opened by hand.
+- On Linux no browser was opened by hand in this run. P7-07b opens one, in the installed release.
 - Known, and left: the catalog's `bin/entry` does not check that what an entry `requires` is there; `validate` does not warn of a title that looks like another's
   or read the README; the menu has both "Atualização e Novidades" and "Novidades"; nothing empties the folder of the packages set aside; the skill of a
   removed extension stays with the agent until the next Conectar.

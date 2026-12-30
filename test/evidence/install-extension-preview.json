@@ -1,0 +1,17 @@
+{
+  "name": "install-extension-preview",
+  "description": "The preview of an extension, opened by the installed command: the demo of the release with the package in it, and the package's page in use (P7-07b).",
+  "seed": "script/evidence/install-wizard extension runs it in a Brain that the installer put there, in the clean-install jobs alone, signed in by the launcher's link (`--link`). The link is the one the preview gives.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "steps": [
+    {"sign_in": "/"},
+    {"wait_for": "[data-demo-band]", "timeout": 20000},
+    {"goto": "/forno_demo"},
+    {"wait_for": "[data-package-form]", "timeout": 20000},
+    {"fill": "[data-package-form] input[type=text]", "value": "Fornada da prévia", "timeout": 20000},
+    {"click": "[data-command=package-create]", "timeout": 20000},
+    {"wait_for": ":text('FORNO-0001')", "timeout": 20000},
+    {"screenshot": "install-extension-previa"}
+  ]
+}

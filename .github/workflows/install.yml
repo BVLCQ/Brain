@@ -14,6 +14,9 @@
 # again, which checks and repairs, and the link it hands the browser opens the wizard. The log, the pictures and the
 # video are the run's artifact. Anyone can read them here, so they are first checked for the sign-in code and the
 # instance's key, and a run with either keeps nothing. Intel's job stops at the install: what follows is the same there.
+#
+# Last, an extension is made with the installed command, seen in a demo of this release, installed on Brain's pages, used,
+# removed, and the same again after Brain stops and starts (P7-07b, `install-wizard extension`).
 name: Install
 
 on:
@@ -25,6 +28,8 @@ on:
       - script/release-ruby
       - lib/brain/**
       - lib/tasks/install.rake
+      # The installed command, and the programs its extension kit and the demo run.
+      - bin/brain*
       - config/**
       # The words of the pages, but for the setup's own.
       - "!config/locales/**"
@@ -32,7 +37,7 @@ on:
       - app/controllers/setup/**
       - app/views/setup/**
       - script/evidence/**
-      - test/evidence/install-wizard.json
+      - test/evidence/install-*.json
       - .github/workflows/install.yml
   schedule:
     - cron: "30 6 * * 1"
@@ -96,6 +101,9 @@ jobs:
           CC: /nonexistent
           CXX: /nonexistent
         run: env PATH=/usr/bin:/bin:/usr/sbin:/sbin BRAIN_RELEASE_URL="file://$RUNNER_TEMP/brain-dist" script/evidence/install-wizard run
+
+      - name: An extension, from the installed command to the records it leaves
+        run: env PATH=/usr/bin:/bin:/usr/sbin:/sbin script/evidence/install-wizard extension
 
       - name: The logs, checked before they are kept
         if: always()
@@ -236,10 +244,10 @@ jobs:
           wsl --terminate $env:DISTRO
           wsl --list --verbose
           wsl --distribution $env:DISTRO -e uname -r
-          # What the check needs of the checkout, in the user's own home: the installer, the runner, its scenario.
+          # What the check needs of the checkout, in the user's own home: the installer, the runner, its scenarios.
           wsl --distribution $env:DISTRO -e mkdir -p /home/brain/check/test/evidence
           wsl --distribution $env:DISTRO --cd $env:GITHUB_WORKSPACE -e cp -r script brain-dist /home/brain/check/
-          wsl --distribution $env:DISTRO --cd $env:GITHUB_WORKSPACE -e cp test/evidence/install-wizard.json /home/brain/check/test/evidence/
+          wsl --distribution $env:DISTRO --cd $env:GITHUB_WORKSPACE -e cp test/evidence/install-wizard.json test/evidence/install-extension-preview.json test/evidence/install-extension.json test/evidence/install-extension-restarted.json /home/brain/check/test/evidence/
 
       - name: No compiler and no Node in it
         run: |
@@ -265,6 +273,10 @@ jobs:
       - name: Install again, and go through the setup by the link the installer gives
         run: |
           wsl --distribution $env:DISTRO --cd /home/brain/check -e env CI=true BRAIN_RELEASE_URL=file:///home/brain/check/brain-dist script/evidence/install-wizard run
+
+      - name: An extension, from the installed command to the records it leaves
+        run: |
+          wsl --distribution $env:DISTRO --cd /home/brain/check -e env CI=true script/evidence/install-wizard extension
 
       - name: The logs, checked before they are kept
         if: always()

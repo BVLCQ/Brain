@@ -14,6 +14,9 @@
 # the first install, so nothing of them helped it. The log, the pictures and the video are the run's artifact, checked
 # first for the sign-in code, a session and the instance's key. The job never needs the owner's data: `BRAIN_DATA_DIR` is a
 # scratch folder and memory is off.
+#
+# Last, an extension is made with the installed command, seen in a demo of this release, installed on Brain's pages, used,
+# removed, and the same again after Brain stops and starts (P7-07b). It takes about a minute (2026-12-30).
 name: Install
 
 on:
@@ -23,6 +26,8 @@ on:
       - script/release
       - lib/brain/**
       - lib/tasks/install.rake
+      # The installed command, and the programs its extension kit and the demo run.
+      - bin/brain*
       - config/**
       # The words of the pages, but for the setup's own: most PRs change some, and none of them changes an install.
       - "!config/locales/**"
@@ -30,7 +35,7 @@ on:
       - app/controllers/setup/**
       - app/views/setup/**
       - script/evidence/**
-      - test/evidence/install-wizard.json
+      - test/evidence/install-*.json
       - .forgejo/workflows/install.yml
 
 concurrency:
@@ -159,6 +164,9 @@ jobs:
           set -euo pipefail
           su brain -c "CI=true BRAIN_RELEASE_URL=file:///opt/brain-dist BRAIN_DATA_DIR=\"\$HOME/data\" script/evidence/install-wizard run"
           test "$(cat /home/brain/data/port)" = 8790
+
+      - name: An extension, from the installed command to the records it leaves
+        run: su brain -c "CI=true BRAIN_DATA_DIR=\"\$HOME/data\" script/evidence/install-wizard extension"
 
       - name: The logs, checked before they are kept
         if: always()
