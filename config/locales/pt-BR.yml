@@ -636,8 +636,8 @@ pt-BR:
     # What a gate says beside the cost, for a yes to the LLM (Memory::Agreement).
     agreement:
       llm: "O LLM que lê é %{llm}. Trocar de provedor, de endereço ou de modelo pede outro sim."
-      from_then_on: "O sim vale também para o que vem depois: tudo o que você escrever, importar ou mandar para o Brain o LLM lê assim que chega, e cada leitura é paga com a sua chave. Para parar, saia do modo completo."
-      from_then_on_here: "O sim vale também para o que vem depois: tudo o que você escrever, importar ou mandar para o Brain o LLM lê assim que chega. Para parar, saia do modo completo."
+      from_then_on: "O sim vale também para o que vem depois: tudo o que você escrever ou mandar para o Brain o LLM lê assim que chega, e cada leitura é paga com a sua chave. Só uma importação do Brain 2 pede outro sim. Para parar, saia do modo completo."
+      from_then_on_here: "O sim vale também para o que vem depois: tudo o que você escrever ou mandar para o Brain o LLM lê assim que chega. Só uma importação do Brain 2 pede outro sim. Para parar, saia do modo completo."
     rebuild:
       no_cost: "sem custo de LLM neste modo"
       cost: "custo estimado: US$ %{cost}"
@@ -645,6 +645,7 @@ pt-BR:
       cost_least: "custo estimado: menos de US$ 0,01"
       cost_unknown: "custo não estimado"
       cost_covers: "A conta é uma estimativa da leitura pelo LLM: extrair os fatos e consolidar as observações. Ficam de fora as páginas dos modelos mentais e os vetores, se forem de um provedor da nuvem. O gasto de verdade aparece no custo do mês."
+      importing: "Uma importação do Brain 2 está em andamento, e o que ela traz ainda não está no custo. Espere ela terminar e veja a prévia de novo."
       stale: "Os documentos, o custo ou o banco mudaram desde a prévia: veja a prévia de novo antes de reconstruir."
       no_key: "Nada foi apagado nem enviado: o modo completo precisa da chave do LLM, e ela não está neste computador. Dê a chave em “Provedores”, em Configurações › Memória."
       another_llm: "Nada foi apagado nem enviado: o servidor de memória ainda não foi recriado com o LLM que você escolheu, e quem leria seria o de antes. Para recriá-lo: “Reparar”, em Configurações › Memória."

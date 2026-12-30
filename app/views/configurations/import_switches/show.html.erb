@@ -43,7 +43,6 @@
             <% t(".steps").each_value do |step| %><li><%= step %></li><% end %>
           </ol>
         <% end %>
-        <p class="text-sm text-muted"><%= t(".not_yet") %></p>
         <div class="flex flex-wrap items-center gap-2">
           <%= hotkey_button_to (if completing then t(".complete") elsif @standing.switched? then t(".submit_again") else t(".submit") end), settings_instance_import_switch_path, key: ("mod+enter" unless @busy), class: "btn btn-primary", disabled: @busy,
             form: { class: "contents" }, data: { command: ("brain2-switch" unless @busy) } %>

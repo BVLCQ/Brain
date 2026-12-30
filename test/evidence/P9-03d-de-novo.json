@@ -1,0 +1,59 @@
+{
+  "name": "P9-03d-de-novo",
+  "description": "The switch once more (P9-03d): the memory has everything, and nothing is sent or paid again; then its server stopped, said on the page.",
+  "seed": "After P9-03d.json, on the same scratch computer and its server, with the text evidencia-p9-03d-de-novo in launch-code. Wait 45 seconds first: the memory's own sync, half a minute after the last ask, confirms what the server took.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03d-de-novo"
+    },
+    {
+      "goto": "/tarefas"
+    },
+    {
+      "expect_text": "Provar a massa nova"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "click": "[data-command=brain2-switch]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "Nada é mandado nem pago duas vezes"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-switch-standing=alone]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "body:not(:has(dialog[open]))"
+    },
+    {
+      "expect_text": "A memória já tem tudo o que está neste Brain"
+    },
+    {
+      "screenshot": "p9-03d-10-de-novo"
+    }
+  ]
+}

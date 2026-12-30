@@ -202,11 +202,9 @@ replaces the imported database and keeps the one before, until it matches. Only 
    journal first. (P9-03b)
 4. Brain 2's icons leave their place, kept whole beside the journal; the app goes from "Brain 3" to "Brain" in its icon, its messages, the installed window's manifest and the
    program of the window's address; and `brain`, typed, opens this Brain (B-10). (P9-03c)
-5. Rebuild memory (H-02). In full mode the screen first shows the cost estimate described in
-   [`05`](05-memory.md) §2, and until the owner's yes the LLM reads nothing: the records are kept whole. (P9-03d)
+5. This Brain's memory, made from the records here alone (H-02), is asked for what it still lacks. The switch neither waits for it nor fails for it. In full mode the LLM
+   reads nothing of what was imported until the owner's own yes on Memória, over the cost described in [`05`](05-memory.md) §2: the records are kept whole. (P9-03d)
 6. Record the switch in history. (P9-03a)
-
-Until a part is built, the page says that what it changes stays as it is.
 
 **Before his yes** Brain looks at Brain 2 as it is now. When Brain 2 wrote something since the import, the first press starts nothing: it offers
 "Importar de novo", and "Trocar assim mesmo" beside it. The gate names what stops and what stays: a service or a line of the crontab of his own that names the folder, another Brain 2's. What
@@ -227,6 +225,11 @@ takes; that none is made because the browser's installed window opens this Brain
 complete. If it is gone since his yes, Brain 2's stays in its place. The phone's address is the computer's
 name in Tailscale and has none of Brain's: it does not change, and no phone loses access. Under WSL2 the service may not reach Windows; the shortcut then takes the name at its next click. A page
 does not ask Windows: it goes by what Windows last said, to the switch, an install or a click.
+
+**The memory** ([ADR-0036](../adr/0036-the-switch-from-brain-2.md) items 24 to 28). Brain 2's bank is never adopted, read, stopped or touched, and its server stays on (Q-148). An import asks this Brain's memory for its records
+by itself, so on the day of the switch most of it is there. The step sends only what is missing, never clears and never sends anything again; with nothing missing it says so. A yes to the LLM's cost given **before** an import does not cover what the import brings: the import ends it, and its
+gate says so. The switch is no such yes either: its gate says that, its step gives the number of documents and the estimate, and the page keeps "Abrir Memória" while a yes is missing, the memory is off, has no extension, is being rebuilt, or its server takes nothing, with why. None of
+these stops the switch. An import and a rebuild of the memory never run side by side. After the way back this Brain's memory stays with the rest of what is here, and a rebuild goes on to its end: the gate says so, and that what enters this Brain later is still read by an LLM he said yes to.
 
 **Going back** is possible at any moment, after any step, a cut or a restart, with the importer's extension off and on a restored database: "Voltar para o
 Brain 2", on the same page and from a card on Configurações › Instância while something is kept. It is a live job too: this Brain's Auto-sync goes off first, so there are never two, and off again if he turned it on before the job was taken up; then

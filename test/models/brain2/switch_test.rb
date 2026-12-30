@@ -7,6 +7,8 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
   include Switching
 
   DONE = %w[ feito feito feito feito feito ].freeze
+  # The memory's step has nothing to do here: no memory extension is on (Brain2::RememberingTest has each of its states).
+  SWITCHED = DONE.dup.insert(4, "pulado").freeze
 
   setup { import_brain2 }
 
@@ -15,7 +17,7 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
     assert_nil standing.state
 
     run = switch!
-    assert_equal [ "concluido", DONE ], [ run.status, run.steps.map(&:state) ], run.steps.filter_map(&:message).to_s
+    assert_equal [ "concluido", SWITCHED ], [ run.status, run.steps.map(&:state) ], run.steps.filter_map(&:message).to_s
     assert_equal [ {}, Set[], "MAILTO=\"\"\n0 7 * * * /bin/date\n", {} ], [ *@machine.picture.values_at(:files, :loaded, :crontab), @machine.processes ]
     assert_equal [ "alone", { "services" => 3, "lines" => 1, "icons" => 1, "command" => 1 }, {} ], standing.then { [ it.state, it.away, it.on ] }
     assert_equal 1, folder.path.children.count { it.basename.to_s.start_with?("brain-backup-") }, "the copy he was promised"

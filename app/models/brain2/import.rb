@@ -68,8 +68,14 @@ class Brain2::Import
 
     def at_work? = Run.at_work(KIND).present?
 
+    # Whether what this job was started for is older than the last import, which may have come while it was cut.
+    def since?(run) = !!imported_run&.updated_at&.after?(run.created_at)
+
+    # The memory being sent again by his yes to a cost, which is not of what the import brings (`bring`).
+    def remaking = (I18n.t("imports.refusals.remaking") if Run.at_work(Memory::Runtime::Kinds::REMAKES))
+
     def define
-      Run.define KIND, as: :owner_act, in_person: true, alone: ->(_arguments, but) { Brain2::Import.busy(but:) } do
+      Run.define KIND, as: :owner_act, in_person: true, alone: ->(_arguments, but) { Brain2::Import.busy(but:) || Brain2::Import.remaking } do
         step(:room, idempotent: true) { |run| Brain2::Import.new(run).make_sure }
         step(:bring, idempotent: true) { |run| Brain2::Import.new(run).bring }
         step(:compare, idempotent: true) { |run| Brain2::Import.new(run).compare }
@@ -146,7 +152,8 @@ class Brain2::Import
   end
 
   # The import and its report are one transaction, so there are both or neither, and a run taken up again after a crash finds
-  # either nothing, and imports, or its report, and is done.
+  # either nothing, and imports, or its report, and is done. His yes to the LLM ends with it: he gave it to a cost that had none of this in it
+  # (Q-145, Memory::Agreement), so what came is kept whole until he says it again.
   def bring
     return if imported?
 
@@ -154,6 +161,7 @@ class Brain2::Import
       importer = self.class.importer || self.class.refuse(:extension_off)
       Journal.of(@run).keep do
         importer.bring(@run.arguments["folder"], fingerprint: @run.arguments["fingerprint"]) do |result|
+          Memory::Agreement.withdraw
           @run.record_import(Report.of(result, folder: File.basename(@run.arguments["folder"])))
         end
       end

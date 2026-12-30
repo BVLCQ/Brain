@@ -224,6 +224,7 @@ Brain 3, or Parar o Brain 2 de novo, or Trocar assim mesmo), `n` (Importar de no
 `v` (Ver a troca e a volta) while something of Brain 2's is kept.
 
 For who switched before a part of the switch existed, ⌘↵ on A troca e a volta is Completar a troca (P9-03b).
+After the switch, `m` is Abrir Memória, while this Brain's memory waits for him (P9-03d).
 
 Extensões has `n` (Criar com seu agente) and `m` (Abrir o modo desenvolvedor), and Criar com seu agente (P7-04) has `c` (Copiar o pedido). At a draft (P7-06d) it has
 also `p` (Abrir prévia, or Entrar na prévia; P7-06f), `x` (Cancelar or Fechar e apagar the preview, or the demo in its way), `i` (Instalar como local, or Atualizar a instalada), `u` (Publicar no catálogo…, whose dialog has `c`),

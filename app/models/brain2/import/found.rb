@@ -14,7 +14,7 @@ class Brain2::Import::Found
     [ say(:folder, name: @found["name"]), (once if alone), version, *counted(:events, :goals, :projects),
       say(:files, count: @found["files"], mb: (@found["bytes"] / 1.megabyte.to_f).ceil),
       *counted(:sources), (say(:turns_on, extensions: titles) if titles.any?),
-      *set_aside, *left_out, say(:named), say(:never), say(:intact) ].compact
+      *set_aside, *left_out, (say(:llm) if alone && Memory::Agreement.current), say(:named), say(:never), say(:intact) ].compact
   end
 
   private

@@ -167,6 +167,11 @@ class Memory::Sync
     corpus.documents.select { it.bank == "knowledge" }.each_slice(BATCH_SIZE) { send_batch("knowledge", it) }
   end
 
+  # What this did, and what is still missing, by Brain's own record: before it ran, all that is missing.
+  def report
+    Report.new(sent: @sent, confirmed: @confirmed, forgotten: @forgotten, pending: pending_count, skipped: corpus.skipped, held: @held)
+  end
+
   private
     attr_reader :corpus
 
@@ -395,10 +400,6 @@ class Memory::Sync
 
     def row_for(bank, document)
       @rows[[ bank, document.id ]] ||= Memory::Document.new(bank:, document_id: document.id)
-    end
-
-    def report
-      Report.new(sent: @sent, confirmed: @confirmed, forgotten: @forgotten, pending: pending_count, skipped: corpus.skipped, held: @held)
     end
 
     def pending_count

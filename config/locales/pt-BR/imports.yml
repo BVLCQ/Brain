@@ -187,6 +187,7 @@ pt-BR:
       names_and_more:
         one: "%{names} e mais 1"
         other: "%{names} e mais %{count}"
+      llm: "O seu sim ao custo do LLM da memória não vale para o que vem agora. Para guardar, ele só lê isso depois de outro sim, com o custo antes, em Memória. Até lá, tudo é guardado com o texto inteiro."
       named: "O relatório dá o nome de cada coisa que fica de fora, e do que mais não couber nas regras deste Brain."
       never: "Não vêm: chaves e senhas, as telas que o Brain 2 montava e a memória dele. O Brain faz as próprias. As chaves você pode trazer depois, nesta mesma página."
       once: "A importação não tem Desfazer. E ela não se repete por cima: outra só entra num Brain vazio."
@@ -207,6 +208,7 @@ pt-BR:
       updating: "Uma atualização está em andamento: espere ela terminar e tente de novo."
       sending: "Um envio ao Drive ou à agenda está em andamento: espere ele terminar e tente de novo."
       syncing: "O Auto-sync está rodando: espere ele terminar e tente de novo."
+      remaking: "A memória está sendo refeita: espere ela terminar e tente de novo."
     failures:
       disk: "O disco encheu ou não deixou gravar."
       record: "Um registro do Brain 2 não cabe nas regras deste Brain: “%{code}”."

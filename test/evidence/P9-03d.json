@@ -1,0 +1,247 @@
+{
+  "name": "P9-03d",
+  "description": "A memória na troca, e o ensaio inteiro (P9-03d), on a scratch computer in full mode: a yes to the cost on the empty Brain, the import whose gate says that yes ends, the switch, the memory that waits, the cost and the yes on Memória, a task written, and the way back.",
+  "seed": "A scratch Brain as installed (production, a data folder with its own keys, an app folder with versions/ and current holding this branch with its assets built, its own HOME with the brain3 command and icon), with no record in it, the extensions Importar do Brain 2 and Memória (Hindsight) on, the memory in full mode with a made-up key and its runtime's port set to 8919, where the tests' FakeHindsight answers alone, and the text evidencia-p9-03d in the data folder's launch-code (mode 0600), which signs in once. The folder is the fictional one, written by `ruby test/support/brain2_folder.rb /tmp/brain-P9-03d/drill/padaria`; never point it at another. In the scratch HOME, that Brain 2's three services and its crontab line, a program of its own that answers `brain serve`, its icon, the link .local/bin/brain to its program, and four agents' folders. First on the PATH, stand-ins for launchctl, lsregister, crontab, ps, kill, systemctl and docker that know only those; the server may reach no address but the drill's own ports, so no memory server, model or LLM. Made anew before each run; no tool, app or agent of the computer may be reached.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03d"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "turbo-frame#memory_bancos [data-memory-bank=memory]"
+    },
+    {
+      "click": "[data-memory-rebuild] summary"
+    },
+    {
+      "wait_for": "turbo-frame#memory_rebuild_preview [data-memory-rebuild-cost]"
+    },
+    {
+      "expect_text": "custo estimado"
+    },
+    {
+      "click": "[data-command=memory-rebuild-confirm]"
+    },
+    {
+      "wait_for": "dialog[open] [data-command=gate-submit]"
+    },
+    {
+      "expect_text": "Só uma importação do Brain 2 pede outro sim"
+    },
+    {
+      "screenshot": "p9-03d-1-sim-de-antes"
+    },
+    {
+      "click": "dialog[open] [data-command=gate-submit]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open]",
+      "state": "hidden"
+    },
+    {
+      "wait_for": "li[data-step=rebuild][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "[data-memory-reading]",
+      "state": "hidden",
+      "timeout": 60000
+    },
+    {
+      "goto": "/configuracoes/instancia/importar"
+    },
+    {
+      "fill": "#import-folder",
+      "value": "/tmp/brain-P9-03d/drill/padaria"
+    },
+    {
+      "click": "[data-command=brain2-import]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "não vale para o que vem agora"
+    },
+    {
+      "click": "dialog[open] [data-gate-preview] :text('não vale para o que vem agora') >> nth=-1"
+    },
+    {
+      "screenshot": "p9-03d-2-importar-portao"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-import-verdict]",
+      "timeout": 60000
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "expect_text": "recebe o que ainda falta nela"
+    },
+    {
+      "screenshot": "p9-03d-3-pronta"
+    },
+    {
+      "click": "[data-command=brain2-switch]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "Esta troca não é um sim ao custo do LLM"
+    },
+    {
+      "click": "dialog[open] [data-gate-preview] :text('Esta troca não é um sim') >> nth=-1"
+    },
+    {
+      "screenshot": "p9-03d-4-portao"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-switch-standing=alone] [data-switch-memory=waits]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "body:not(:has(dialog[open]))"
+    },
+    {
+      "expect_text": "A memória espera o seu sim para o LLM ler"
+    },
+    {
+      "screenshot": "p9-03d-5-trocado"
+    },
+    {
+      "click": "[data-switch-memory] + a"
+    },
+    {
+      "wait_for": "turbo-frame#memory_bancos [data-memory-bank=memory]"
+    },
+    {
+      "click": "[data-memory-rebuild] summary"
+    },
+    {
+      "wait_for": "turbo-frame#memory_rebuild_preview [data-memory-rebuild-cost]"
+    },
+    {
+      "expect_text": "custo estimado"
+    },
+    {
+      "screenshot": "p9-03d-6-custo"
+    },
+    {
+      "click": "[data-command=memory-rebuild-confirm]"
+    },
+    {
+      "wait_for": "dialog[open] [data-command=gate-submit]"
+    },
+    {
+      "click": "dialog[open] [data-command=gate-submit]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open]",
+      "state": "hidden"
+    },
+    {
+      "wait_for": "li[data-step=rebuild][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "[data-memory-reading]",
+      "state": "hidden",
+      "timeout": 60000
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "wait_for": "[data-switch-standing=alone]:not(:has([data-switch-memory]))",
+      "timeout": 30000
+    },
+    {
+      "screenshot": "p9-03d-7-em-dia"
+    },
+    {
+      "goto": "/tarefas/nova"
+    },
+    {
+      "wait_for": "dialog[open] #task_title"
+    },
+    {
+      "fill": "dialog[open] #task_title",
+      "value": "Provar a massa nova"
+    },
+    {
+      "click": "dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "body:not(:has(dialog[open]))"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "click": "[data-command=brain2-back]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "A memória deste Brain fica como está"
+    },
+    {
+      "expect_text": "pelo sim que você já deu ao custo"
+    },
+    {
+      "click": "dialog[open] [data-gate-preview] :text('O que entrar neste Brain depois da volta') >> nth=-1"
+    },
+    {
+      "screenshot": "p9-03d-8-volta-portao"
+    },
+    {
+      "click": "dialog[open] button[type=submit].btn-primary"
+    },
+    {
+      "wait_for": "[data-switch-standing=returned]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "li[data-step=record][data-state=feito]",
+      "timeout": 60000
+    },
+    {
+      "wait_for": "[data-controller~=live-job]:has-text('Concluído. Está em Atividade.')",
+      "timeout": 30000
+    },
+    {
+      "wait_for": "body:not(:has(dialog[open]))"
+    },
+    {
+      "screenshot": "p9-03d-9-voltou"
+    }
+  ]
+}

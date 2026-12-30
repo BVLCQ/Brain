@@ -1,16 +1,19 @@
 # What "Voltar para o Brain 2" does, as he reads it before his yes. It needs no extension: what was kept says it all. Once the way back ended, it is only
 # about the agents whose entry is still kept: the routines, the crontab and this Brain's Auto-sync stay as he has them.
 class Brain2::Switch::WayBack
-  def initialize(aside, agents, names)
-    @aside, @agents, @names = aside, agents, names
+  # What this Brain's memory goes on doing after it, by its state.
+  GOES_ON = { rebuilding: :memory_rebuilding, read: :memory_read }.freeze
+
+  def initialize(aside, agents, names, memory)
+    @aside, @agents, @names, @memory = aside, agents, names, memory
   end
 
   def to_h = { "folder" => @aside.folder, "services" => services, "lines" => crontab, "auto_sync" => auto_sync?,
-    "agents" => @agents.map { [ it.place.path, it.act, it.left ] }, "names" => @names.to_h }
+    "agents" => @agents.map { [ it.place.path, it.act, it.left ] }, "names" => @names.to_h, "memory" => (GOES_ON[@memory] if @aside.open?) }
 
   def lines
     if @aside.open?
-      [ (say(:auto_sync) if auto_sync?), *(named(:services, services) if services.any?), (say(:crontab, count: crontab.size) if crontab.any?), *agents, *names, say(:screen), say(:stays), say(:not_there), say(:again) ].compact
+      [ (say(:auto_sync) if auto_sync?), *(named(:services, services) if services.any?), (say(:crontab, count: crontab.size) if crontab.any?), *agents, *names, say(:screen), say(:stays), *memory, say(:not_there), say(:again) ].compact
     else [ say(:rest), *agents, *names ]
     end
   end
@@ -30,6 +33,9 @@ class Brain2::Switch::WayBack
       [ (say(:app_name) if @names.app), *named(:icons_give, @names.names), (say("icon.#{@names.icon}") if @names.icon), (say("command.#{@names.command}") if @names.command),
         *@names.left.map { |reason, name| Gate::Line.say("brain2_switch.names.left.#{reason}", **{ name: }.compact) } ].compact
     end
+
+    # It stays with the rest of what is here; what the LLM goes on reading, and paying, is said.
+    def memory = [ say(:memory), GOES_ON[@memory]&.then { say(it) } ].compact
 
     def left_line(finding)
       agent, why, todo = finding.place.name, *%w[ why todo ].map { Gate::Line.say("brain2_switch.agents.#{it}.#{finding.left}") }

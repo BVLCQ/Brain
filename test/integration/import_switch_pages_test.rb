@@ -27,8 +27,9 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     get "/configuracoes/instancia/importar/relatorio"
     assert_select "a[href='#{PAGE}']", text: "Usar o Brain 3…"
     visit
-    assert_select "[data-switch-use] li", 5
-    assert_select "[data-switch-use]", text: /passam a se chamar “Brain”.*A memória fica como está: a troca dela ainda não está pronta/m
+    assert_select "[data-switch-use] li", 6
+    assert_select "[data-switch-use]", text: /passam a se chamar “Brain”.*A memória deste Brain, feita só do que está nele.*O que custa espera outro sim seu/m
+    assert_select "[data-switch-use]", text: /ainda não/, count: 0
     assert_empty @machine.calls
 
     press :post
@@ -40,7 +41,7 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     assert_redirected_to PAGE
     assert_equal [ "brain2.switch", "run_launched" ], Approval.last.then { [ it.command, it.approvable.action ] }
     visit
-    assert_select "#run_#{jobs.sole.id} li", 5
+    assert_select "#run_#{jobs.sole.id} li", 6
     assert_select "#run_#{jobs.sole.id}", text: /Pode sair desta tela/
     assert_select "[data-switch-back] button[disabled]"
     assert_select "[aria-keyshortcuts][disabled]", 0
@@ -51,6 +52,8 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-switch-standing=alone]", text: /Só este Brain.*Guardado à parte: 3 rotinas, 1 linha da agenda, 1 ícone e o comando dele.*Auto-sync deste Brain está desligado/m
     assert_select "[data-switch-use]", 0
     assert_select "#run_#{jobs.sole.id} li[data-state=feito]", 5
+    assert_select "#run_#{jobs.sole.id} li[data-state=pulado]", text: /Nenhuma extensão de memória está ligada/
+    assert_select "[data-switch-memory=unprovided] + a[aria-keyshortcuts=m][href='/configuracoes/memoria#memory-bancos']", text: "Abrir Memória"
     get "/configuracoes/instancia"
     assert_select "[data-instance-switch] a[href='#{PAGE}']"
 
@@ -442,6 +445,24 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
       assert_includes 400..499, response.status, verb
     end
     assert_equal [ @before, 0 ], [ @machine.picture, jobs.count ]
+  end
+
+  test "a memory that changed after he read the gate, either way, asks him again" do
+    import_brain2
+    on = -> { acting_as(:owner) { Extension.turn_on("hindsight") } }
+    press :post
+    assert_includes shown, I18n.t("brain2_switch.memory.gate.unprovided")
+    on.call
+    confirm :post
+    assert_response :unprocessable_entity
+    assert_empty jobs
+    switch!
+
+    press :delete
+    Run.create!(kind: "memory_rebuild", status: Run::STATUSES[:queued], presence: "owner", actor_kind: "owner", arguments: {})
+    confirm :delete
+    assert_response :unprocessable_entity
+    assert_equal 1, jobs.count
   end
 
   private

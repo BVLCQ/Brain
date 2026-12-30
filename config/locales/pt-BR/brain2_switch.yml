@@ -1,4 +1,4 @@
-# The switch from Brain 2 and the way back (P9-03a, his agents P9-03b, the app's name P9-03c; spec/09 §4): the owner's words.
+# The switch from Brain 2 and the way back (P9-03a, his agents P9-03b, the app's name P9-03c, the memory P9-03d; spec/09 §4): the owner's words.
 pt-BR:
   brain2_switch:
     gate:
@@ -58,7 +58,7 @@ pt-BR:
       command:
         take: "No terminal, “brain” passa a ser deste Brain. O do Brain 2 fica guardado à parte, e “brain3” continua funcionando."
         make: "No terminal, “brain” passa a ser deste Brain, e “brain3” continua funcionando."
-      memory: "O servidor de memória do Brain 2, se está ligado, continua ligado."
+      memory: "A memória do Brain 2 não vem para cá, e a troca não mexe nela. O servidor dela, se está ligado, continua ligado."
       intact: "O Brain não escreve na pasta do Brain 2, nem apaga nada dela. Um agente aberto dentro dessa pasta continua com o Brain 2."
       way_back: "Voltar para o Brain 2 põe tudo de volta no lugar. Só espera o que você mudar à mão até lá, num agente ou no lugar de um ícone: o que era dele fica guardado aqui, até poder voltar."
     way_back:
@@ -95,6 +95,9 @@ pt-BR:
         drop: "No terminal, “brain” deixa de existir, como antes da troca. Este Brain atende por “brain3”."
       screen: "A tela do Brain 2 não abre sozinha: abra-a pelo ícone dele."
       stays: "O que você fez neste Brain fica nele."
+      memory: "A memória deste Brain fica como está, e o Brain 2 volta a usar a dele, que a troca não tocou."
+      memory_rebuilding: "A deste Brain está sendo refeita agora, e isso vai até o fim."
+      memory_read: "O que entrar neste Brain depois da volta o LLM continua lendo, pelo sim que você já deu ao custo. Para parar, saia do modo completo, em Memória."
       not_there: "O Brain 2 não fica sabendo do que você fez aqui depois da importação."
       again: "Usar o Brain 3 faz a troca de novo, quando você quiser."
     # One agent, by name, and why the job leaves it as it is.
@@ -158,6 +161,43 @@ pt-BR:
         command_occupied: "O comando “brain” do Brain 2 continua guardado aqui: já há outro programa no lugar dele. Tire esse outro e use “Voltar para o Brain 2” de novo."
         command_undone: "O comando “brain”, que a troca fez para este Brain, continua neste computador: o sistema não deixou tirar. Use “Voltar para o Brain 2” de novo."
         command_kept: "O comando “brain” do Brain 2 continua guardado aqui: o sistema não deixou pôr no lugar. Use “Voltar para o Brain 2” de novo."
+    # This Brain's memory (Brain2::Switch::Remembering), by its state: in the gate, in the step and on the page. `missing` is the step's too, while
+    # the memory has not all that is here. A step's text has 500 characters at most.
+    memory:
+      gate:
+        "off": "A memória deste Brain está desligada, e a troca não a liga."
+        unprovided: "Nenhuma extensão de memória está ligada neste Brain, e a troca não liga nenhuma."
+        rebuilding: "A memória deste Brain já está sendo refeita, e a troca não pede nada a mais."
+        untold: "O Brain não sabe o que o servidor de memória dele tem, e a troca não muda isso. Para resolver, use “Reconstruir…”, em Memória."
+        waits: "A memória deste Brain é feita só do que está nele. Esta troca não é um sim ao custo do LLM: para guardar, ele só lê os seus documentos depois de outro sim, com o custo antes, em Memória."
+        read: "A memória deste Brain é feita só do que está nele. A troca pede só o que ainda falta nela, que o LLM lê pelo sim que você já deu ao custo. Nada é mandado nem pago duas vezes."
+        kept: "A memória deste Brain é feita só do que está nele. A troca pede só o que ainda falta nela, e nada é mandado duas vezes."
+      step:
+        "off": "A memória deste Brain está desligada, e não há nada a refazer. Você a liga em Memória, quando quiser."
+        unprovided: "Nenhuma extensão de memória está ligada neste Brain, e não há nada a refazer."
+        rebuilding: "A memória já está sendo refeita por outro job, e a troca não pediu nada a mais."
+        untold: "O Brain não sabe o que o servidor de memória dele tem, e não pergunta nada a ele. Para resolver, use “Reconstruir…”, em Memória."
+        waits: "A memória espera o seu sim para o LLM ler %{documents} (%{cost}). Ele fica em “Reconstruir…”, em Memória. Até lá, tudo é guardado com o texto inteiro."
+        read: "A memória já tem tudo o que está neste Brain. Nada foi mandado nem pago de novo."
+        kept: "A memória já tem tudo o que está neste Brain. Nada foi mandado de novo."
+      missing:
+        read:
+          one: "1 documento ainda não está na memória, ou ela ainda o está guardando. O Brain já pediu o que falta, e a troca não espera por isso. O LLM o lê pelo sim que você já deu ao custo."
+          other: "%{count} documentos ainda não estão na memória, ou ela ainda os está guardando. O Brain já pediu o que falta, e a troca não espera por isso. O LLM os lê pelo sim que você já deu ao custo."
+        kept:
+          one: "1 documento ainda não está na memória, ou ela ainda o está guardando. O Brain já pediu o que falta, e a troca não espera por isso."
+          other: "%{count} documentos ainda não estão na memória, ou ela ainda os está guardando. O Brain já pediu o que falta, e a troca não espera por isso."
+      documents:
+        one: "1 documento"
+        other: "%{count} documentos"
+      page:
+        "off": "A memória deste Brain está desligada: ele responde só pelos registros."
+        unprovided: "Nenhuma extensão de memória está ligada neste Brain: ele responde só pelos registros."
+        rebuilding: "A memória deste Brain está sendo refeita agora."
+        untold: "O Brain não sabe o que o servidor de memória dele tem, e não pergunta nada a ele. Para resolver, use “Reconstruir…”, em Memória."
+        waits: "A memória deste Brain espera o seu sim. Para guardar, o LLM só lê os seus documentos depois que você vir o custo em “Reconstruir…”, em Memória, e confirmar. Até lá, eles ficam guardados com o texto inteiro."
+      held: "A memória não recebe nada agora. %{problem} O conserto está em Memória. Nada se perde: o que falta vai sozinho depois."
+      unseen: "O Brain não conseguiu ver agora como está a memória dele. Confira em Memória. Os registros estão todos aqui."
     notes:
       wrote_after: "O Brain 2 parou, mas gravou algo depois do seu sim. Isso ficou só na pasta dele: se fizer falta, volte e importe de novo."
       back_already: "O Brain 2 já tinha voltado. Faltava só o que ficou guardado aqui."
@@ -212,6 +252,7 @@ pt-BR:
           stop: "Parar as rotinas e a tela do Brain 2, com os arquivos guardados à parte"
           agents: "Dar o nome “brain” a este Brain nos seus agentes, com o registro do Brain 2 guardado à parte"
           names: "Dar ao app, ao ícone e ao comando o nome “Brain”, com os do Brain 2 guardados à parte"
+          memory: "Pedir à memória deste Brain o que ainda falta nela"
           record: "Registrar a troca no histórico"
       brain2_return:
         title: "Voltar para o Brain 2"
@@ -233,8 +274,8 @@ pt-BR:
           stop: "As rotinas e a tela do Brain 2 param. Os arquivos das rotinas ficam guardados à parte."
           agents: "Nos seus agentes, este Brain passa a se chamar “brain”. O registro do Brain 2 sai deles e fica guardado à parte."
           names: "O app, o ícone deste Brain, se ele tem um, e o comando passam a se chamar “Brain”. O ícone e o comando do Brain 2 saem do lugar e ficam guardados à parte."
+          memory: "A memória deste Brain, feita só do que está nele, recebe o que ainda falta nela. O que custa espera outro sim seu, em Memória."
           record: "A troca entra no histórico."
-        not_yet: "A memória fica como está: a troca dela ainda não está pronta."
         complete: "Completar a troca"
         complete_note: "O Brain 2 já está parado. Falta dar o nome dele a este Brain, nos seus agentes, no app, no ícone ou no comando. O que ainda é do Brain 2 ali sai e fica guardado à parte."
         complete_submit_note: "Primeiro o Brain olha como tudo isso está agora, e só muda com o seu sim."
@@ -299,6 +340,7 @@ pt-BR:
         auto_sync_on: "O Auto-sync deste Brain está ligado."
         auto_sync_off: "O Auto-sync deste Brain está desligado: ele não roda nada sozinho."
         both: "O Auto-sync deste Brain também está ligado: os dois trabalham ao mesmo tempo."
+        memory_open: "Abrir Memória"
       card:
         title: "Brain 2 parado"
         title_other: "Troca do Brain 2"

@@ -106,11 +106,11 @@ class Memory::Renewal
   end
 
   # --- 6. Everything again, by the LLM he said yes to, in that plan and at that cost, or by none. What a store leaves waiting, the usual
-  # sync takes up.
+  # sync takes up. A Brain 2 imported while the job was cut was not in that plan (Brain2::Import).
   def send_all
     start if @runtime.strayed?
     self.class.settle(@runtime)
-    report = Memory::Sync.new.refill(agreed: @run.arguments["agreed"], run: @run.id)
+    report = Memory::Sync.new.refill(agreed: (@run.arguments["agreed"] unless Brain2::Import.since?(@run)), run: @run.id)
     Memory::Sync.request_later if report.pending.positive?
     [ Memory::SetupJobs.sync_report(report, kind: "memory_renew"), Memory::Reading.new.in_short ].compact.join(" ")
   end

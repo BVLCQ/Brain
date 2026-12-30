@@ -4,8 +4,8 @@
 # costs something else. The price itself is not in it, nor the key: the same model by the same provider asks him nothing again.
 #
 # It covers what the job sent and what he writes after, as the gate says, until a text is kept whole: from there on the bank is not all
-# read by the LLM, and changing that has a cost he has not seen. Its row stays then, ended (`failed`), to say which jobs have had theirs: one of
-# those tried again buys nothing more.
+# read by the LLM, and changing that has a cost he has not seen. An import of a Brain 2 ends it too (Brain2::Import#bring). Its row stays
+# then, ended (`failed`), to say which jobs have had theirs: one of those tried again buys nothing more.
 #
 # It is a row beside those of the documents, as UNTOLD is: with them it goes away with the server's memory, comes back with it (Memory::Renewal) and
 # goes along in a restore, but never from one Brain to another (Memory::Document.take_over). An older Brain takes it for a document he

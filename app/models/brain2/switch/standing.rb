@@ -77,6 +77,10 @@ class Brain2::Switch::Standing
   # Whether a part of the switch that came later, or one of his agents, still waits for his yes.
   def incomplete? = switched? && (!aside.agents? || waiting.any? || names.any?)
 
+  # What he has to know of this Brain's memory, by Brain's own records (P9-03d); nil when it is as it should be.
+  def memory = (@memory ||= Brain2::Switch::Remembering.new if switched?)&.then { it.standing }
+  def memory_state = memory && @memory.state
+
   def auto_sync? = AutoSync::Settings.current.enabled?
 
   private

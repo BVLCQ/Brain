@@ -2,8 +2,8 @@
 class Brain2::Switch::Plan
   attr_reader :folder
 
-  def initialize(folder:, now:, wrote:, running:, agents:, names:, switched:)
-    @folder, @now, @wrote, @running, @agents, @names, @switched = folder, now, wrote, running, agents, names, switched
+  def initialize(folder:, now:, wrote:, running:, agents:, names:, memory:, switched:)
+    @folder, @now, @wrote, @running, @agents, @names, @memory, @switched = folder, now, wrote, running, agents, names, memory, switched
   end
 
   # Whether Brain 2 is stopped already, and only the part that came later, or an agent, is missing.
@@ -12,7 +12,7 @@ class Brain2::Switch::Plan
   # Whether something was written in Brain 2 since the import: none of it is here.
   def wrote? = @wrote
   def fingerprint = @now["fingerprint"]
-  def to_h = { "folder" => folder, "fingerprint" => fingerprint, "wrote" => wrote?, "auto_sync" => auto_sync?, "running" => @running, "agents" => @agents.map { [ it.place.path, it.act, it.left ] }, "names" => @names.to_h }
+  def to_h = { "folder" => folder, "fingerprint" => fingerprint, "wrote" => wrote?, "auto_sync" => auto_sync?, "running" => @running, "agents" => @agents.map { [ it.place.path, it.act, it.left ] }, "names" => @names.to_h, "memory" => @memory }
 
   # What an agent may do from here on without asking him again, over everything else.
   def warning = (say(:agents_permissions) if @agents.any?(&:renames?))
@@ -22,7 +22,7 @@ class Brain2::Switch::Plan
   def names_found = { "icons" => @names.icons, "app" => @names.app, "icon" => @names.icon&.to_s, "command" => @names.command&.to_s }
 
   def lines
-    [ (say(:wrote) if wrote?), say(:copy), *stops, *stays, say(auto_sync? ? :auto_sync_on : :auto_sync_off), *agents, *names, say(:memory), say(:intact), say(:way_back) ].compact
+    [ (say(:wrote) if wrote?), say(:copy), *stops, *stays, say(auto_sync? ? :auto_sync_on : :auto_sync_off), *agents, *names, *memory, say(:intact), say(:way_back) ].compact
   end
 
   private
@@ -63,6 +63,9 @@ class Brain2::Switch::Plan
       else Gate::Line.say("brain2_switch.names.icon.#{@names.icon}", **{ name: @names.called }.compact) if @names.app || @names.icons.any?
       end
     end
+
+    # Of this Brain's memory, that the switch is no yes to what the LLM costs; and Brain 2's stays as it is.
+    def memory = [ Gate::Line.say("brain2_switch.memory.gate.#{@memory}"), say(:memory) ]
 
     def names_of(findings) = findings.map { it.place.name }
 

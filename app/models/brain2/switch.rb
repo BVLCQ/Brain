@@ -1,7 +1,7 @@
 # "Usar o Brain 3" and "Voltar para o Brain 2" (C-07, N-08, P9-03a; spec/09 §4, ADR-0036; the owner's pick A of `imp-troca`): two live
 # jobs, one the other's way back. The switch copies this Brain, sets aside what starts Brain 2 by itself, closes its screen and gives this Brain
-# the name `brain` in his agents (Brain2::Agents, P9-03b); the way back turns this Brain's Auto-sync off and puts everything where it was.
-# Brain 2's folder is never written.
+# the name `brain` in his agents (Brain2::Agents, P9-03b), and asks this Brain's memory for what it still lacks (Remembering, P9-03d); the way back
+# turns this Brain's Auto-sync off and puts everything where it was. Brain 2's folder is never written.
 #
 # What was taken is told by the disk (Brain2::Aside), and what runs by this computer (Brain2::Computer): the run is only who does it. So
 # either job may be taken up after a cut, or given up for the other, at any step.
@@ -32,7 +32,7 @@ class Brain2::Switch
       Brain2::Import.at(origin["folder"]) do |folder|
         now = Brain2::Import.asking { it.look(folder) }
         Plan.new(folder:, now:, wrote: now["fingerprint"] != origin["fingerprint"], running: running(folder), agents: Brain2::Agents.new(folder).outward, names: Brain2::Names.new(folder).outward,
-          switched: Brain2::Aside.current&.switched?)
+          memory: Remembering.new.state, switched: Brain2::Aside.current&.switched?)
       end
     rescue Brain2::Computer::Refused => refused
       refuse refused
@@ -47,7 +47,7 @@ class Brain2::Switch
       refuse :kept_unread if aside.unread?
       refuse :folder_gone unless File.directory?(aside.folder)
 
-      WayBack.new(aside, Brain2::Agents.new(aside.folder).homeward(aside), Brain2::Names.new(aside.folder).homeward(aside))
+      WayBack.new(aside, Brain2::Agents.new(aside.folder).homeward(aside), Brain2::Names.new(aside.folder).homeward(aside), Remembering.new.state)
     end
 
     def start(plan) = launch(KIND, "folder" => plan.folder, "fingerprint" => plan.fingerprint, "agents" => plan.agent_files, "names" => plan.names_found)
@@ -82,6 +82,7 @@ class Brain2::Switch
         step(:stop, idempotent: true) { |run| Brain2::Switch.new(run).stop }
         step(:agents, idempotent: true) { |run| Brain2::Switch.new(run).pass_agents }
         step(:names, idempotent: true) { |run| Brain2::Switch.new(run).pass_names }
+        step(:memory, idempotent: true) { Brain2::Switch::Remembering.new.ask }
         step(:record, idempotent: true) { |run| Brain2::Switch.new(run).record_switch }
       end
       Run.define BACK, as: :owner_act, in_person: true, alone: ->(_arguments, but) { Brain2::Switch.busy(but:) } do

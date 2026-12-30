@@ -1,0 +1,28 @@
+{
+  "name": "P9-03d-parada",
+  "description": "This Brain's memory server found stopped after the switch (P9-03d): the page says why, and where to mend it.",
+  "seed": "After P9-03d-de-novo.json: the watch of the memory's runtime file (memory-runtime.json of the scratch data folder) set to the problem server_stopped, and the text evidencia-p9-03d-parada in launch-code.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03d-parada"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "wait_for": "[data-switch-memory=kept], [data-switch-memory=read]"
+    },
+    {
+      "expect_text": "A memória não recebe nada agora"
+    },
+    {
+      "screenshot": "p9-03d-11-parada"
+    }
+  ]
+}

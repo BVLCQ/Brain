@@ -28,6 +28,10 @@ module Memory::Runtime::Kinds
     "decider_packages" => "decider_repair_packages", "decider_port" => "decider_repair_port"
   }.freeze
 
+  # The two that send everything again, by a yes to what was here when he read the cost: neither works beside an import of a Brain 2,
+  # whose documents were not in it (Brain2::Import).
+  REMAKES = %w[ memory_rebuild memory_renew ].freeze
+
   extend self
 
   def define
@@ -167,7 +171,8 @@ module Memory::Runtime::Kinds
   # up again, where his choice cannot run (P5-12): before the first step, so nothing downloads.
   def define_job(name, &)
     server = names.include?(name.to_s)
-    Run.define(name, as: :owner_act, alone: ->(_arguments, but) { (MemorySetup.current.unsupported if server) || Memory::SetupJobs.busy(but:) }, &)
+    importing = -> { I18n.t("memory.rebuild.importing") if name.to_s.in?(REMAKES) && Brain2::Import.at_work? }
+    Run.define(name, as: :owner_act, alone: ->(_arguments, but) { (MemorySetup.current.unsupported if server) || Memory::SetupJobs.busy(but:) || importing.call }, &)
   end
 
   # With the last one passed, a memory started over is settled, whichever job checked it (#406).
