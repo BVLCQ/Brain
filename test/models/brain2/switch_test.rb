@@ -313,6 +313,16 @@ class Brain2::SwitchTest < ActiveSupport::TestCase
     assert_equal "unseen", standing.state
   end
 
+  test "a computer with no crontab program has no line of Brain 2's, and one whose program does not answer is not read" do
+    @machine.refuse << /\Acrontab -l/
+    @machine.code = :none
+    on_a_mac do
+      assert_equal :crontab_unread, assert_raises(Brain2::Computer::Refused) { Brain2::Computer.new.crontab }.reason
+      Brain2::Computer.program = ->(name) { name != "crontab" }
+      assert_equal "", Brain2::Computer.new.crontab
+    end
+  end
+
   test "a checkout, or a Brain that is not installed, asks this computer for nothing, with something kept too" do
     switch!
     @machine.calls.clear

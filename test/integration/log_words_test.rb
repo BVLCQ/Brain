@@ -168,9 +168,9 @@ class LogWordsTest < ActionDispatch::IntegrationTest
   test "keeps a phone out of the log when it is sent as a number, or under a name nobody declared" do
     get dev_session_path
 
-    log = info_log { post "/documentos/notas.json", params: { text: PHONE.to_i, telefone: 912_345_678, pagina: 12, ramal: [ 33_334_444 ], outro: { cpf: PHONE.to_i, preco: 12.5 } }, as: :json }
+    log = info_log { post "/documentos/notas.json", params: { text: PHONE.to_i, telefone: 912_345_678, pagina: 12, ramal: [ 33_334_444 ], outro: { cpf: PHONE.to_i, medida_solta: 12.5 } }, as: :json }
     assert_match(/"pagina" => 12\b/, log)
-    assert_match(/"preco" => 12\.5/, log)
+    assert_match(/"medida_solta" => 12\.5/, log)
     assert_no_match(/#{PHONE}|912345678|33334444/, log)
 
     log = info_log { get "/tarefas?vista=lista&telefone=912345678&pagina=12" }

@@ -107,6 +107,8 @@ class Run::AloneTest < ActiveSupport::TestCase
         "inbox_dump" => [ I18n.t("inbox_dump.refusals.running"), %w[ inbox_dump ] ],
         "backup" => [ I18n.t("backups.refusals.running"), %w[ backup ] ],
         "brain2_import" => [ I18n.t("imports.refusals.running"), %w[ brain2_import ] ],
+        "brain2_switch" => [ I18n.t("imports.refusals.switching"), %w[ brain2_switch brain2_return ] ],
+        "brain2_return" => [ I18n.t("imports.refusals.switching"), %w[ brain2_return brain2_switch ] ],
         "export_send" => [ I18n.t("exports.refusals.drive_at_work"), %w[ export_send ] ],
         "calendar_send" => [ I18n.t("doors.calendar.sending.at_work"), %w[ calendar_send ] ],
         "folder_send" => [ I18n.t("doors.folder.sending.at_work"), %w[ folder_send page_send copy_send ] ],

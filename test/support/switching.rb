@@ -20,11 +20,11 @@ module Switching
       @health_machine.installed = true
       acting_as(:owner) { Preference.current.arrange_backup({ "folder" => folder.to_s, "weekday" => 7, "time" => "03:00", "keep" => 4 }) }
       install_brain2
-      @seams = [ Brain2::Computer.runner, Brain2::Computer.pause ]
-      Brain2::Computer.pause = ->(_) { }
+      @seams = [ Brain2::Computer.runner, Brain2::Computer.pause, Brain2::Computer.program ]
+      Brain2::Computer.pause, Brain2::Computer.program = ->(_) { }, ->(_) { true }
     end
 
-    teardown { Brain2::Computer.runner, Brain2::Computer.pause = @seams }
+    teardown { Brain2::Computer.runner, Brain2::Computer.pause, Brain2::Computer.program = @seams }
   end
 
   # A scratch computer as it was on the day of the import; `crontab` what his says.

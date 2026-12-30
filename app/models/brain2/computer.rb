@@ -19,6 +19,8 @@ class Brain2::Computer
 
   class_attribute :runner, default: Brain::Launcher::Runner.new
   class_attribute :pause, default: ->(seconds) { sleep seconds }
+  # Whether this computer has a program at all, handed by a test too: a Linux with no `crontab` is one.
+  class_attribute :program, default: ->(name) { ENV["PATH"].to_s.split(File::PATH_SEPARATOR).any? { File.executable?(File.join(it, name)) } }
 
   def reading = { services:, crontab:, processes: }
 
@@ -76,7 +78,7 @@ class Brain2::Computer
   def crontab
     answer = runner.run("crontab", "-l")
     if answer.ok? then answer.out
-    elsif answer.code == NO_CRONTAB || !program?("crontab") then ""
+    elsif answer.code == NO_CRONTAB || !program.("crontab") then ""
     else raise Refused.new(:crontab_unread)
     end
   end
@@ -123,7 +125,6 @@ class Brain2::Computer
       nil
     end
 
-    def program?(name) = ENV["PATH"].to_s.split(File::PATH_SEPARATOR).any? { File.executable?(File.join(it, name)) }
 
     def comes_to_be?
       LOOKS.times do
