@@ -57,6 +57,18 @@ module BakeryPdf
     page(Zlib::Deflate.deflate("\0".b * bytes, Zlib::BEST_SPEED), filters: "/FlateDecode", parms: "/Predictor 12 /Columns 5")
   end
 
+  # A page that draws a form, which draws the next one `times` times, and so on for `levels`: a few kilobytes that ask for
+  # `times` to the power of `levels` drawings, all of them blank. No deeper than a reader takes, so what ends it is how many.
+  def nested(levels: 20, times: 3)
+    assemble([ "<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [ 3 0 R ] /Count 1 >>",
+      "<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 612 792 ] /Resources << /XObject << /Next 5 0 R >> >> /Contents 4 0 R >>",
+      "<< /Length 8 >>\nstream\n/Next Do\nendstream",
+      *levels.times.map do |level|
+        content, resources = level == levels - 1 ? [ "q Q", "" ] : [ ([ "/Next Do" ] * times).join(" "), " /XObject << /Next #{level + 6} 0 R >>" ]
+        "<< /Type /XObject /Subtype /Form /BBox [ 0 0 612 792 ] /Resources <<#{resources} >> /Length #{content.bytesize} >>\nstream\n#{content}\nendstream"
+      end ])
+  end
+
   # Zeros deflated twice.
   def bomb(bytes = 180 * 1_048_576)
     page(Zlib::Deflate.deflate(Zlib::Deflate.deflate("\0".b * bytes, Zlib::BEST_SPEED)), filters: "/FlateDecode /FlateDecode")

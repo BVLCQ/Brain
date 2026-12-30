@@ -109,6 +109,38 @@ class Original::PdfTextTest < ActiveSupport::TestCase
     assert_gone
   end
 
+  # CVE-2026-159134 (#436). The library stops at 50,000 forms drawn; were that to go, the processor's seconds and Brain's wall
+  # still end it. Each is met here alone, and after each the next file is read as usual.
+  test "ends a small file whose forms draw one another without end, by the library's own count, and reads the next" do
+    assert_operator BakeryPdf.nested.bytesize, :<, 10.kilobytes
+    error = assert_raises(READER::Unreadable) { read(BakeryPdf.nested) }
+
+    assert_equal [ :unreadable, "unreadable: PDF::Reader::MalformedPDFError" ], [ error.why, error.message ]
+    assert_reads_the_next
+  end
+
+  test "ends the same file by the processor's seconds when the library counts nothing, and reads the next" do
+    # The wall is far off: a busy machine takes long to give a second of its processor.
+    READER.seconds, READER.wall = 1, 120
+    count_no_forms
+    error = assert_raises(READER::Unreadable) { read(BakeryPdf.nested) }
+
+    assert_equal :time, error.why
+    assert_reads_the_next
+  end
+
+  test "ends the same file by Brain's wall when nothing else does, and reads the next" do
+    # The clock is the test's, past the wall once the reader is among the forms: a slow start is not taken for it.
+    READER.wall = 60
+    among = File.join(@folder, "entre-os-formularios")
+    count_no_forms(mark: among)
+    clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) + (File.exist?(among) ? 61 : 0) }
+    error = assert_raises(READER::Interrupted) { read(BakeryPdf.nested, clock:) }
+
+    assert_equal [ :slow, true ], [ error.why, File.exist?(among) ]
+    assert_reads_the_next
+  end
+
   test "reads nothing when no ceiling can be held: one that keeps the room, one that leaves in its proof, one that never starts" do
     play "exit 43", saying: "prove\nnone\n"
     assert_equal [ :no_limit, "no_limit: it holds more than the room" ], the_why, "it holds all it asked for, so nothing here ends it"
@@ -291,6 +323,32 @@ class Original::PdfTextTest < ActiveSupport::TestCase
       READER.script = File.join(@folder, "leitor.rb").tap do |file|
         File.write(file, first + PROTOCOL + "saying.write(#{saying.dump})\nsaying.close\n" + program)
       end
+    end
+
+    # The real reader, with the library's count of the forms a page draws taken away. It leaves `mark` at the thousandth.
+    def count_no_forms(mark: File::NULL)
+      READER.script = File.join(@folder, "leitor-sem-conta.rb").tap do |file|
+        File.write(file, <<~RUBY)
+          require "pdf/reader"
+          PDF::Reader::PageState.send(:remove_const, :MAX_FORM_XOBJECTS_DRAWN)
+          PDF::Reader::PageState::MAX_FORM_XOBJECTS_DRAWN = Float::INFINITY
+          PDF::Reader::PageState.prepend(Module.new do
+            def invoke_xobject(...)
+              File.write(#{mark.dump}, "") if @forms_drawn == 1_000
+              super
+            end
+          end)
+          load #{@limits[:script].dump}
+        RUBY
+      end
+    end
+
+    # With what a test set put back: the turn is free, and nothing of the last reader is in the way.
+    def assert_reads_the_next
+      assert_gone
+      @limits.each { |name, value| READER.public_send("#{name}=", value) }
+      assert_equal "a fornada", read(BakeryPdf.page("BT /F1 12 Tf 72 700 Td (a fornada) Tj ET"))
+      assert_gone
     end
 
     def the_why(answer = nil)
