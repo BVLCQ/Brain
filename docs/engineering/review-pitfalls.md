@@ -826,4 +826,5 @@ runs the three probes before the push.
 214. **A secret looked for in `inspect` as text.** Bytes are printed as numbers, so the test passes with the secret there.
 215. **`t(x ? ".a" : ".b")`.** The locale test reads only a literal right after `t(`: both keys are hidden from it.
 216. **A new page or command, and five lists only their own tests know:** `owner_guard` SAMPLES, `one_press` ELSEWHERE, `restore_coverage`,
-     `route_pages`, `phone_reach` REFUSED. `test/privacy` has a sixth.
+     `route_pages`, `phone_reach` REFUSED. `test/privacy` has a sixth, and
+     `test/mcp/tool_list_test.rb` a seventh, of what a read token may read.
