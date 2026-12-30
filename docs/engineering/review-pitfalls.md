@@ -836,3 +836,8 @@ runs the three probes before the push.
      same arguments.
 220. **A label found by a document's code, over text an LLM drew from it.** It signs the LLM's words as his. Quote Brain's own text, or say
      it is a hint.
+221. **A watchdog that counts its own ticks.** `sleep 1` waits its turn for Ruby's lock, so beside a loop 90 ticks took 106 s and the outer
+     limit killed first. Count time, send a beat, and test at the ratio that ships.
+222. **An `ensure` that is to end what a command started.** KILL runs none, and an agent's tool call is cut that way: a leash, the end of a pipe.
+223. **"Sem rede" said of code that runs as the owner.** Closing Ruby's sockets stops neither `curl` nor a path. Say what it can reach.
+224. **A text cleaned before the reason is chosen.** The mark that was the mistake is gone. Decide on the raw text, show the cleaned one.
