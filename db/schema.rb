@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_154200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_045500) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -273,14 +273,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_154200) do
     t.json "read_back", default: {}, null: false
     t.string "status", null: false
     t.string "message"
-    t.integer "retry_of_id"
     t.datetime "created_at", null: false
     t.integer "egress_entry_id"
     t.index ["approval_id"], name: "index_doors_attempts_on_approval_id"
     t.index ["door", "created_at"], name: "index_doors_attempts_on_door_and_created_at"
     t.index ["egress_entry_id"], name: "index_doors_attempts_on_egress_entry_id"
     t.index ["harness_id"], name: "index_doors_attempts_on_harness_id"
-    t.index ["retry_of_id"], name: "index_doors_attempts_on_retry_of_id", unique: true
   end
 
   create_table "duplicate_pairs", force: :cascade do |t|
@@ -902,7 +900,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_154200) do
   add_foreign_key "deliverables", "projects"
   add_foreign_key "doc_links", "sources", column: "watched_source_id"
   add_foreign_key "doors_attempts", "approvals"
-  add_foreign_key "doors_attempts", "doors_attempts", column: "retry_of_id"
   add_foreign_key "doors_attempts", "egress_entries"
   add_foreign_key "doors_attempts", "harnesses"
   add_foreign_key "duplicate_pairs", "tasks"
