@@ -811,3 +811,9 @@ runs the three probes before the push.
      a win by closing a task (P8-15). List what that voice may give.
 205. **An append placed by where the last piece begins.** Its length may have changed, above all when the comparison ignores blanks
      (P6-06k). Check where the container ends.
+206. **A test that reads an hour Brain wrote, with no comma allowed.** Near midnight the end is another day's: "qua 30/12, 00:16". Set the
+     clock, at noon and at 23:30.
+207. **A cover or a rule switched off for the one form that differs.** That form is where the fault stays (#396).
+208. **A library loaded before Bundler.** `require "json"` works in a checkout and stops an installed release, whose gems hold a newer
+     one (P7-07).
+209. **`mcp:snapshot` run with an extension on in the checkout's database.** The extension's tools enter the snapshot.
