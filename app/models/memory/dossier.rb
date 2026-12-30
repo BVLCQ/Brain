@@ -4,7 +4,7 @@
 # 1. the record: a person's card and open tasks, a decision's, or a goal's or project's state and progress;
 # 2. the decisions and wins linked to it, each with its code;
 # 3. the best excerpts the memory bank holds of the documents linked to it (the originals, decisions and wins the
-#    records tie to it), labelled from their records, only while memory is on.
+#    records tie to it), labelled from their records, or `[memória]` where an LLM wrote them (Memory::Citation), only while memory is on.
 #
 # It is Core and works in every mode: with memory off, or its server down, the first two layers stand alone, and the
 # dossier says so. A reference that names no record and no person is "não consta", never a guess.
@@ -163,11 +163,10 @@ class Memory::Dossier
       found = found.select { it.is_a?(Brain::Extensions::MemoryProvider::Recollection) && it.bank == "memory" && it.excerpt.is_a?(String) }
       found = Memory::Router.abstained(found).select { linked.include?(Codes.parse(it.code)) }
       sources = Memory::Source.find(found.map(&:code))
+      pairs = found.uniq(&:code).filter_map { |recollection| sources[Codes.parse(recollection.code)]&.then { [ recollection, it ] } }
 
-      excerpts = found.uniq(&:code).filter_map do |recollection|
-        if (source = sources[Codes.parse(recollection.code)])
-          Memory::Recall::Part.new(leg: "memory", code: source.code, label: "[#{source.prov}]", excerpt: recollection.excerpt.truncate(Memory::Router::EXCERPT_MAX), on: source.on)
-        end
+      excerpts = Memory::Citation.of(pairs).map do |_, source, citation|
+        Memory::Recall::Part.new(leg: "memory", code: source.code, label: citation.label, excerpt: citation.text.truncate(Memory::Router::EXCERPT_MAX), on: source.on)
       end
       [ excerpts.first(EXCERPTS), excerpts.any? ? "answered" : "empty" ]
     rescue StandardError => error

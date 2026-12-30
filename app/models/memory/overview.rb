@@ -36,7 +36,7 @@ class Memory::Overview
 
   # What Brain handed the banks and they confirmed (its own record, Memory::Document): per bank, and the total.
   def documents
-    by_bank = Memory::Document.where(state: "stored").group(:bank).count
+    by_bank = Memory::Document.told.where(state: "stored").group(:bank).count
     Documents.new(total: by_bank.values.sum, by_bank: Brain::Extensions::MemoryProvider::BANKS.index_with { by_bank.fetch(it, 0) })
   end
 
@@ -45,7 +45,7 @@ class Memory::Overview
   # the store's confirmation). The facts are the server's and are asked in the frame, never here.
   def banks
     counts = Memory::Document.told.group(:bank, :state).count
-    syncs = Memory::Document.where(state: "stored").excluding(Memory::Document.of_another).group(:bank).maximum(:stored_at)
+    syncs = Memory::Document.told.where(state: "stored").excluding(Memory::Document.of_another).group(:bank).maximum(:stored_at)
 
     Brain::Extensions::MemoryProvider::BANKS.index_with do |bank|
       Bank.new(

@@ -19,7 +19,7 @@ class Memory::ServerSetupTest < ActiveSupport::TestCase
     runtime.start_server
 
     kept = @memory_machine.data_dir.join(Memory::Runtime::State::FILE_NAME).read
-    assert_equal [ { "llm" => { "provider" => "custom", "hosts" => [], "network" => false },
+    assert_equal [ { "llm" => { "provider" => "custom", "hosts" => [], "network" => false, "models" => { "retain" => "modelo-demo", "consolidation" => "modelo-demo" } },
       "embeddings" => { "provider" => "openai", "hosts" => [ "api.openai.com" ], "network" => false },
       "reranker" => { "provider" => "custom", "hosts" => [ "nas-demo.local" ], "network" => true } } ], JSON.parse(kept)["made_with"]
     assert_no_match(/chave-demo|1234/, kept)

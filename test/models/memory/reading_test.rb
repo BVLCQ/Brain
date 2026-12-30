@@ -194,6 +194,17 @@ class Memory::ReadingTest < ActiveSupport::TestCase
     assert_empty @fake.llm_reads
   end
 
+  test "is bound to the price he saw, of the same LLM" do
+    mode "full"
+    seen = Memory::Sync.new.preview.digest
+    dearer = Class.new(Hindsight::Provider) { def self.price(...) = super.then { it.with(input: it.input * 2) } }
+    stub_const(self.class, :Dearer, dearer, exists: false) do
+      provider = Data.define(:attributes).new(attributes: { provider: "#{self.class}::Dearer" })
+      assert_equal I18n.t("memory.rebuild.stale"), refused { acting_as(:owner) { Memory::Sync.new(provider:).rebuild(digest: seen) } }
+    end
+    assert_empty @fake.llm_reads
+  end
+
   test "says nothing with memory off, and for a provider that reads one way only" do
     sync
     mode "full"

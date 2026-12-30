@@ -182,7 +182,9 @@ fallback.
 24. **A new bank waits as well** (Q-145, the owner's). The mode's form cannot say what the first read costs, and the rebuild already does.
     - *Fallback:* a bank with nothing in it starts with the LLM.
 25. **How each document was read is in its row's signature**, not in a column: an old row truly says embed, which is how every bank was made
-    before this, and a restore or an import carries it with no migration.
+    before this, and a restore or an import carries it with no migration. An **older Brain** does not know the mark: to it no signature
+    ending in `:full` is the text's, so it sends each document again, whole, and takes the row of the yes (item 29) for a document he
+    removed, forgets it, and goes on as before this. Back in this version, the yes is asked again. It never sends more than it did.
     - *Fallback:* a column of `memory_documents`.
 26. **The rebuild's yes also covers what only the server knows.** Documents Brain has no record of are counted in the preview, cleared with
     the rest, and bound to the digest. A foreign bank under Brain's name is taken over only by that yes.
@@ -194,3 +196,26 @@ fallback.
 28. **The estimate is Brain 2's premises, not a measure**: per piece of 3,000 characters, what extraction and consolidation read and write. The meter
     has the real figure after.
     - *Fallback:* "custo não estimado" until a real month is measured.
+29. **The yes is one record, for one LLM** (`Memory::Agreement`, found in review). It was spread over the rows' marks, the preview's digest and
+    the job, and none said to whom. Now it is a row beside the documents', and every sender asks it: the provider, its address and the
+    models that extract and consolidate, and the job it was given in. Another of these, a **model of the same vendor** too since the
+    cost is another, asks again; a new key, another price of the same model or the model of the reflections does not. It covers
+    what he writes, imports or sends to Brain after it, as the gate says, and ends with the first text kept whole. So he may leave full mode and
+    come back with nothing written, and pay nothing.
+    - *Fallback:* it ends as he leaves full mode, and coming back always costs a rebuild.
+30. **A job does what its plan said.** A renewal keeps the LLM of the plan he confirmed, or none; when that is not what stands as it sends,
+    every text goes whole and the page asks for the yes. A rebuild tried again goes on from where it was cut, since what the LLM read
+    under that yes is paid; a new one, with a new yes, starts over. Neither sends to a server still made with another LLM.
+    - *Fallback:* the renewal is refused, and he starts it again.
+31. **What is to leave the bank is a row until it is gone**, the documents of nobody's too, and while there is one the LLM does not consolidate, whoever asks for
+    the settings. One the server fails to delete is tried again and said on the page; the rest go on.
+    - *Fallback:* the rebuild fails whole at the first it cannot delete.
+32. **What an LLM wrote is never told as the record's** (`Memory::Citation`). In full mode the bank answers with facts its LLM drew. Such a fact is
+    a way to its document: what is cited is Brain's own text of it, the passage with the most of its words (two at the least, a person's name being none), with the record's label.
+    With no such passage it is `[memória]`, with the note to confirm it, no date and never "vale"; to a question for the exact words it is
+    no answer.
+    - *Fallback:* every fact is `[memória]`, and the document is only linked.
+33. **The yes is for keeping them; reflecting and the mental models do not wait for it.** They are asked for, one at a time, and the
+    provider he chose is his consent to what they send (P-10, [ADR-0022](0022-the-readings-of-reflect-and-mental-models.md) item 3). The
+    sentences now say it.
+    - *Fallback:* both are refused until the yes.

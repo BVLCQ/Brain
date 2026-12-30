@@ -19,12 +19,18 @@ class Memory::Document < ApplicationRecord
   # goes away when the server is made anew or emptied (Memory::Sync#rebuild).
   UNTOLD = { bank: "memory", document_id: "?" }.freeze
 
-  # The signature of a document a rebuild is to send again: the server's copy is still to go, or is gone (Memory::Sync#rebuild).
-  TO_CLEAR, CLEARED = "?", "-"
+  # The row of his yes to the LLM (Memory::Agreement), which is no document either.
+  AGREED = { bank: "memory", document_id: "!" }.freeze
 
-  scope :told, -> { where.not(document_id: UNTOLD[:document_id]) }
+  # The signature of a document whose copy on the server is still to go: one a rebuild sends again, or one of no record of Brain's that he
+  # agreed to delete.
+  TO_CLEAR = "?"
+
+  scope :told, -> { where.not(document_id: [ UNTOLD, AGREED ].pluck(:document_id)) }
   scope :queued, -> { where(state: "queued") }
   scope :of_another, -> { where(stored_at: ANOTHERS) }
+  # What the memory bank has that the LLM is not to go over.
+  scope :to_go, -> { told.where(bank: "memory").merge(where(signature: Memory::Reading::READINGS.map { Memory::Reading.sign(TO_CLEAR, it) }).or(of_another)) }
 
   # Every row by its bank and document id.
   def self.keyed
@@ -40,9 +46,10 @@ class Memory::Document < ApplicationRecord
 
   # Another database's account of the server, in place of this one's: a restore changes Brain's databases and not the server,
   # so what the server holds is what the Brain that was there says (Backup::Restore::Outcome). With `another`, that Brain is another one:
-  # none of its documents is this one's, but for those this one had stored itself and nobody changed since.
+  # none of its documents is this one's, but for those this one had stored itself and nobody changed since, nor is his yes to that one.
   def self.take_over(rows, another: false)
     transaction do
+      rows = rows.reject { it["document_id"] == AGREED[:document_id] } if another
       rows = keyed.then { |own| rows.map { it["document_id"] == UNTOLD[:document_id] ? it : whose(it, own[it.values_at("bank", "document_id")]) } } if another
       delete_all
       insert_all!(rows) if rows.any?

@@ -68,9 +68,13 @@ class Configurations::MemoryRebuildsController < Configurations::BaseController
         say(preview.mode == "full" ? "reads_full" : "reads_embed"),
         leaving.any? ? say("leaves", names: leaving.names) : say("stays"),
         (say("leaves_llm") if MemorySetup.current.egress.any? { it.slot == "llm" }),
+        *Memory::Agreement.lines,
         (say("strangers", count: preview.strangers) if preview.strangers.positive?)
       ].compact
     end
+
+    # The kind's own words say that the effect stays in Brain, and here a text may leave it, at a cost: this dialog is his yes to both.
+    def gate_words = { when_text: t("configurations.memory_rebuilds.gates.when") }
 
     def say(key, **values) = Gate::Line.say("configurations.memory_rebuilds.gates.#{key}", **values)
 

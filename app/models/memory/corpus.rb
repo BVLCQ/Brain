@@ -14,7 +14,9 @@ class Memory::Corpus
   # The originals whose stored file was skipped because it is a symlink, or lies outside the storage root.
   attr_reader :skipped
 
-  def initialize
+  # Every record's document, or those of these codes alone.
+  def initialize(codes: nil)
+    @codes = codes
     @skipped = []
   end
 
@@ -28,8 +30,10 @@ class Memory::Corpus
   end
 
   private
+    def asked(records) = @codes ? records.where(code: @codes) : records.all
+
     def originals
-      Original.where.not(status: "descartado").includes(:file_blob, artifact: :people).order(:id).filter_map do |original|
+      asked(Original).where.not(status: "descartado").includes(:file_blob, artifact: :people).order(:id).filter_map do |original|
         artifact = original.artifact
         content = [ artifact&.title, artifact&.summary, original.extracted_text.presence || stored_text(original) ].compact_blank.join("\n\n")
 
@@ -42,7 +46,7 @@ class Memory::Corpus
     end
 
     def decisions
-      Decision.includes(:decided_by, :project, :superseded_by).order(:id).map do |decision|
+      asked(Decision).includes(:decided_by, :project, :superseded_by).order(:id).map do |decision|
         Document.new(id: decision.code, bank: "memory", title: decision.title,
           content: [ decision.title, decision.context, decision.rationale, decided_by(decision), superseded(decision) ].compact_blank.join("\n\n"),
           tags: [ "tipo:decisao", *prov_tag(decision.prov), *people_tags(decision.decided_by), *plan_tags([ decision.project&.code ]) ])
@@ -50,7 +54,7 @@ class Memory::Corpus
     end
 
     def wins
-      Win.includes(:ref).order(:id).map do |win|
+      asked(Win).includes(:ref).order(:id).map do |win|
         Document.new(id: win.code, bank: "memory", title: win.title,
           content: [ win.title, win.result, win.evidence, win.impact ].compact_blank.join("\n\n"),
           tags: [ "tipo:entrega", *prov_tag(win.prov), *plan_tags([ project_code_of(win.ref) ]) ])

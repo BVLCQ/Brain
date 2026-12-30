@@ -35,6 +35,8 @@ the server writes spends his LLM key. No screen pick has a place for them yet (`
 3. **Reflect is a read, for every presence**, as recall is, since it writes nothing in Brain. In full mode the server's
    LLM answers it with the owner's key, so an agent's or an Auto-sync run's reflect spends it, as Brain 2's did; the
    cost meter (P5-09) counts it.
+   - It does not wait for the yes to the LLM reading the documents (P5-13), which is for keeping them: before it, the LLM reads what the
+     bank has to answer what was asked, and Memória says so. So do the mental models, behind their own switch (ADR-0027 item 33).
    - *Fallback:* reflect as an attended command (`attended: true`), refused to an unattended run.
 4. **The wire is Brain 2's, audited on Hindsight 1.2.0**: reflect sends `{query, budget}` and reads `text` (or
    `answer`); a model is created with `{id, name, source_query, tags, trigger}` (`trigger`: delta, no refresh after

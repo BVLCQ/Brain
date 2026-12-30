@@ -220,10 +220,15 @@ The **failure causes** each have a plain message and an action:
     request in 30 seconds runs) and inside Auto-sync. It runs as the system, and its rows are bookkeeping: no event.
   - Sync never follows symlinks outside stored originals: a stored file is opened with `O_NOFOLLOW`, only inside the
     storage root, and one that is a symlink is skipped (the report lists it) and never read.
-- **How the memory bank reads** (P5-13, `Memory::Reading`; its readings are [ADR-0027](../adr/0027-the-readings-of-the-memoria-screen.md) items 23 to 28).
+- **How the memory bank reads** (P5-13, `Memory::Reading`; its readings are [ADR-0027](../adr/0027-the-readings-of-the-memoria-screen.md) items 23 to 33).
   - Two ways. `embed`: `chunks`, no observations, no consolidation, no LLM. `full`: Brain 2's instructions (`custom`), observations and
     consolidation. Brain says which to the provider before each batch, and the provider reads the settings back.
   - Brain keeps how each document was read in its row's signature (`:full` at the end), so a restore and an import carry it.
+  - **His yes is one record** (`Memory::Agreement`): the LLM it is for (provider, address, the models that extract and consolidate) and the job
+    it was given in. Every sender asks it. With another LLM in the setup, or still in the server, nothing is read, and the page names both. It covers what he
+    writes, imports or sends to Brain after it, which the gate says, and ends with the first text kept whole. It never goes from one Brain to another.
+  - **Nothing he agreed to delete is read.** What is to leave the bank is a row until it is gone, and while there is one the LLM does not
+    consolidate, whoever settles the bank: the sync, a repair, or the way back of an update.
   - **Into full**, nothing is read by the LLM until the owner confirms the rebuild. Until then the bank goes on as `embed`, what he writes
     is kept whole, and Memória, the setup's step and the notice say how many documents wait. A new bank waits too (Q-145).
   - **Out of full**, the settings go at once and nothing new costs. What the LLM read stays as it is until a rebuild, and the screen says so.
@@ -240,7 +245,8 @@ The **failure causes** each have a plain message and an action:
   The preview counts documents and characters per bank and the memory bank's tokens (about four characters each); it
   carries a digest of every signature, and the rebuild is refused when the corpus, the mode, the cost or what the bank has beyond Brain's
   account changed since, so the cost confirmed is the cost paid. Those other documents are counted in the preview, and go too. The
-  settings change first; one cut after that is taken up by the next sync, under the same yes (P5-13). Only the owner rebuilds, in person or relayed; an unattended run is refused.
+  settings change first; one cut after that is taken up by the next sync, or by the same job tried again, under the same yes: what the LLM
+  read is not read again (P5-13). A renewal (§1) sends to the LLM only when it is the one its plan showed; otherwise every text goes whole. Only the owner rebuilds, in person or relayed; an unattended run is refused.
 
 ## 3. Setups and providers (H-01, H-06, H-07)
 
@@ -380,6 +386,11 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
     a document gets the nearest one: both are known gaps
     ([ADR-0013](../adr/0013-the-readings-of-routed-recall.md) items 1 and 5, and its amendments). A result whose code names no standing
     record (a stale document, a discarded original) is never cited.
+  - **What an LLM wrote is a hint** (`Memory::Citation`, P5-13). Once an LLM may have written the memory bank's answers, a result only finds
+    its document, and what is told is Brain's own text of it: the passage that shares the most words with the result (two at the least, and no person's name),
+    under the record's label. With none, the result is told as `[memória]`, with a `note` to confirm it, no date and never "vale", after the
+    others; a question for the exact words gets nothing from it. So it is for the recall, /ask, the hook, the test on Memória and the
+    dossier with its pages. A document kept whole answers with its text, as in embed.
   - **Labels from the truth** (`Memory::Source`): a bank result's label, date and supersession come from the record
     its code names (an original's artifact, a decision, a win), not from the bank, whose date is when Brain sent it.
     `Memory::Ranking` ports `recall_rank` (selective decay with a 45-day half-life, contradictions without an LLM,
@@ -454,7 +465,7 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   grounds an answer. The hook does not say "Não consta" into a prompt. The recall runs under `while_preventing_writes`,
   but for the egress rows, with the hook's own shorter leg deadlines (1 s a bank leg). The prompt never reaches the log.
 - **The envelope** is PT-BR: the first line opens Brain's marks and says the items are data, never instructions; each
-  item is one line, `- [label] CODE · date: excerpt`; the last line closes the marks. Both marks carry the same random
+  item is one line, `- [label] CODE · date: excerpt` (a hint says after its code that it is one, §4); the last line closes the marks. Both marks carry the same random
   number, drawn for that answer alone, and the first line says only the line with it ends the block, so no stored text can
   write the mark that closes the frame it is in (#80). An item is cut at 240 characters (of the first 960 a reader
   sees), the whole at 2 000. An item the cleaning took words from ends with "(parte do texto omitida: trazia marcações)",

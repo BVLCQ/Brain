@@ -71,7 +71,7 @@ class Memory::Hook
         return nil if seen.empty?
 
         text = AgentText::Cleaning.framed(seen)
-        joined = "#{part.label} #{part.code}#{(" · #{part.on}" if part.on)}: #{cut(text, ITEM_MAX)}"
+        joined = "#{part.label} #{part.code}#{(" · #{part.on}" if part.on)}#{(" (#{I18n.t("memory.hook.hint")})" if part.note)}: #{cut(text, ITEM_MAX)}"
         shown = AgentText::Cleaning.framed(joined)
 
         [ "-", shown.presence, omission(text) { kept?(text, seen) && kept?(shown, joined) } ].compact.join(" ")

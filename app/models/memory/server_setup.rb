@@ -3,7 +3,7 @@
 # was canceled, memory in `none` and the extension off all leave a server set as it was.
 #
 # The runtime keeps it in its state file as it starts the server (`Memory::Runtime#start_server`): the parts the server runs by
-# itself, each with its provider and the hosts outside this computer, never a key nor an address. There may be more than one record:
+# itself, each with its provider and the hosts outside this computer, and the LLM with the models that read, never a key nor an address. There may be more than one record:
 # a start that met the container and did not end well leaves the old one beside the new, and either may be true. With no record of a
 # server that may be here, Brain does not know, and says so.
 class Memory::ServerSetup
@@ -15,7 +15,8 @@ class Memory::ServerSetup
     def record(setup)
       parts = Memory.provider ? PARTS.select { setup.runs?(it) } : []
       parts.to_h do |slot|
-        [ slot, { "provider" => setup.provider_of(slot), "hosts" => setup.leaves_machine?(slot) ? setup.hosts_of(slot) : [], "network" => setup.on_network?(slot) } ]
+        made = { "provider" => setup.provider_of(slot), "hosts" => setup.leaves_machine?(slot) ? setup.hosts_of(slot) : [], "network" => setup.on_network?(slot) }
+        [ slot, slot == "llm" ? made.merge("models" => Memory::Agreement.terms(setup)["models"]) : made ]
       end
     end
   end
@@ -37,7 +38,12 @@ class Memory::ServerSetup
 
   # The server is not the one his choice would create.
   def stale?
-    records.any? && records != [ self.class.record(@setup) ]
+    records.any? && !(records.one? && same?(records.first))
+  end
+
+  # Whether it reads with another LLM than the one he chooses now, or with none: what he says yes to is not what would read.
+  def another_llm?
+    records.any? { !same?(it.slice("llm"), self.class.record(@setup).slice("llm")) }
   end
 
   # What it still sends to a provider he does not choose for it now: all it sends, while memory is off for Brain.
@@ -54,6 +60,12 @@ class Memory::ServerSetup
 
   private
     def records = @state.made_with
+
+    # A record from before the models were in it says nothing of them.
+    def same?(record, chosen = self.class.record(@setup))
+      chosen = chosen.merge("llm" => chosen["llm"].except("models")) if chosen["llm"] && record["llm"] && !record["llm"].key?("models")
+      record == chosen
+    end
 
     def chosen
       @chosen ||= parts_of(self.class.record(@setup)).map { [ it.slot, it.hosts ] }

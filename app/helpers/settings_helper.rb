@@ -31,7 +31,7 @@ module SettingsHelper
     if cost.nil? then t("configurations.memory.mental_models.cost_unknown")
     elsif cost.zero? && count.positive? then t("configurations.memory.mental_models.cost_here")
     else
-      least = cost < 0.01 ? t("configurations.memory.mental_models.cost_least") : "US$ #{number_with_precision(cost, precision: 2, separator: ",")}"
+      least = cost < 0.01 ? t("configurations.memory.mental_models.cost_least") : "US$ #{number_with_precision(cost, precision: 2, separator: ",", delimiter: ".")}"
       t("configurations.memory.mental_models.cost", count:, cost: least)
     end
   end

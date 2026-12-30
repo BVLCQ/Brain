@@ -299,6 +299,66 @@ class Memory::RenewalTest < ActiveSupport::TestCase
     assert_empty ups
   end
 
+  # Proven in review: a plan that said "sem custo de LLM neste modo" sent every document to the LLM, once full mode was on.
+  test "sends every text whole when the mode, or the LLM, is not the one of the plan he said yes to" do
+    repair
+    run = renew
+    @machine.answer(/ compose .* pull /, false)
+    run.execute_now
+    full
+    @machine.answer(/ compose .* pull /, true)
+    acting_as(:owner) { run.retry }
+    run.reload.execute_now
+
+    assert run.reload.succeeded?, words_of(run)
+    assert_empty @new.llm_reads
+    assert_equal @stored, @new.banks["brain"][:documents].size + Memory::Document.where(bank: "knowledge", state: "stored").count
+    assert_match I18n.t("memory.bank_reading.in_short.full"), step(run, "send").message, "and leads him to the gate"
+    assert_equal I18n.t("memory.bank_reading.full", count: Memory::Document.where(bank: "memory").count), Memory::Reading.new.standing
+  end
+
+  test "sends every text whole when he changes the LLM while the renewal works" do
+    full
+    repair
+    run = renew
+    @machine.answer(/ compose .* pull /, ->(_) { full("openai").present? })
+    run.execute_now
+
+    assert run.reload.succeeded?, words_of(run)
+    assert_empty @new.llm_reads
+    assert_nil Memory::Agreement.current
+  end
+
+  test "sends everything to the LLM of the plan, once, and cut in the middle goes on from there" do
+    full
+    repair
+    run = renew
+    cut = true
+    come_up_as = ->(env) { cut && env["REQUEST_METHOD"] == "POST" && env["PATH_INFO"].include?("knowledge-banks") && @new.banks["brain"][:documents].size > 2 ? raise(Errno::ECONNREFUSED) : @new.call(env) }
+    @machine.answer(/ compose .* up /, ->(_) { @machine.calls.last.env["BRAIN_HINDSIGHT_IMAGE"] == PINNED && come_up && stub_request(:any, SERVER).to_rack(come_up_as) })
+    run.execute_now
+    ids = Memory::Corpus.new.documents.select { it.bank == "memory" }.map(&:id).sort
+    assert_equal "falhou", step(run.reload, "send").state, words_of(run)
+    assert_equal ids.index_with { 2 }, @new.llm_reads.tally.sort.to_h, "each extracted and consolidated"
+
+    cut = false
+    acting_as(:owner) { run.retry }
+    run.reload.execute_now
+    assert run.reload.succeeded?, words_of(run)
+    assert_equal ids.index_with { 2 }, @new.llm_reads.tally.sort.to_h
+    assert_equal @stored, Memory::Document.told.count
+    assert_nil Memory::Reading.new.standing
+  end
+
+  test "brings his yes back with the old memory, when the new version does not hold" do
+    full
+    acting_as(:owner) { Memory::Agreement.give(run: 1) }
+    repair
+    @machine.answer(/ compose .* up /, false)
+    renew.execute_now
+    assert Memory::Agreement.current.stands?
+  end
+
   test "is the owner's, never another voice's, in the job too" do
     run = renew
     %i[ agent unattended ].each do |who|
@@ -343,8 +403,12 @@ class Memory::RenewalTest < ActiveSupport::TestCase
       acting_as(:owner) { Run.start(:memory_repair) }.execute_now
     end
 
+    def full(provider = "anthropic")
+      acting_as(:owner) { MemorySetup.current.configure(mode: "full", slots: { "llm" => { "provider" => provider, "key" => "chave-demo-0513" } }) } # secret-scan: allow
+    end
+
     def renew
-      acting_as(:owner) { Run.start(:memory_renew) }
+      acting_as(:owner) { Memory::SetupJobs.update(way: :renewal) }
     end
 
     def memory_run(status, kind:, step: nil, message: "não respondeu")

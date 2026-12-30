@@ -14,6 +14,7 @@
             <span class="min-w-40 flex-1 break-words text-sm"><%= part.excerpt %></span>
             <%= record_code(part.code) %>
             <%= provenance_chip(part.label.to_s.delete_prefix("[").delete_suffix("]")) %>
+            <% if part.note %><span class="w-full text-xs text-muted" data-hint><%= part.note %></span><% end %>
           </li>
         <% end %>
       </ul>

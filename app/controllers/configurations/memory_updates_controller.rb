@@ -59,7 +59,7 @@ class Configurations::MemoryUpdatesController < Configurations::BaseController
     end
 
     def update_lines
-      stored = Memory::Document.where(state: "stored").group(:bank).count
+      stored = Memory::Document.told.where(state: "stored").group(:bank).count
 
       [
         Gate::Line.say("configurations.memory_updates.gates.exported_first",
@@ -81,6 +81,7 @@ class Configurations::MemoryUpdatesController < Configurations::BaseController
         Gate::Line.say("configurations.memory_updates.gates.renewal.sent",
           memory: preview.documents.fetch("memory", 0), knowledge: preview.documents.fetch("knowledge", 0), cost: preview.cost_label),
         (Gate::Line.say("memory.rebuild.cost_covers") if preview.cost_covers),
+        *Memory::Agreement.lines,
         if leaving.any?
           Gate::Line.say("configurations.memory_updates.gates.renewal.leaves", names: leaving.names)
         else

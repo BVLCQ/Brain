@@ -270,8 +270,17 @@ class Memory::Update
       restored = @provider.bank_documents("memory")
       raise Mismatch unless missing_from(restored, "memory").empty? && restored.size == journal.fetch("before")["memory"]
 
+      settle_bank
       delete_bank!(anchor)
       restored.size
+    end
+
+    # The bank comes back with the settings it had as it was exported, and he may have left full mode since: the LLM reads by his yes of
+    # now (Memory::Reading). The memory is back all the same if the server refuses them; the sync settles them before it sends anything.
+    def settle_bank
+      Memory::Reading.new(provider: @provider).settle
+    rescue Brain::Extensions::MemoryProvider::Unavailable => error
+      Rails.error.report(error, handled: true, context: { memory_update: true })
     end
 
     # (D3) The one place a bank is deleted from the memory server: a later reader must not find a second. The memory bank

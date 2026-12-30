@@ -105,14 +105,14 @@ class Memory::Renewal
     or_go_back { @runtime.check(name) }
   end
 
-  # --- 6. Everything again, read as the mode reads: the plan he said yes to had the cost. What a store leaves waiting, the usual sync
-  # takes up.
+  # --- 6. Everything again, by the LLM he said yes to, in that plan and at that cost, or by none. What a store leaves waiting, the usual
+  # sync takes up.
   def send_all
     start if @runtime.strayed?
     self.class.settle(@runtime)
-    report = Memory::Sync.new.refill
+    report = Memory::Sync.new.refill(agreed: @run.arguments["agreed"], run: @run.id)
     Memory::Sync.request_later if report.pending.positive?
-    Memory::SetupJobs.sync_report(report, kind: "memory_renew")
+    [ Memory::SetupJobs.sync_report(report, kind: "memory_renew"), Memory::Reading.new.in_short ].compact.join(" ")
   end
 
   private

@@ -38,7 +38,7 @@ class Memory::Sync
       elsif cost.nil? then I18n.t("memory.rebuild.cost_unknown")
       elsif cost.zero? && documents["memory"].to_i.positive? then I18n.t("memory.rebuild.cost_here")
       elsif cost.positive? && cost < 0.01 then I18n.t("memory.rebuild.cost_least")
-      else I18n.t("memory.rebuild.cost", cost: ActiveSupport::NumberHelper.number_to_rounded(cost, precision: 2, separator: ","))
+      else I18n.t("memory.rebuild.cost", cost: ActiveSupport::NumberHelper.number_to_rounded(cost, precision: 2, separator: ",", delimiter: "."))
       end
     end
 
@@ -123,26 +123,34 @@ class Memory::Sync
   end
 
   # Clears the banks and sends everything again (H-02), the memory bank with the settings of the mode. Only the owner rebuilds, and only
-  # what his preview showed: a corpus, a mode, a price or a bank that changed since then is refused, so the cost he confirmed is the
-  # cost he pays.
-  def rebuild(digest:)
+  # what his preview showed: a corpus, a mode, an LLM, a price or a bank that changed since then is refused, so the cost he confirmed is
+  # the cost he pays. The same job tried again goes on from where it was cut: what the LLM read under that yes is not read, nor paid, twice.
+  def rebuild(digest:, run: nil)
     refuse_rebuild
 
     taking_turns(wait: TURN_WAIT) do
-      strangers = or_say_nothing_was_done { @provider.respond_to?(:bank_documents) ? strangers_there : [] }
-      raise Brain::Error::Validation.new(I18n.t("memory.rebuild.stale"), field: "digest") unless digest == preview(strangers:).digest
+      next or_say_it_was_cut { catch_up } if agreed_in?(run)
 
-      start_over(strangers)
+      strangers = or_say_nothing_was_done { @provider.respond_to?(:bank_documents) ? strangers_there : [] }
+      if digest != preview(strangers:).digest || Memory::Agreement.spent?(run)
+        raise Brain::Error::Validation.new(I18n.t("memory.rebuild.stale"), field: "digest")
+      end
+
+      start_over(strangers, run:)
     end
     report.tap { it.pending.zero? ? self.class.in_step! : self.class.request_later }
   rescue Memory::Runtime::Lock::Busy
     raise Brain::Error::Validation.new(I18n.t("memory.rebuild.busy"), field: "digest")
   end
 
-  # Everything again into a memory started over (Memory::Renewal), whose plan had the cost he said yes to. Asked twice, what went is not
-  # sent, nor paid, again.
-  def refill
-    taking_turns(wait: TURN_WAIT) { reading.current == reading.wanted ? catch_up : start_over([]) }
+  # Everything again into a memory started over (Memory::Renewal), by the LLM only when it is the one its plan showed (`agreed`, its
+  # Memory::Agreement.terms); otherwise each text whole, and the page asks for his yes. Asked twice, what went is not sent, nor paid, again.
+  def refill(agreed: nil, run: nil)
+    taking_turns(wait: TURN_WAIT) do
+      if reading.wanted != reading.current && agreed_to?(agreed, run) then start_over([], run:)
+      else catch_up
+      end
+    end
     report
   rescue Unavailable => error
     Rails.error.report(error, handled: true, context: { memory_sync: true })
@@ -162,34 +170,42 @@ class Memory::Sync
   private
     attr_reader :corpus
 
-    def catch_up(reading = self.reading.current)
+    def catch_up(reading = self.reading.current, anothers: false)
       @reading = reading
       forget_anothers_models if Memory::Document.of_another.exists?
       @rows = Memory::Document.keyed
-      clear_marked
+      clear_marked(anothers:)
       settle_queued
       forget_removed
       send_pending
+      consolidate
     end
 
-    # The settings first, so a server that refuses them has lost nothing; consolidation waits, or the LLM would read what is about to go.
-    # Then his yes is written on every document's row, before any goes: a rebuild cut from here on is taken up by the next sync as what
-    # he said yes to, and one cut before it changed nothing.
-    def start_over(strangers)
+    # The settings first, so a server that refuses them has lost nothing. Then, in one write, his yes and a mark on every document the
+    # server has: what is to go goes before anything is stored, whoever takes it up. So a rebuild cut from here on is finished by the next
+    # sync, by the same yes, and one cut before it changed nothing.
+    def start_over(strangers, run:)
       wanted = reading.wanted
       or_say_nothing_was_done { reading.settle(wanted, consolidate: false) }
 
-      forget_anothers_models if Memory::Document.of_another.exists? || Memory::Document.untold?
-      take_stock if Memory::Document.untold?
-      mark_to_send(wanted)
-      strangers.each { @provider.forget(it, bank: "memory") }
-      Memory::Document.told.where.not(bank: "memory").or(Memory::Document.told.of_another).each { forget(it) }
-      mark_to_send(wanted)
-      catch_up(wanted)
+      or_say_it_was_cut do
+        forget_anothers_models if Memory::Document.of_another.exists? || Memory::Document.untold?
+        take_stock if Memory::Document.untold?
+        mark_to_clear(wanted, strangers, run)
+        catch_up(wanted, anothers: true)
+      end
+    end
+
+    def or_say_it_was_cut
+      yield
     rescue Unavailable => error
       self.class.request_later
       raise Brain::Error::Validation.new(I18n.t("memory.rebuild.cut", why: error.message), field: "digest")
     end
+
+    def agreed_to?(terms, run) = terms.present? && terms == Memory::Agreement.terms && !Memory::Agreement.spent?(run)
+
+    def agreed_in?(run) = reading.current == Memory::Reading::BY_LLM && Memory::Agreement.current.given_in?(run)
 
     def or_say_nothing_was_done
       yield
@@ -203,9 +219,9 @@ class Memory::Sync
       (@provider.bank_documents("memory") - Memory::Document.told.where(bank: "memory").pluck(:document_id)).sort
     end
 
-    # The corpus alone in embed, which costs no LLM; in full mode, the cost and so the models too.
+    # The corpus alone in embed, which costs no LLM; in full mode, which LLM reads and the cost too.
     def digest(cost, strangers)
-      parts = [ Memory.mode == "full" ? [ "full", cost&.to_s ] : nil, strangers.presence ].compact
+      parts = [ Memory.mode == "full" ? [ "full", Memory::Agreement.terms, cost&.to_s ] : nil, strangers.presence ].compact
       parts.any? ? Digest::SHA256.hexdigest(JSON.generate([ corpus.digest, *parts ])) : corpus.digest
     end
 
@@ -219,32 +235,32 @@ class Memory::Sync
       Memory::Runtime::Lock.new(machine.data_dir, LOCK).hold(&)
     end
 
-    # Another Brain's documents stay marked as its own until each is forgotten, so this goes again after.
-    def mark_to_send(reading)
-      unsent = { state: "failed", operation_id: nil, attempts: 0, retry_at: nil, last_error: nil, stored_at: nil }
-      ids = corpus.documents.select { it.bank == "memory" }.map(&:id)
-
+    # Another Brain's documents stay marked as its own until each is forgotten, so that nothing is asked of them (Memory.of_another?).
+    def mark_to_clear(reading, strangers, run)
       Memory::Document.transaction do
-        rows = Memory::Document.told.where(bank: "memory")
-        rows.where.not(id: Memory::Document.of_another).update_all(signature: Memory::Reading.sign(Memory::Document::TO_CLEAR, reading), **unsent)
-        missing = ids - rows.pluck(:document_id)
-        Memory::Document.insert_all!(missing.map { { bank: "memory", document_id: it, signature: Memory::Reading.sign(Memory::Document::CLEARED, reading), **unsent } }) if missing.any?
+        reading == Memory::Reading::BY_LLM ? Memory::Agreement.give(run:) : Memory::Agreement.withdraw
+        unsent = { operation_id: nil, attempts: 0, retry_at: nil, last_error: nil, stored_at: nil }
+
+        Memory::Document.told.where.not(id: Memory::Document.of_another).group_by(&:bank).each do |bank, rows|
+          signature = bank == "memory" ? Memory::Reading.sign(Memory::Document::TO_CLEAR, reading) : Memory::Document::TO_CLEAR
+          Memory::Document.where(id: rows).update_all(signature:, state: "failed", **unsent)
+        end
+        (strangers - Memory::Document.where(bank: "memory").pluck(:document_id)).each do
+          Memory::Document.create!(bank: "memory", document_id: it, signature: Memory::Reading.sign(Memory::Document::TO_CLEAR, reading), state: "failed")
+        end
       end
     end
 
-    # What a rebuild still has to take from the server goes before anything is stored, whoever takes it up. The row stays: it is his yes.
-    def clear_marked
-      wanted = corpus.documents.to_set { [ it.bank, it.id ] }
+    # One the server fails to forget stays marked, and waits as any other forget does; the rest go on.
+    def clear_marked(anothers:)
+      @rows.values.select { (it.to_clear? || (anothers && it.of_another?)) && !it.waiting? }.each { forget(it) }
+    end
 
-      @rows.values.select { it.to_clear? && wanted.include?([ it.bank, it.document_id ]) }.each do |row|
-        @provider.forget(row.document_id, bank: row.bank)
-        row.update!(signature: Memory::Reading.sign(Memory::Document::CLEARED, @reading))
-        @forgotten += 1
-      rescue Unavailable
-        raise
-      rescue StandardError => error
-        row.retry_forget_later(error.message)
-      end
+    # The LLM goes over what the bank has once nothing is there that is to leave it, with a batch to send or none.
+    def consolidate
+      return if @reading != Memory::Reading::BY_LLM || read_otherwise?("memory") || held? || another_llm?("memory")
+
+      reading.settle(@reading) unless Memory::Agreement.current.consolidating? || Memory::Document.to_go.any?
     end
 
     def refuse_rebuild
@@ -260,6 +276,8 @@ class Memory::Sync
         raise Brain::Error::Validation.new(I18n.t("memory.unfinished"), field: "mode")
       elsif reading.wanted == Memory::Reading::BY_LLM && !Credential.exists?(key: MemorySetup.credential_key("llm"))
         raise Brain::Error::Validation.new(I18n.t("memory.rebuild.no_key"), field: "mode")
+      elsif reading.wanted == Memory::Reading::BY_LLM && Memory::ServerSetup.new.another_llm?
+        raise Brain::Error::Validation.new(I18n.t("memory.rebuild.another_llm"), field: "mode")
       end
     end
 
@@ -303,7 +321,7 @@ class Memory::Sync
     # A removed document is forgotten once its queued store, if any, has settled, and not before a failed forget's wait.
     def forget_removed
       wanted = corpus.documents.to_set { [ it.bank, it.id ] }
-      removed = @rows.values.reject { wanted.include?([ it.bank, it.document_id ]) || it.state == "queued" || (it.state == "stored" && it.waiting?) }
+      removed = @rows.values.reject { wanted.include?([ it.bank, it.document_id ]) || it.state == "queued" || ((it.state == "stored" || it.to_clear?) && it.waiting?) }
 
       removed.each { forget(it) }
     rescue Unavailable => error
@@ -330,7 +348,7 @@ class Memory::Sync
 
       Brain::Extensions::MemoryProvider::BANKS.each do |bank|
         documents.fetch(bank, []).each_slice(BATCH_SIZE) do |batch|
-          return if (@held = held?) || read_otherwise?(bank)
+          return if (@held = held? || another_llm?(bank)) || read_otherwise?(bank)
 
           send_batch(bank, batch)
         end
@@ -341,6 +359,9 @@ class Memory::Sync
 
     def held? = Memory.withheld? || unfinished?
 
+    # What he said yes to is one LLM, and the server may still have another: a change of model whose apply failed.
+    def another_llm?(bank) = bank == "memory" && @reading == Memory::Reading::BY_LLM && Memory::ServerSetup.new.another_llm?
+
     def unfinished? = Memory::Runtime.new.unfinished?
 
     def pending
@@ -348,7 +369,10 @@ class Memory::Sync
     end
 
     def send_batch(bank, documents)
-      reading.settle(@reading) if bank == "memory"
+      if bank == "memory"
+        reading.settle(@reading)
+        Memory::Agreement.withdraw if @reading == Memory::Reading::WHOLE
+      end
       operations = @provider.store(documents, bank:)
 
       documents.each do |document|

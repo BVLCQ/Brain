@@ -19,6 +19,13 @@ module FakeMemory
     WebMock.enable!
     WebMock.disable_net_connect!
     WebMock.stub_request(:any, FakeHindsight::ROOT).to_rack(@hindsight ||= FakeHindsight.new)
+    # What an LLM answers of the keys: a fact one decision's text has, in other words, and one it made up of another.
+    WebMock.stub_request(:post, %r{/memories/recall\z}).with(body: /chaves/).to_return do
+      told = Decision.order(:id).first(2).zip([ nil, "Marina prometeu entregar as chaves novas na sexta." ]).map do |decision, invented|
+        { id: SecureRandom.uuid, text: invented || "Ficou decidido: #{decision.title}", type: "world", document_id: decision.code, tags: [], scores: { semantic: 0.9 } }
+      end
+      { status: 200, headers: { "content-type" => "application/json" }, body: { results: told }.to_json }
+    end
   end
 
   def self.start_over

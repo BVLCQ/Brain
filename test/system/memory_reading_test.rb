@@ -44,7 +44,8 @@ class MemoryReadingTest < ApplicationSystemTestCase
     within "[data-memory]" do
       assert_text "pessoa:marina-demo"
       assert_selector "li[data-excerpt=SRC-0901]", text: "marina-demo acertou o prazo"
-      assert_selector ".badge", text: /\[.+\]/
+      assert_selector "li[data-excerpt=SRC-0901] .badge", text: "[memória]"
+      assert_selector "li[data-excerpt=SRC-0901] [data-hint]"
       click_on "SRC-0901"
     end
 

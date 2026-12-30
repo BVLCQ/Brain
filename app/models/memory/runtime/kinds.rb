@@ -80,7 +80,7 @@ module Memory::Runtime::Kinds
     # nothing is wiped before the refusal. The model's refusals become the run's own failure words.
     define_job :memory_rebuild do
       step(:rebuild, idempotent: true) do
-        report = Memory::Sync.new.rebuild(digest: it.arguments["digest"])
+        report = Memory::Sync.new.rebuild(digest: it.arguments["digest"], run: it.id)
       rescue Brain::Error => error
         raise Run::Failure, error.message
       else

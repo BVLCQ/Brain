@@ -14,7 +14,8 @@
 #   original) is never cited. With nothing left in any leg, the answer is "Não consta", unless a leg could not be asked
 #   (Memory::Recall.no_answer).
 # - **Labels.** Every part carries its provenance label and its code; a bank part's label, date and supersession come
-#   from the record its code names, the truth, rather than from the bank.
+#   from the record its code names, the truth, rather than from the bank. What an LLM wrote in the memory bank is never told as the
+#   record's: the document's own text is, or it is a hint (Memory::Citation).
 # - **Deadlines.** Each provider leg runs inside its own deadline (Brain::Extensions.deadline): every wait of a call to
 #   the server (connect, write, each read) is a socket timeout of at most the time left, and no call starts after it,
 #   though a server dripping its answer can stretch one call past it. A leg that runs out of time, raises or breaks the
@@ -135,7 +136,7 @@ class Memory::Router
         queries(question).flat_map { recollections(provider, it, bank) }.uniq { [ it.code, it.excerpt ] }
       end
 
-      ranked(grounded(self.class.abstained(recollections)), bank)
+      ranked(cited(grounded(self.class.abstained(recollections)), question, bank), bank)
     end
 
     def queries(question)
@@ -157,21 +158,33 @@ class Memory::Router
       recollections.filter_map { |recollection| sources[Codes.parse(recollection.code)]&.then { [ recollection, it ] } }
     end
 
+    # Each with what is told of it. Two facts of one passage are the passage once.
+    def cited(pairs, question, bank)
+      cited = if bank == "memory"
+        Memory::Citation.of(pairs, literal: question.literal?)
+      else
+        pairs.map { |recollection, source| [ recollection, source, Memory::Citation.new(text: recollection.excerpt, prov: source.prov) ] }
+      end
+      cited.uniq { |_, source, citation| [ source.code, citation.text ] }
+    end
+
     # The ranking marks every result (its date, provenance, supersession); a leg with no score keeps the server's order,
     # which is its only measure of relevance, rather than be sorted by date, and its parts carry no made-up score.
-    def ranked(pairs, bank)
-      items = pairs.map do |recollection, source|
-        Memory::Ranking::Item.new(ref: source.code, text: recollection.excerpt, code: source.code, on: source.on,
-          score: recollection.score, prov: source.prov, fact_class: source.fact_class)
+    def ranked(cited, bank)
+      items = cited.map do |recollection, source, citation|
+        Memory::Ranking::Item.new(ref: source.code, text: citation.text, code: source.code, on: source.on,
+          score: recollection.score, prov: citation.prov, fact_class: source.fact_class)
       end
-      supersedes = pairs.filter_map { |_, source| [ source.code, source.superseded_by ] if source.superseded_by }.to_h
-      scored = self.class.scored?(pairs.map(&:first))
+      supersedes = cited.filter_map { |_, source| [ source.code, source.superseded_by ] if source.superseded_by }.to_h
+      scored = self.class.scored?(cited.map(&:first))
 
-      rank = Memory::Ranking.rank(items, supersedes:)
+      # A hint is ranked by itself, after the rest: what an LLM wrote contradicts nothing, or it would supersede a record.
+      hints, items_of_records = items.partition { it.prov == Memory::Citation::HINT }
+      rank = Memory::Ranking.rank(items_of_records, supersedes:) + hints.flat_map { Memory::Ranking.rank([ it ], supersedes:) }.sort_by { -it.score.to_f }
       rank = rank.sort_by { |ranked| items.index { it.equal?(ranked.item) } } unless scored
 
       rank.map do |ranked|
-        Memory::Recall::Part.new(leg: bank, code: ranked.item.code, label: "[#{ranked.prov}]", excerpt: excerpt(ranked.item.text),
+        Memory::Recall::Part.new(leg: bank, code: ranked.item.code, label: "[#{ranked.item.prov}]", excerpt: excerpt(ranked.item.text),
           score: (ranked.score if scored), on: ranked.on, status: ranked.status, superseded_by: ranked.superseded_by)
       end
     end

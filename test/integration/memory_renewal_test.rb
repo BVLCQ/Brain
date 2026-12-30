@@ -68,7 +68,12 @@ class MemoryRenewalPagesTest < ActionDispatch::IntegrationTest
     press_update
 
     assert_select "[data-gate-preview] li", text: /O texto deles sai desta máquina para “anthropic”/
+    assert_select "[data-gate-preview] li", text: /O LLM que lê é “?anthropic · claude-.*pede outro sim\./
+    [ I18n.t("memory.rebuild.cost_covers"), I18n.t("memory.agreement.from_then_on") ].each { |line| assert_select "[data-gate-preview] li", text: line }
     assert_select "[data-gate-preview] li", text: /Confira primeiro “anthropic” e a chave que você deu: um provedor que não responde, ou recusa a chave, também pode impedir/
+
+    accept
+    assert_equal Memory::Agreement.terms, Run.last.arguments["agreed"], "the job keeps the LLM of the plan"
   end
 
   test "asks again when the old server answers between the plan he read and his yes" do

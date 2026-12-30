@@ -15,14 +15,19 @@ class Memory::Recall
 
   # One part. `on` is the date its fact is as of, when Brain knows it; `status` marks a contradiction the ranking found
   # (`vale`, the standing value, or `supercedado`, with the code of what superseded it).
+  # A hint, which an LLM wrote (Memory::Citation), says so in its `note`, and stands for nothing: it has no date, and is never
+  # the standing value.
   Part = Data.define(:leg, :code, :label, :excerpt, :score, :on, :status, :superseded_by) do
     def initialize(leg:, code:, label:, excerpt:, score: nil, on: nil, status: nil, superseded_by: nil)
-      super
+      hint = label == Memory::Reflection::LABEL
+      super(leg:, code:, label:, excerpt:, score:, on: (on unless hint), status: (status unless hint && superseded_by.nil?), superseded_by:)
     end
+
+    def note = (I18n.t("memory.recall.hint", code:) if label == Memory::Reflection::LABEL)
 
     def as_json(*)
       { "leg" => leg, "code" => code, "label" => label, "excerpt" => excerpt, "on" => on&.iso8601, "status" => status,
-        "superseded_by" => superseded_by }
+        "superseded_by" => superseded_by, "note" => note }.tap { it.delete("note") if note.nil? }
     end
   end
 

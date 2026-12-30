@@ -120,6 +120,31 @@
       "screenshot": "p5-13-6-chave-ligada"
     },
     {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "fill": "[data-recall-test-question] input[name=pergunta]",
+      "value": "como ficou a entrega das chaves novas da padaria?"
+    },
+    {
+      "click": "[data-recall-test-question] [data-command=memory-recall-test]"
+    },
+    {
+      "wait_for": "[data-recall-parts] [data-hint]"
+    },
+    {
+      "expect_text": "é pista, não fato"
+    },
+    {
+      "screenshot": "p5-13-9-o-que-o-llm-escreveu-e-pista"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "[data-mental-models=on]"
+    },
+    {
       "click": "[data-memory-mode=embed] [data-command=memory-mode]"
     },
     {

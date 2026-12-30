@@ -86,13 +86,14 @@ class Memory::SetupJobs
     end
 
     # The server's Atualizar (P5-10g, spec/05 §1): the update's job, started only where there is one (`available!`),
-    # by the way its server allows (`way_to_update`), one memory job at a time. The command's gate (P5-10h) asks both
+    # by the way its server allows (`way_to_update`), one memory job at a time. The renewal keeps the LLM its plan showed him, if any:
+    # what he says yes to is that one's reading. The command's gate (P5-10h) asks both
     # before its own transaction — no call leaves the machine inside one (Outbound) — and names the way it found.
     def update(way: nil)
       available!
       way ||= way_to_update
       refuse_when_busy
-      Run.start(way == :renewal ? :memory_renew : :memory_update)
+      way == :renewal ? Run.start(:memory_renew, arguments: { "agreed" => Memory::Agreement.terms }.compact) : Run.start(:memory_update)
     end
 
     # The update, with a server that answers; the renewal, with one too old to start (#406). One that does not answer and nobody tried to

@@ -184,6 +184,21 @@ class Memory::UpdateTest < ActiveSupport::TestCase
     assert_requested :post, %r{knowledge-banks/brain-knowledge/ingest}, times: 2
   end
 
+  test "gives a bank that came back the settings of now, not those of the export" do
+    acting_as(:owner) do
+      MemorySetup.current.configure(mode: "full", slots: { "llm" => { "provider" => "anthropic", "key" => "chave-demo-0513" } }) # secret-scan: allow
+      Memory::Sync.new.then { |sync| sync.rebuild(digest: sync.preview(strangers: sync.strangers).digest) }
+    end
+    2.times { Memory::Sync.new.run }
+    swap_a_document_on_recreate
+    swap = @machine.on_run
+    @machine.on_run = ->(call) { swap.call(call).tap { MemorySetup.current.update!(mode: "embed") if call.line.match?(/ compose .* up /) } }
+    run = start.tap(&:execute_now)
+
+    assert_equal "falhou", run.reload.status
+    assert_equal [ "chunks", false, false ], @hindsight.banks["brain"][:config].values_at("retain_extraction_mode", "enable_auto_consolidation", "enable_observations")
+  end
+
   test "names the embeddings provider when the restore fails on it" do
     recreate_fails
     @hindsight.fail_next_import!("embeddings: connection refused by the provider")

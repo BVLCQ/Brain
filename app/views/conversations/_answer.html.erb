@@ -36,6 +36,7 @@
                   <% end %>
                 </div>
                 <p class="b-theirs-box text-sm"><%= Gate::Line::Marks.visible(part["excerpt"].to_s) %></p>
+                <% if part["note"] %><p class="text-xs text-muted" data-hint><%= part["note"] %></p><% end %>
               </li>
             <% end %>
           </ul>
