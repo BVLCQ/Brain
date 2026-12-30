@@ -1,0 +1,13 @@
+<%# The switch of the mental models (P5-13, spec/05 §6), in Modo while the mode is full: what they are, what they cost and what the
+    switch does not do. The cost is the model's (Memory::ReadingCost), for the pages the catalog has today. Key: M. %>
+<div class="flex flex-col gap-2 rounded-box border border-base-300 p-3" data-mental-models="<%= setup.mental_models ? "on" : "off" %>">
+  <div class="flex items-center gap-2">
+    <%= hotkey_button_to settings_memory_mental_models_path, { method: :patch, params: { enabled: (!setup.mental_models).to_s },
+      class: "toggle toggle-sm shrink-0", form: { class: "contents" }, role: "switch", aria: { checked: setup.mental_models, label: t(".label") } },
+      key: "m", data: { command: "memory-mental-models" } do %><% end %>
+    <span class="font-semibold" aria-hidden="true"><%= t(".label") %></span>
+  </div>
+  <p class="text-sm text-muted"><%= t(".what") %></p>
+  <p class="text-sm text-muted" data-mental-models-cost><%= memory_pages_cost(setup) %></p>
+  <p class="text-sm text-muted"><%= setup.mental_models ? t(".when_on") : t(".when_off") %></p>
+</div>

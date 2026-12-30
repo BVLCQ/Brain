@@ -152,6 +152,7 @@ Rails.application.routes.draw do
       # goes as the live job.
       resource :mode, only: :update, path: "modo", controller: "memory_modes"
       resource :provider, only: :update, path: "provedor", controller: "memory_providers"
+      resource :mental_models, only: :update, path: "modelos-mentais", controller: "memory_mental_models"
       # The banks' and server's own acts, and the cards that read on their own (P5-10b): the sync asked now, the
       # rebuild the dialog confirmed (its preview is the frame beside the buttons), the repair the diagnose names, and
       # the update the gate confirmed (P5-10h), whose ticket binds the two images and the counts. The Bancos and

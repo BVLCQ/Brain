@@ -70,6 +70,7 @@ module CommandControls
     # the form is), and the update's is the gate's dialog over the screen (its button on the Servidor card).
     "memory.mode_set" => "/configuracoes/memoria", "memory.provider_set" => "/configuracoes/memoria",
     "memory.slot_test" => "/configuracoes/memoria",
+    "memory.mental_models_set" => -> { full_memory; "/configuracoes/memoria" },
     "memory.sync" => "/configuracoes/memoria",
     "memory.rebuild" => "/configuracoes/memoria/reconstrucao", "memory.repair" => "/configuracoes/memoria",
     "memory.update" => "/configuracoes/memoria",

@@ -274,7 +274,7 @@ Its three ways are `d` (Descrever), `s` (Subir um arquivo) and `f` (Fazer à mã
 `r` (Continuar, whose `c` is the tree's here).
 
 Memória (P5-10a, P5-10b, P5-10h, the owner's pick C) has `s` (Sincronizar agora), `r` (Reconstruir…, which opens the
-preview whose Reconstruir is mouse-only), `p` (Reparar) and `u` (Atualizar, which opens its gate, whose Aceitar is `a`
+preview whose Reconstruir is mouse-only), `p` (Reparar), `m` (Modelos mentais, the switch, in full mode only, P5-13) and `u` (Atualizar, which opens its gate, whose Aceitar is `a`
 while the dialog is open; the pick showed `a`, and §1's rule moved it, #203); each part's Testar and Trocar stay per
 row. The live job's card it embeds keeps its `t`, `c` and `x`.
 

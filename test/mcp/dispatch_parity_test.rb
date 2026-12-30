@@ -124,7 +124,7 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     "sources.repos_fetch" => -> { Extension.find_or_create_by!(name: "git_repos") { it.version = "1.0.0" }.update!(enabled: true) },
     # Reflect and the mental models run in full mode only (P5-07), on the fake Hindsight, whose pages outlive the rolled
     # back faces: the catalog is synced first, so both faces' sync keeps what the other met.
-    "memory.reflect" => -> { full_memory }, "memory.models_list" => -> { full_memory(synced: true) },
+    "memory.mental_models_set" => -> { full_memory }, "memory.reflect" => -> { full_memory }, "memory.models_list" => -> { full_memory(synced: true) },
     "memory.models_sync" => -> { full_memory(synced: true) }, "memory.model_show" => -> { full_memory(synced: true) },
     "memory.models_refresh" => -> { full_memory(synced: true) },
     # The memory server's update (P5-10h) starts only where there is one to make: the state naming another image,

@@ -8,9 +8,10 @@ module FullMemory
   SERVER = %r{\Ahttp://127\.0\.0\.1:8890/}
 
   def full_memory(synced: false)
-    extensions(:hindsight).update!(enabled: true)
+    extensions(:hindsight).reload.update!(enabled: true)
     @full_memory_server ||= FakeHindsight.new.tap { stub_request(:any, SERVER).to_rack(it) }
-    MemorySetup.current.update!(mode: "full", mental_models: true)
+    MemorySetup.current.update!(mode: "full", providers: { "llm" => "anthropic" }, mental_models: true)
+    Credential.find_or_create_by!(key: "memory.llm") { it.value = "chave-demo-0530" } # secret-scan: allow
 
     if synced && !@full_memory_synced
       acting_as(:owner) { Memory::MentalModels.new.sync }

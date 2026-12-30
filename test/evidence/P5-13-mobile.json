@@ -1,0 +1,159 @@
+{
+  "name": "P5-13-mobile",
+  "description": "Memória from embed to full mode: what has to be sent again and its cost before the yes, the switch of the mental models off and on, and the way back.",
+  "seed": "In the checkout, after bin/rails demo:reset, serve the head with `ruby test/evidence/P5-13-server.rb 3212`: the tests' fake Hindsight and fake machine inside the server, so no memory server, container or LM Studio is reached. It starts the memory over in embed with every document sent, so start it again before each capture. The key typed is made up.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "turbo-frame#memory_bancos [data-memory-bank=memory]"
+    },
+    {
+      "click": "[data-memory-full] summary"
+    },
+    {
+      "select": "[data-memory-full] select",
+      "value": "anthropic"
+    },
+    {
+      "fill": "[data-memory-full] input[type=password]",
+      "value": "chave-demo-0001"
+    },
+    {
+      "expect_text": "Ligar não manda nada ao LLM para guardar"
+    },
+    {
+      "screenshot": "p5-13-1-escolher-completo"
+    },
+    {
+      "click": "[data-memory-full] [data-command=memory-mode]"
+    },
+    {
+      "wait_for": "[data-memory-mode=full] .badge"
+    },
+    {
+      "wait_for": "[data-memory-reading]"
+    },
+    {
+      "expect_text": "ainda estão guardados com o texto inteiro, como no embed"
+    },
+    {
+      "screenshot": "p5-13-2-completo-sem-o-sim"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "[data-memory-reading]"
+    },
+    {
+      "click": "[data-memory-rebuild] summary"
+    },
+    {
+      "wait_for": "turbo-frame#memory_rebuild_preview [data-memory-rebuild-cost]"
+    },
+    {
+      "expect_text": "O LLM lê cada um dos documentos da memória"
+    },
+    {
+      "expect_text": "custo estimado"
+    },
+    {
+      "screenshot": "p5-13-3-o-que-vai-de-novo-e-quanto-custa"
+    },
+    {
+      "click": "[data-command=memory-rebuild-confirm]"
+    },
+    {
+      "wait_for": "dialog[open] [data-command=gate-submit]"
+    },
+    {
+      "screenshot": "p5-13-4-o-sim"
+    },
+    {
+      "click": "dialog[open] [data-command=gate-submit]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open]",
+      "state": "hidden"
+    },
+    {
+      "wait_for": "turbo-frame#memory_bancos [data-memory-bank=memory]"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "[data-mental-models=off]"
+    },
+    {
+      "wait_for": "turbo-frame#memory_bancos [data-memory-bank=memory]"
+    },
+    {
+      "wait_for": "[data-memory-reading]",
+      "state": "hidden"
+    },
+    {
+      "screenshot": "p5-13-5-completo-chave-desligada"
+    },
+    {
+      "click": "[data-command=memory-mental-models]"
+    },
+    {
+      "wait_for": "[data-mental-models=on]"
+    },
+    {
+      "expect_text": "Modelos mentais ligados"
+    },
+    {
+      "screenshot": "p5-13-6-chave-ligada"
+    },
+    {
+      "click": "[data-memory-mode=embed] [data-command=memory-mode]"
+    },
+    {
+      "wait_for": "[data-memory-mode=embed] .badge"
+    },
+    {
+      "wait_for": "[data-memory-reading]"
+    },
+    {
+      "expect_text": "Os modelos mentais foram desligados"
+    },
+    {
+      "expect_text": "ainda estão como o LLM os leu no modo completo"
+    },
+    {
+      "screenshot": "p5-13-7-volta-para-embed"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "[data-memory-reading]"
+    },
+    {
+      "click": "[data-memory-rebuild] summary"
+    },
+    {
+      "wait_for": "turbo-frame#memory_rebuild_preview [data-memory-rebuild-cost]"
+    },
+    {
+      "expect_text": "sem custo de LLM neste modo"
+    },
+    {
+      "screenshot": "p5-13-8-mandar-tudo-inteiro"
+    }
+  ]
+}

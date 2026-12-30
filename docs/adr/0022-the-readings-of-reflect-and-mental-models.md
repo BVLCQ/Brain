@@ -20,6 +20,9 @@ the server writes spends his LLM key. No screen pick has a place for them yet (`
    mode, kept while a change leaves it out, turned off when the mode leaves full. Its control is the Memória screen's
    (P5-10): until then no surface reaches the switch, as none reaches the mode itself. Reads (the list, a page, reflect)
    need full mode, not the switch, as Brain 2's `list`, `show` and `reflect` did.
+   - Since P5-13b the control is there: a switch in Memória's Modo, shown in full mode, and the command `memory.mental_models_set`, the
+     owner's or his words relayed. Turning it on writes nothing. Turning it off, or leaving full, leaves the pages on the server: they
+     show again when full mode is back, until a sync that no longer names them.
    - *Fallback:* no switch, with full mode alone opening the models; or a settings command for it before P5-10.
 2. **Sync and refresh are owner acts, recorded on the setup.** Brain 2's owner ran them; here the owner in person or
    relayed may, an agent alone is sent to the gate (`gate_required`) and an unattended run refused, judged before

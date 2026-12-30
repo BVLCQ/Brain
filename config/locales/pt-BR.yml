@@ -4234,6 +4234,7 @@ pt-BR:
       memory:
         ask: "uma pergunta feita fica no fio da conversa; para tirar o texto, o dono apaga a conversa inteira"
         mode_set: "ligar o modo completo com outro provedor para o LLM, com outra chave ou com outro endereço próprio, apaga a chave que havia, e ela não volta (H-06); o provedor dos embeddings, dado junto, faz o mesmo com a chave dele. Para voltar, cole-a de novo"
+        mental_models_set: "a chave volta com um clique; uma página que o LLM escreveu enquanto ela estava ligada, e o que custou, não se desfazem"
         provider_set: "trocar o provedor, o endereço próprio ou a chave, apaga a chave anterior, e ela não volta (H-06): para voltar, cole-a de novo"
         models_sync: "um modelo mental apagado leva a página que o servidor escreveu; a próxima sincronização o cria de novo, e uma atualização escreve a página outra vez"
         models_refresh: "a página reescrita substitui a anterior, e o que o LLM custou não volta"
@@ -4404,6 +4405,7 @@ pt-BR:
         models_sync: "Só no modo completo, com os modelos mentais ligados: cria os modelos do catálogo que o servidor não tem e apaga os que saíram dele (um projeto fechado). É do dono: um agente só repassa a fala dele."
         models_refresh: "Só no modo completo, com os modelos mentais ligados: pede ao servidor que escreva de novo a página dos modelos nomeados (sem nomes, de todos), o que usa a chave do LLM. É do dono: um agente só repassa a fala dele."
         mode_set: "Muda o modo da memória (nenhuma, embed ou completo); no completo, com o provedor do LLM e a chave dele. O provedor dos embeddings pode vir junto, com a chave dele, e tem de ser da nuvem num Mac com processador Intel, onde os vetores locais são recusados. As chaves vão pelo stdin, nunca por flag, cada uma numa linha que começa pelo nome dela: secret=… para o LLM, embeddings_secret=… para os embeddings; uma linha sem nome é recusada. Escolher um provedor na nuvem é o consentimento (P-10). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele."
+        mental_models_set: "Liga ou desliga (enabled) os modelos mentais, as páginas de “Leitura atual” que o LLM da memória escreve com a chave do dono. Só liga no modo completo, e sair dele os desliga. Ligar não escreve nada: abre models_sync e models_refresh. É do dono: um agente só repassa a fala dele."
         provider_set: "Muda o provedor de um slot (llm, embeddings, reranker, decider), com o modelo e a chave dele — a chave vai pelo stdin, nunca por flag. Trocar apaga a chave anterior (H-06). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele."
         slot_test: "Faz a prova de um slot da memória num job ao vivo: o servidor responde onde o slot tem um (o decisor não passa por ele), e roda a prova que o slot realmente tem. Um slot que o modo não roda é recusado. Um job de memória por vez. É do dono: um agente só repassa a fala dele."
         sync: "Sincroniza os bancos agora: envia o que mudou (pela assinatura do conteúdo) e apaga o que saiu, num job ao vivo com a memória ligada. É do dono: um agente só repassa a fala dele."
@@ -5288,6 +5290,17 @@ pt-BR:
         change_consent: "Escolher é o seu de acordo (fica em Privacidade)."
         change_not_running: "Esta parte não roda no modo %{mode}: enquanto for assim, nada dela sai."
         change_apply: "Trocar"
+      mental_models:
+        label: "Modelos mentais"
+        what: "Uma página para cada objetivo e projeto ativo, e para as pessoas mais presentes nos registros, que o LLM escreve com o que a memória guarda. Ela aparece como “Leitura atual” na tela de cada um."
+        cost:
+          one: "Hoje seria 1 página; escrever custa cerca de %{cost}, na sua chave. É uma estimativa: o gasto de verdade aparece no custo do mês."
+          other: "Hoje seriam %{count} páginas; escrever todas uma vez custa cerca de %{cost}, na sua chave. É uma estimativa: o gasto de verdade aparece no custo do mês."
+        cost_least: "menos de US$ 0,01"
+        cost_here: "Escrever não custa: o LLM do endereço que você deu roda nesta máquina."
+        cost_unknown: "Cada página escrita usa a sua chave. O custo não foi estimado: não há preço medido para este modelo."
+        when_on: "Nada é escrito sozinho: peça ao seu agente para criar as páginas, ou para atualizá-las, cada uma no máximo uma vez por dia. Desligar para as duas coisas; as páginas já escritas continuam aparecendo, com a data."
+        when_off: "Ligar não gasta nada: abre a criação e a atualização das páginas, que você pede ao seu agente."
       server:
         "off": "desligada"
         "off_note": "o modo é nenhuma"
@@ -5340,11 +5353,16 @@ pt-BR:
       update:
         applying: "O servidor está sendo aplicado no job ao lado."
         llm_key_only_full: "A chave do LLM só entra no modo completo. Nada foi guardado."
+        pages_stay: "Os modelos mentais foram desligados: as páginas já escritas ficam no servidor, sem aparecer, e voltam a aparecer no modo completo."
         embeddings_key_of_whom: "Falta dizer de que provedor é a chave dos embeddings. Nada foi guardado."
         done:
-          none: "Memória no modo nenhuma: as respostas usam a busca, os documentos e os originais. %{server}"
-          embed: "Memória no modo embed. %{leaving} %{reading} %{job}"
+          none: "Memória no modo nenhuma: as respostas usam a busca, os documentos e os originais. %{pages} %{server}"
+          embed: "Memória no modo embed. %{leaving} %{reading} %{pages} %{job}"
           full: "Modo completo ligado com %{provider}. %{leaving} %{reading} %{job}"
+    memory_mental_models:
+      update:
+        "on": "Modelos mentais ligados. Nada foi escrito ainda: peça ao seu agente para criar as páginas."
+        "off": "Modelos mentais desligados: nenhuma página é criada nem atualizada. As já escritas continuam aparecendo, com a data."
     memory_providers:
       update:
         done: "%{slot}: provedor %{provider}. %{leaving} %{job}"

@@ -370,6 +370,14 @@ Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as 
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: `ref` (texto, obrigatório)
 
+### `brain_memory.mental_models_set`
+
+Liga ou desliga (enabled) os modelos mentais, as páginas de “Leitura atual” que o LLM da memória escreve com a chave do dono. Só liga no modo completo, e sair dele os desliga. Ligar não escreve nada: abre models_sync e models_refresh. É do dono: um agente só repassa a fala dele.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
+- Parâmetros: `enabled` (sim ou não, obrigatório)
+
 ### `brain_memory.mode_set`
 
 Muda o modo da memória (nenhuma, embed ou completo); no completo, com o provedor do LLM e a chave dele. O provedor dos embeddings pode vir junto, com a chave dele, e tem de ser da nuvem num Mac com processador Intel, onde os vetores locais são recusados. As chaves vão pelo stdin, nunca por flag, cada uma numa linha que começa pelo nome dela: secret=… para o LLM, embeddings_secret=… para os embeddings; uma linha sem nome é recusada. Escolher um provedor na nuvem é o consentimento (P-10). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele.

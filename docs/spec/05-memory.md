@@ -514,7 +514,8 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
     create is never touched. `memory.models_refresh` (`POST /memoria/modelos/atualizacao`, `ids` optional) asks the
     server to write the named pages again, or every `mm-` page; a model it does not hold is refused before any is asked.
     Both need the owner's switch, `MemorySetup#mental_models` (off by default, full mode only, off again when the mode
-    leaves full; set through `MemorySetup#configure`), and are owner acts: the owner in person or relayed, an agent alone
+    leaves full; `memory.mental_models_set`, the switch in Memória's Modo, with what the pages cost to write once; turned off, or
+    off with full mode, the pages written stay on the server), and are owner acts: the owner in person or relayed, an agent alone
     sent to the gate, an unattended run refused, before anything is sent. They change only the server's derived pages,
     so their events (`memory_setup_mental_models_synced`, `_refreshed`, with the ids) sit on the setup.
   - Every one of these commands is JSON only (406 otherwise), like recall. The wire is Brain 2's, audited on Hindsight

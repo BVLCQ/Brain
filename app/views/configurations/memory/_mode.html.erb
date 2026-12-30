@@ -81,5 +81,9 @@
         </div>
       <% end %>
     </div>
+
+    <% if Memory.reflecting? && !return_to %>
+      <%= render "configurations/memory/mental_models", setup: %>
+    <% end %>
   </div>
 </section>

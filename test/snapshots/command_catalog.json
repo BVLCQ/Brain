@@ -2505,6 +2505,41 @@
       "ui": "é a leitura que os agentes pedem sobre uma pessoa, um objetivo, um projeto ou uma decisão: as páginas desses registros já mostram cada parte"
     },
     {
+      "name": "memory.mental_models_set",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/configuracoes/memoria/modelos-mentais",
+      "summary": "Liga ou desliga (enabled) os modelos mentais, as páginas de “Leitura atual” que o LLM da memória escreve com a chave do dono. Só liga no modo completo, e sair dele os desliga. Ligar não escreve nada: abre models_sync e models_refresh. É do dono: um agente só repassa a fala dele.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "gate_required",
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "a chave volta com um clique; uma página que o LLM escreveu enquanto ela estava ligada, e o que custou, não se desfazem",
+      "example": {
+        "enabled": true
+      },
+      "ui": true
+    },
+    {
       "name": "memory.mode_set",
       "owner": "core",
       "method": "PATCH",

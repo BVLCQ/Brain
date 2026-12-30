@@ -23,6 +23,19 @@ module SettingsHelper
       data: { secret: state }
   end
 
+  # What the pages of the mental models cost to write once, for as many as the records have subjects today (Memory::ReadingCost).
+  def memory_pages_cost(setup)
+    count = Memory::MentalModels.new(setup:).catalog.size
+    cost = Memory::ReadingCost.new(setup:).of_pages(count)
+
+    if cost.nil? then t("configurations.memory.mental_models.cost_unknown")
+    elsif cost.zero? && count.positive? then t("configurations.memory.mental_models.cost_here")
+    else
+      least = cost < 0.01 ? t("configurations.memory.mental_models.cost_least") : "US$ #{number_with_precision(cost, precision: 2, separator: ",")}"
+      t("configurations.memory.mental_models.cost", count:, cost: least)
+    end
+  end
+
   # A memory provider's name in a part's line: the words of one of this computer are the part's own, as the decider's local
   # runs on another program than the vectors'.
   def memory_provider_label(slot, name, default: name)

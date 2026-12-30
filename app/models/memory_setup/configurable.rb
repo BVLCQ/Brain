@@ -57,7 +57,7 @@ module MemorySetup::Configurable
     target.mental_models = target.mode == "full" && (mental_models.nil? ? self.mental_models : mental_models == true)
     refuse_invalid(target)
     refuse_unsafe(target, keys)
-    refuse_full_without_llm_key(target, keys, switched)
+    refuse_full_without_llm_key(target, keys, switched) unless mental_models == false && mode.nil? && slots.empty?
     refuse_local_decider(target) unless restored_local_decider?(choices)
     refuse_untyped_consent(target, switched, consent)
 

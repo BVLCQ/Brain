@@ -80,6 +80,26 @@ class MemoryScreenTest < ApplicationSystemTestCase
     assert_no_text "chave-sistema-teste-0007"
   end
 
+  # P5-13b: the switch by its key and by its press, and the way out of full mode, which turns it off.
+  test "turns the mental models on by the key and off by the press, and they go with full mode" do
+    acting_as(:owner) { MemorySetup.current.configure(mode: "full", slots: { llm: { provider: "anthropic", key: "chave-sistema-teste-0010" } }) } # secret-scan: allow
+    visit settings_memory_path
+    assert_selector "[data-mental-models=off]", text: "Ligar não gasta nada"
+
+    page.send_keys("m")
+    assert_selector "[data-mental-models=on] [role=switch][aria-checked=true]"
+    assert_text "Modelos mentais ligados"
+
+    find("[data-mental-models] [role=switch]").click
+    assert_selector "[data-mental-models=off] [role=switch][aria-checked=false]"
+
+    find("[data-mental-models] [role=switch]").click
+    assert_selector "[data-mental-models=on]"
+    click_button "Usar embed"
+    assert_text "Os modelos mentais foram desligados"
+    assert_no_selector "[data-mental-models]"
+  end
+
   test "says, before a slot's provider is changed, that the previous key never comes back (H-06)" do
     acting_as(:owner) { MemorySetup.current.configure(mode: "full", slots: { llm: { provider: "anthropic", key: "chave-anthropic-antes-0008" } }) }
     visit settings_memory_path

@@ -17,6 +17,7 @@ module OnePress
     **%w[ _devices _pairing _steps _switch _turn_on ].to_h { [ "configurations/phones/#{it}", "with a phone's way alone, whose words PhonesPageTest finds marked when the extension is somebody else's" ] },
     "layouts/_demo_band" => "only in the demo, where nothing is his; it has Brain's words alone (SetupDemoTest)",
     "gates/_dialog" => "each line of every gate is a Gate::Line (GateLinesTest); GatesTest puts hostile texts through it",
+    "configurations/memory/_mental_models" => "only in full mode: it has Brain's words and numbers alone (MemoryFullModeTest)",
     "configurations/memory_rebuilds/show" => "the rebuild's preview, read into the dialog's Turbo Frame; MemoryScreenTest opens it, and GatesTest posts the gate"
   }.freeze
 
