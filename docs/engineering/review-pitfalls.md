@@ -922,3 +922,5 @@ runs the three probes before the push.
 280. **A state change that must not undo another process's has its condition in the `UPDATE`**, never a read followed by `update!`.
 281. **"No fault of X stops this" is about each question asked of X**, the ones of the gate and of the page too, and a class that does not load is a
      `ScriptError`, not a `StandardError`.
+282. **A test that stands on another system reads everything inside the stand-in.** A lazy answer (`@names ||= …`) read after `on_a_mac` had ended asked
+     the system that runs the tests: green on a Mac, and red on the CI's Linux.
