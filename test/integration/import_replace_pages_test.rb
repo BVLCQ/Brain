@@ -11,6 +11,12 @@ class ImportReplacePagesTest < ActionDispatch::IntegrationTest
 
   setup { get dev_session_path }
 
+  test "is not kept waiting by this Brain's memory being sent again, as nothing comes into it" do
+    Run.create!(kind: "memory_rebuild", status: Run::STATUSES[:queued], presence: "owner", actor_kind: "owner", arguments: {})
+    open_gate
+    assert_equal I18n.t("imports.replace.replaces"), gate_lines_shown.first
+  end
+
   test "says that all of it is replaced and how to go back, then makes it, follows it, reports it and offers the way back" do
     get PAGE
     assert_select "[data-import-replaces]", text: /Este fica guardado, e você pode voltar para ele/

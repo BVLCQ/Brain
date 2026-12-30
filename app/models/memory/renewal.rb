@@ -110,7 +110,7 @@ class Memory::Renewal
   def send_all
     start if @runtime.strayed?
     self.class.settle(@runtime)
-    report = Memory::Sync.new.refill(agreed: (@run.arguments["agreed"] unless Brain2::Import.since?(@run)), run: @run.id)
+    report = Memory::Sync.new.refill(agreed: (@run.arguments["agreed"] unless Brain2::Import.since?(@run.created_at)), run: @run.id)
     Memory::Sync.request_later if report.pending.positive?
     [ Memory::SetupJobs.sync_report(report, kind: "memory_renew"), Memory::Reading.new.in_short ].compact.join(" ")
   end

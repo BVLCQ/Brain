@@ -55,6 +55,17 @@ module Switching
     end
   end
 
+  # The memory given by an extension that is not Brain's own, `soro`, of this provider. Answers the registry to put back.
+  def use_memory_of(provider)
+    official = Brain::Extensions.registry
+    turn_off "hindsight" if Brain::Extensions.on?("hindsight")
+    registry = Brain::Extensions::Registry.new.tap { Brain::Extensions::Loader.new(it).load(Rails.root.join(Brain::Extensions::OFFICIAL)) }
+    manifest = Brain::Extensions::Manifest.parse("name" => "soro", "version" => "1.0.0", "requires_brain" => ">=3.0 <4", "capabilities" => [ "memory.recall" ])
+    Brain::Extensions::Points.new(registry, registry.add(manifest)).memory_provider(:soro, provider:)
+    Extension.create!(name: "soro", version: "1.0.0", enabled: true)
+    official.tap { Brain::Extensions.registry = registry }
+  end
+
   # A run of the kind waiting in the queue, as far as anybody can tell.
   def queue(kind)
     run = Run.create!(kind:, status: Run::STATUSES[:queued], presence: "owner", actor_kind: "owner", arguments: {})

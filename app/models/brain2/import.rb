@@ -68,8 +68,8 @@ class Brain2::Import
 
     def at_work? = Run.at_work(KIND).present?
 
-    # Whether what this job was started for is older than the last import, which may have come while it was cut.
-    def since?(run) = !!imported_run&.updated_at&.after?(run.created_at)
+    # Whether a Brain 2 came into this one after that moment: what he read and agreed to until then has none of it.
+    def since?(moment) = !!brought_at&.after?(moment)
 
     # The memory being sent again by his yes to a cost, which is not of what the import brings (`bring`).
     def remaking = (I18n.t("imports.refusals.remaking") if Run.at_work(Memory::Runtime::Kinds::REMAKES))
@@ -132,6 +132,9 @@ class Brain2::Import
     def room_for(bytes) = (bytes * 1.1).ceil + 50.megabytes
 
     private
+      # When his records came. The run is written again after that (`compare`), and a report from before this was kept has only that.
+      def brought_at = imported_run&.then { |run| run.arguments.dig("report", "brought_at")&.then { Time.iso8601(it) } || run.updated_at }
+
       def imported_run = Run.where(kind: KIND).where("json_extract(arguments, '$.report') IS NOT NULL").order(id: :desc).first
       def entry = (Brain::Extensions.slots(:instance_import).first unless Demo.for_show?)
 
@@ -162,7 +165,7 @@ class Brain2::Import
       Journal.of(@run).keep do
         importer.bring(@run.arguments["folder"], fingerprint: @run.arguments["fingerprint"]) do |result|
           Memory::Agreement.withdraw
-          @run.record_import(Report.of(result, folder: File.basename(@run.arguments["folder"])))
+          @run.record_import(Report.of(result, folder: File.basename(@run.arguments["folder"])).merge("brought_at" => Time.current.iso8601(6)))
         end
       end
     end

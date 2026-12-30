@@ -167,6 +167,15 @@ class Memory::Sync
     corpus.documents.select { it.bank == "knowledge" }.each_slice(BATCH_SIZE) { send_batch("knowledge", it) }
   end
 
+  # How many documents of each bank the server is not known to have as they are now: those to send, and those it is still storing.
+  def missing
+    return {} unless @provider
+
+    rows = Memory::Document.keyed
+    corpus.documents.reject { |document| rows[[ document.bank, document.id ]]&.then { it.state == "stored" && it.text_signature == document.signature && !it.of_another? } }
+      .group_by(&:bank).transform_values(&:size)
+  end
+
   # What this did, and what is still missing, by Brain's own record: before it ran, all that is missing.
   def report
     Report.new(sent: @sent, confirmed: @confirmed, forgotten: @forgotten, pending: pending_count, skipped: corpus.skipped, held: @held)
@@ -265,7 +274,8 @@ class Memory::Sync
     def consolidate
       return if @reading != Memory::Reading::BY_LLM || read_otherwise?("memory") || held? || another_llm?("memory")
 
-      reading.settle(@reading) unless Memory::Agreement.current.consolidating? || Memory::Document.to_go.any?
+      agreement = Memory::Agreement.current
+      reading.settle(@reading) unless agreement.nil? || agreement.consolidating? || Memory::Document.to_go.any?
     end
 
     def refuse_rebuild
@@ -404,8 +414,7 @@ class Memory::Sync
 
     def pending_count
       if @provider
-        rows, wanted = Memory::Document.keyed, corpus.documents.index_by { [ it.bank, it.id ] }
-        wanted.count { |key, document| rows[key]&.then { it.state == "stored" && it.text_signature == document.signature && !it.of_another? } != true } + (rows.keys - wanted.keys).size
+        missing.values.sum + (Memory::Document.keyed.keys - corpus.documents.map { [ it.bank, it.id ] }).size
       else
         0
       end

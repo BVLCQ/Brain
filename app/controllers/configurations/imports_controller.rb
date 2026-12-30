@@ -84,8 +84,9 @@ class Configurations::ImportsController < Configurations::BaseController
       flash[:brain2_folder] = typed if typed.bytesize <= 1.kilobyte
     end
 
+    # A memory being sent again is in the way only of an import into this very Brain (Brain2::Import.define).
     def refuse_when_busy
-      busy = Brain2::Import.busy
+      busy = Brain2::Import.busy || (Brain2::Import.remaking unless replaces?)
       raise Brain::Error::Validation.new(busy, field: "folder") if busy
     end
 

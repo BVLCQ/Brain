@@ -34,7 +34,7 @@
       "wait_for": "dialog[open] [data-command=gate-submit]"
     },
     {
-      "expect_text": "Só uma importação do Brain 2 pede outro sim"
+      "expect_text": "Uma importação do Brain 2 também pede outro sim"
     },
     {
       "screenshot": "p9-03d-1-sim-de-antes"

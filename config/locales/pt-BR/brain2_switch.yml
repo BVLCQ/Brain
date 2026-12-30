@@ -98,6 +98,7 @@ pt-BR:
       memory: "A memória deste Brain fica como está, e o Brain 2 volta a usar a dele, que a troca não tocou."
       memory_rebuilding: "A deste Brain está sendo refeita agora, e isso vai até o fim."
       memory_read: "O que entrar neste Brain depois da volta o LLM continua lendo, pelo sim que você já deu ao custo. Para parar, saia do modo completo, em Memória."
+      memory_unseen: "O Brain não conseguiu ver como está a memória deste Brain. A volta não depende disso."
       not_there: "O Brain 2 não fica sabendo do que você fez aqui depois da importação."
       again: "Usar o Brain 3 faz a troca de novo, quando você quiser."
     # One agent, by name, and why the job leaves it as it is.
@@ -172,6 +173,7 @@ pt-BR:
         waits: "A memória deste Brain é feita só do que está nele. Esta troca não é um sim ao custo do LLM: para guardar, ele só lê os seus documentos depois de outro sim, com o custo antes, em Memória."
         read: "A memória deste Brain é feita só do que está nele. A troca pede só o que ainda falta nela, que o LLM lê pelo sim que você já deu ao custo. Nada é mandado nem pago duas vezes."
         kept: "A memória deste Brain é feita só do que está nele. A troca pede só o que ainda falta nela, e nada é mandado duas vezes."
+        unseen: "O Brain não conseguiu ver como está a memória deste Brain. A troca não depende disso e não pede nada a ela."
       step:
         "off": "A memória deste Brain está desligada, e não há nada a refazer. Você a liga em Memória, quando quiser."
         unprovided: "Nenhuma extensão de memória está ligada neste Brain, e não há nada a refazer."
@@ -181,23 +183,24 @@ pt-BR:
         read: "A memória já tem tudo o que está neste Brain. Nada foi mandado nem pago de novo."
         kept: "A memória já tem tudo o que está neste Brain. Nada foi mandado de novo."
       missing:
-        read:
-          one: "1 documento ainda não está na memória, ou ela ainda o está guardando. O Brain já pediu o que falta, e a troca não espera por isso. O LLM o lê pelo sim que você já deu ao custo."
-          other: "%{count} documentos ainda não estão na memória, ou ela ainda os está guardando. O Brain já pediu o que falta, e a troca não espera por isso. O LLM os lê pelo sim que você já deu ao custo."
-        kept:
+        sent:
           one: "1 documento ainda não está na memória, ou ela ainda o está guardando. O Brain já pediu o que falta, e a troca não espera por isso."
           other: "%{count} documentos ainda não estão na memória, ou ela ainda os está guardando. O Brain já pediu o que falta, e a troca não espera por isso."
+        read:
+          one: "O LLM lê 1 documento, pelo sim que você já deu ao custo."
+          other: "O LLM lê %{count} documentos, pelo sim que você já deu ao custo."
       documents:
         one: "1 documento"
         other: "%{count} documentos"
       page:
+        unseen: "O Brain não conseguiu ver como está a memória deste Brain. O motivo costuma ser a extensão que a guarda: confira em Configurações › Extensões. Os registros estão todos aqui."
         "off": "A memória deste Brain está desligada: ele responde só pelos registros."
         unprovided: "Nenhuma extensão de memória está ligada neste Brain: ele responde só pelos registros."
         rebuilding: "A memória deste Brain está sendo refeita agora."
         untold: "O Brain não sabe o que o servidor de memória dele tem, e não pergunta nada a ele. Para resolver, use “Reconstruir…”, em Memória."
         waits: "A memória deste Brain espera o seu sim. Para guardar, o LLM só lê os seus documentos depois que você vir o custo em “Reconstruir…”, em Memória, e confirmar. Até lá, eles ficam guardados com o texto inteiro."
       held: "A memória não recebe nada agora. %{problem} O conserto está em Memória. Nada se perde: o que falta vai sozinho depois."
-      unseen: "O Brain não conseguiu ver agora como está a memória dele. Confira em Memória. Os registros estão todos aqui."
+      unseen: "O Brain não conseguiu ver agora como está a memória deste Brain. Confira em Extensões e em Memória. Os registros estão todos aqui."
     notes:
       wrote_after: "O Brain 2 parou, mas gravou algo depois do seu sim. Isso ficou só na pasta dele: se fizer falta, volte e importe de novo."
       back_already: "O Brain 2 já tinha voltado. Faltava só o que ficou guardado aqui."

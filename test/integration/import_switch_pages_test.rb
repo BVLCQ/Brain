@@ -447,6 +447,21 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     assert_equal [ @before, 0 ], [ @machine.picture, jobs.count ]
   end
 
+  test "with a memory whose extension is broken the page opens, says so, and goes back on his yes" do
+    import_brain2
+    switch!(start_switch.tap { skip_the_copy(it) })
+    official = use_memory_of("Soro::Sumiu")
+    visit
+    assert_select "[data-switch-memory=unseen]", text: /confira em Configurações › Extensões/
+    assert_select "[data-switch-memory] + a", 0, "Memória asks the same extension"
+    press :delete
+    assert_includes shown, I18n.t("brain2_switch.way_back.memory_unseen")
+    confirm :delete
+    assert_equal "concluido", go_back!(jobs.last).status
+  ensure
+    Brain::Extensions.registry = official if official
+  end
+
   test "a memory that changed after he read the gate, either way, asks him again" do
     import_brain2
     on = -> { acting_as(:owner) { Extension.turn_on("hindsight") } }

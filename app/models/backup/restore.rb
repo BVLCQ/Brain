@@ -97,6 +97,9 @@ class Backup::Restore
       end
     end
 
+    # Whether this database took the place of another after `moment`, by a restore or an import.
+    def since?(moment) = Event.where(action: "restore_applied").exists?(created_at: moment..)
+
     # The date, in words, of the oldest copy a restore since `moment` put in place, or nil when none did. What went out after it,
     # to somewhere Brain does not see, is there and is not on record here. An import is of no copy (Brain2::Import.came_since).
     def came_back_from(since:)

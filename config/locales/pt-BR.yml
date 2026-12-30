@@ -636,8 +636,9 @@ pt-BR:
     # What a gate says beside the cost, for a yes to the LLM (Memory::Agreement).
     agreement:
       llm: "O LLM que lê é %{llm}. Trocar de provedor, de endereço ou de modelo pede outro sim."
-      from_then_on: "O sim vale também para o que vem depois: tudo o que você escrever ou mandar para o Brain o LLM lê assim que chega, e cada leitura é paga com a sua chave. Só uma importação do Brain 2 pede outro sim. Para parar, saia do modo completo."
-      from_then_on_here: "O sim vale também para o que vem depois: tudo o que você escrever ou mandar para o Brain o LLM lê assim que chega. Só uma importação do Brain 2 pede outro sim. Para parar, saia do modo completo."
+      from_then_on: "O sim vale também para o que vem depois: tudo o que você escrever ou mandar para o Brain o LLM lê assim que chega, e cada leitura é paga com a sua chave. Para parar, saia do modo completo."
+      from_then_on_here: "O sim vale também para o que vem depois: tudo o que você escrever ou mandar para o Brain o LLM lê assim que chega. Para parar, saia do modo completo."
+      importing: "Uma importação do Brain 2 também pede outro sim."
     rebuild:
       no_cost: "sem custo de LLM neste modo"
       cost: "custo estimado: US$ %{cost}"

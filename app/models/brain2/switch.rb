@@ -47,7 +47,7 @@ class Brain2::Switch
       refuse :kept_unread if aside.unread?
       refuse :folder_gone unless File.directory?(aside.folder)
 
-      WayBack.new(aside, Brain2::Agents.new(aside.folder).homeward(aside), Brain2::Names.new(aside.folder).homeward(aside), Remembering.new.state)
+      WayBack.new(aside, Brain2::Agents.new(aside.folder).homeward(aside), Brain2::Names.new(aside.folder).homeward(aside), Remembering.new)
     end
 
     def start(plan) = launch(KIND, "folder" => plan.folder, "fingerprint" => plan.fingerprint, "agents" => plan.agent_files, "names" => plan.names_found)

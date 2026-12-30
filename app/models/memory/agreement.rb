@@ -8,8 +8,8 @@
 # then, ended (`failed`), to say which jobs have had theirs: one of those tried again buys nothing more.
 #
 # It is a row beside those of the documents, as UNTOLD is: with them it goes away with the server's memory, comes back with it (Memory::Renewal) and
-# goes along in a restore, but never from one Brain to another (Memory::Document.take_over). An older Brain takes it for a document he
-# removed, and forgets it. His act itself is in the job's event and in the gate's approval.
+# goes along in a restore, but never from one Brain to another (Memory::Document.take_over). One that ended meanwhile comes back from no saved copy
+# (`over?`). An older Brain takes it for a document he removed, and forgets it. His act itself is in the job's event and in the gate's approval.
 class Memory::Agreement
   class << self
     # The LLM that reads in the setup in force, or nil in a mode with none.
@@ -26,11 +26,13 @@ class Memory::Agreement
       [ name, terms["models"].values.compact.uniq.to_sentence.presence ].compact.join(" · ")
     end
 
-    # What a gate that asks for it says of it, beside the cost: which LLM, and that what he writes from then on is read, and paid, too.
+    # What a gate that asks for it says of it, beside the cost: which LLM, that what he writes from then on is read, and paid, too, and, to
+    # one who may still bring a Brain 2, that this one ends it.
     def lines(setup = MemorySetup.current)
       if (terms = terms(setup))
         [ Gate::Line.say("memory.agreement.llm", llm: named(terms)),
-          setup.leaves_machine?("llm") ? Gate::Line.say("memory.agreement.from_then_on") : Gate::Line.say("memory.agreement.from_then_on_here") ]
+          setup.leaves_machine?("llm") ? Gate::Line.say("memory.agreement.from_then_on") : Gate::Line.say("memory.agreement.from_then_on_here"),
+          (Gate::Line.say("memory.agreement.importing") if Brain2::Import.importer) ].compact
       else
         []
       end
@@ -46,6 +48,14 @@ class Memory::Agreement
     def withdraw = Memory::Document.where(Memory::Document::AGREED).update_all(state: "failed")
 
     def current = last&.then { it unless it.ended? }
+
+    # Whether a yes in a saved copy of the rows ended after the copy was made: this Brain's own row says so of the same job, a Brain 2 came
+    # after it, or this database took the place of the one it was given in and has no word of it.
+    def over?(saved)
+      jobs, given = JSON.parse(saved["signature"])["jobs"], Memory::Document.attribute_types["stored_at"].deserialize(saved["stored_at"])
+      own = last&.then { it if (jobs - it.jobs).empty? }
+      !!own&.ended? || Brain2::Import.since?(given) || (own.nil? && Backup::Restore.since?(given))
+    end
 
     # Whether the yes of this job was given, and ended.
     def spent?(run) = !!last&.then { it.jobs.include?(run) && (it.ended? || !it.given_in?(run)) }
@@ -71,5 +81,6 @@ class Memory::Agreement
 
   def consolidating? = @row.state == "stored"
 
-  def consolidating! = (@row.update!(state: "stored") unless consolidating?)
+  # Only of the yes that was read, while it stands: another process may have ended it since.
+  def consolidating! = Memory::Document.where(Memory::Document::AGREED).where(state: "queued", signature: @row.signature).update_all(state: "stored")
 end

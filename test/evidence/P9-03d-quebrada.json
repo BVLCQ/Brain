@@ -1,0 +1,44 @@
+{
+  "name": "P9-03d-quebrada",
+  "description": "This Brain's memory given by an extension whose provider fails at every question (P9-03d): the page and the way back's gate say that it could not be seen, and the way back is offered.",
+  "seed": "After P9-03d-parada.json: the server stopped, the copy of extensions/hindsight's provider in the scratch app folder made to raise at `respond_to?`, the server started again, and the text evidencia-p9-03d-quebrada in launch-code.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/session/new?code=evidencia-p9-03d-quebrada"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar/troca"
+    },
+    {
+      "wait_for": "[data-switch-memory=unseen]"
+    },
+    {
+      "expect_text": "confira em Configurações › Extensões"
+    },
+    {
+      "screenshot": "p9-03d-12-quebrada"
+    },
+    {
+      "click": "[data-command=brain2-back]"
+    },
+    {
+      "wait_for": "dialog[open] [data-gate-preview]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "A volta não depende disso"
+    },
+    {
+      "click": "dialog[open] [data-gate-preview] :text('A volta não depende disso') >> nth=-1"
+    },
+    {
+      "screenshot": "p9-03d-13-quebrada-portao"
+    }
+  ]
+}

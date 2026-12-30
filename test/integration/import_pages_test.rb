@@ -202,6 +202,15 @@ class ImportPagesTest < ActionDispatch::IntegrationTest
     assert_empty runs
   end
 
+  test "while the memory is being sent again, refuses before the gate, and not after his yes" do
+    Run.create!(kind: "memory_rebuild", status: Run::STATUSES[:queued], presence: "owner", actor_kind: "owner", arguments: {})
+    post PAGE, params: { brain2_folder: @folder.to_s }, headers: STREAM
+    assert_response :unprocessable_entity
+    assert_select "input[name='gate[ticket]']", 0
+    assert_select "[role=alert]", text: I18n.t("imports.refusals.remaking")
+    assert_empty runs
+  end
+
   test "tells one that stopped and one the computer cut, and leaves the way to begin again" do
     open_gate
     confirm

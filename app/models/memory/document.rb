@@ -46,11 +46,13 @@ class Memory::Document < ApplicationRecord
 
   # Another database's account of the server, in place of this one's: a restore changes Brain's databases and not the server,
   # so what the server holds is what the Brain that was there says (Backup::Restore::Outcome). With `another`, that Brain is another one:
-  # none of its documents is this one's, but for those this one had stored itself and nobody changed since, nor is his yes to that one.
+  # none of its documents is this one's, but for those this one had stored itself and nobody changed since, nor is his yes to that one. Whatever
+  # copy the rows come from, a yes that ended meanwhile is written back ended.
   def self.take_over(rows, another: false)
     transaction do
       rows = rows.reject { it["document_id"] == AGREED[:document_id] } if another
       rows = keyed.then { |own| rows.map { it["document_id"] == UNTOLD[:document_id] ? it : whose(it, own[it.values_at("bank", "document_id")]) } } if another
+      rows = rows.map { it["document_id"] == AGREED[:document_id] && Memory::Agreement.over?(it) ? it.merge("state" => "failed") : it }
       delete_all
       insert_all!(rows) if rows.any?
     end

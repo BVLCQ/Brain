@@ -226,7 +226,7 @@ The **failure causes** each have a plain message and an action:
   - Brain keeps how each document was read in its row's signature (`:full` at the end), so a restore and an import carry it.
   - **His yes is one record** (`Memory::Agreement`): the LLM it is for (provider, address, the models that extract and consolidate) and the job
     it was given in. Every sender asks it. With another LLM in the setup, or still in the server, nothing is read, and the page names both. It covers what he
-    writes or sends to Brain after it, which the gate says, and ends with the first text kept whole, or with an import of a Brain 2, whose cost he had not seen (P9-03d). It never goes from one Brain to another.
+    writes or sends to Brain after it, which the gate says, and ends with the first text kept whole, or with an import of a Brain 2, whose cost he had not seen (P9-03d); the gate says the second while an importer is on. One that ended stays ended when a saved copy of Brain's account of the server is written back (a renewal's way back, a restore). It never goes from one Brain to another.
   - **Nothing he agreed to delete is read.** What is to leave the bank is a row until it is gone, and while there is one the LLM does not
     consolidate, whoever settles the bank: the sync, a repair, or the way back of an update.
   - **Into full**, nothing is read by the LLM until the owner confirms the rebuild. Until then the bank goes on as `embed`, what he writes

@@ -38,6 +38,9 @@ class RenewalWorld
     (store.banks.values.flat_map { it[:documents].keys } - [ PROBE ]).size + store.knowledge_banks.values.sum(&:size)
   end
 
+  # What the LLM read, on whichever volumes.
+  def llm_reads = @stores.values.flat_map(&:llm_reads)
+
   def call(env)
     strike(:asked) { alive? ? @stores[container[:volume]].call(env) : raise(Errno::ECONNREFUSED) }.then { it == TIMED_OUT ? raise(Net::ReadTimeout) : it }
   end

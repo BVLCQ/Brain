@@ -19,7 +19,7 @@
     <% standing.left.each do |finding| %><p data-switch-left><%= t(".left", agent: finding.place.name, why: t(finding.left, scope: "brain2_switch.agents.why")) %></p><% end %>
     <% if (memory = standing.memory) %>
       <p data-switch-memory="<%= standing.memory_state %>"><%= memory %></p>
-      <%= hotkey_link_to t(".memory_open"), settings_memory_path(anchor: "memory-bancos"), key: "m", class: "btn btn-sm justify-self-start" %>
+      <%= hotkey_link_to t(".memory_open"), settings_memory_path(anchor: "memory-bancos"), key: "m", class: "btn btn-sm justify-self-start" unless standing.memory_state == :unseen %>
     <% end %>
     <p data-switch-auto-sync><%= if !standing.auto_sync? then t(".auto_sync_off") elsif state.in?(%w[ returned again ]) then t(".both") else t(".auto_sync_on") end %></p>
   </div>

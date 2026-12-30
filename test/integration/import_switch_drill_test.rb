@@ -42,6 +42,7 @@ class ImportSwitchDrillTest < ActionDispatch::IntegrationTest
     switched = sums
     assert_equal [ 3, 0, "brain", "brain", "Brain" ], [ was, switched ].map { |now| now.keys.grep(/LaunchAgents\/.*segundo-cerebro/).size } + names
     assert_not_includes switched["crontab"], "segundo-cerebro"
+    assert_equal [ 1, 1, 0 ], [ copies, told("set_aside"), told("put_back") ], "a copy of this Brain is in his folder, and Histórico has the switch"
     assert_empty @memory.llm_reads
     page "alone"
     assert_select "[data-switch-memory=waits] + a[href='/configuracoes/memoria#memory-bancos']", text: "Abrir Memória"
@@ -56,6 +57,7 @@ class ImportSwitchDrillTest < ActionDispatch::IntegrationTest
 
     back = act(:delete, SWITCH)
     assert_equal %w[ feito feito feito feito feito ], back.steps.map(&:state), back.steps.filter_map(&:message).to_s
+    assert_equal [ 1, 1, 1 ], [ copies, told("set_aside"), told("put_back") ]
     assert_equal was, sums, "routines, crontab, agents, icons and the command, byte for byte"
     assert_equal [ "brain3", "brain3", "Brain 3" ], names
     assert_not AutoSync::Settings.current.enabled?
@@ -115,6 +117,10 @@ class ImportSwitchDrillTest < ActionDispatch::IntegrationTest
       files = @harness_machine.tree.transform_values { |bytes, mode| bytes == :folder ? :folder : [ Digest::SHA256.hexdigest(bytes), mode ] }
       { **files, "loaded" => @machine.loaded.sort, "crontab" => @machine.crontab, "links" => @machine.names.select { |_, what| what.is_a?(String) } }
     end
+
+    # The copies in his folder, each with its database, and how many times Histórico has the act.
+    def copies = Pathname(folder.path).glob("**/*.sqlite3").size
+    def told(act) = Event.where(action: "run_brain2_#{act}").count
 
     def names = [ *Harness.order(:slug).map(&:server_name), Brain::AppName.at(@health_machine.data_dir) ]
     def records = [ Task, Decision, Win, Original, Artifact, Person, Goal ].to_h { |model| [ model.name, model.order(:id).map { it.attributes.except("updated_at") } ] }

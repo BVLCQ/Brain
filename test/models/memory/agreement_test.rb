@@ -232,6 +232,66 @@ class Memory::AgreementTest < ActiveSupport::TestCase
     assert_nil Memory::Agreement.last
   end
 
+  # As the rows are in the runtime's file (a renewal's way back) and in a kept Brain's database (a restore).
+  { "a file" => :iso8601.to_proc, "a database" => ->(at) { at.strftime("%Y-%m-%d %H:%M:%S.%6N") } }.each do |where, written|
+    test "comes back from a saved copy as it was, and one that ended meanwhile comes back ended, whichever way it did: #{where}" do
+      freeze_time
+      mode "full"
+      Memory::Agreement.give(run: 7)
+      rows = Memory::Document.order(:id).map { |row| row.attributes.except("id").merge("stored_at" => row.stored_at&.utc&.then(&written)) }
+      stands = -> { Memory::Document.take_over(rows).then { Memory::Agreement.current.present? } }
+      restore = ->(at) { Event.create!(action: "restore_applied", eventable_type: "Backup::Restore", prov: "sistema", occurred_on: Current.today, presence: "system", actor_kind: "system", particulars: {}, created_at: at) }
+
+      Memory::Document.delete_all
+      restore.(1.minute.ago)
+      assert stands.call, "nothing ended it"
+
+      Memory::Agreement.withdraw
+      assert_not stands.call, "this Brain says that it ended"
+      assert Memory::Agreement.spent?(7)
+      Memory::Document.where(Memory::Document::AGREED).update_all(signature: JSON.generate("terms" => Memory::Agreement.terms, "jobs" => [ 6 ]))
+      assert stands.call, "what ended was another"
+
+      { 1.minute.from_now => false, 1.minute.ago => true }.each do |brought, stood|
+        Memory::Document.delete_all
+        import = Run.create!(kind: Brain2::Import::KIND, status: Run::STATUSES[:succeeded], presence: "owner", actor_kind: "owner", arguments: { "report" => { "brought_at" => brought.iso8601(6) } })
+        assert_equal stood, stands.call, "a Brain 2 that came at #{brought}"
+        import.delete
+      end
+
+      Memory::Document.delete_all
+      restore.(1.minute.from_now)
+      assert_not stands.call, "this database took the place of the one it was given in"
+      Memory::Document.delete_all
+      Memory::Agreement.give(run: 7)
+      assert stands.call, "and has it still"
+    end
+  end
+
+  test "ends where another process ended it, and only the yes that was read is marked" do
+    mode "full"
+    Memory::Agreement.give(run: 7)
+    seen = Memory::Agreement.current
+    Memory::Agreement.withdraw
+    seen.consolidating!
+    assert_not Memory::Agreement.current
+
+    Memory::Agreement.give(run: 8)
+    seen.consolidating!
+    assert_not Memory::Agreement.current.consolidating?
+    Memory::Agreement.current.consolidating!
+    assert Memory::Agreement.current.consolidating?
+  end
+
+  test "says that an import of a Brain 2 ends it to who may bring one, and to nobody else" do
+    mode "full"
+    said = -> { Memory::Agreement.lines.map(&:to_s) }
+    acting_as(:owner) { Extension.turn_on("brain2_import") }
+    assert_equal I18n.t("memory.agreement.importing"), said.call.last
+    acting_as(:owner) { Extension.find_by!(name: "brain2_import").turn_off }
+    assert_equal I18n.t("memory.agreement.from_then_on"), said.call.last
+  end
+
   test "asks again after an older Brain, which knows no mark, sent a text whole" do
     read_by_llm
     Memory::Document.find_by!(document_id: "DEC-0903").then { it.update!(signature: Memory::Reading.text_of(it.signature)) }

@@ -201,7 +201,7 @@ fallback.
     models that extract and consolidate, and the job it was given in. Another of these, a **model of the same vendor** too since the
     cost is another, asks again; a new key, another price of the same model or the model of the reflections does not. It covers
     what he writes or sends to Brain after it, as the gate says, and ends with the first text kept whole, or with an import of a Brain 2
-    (P9-03d, [ADR-0036](0036-the-switch-from-brain-2.md) item 25: until then it covered an import too). So he may leave full mode and
+    (P9-03d, [ADR-0036](0036-the-switch-from-brain-2.md) item 25: until then it covered an import too), and an ended one comes back from no saved copy of the rows. So he may leave full mode and
     come back with nothing written, and pay nothing.
     - *Fallback:* it ends as he leaves full mode, and coming back always costs a rebuild.
 30. **A job does what its plan said.** A renewal keeps the LLM of the plan he confirmed, or none; when that is not what stands as it sends,
