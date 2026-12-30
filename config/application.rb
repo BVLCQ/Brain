@@ -60,6 +60,10 @@ module Brain
     # files outside ApplicationController, so with neither session nor token. Baixar streams through
     # Documents::DownloadsController, and nothing builds a blob URL.
     config.active_storage.draw_routes = false
+    # Brain makes no variant and reads no picture's measures, so no image or video library opens a file of the owner's (P10-01a).
+    config.active_storage.variant_processor = :disabled
+    config.active_storage.analyzers = []
+    config.active_storage.previewers = []
 
     # The bakery-demo preview signs its demo owner in on arrival (Q-09 A). Only the preview's environment sets
     # BRAIN_PREVIEW=1; without it, a run of any environment has no such switch.

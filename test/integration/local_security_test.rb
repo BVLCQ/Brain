@@ -103,6 +103,11 @@ class LocalSecurityTest < ActionDispatch::IntegrationTest
     scripts.each { assert_equal nonce, it["nonce"], it.to_html }
   end
 
+  # They would start a program of this computer on whatever arrives, and nothing in Brain reads what they find.
+  test "opens no file of the owner's with an image, PDF or video library as it is kept" do
+    assert_equal [ :disabled, [], [] ], [ ActiveStorage.variant_processor, ActiveStorage.analyzers, ActiveStorage.previewers ]
+  end
+
   test "sends frame-ancestors 'none' on every response" do
     get "/up"
     assert_frame_ancestors_none

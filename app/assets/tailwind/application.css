@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @source not "../../../vendor/daisyui";
 @plugin "../../../vendor/daisyui/daisyui.mjs" { themes: false; }
+/*! daisyUI | MIT License | https://daisyui.com */
 @import "./themes.css";      /* the ONLY file with raw colours */
 @import "./tokens.css";      /* @theme: type scale, fonts, semantic aliases; no raw colours */
 @import "./brain.css";       /* @layer components: the b-* layer and Brain's daisyUI tuning */
