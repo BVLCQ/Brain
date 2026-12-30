@@ -1,0 +1,18 @@
+{
+  "name": "fix-settings-news-mobile",
+  "description": "The menu of Configurações names Atualização e Novidades once; the page the version opens has that section marked, and Visão geral has one line for it.",
+  "seed": "bin/rails demo:reset, then start the server. It changes nothing.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/novidades"},
+    {"wait_for": "[data-settings-strip] a[aria-current=page]:has-text('Atualização e Novidades')"},
+    {"wait_for": "h2:has-text('Versão')"},
+    {"screenshot": "menu-novidades-celular"},
+    {"goto": "/configuracoes"},
+    {"wait_for": "li[data-setting=update]"},
+    {"screenshot": "menu-visao-geral-celular"}
+  ]
+}
