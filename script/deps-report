@@ -110,7 +110,7 @@ module DepsReport
 
     def capture(*cmd, ok:)
       out, err, status = Open3.capture3(*cmd)
-      raise "#{cmd.first} failed: #{err.lines.first}" unless ok.include?(status.exitstatus)
+      raise "#{cmd.first} failed: #{err.lines.last}" unless ok.include?(status.exitstatus)
 
       out
     end

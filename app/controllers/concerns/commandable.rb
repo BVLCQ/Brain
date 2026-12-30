@@ -341,9 +341,9 @@ module Commandable
       super
     end
 
-    # Every refusal has one shape (F-06). On the HTML face it is a page, after the forms and the redirects that know better, but
-    # for a refusing disk, which any page may meet. What only hides one is a fault: Rails reports it and answers 500, and so it
-    # does with any Brain::Error raised to it.
+    # Every refusal has one shape (F-06). On the HTML face it is a word on the page he sent it from, or a page of its own, after the
+    # forms and the redirects that know better, but for a refusing disk, which any page may meet. What only hides one is a fault there:
+    # Rails reports it and answers 500, and so it does with any Brain::Error raised to it.
     def render_error(error)
       if request.format.json?
         render "commands/error", formats: :json, layout: false, locals: { error: }, status: error.status
@@ -351,6 +351,10 @@ module Commandable
         redirect_back_or_to root_path, status: :see_other, alert: error.message
       elsif @fault || performed?
         raise(@fault.nil? || @fault.is_a?(ActionView::Template::Error) ? error : @fault)
+      elsif !query_only? && request.accept.to_s.include?("turbo-stream")
+        # Turbo would draw the page in place of his, or nothing at all: his stays as it is, with what he wrote, and says why.
+        flash.now[:alert] = error.message
+        render turbo_stream: turbo_stream.append("toasts", partial: "layouts/shell/toast_items"), status: :unprocessable_content
       else
         status = REFUSAL_PAGES[error.code]
         render file: Rails.public_path.join("#{status}.html"), layout: false, content_type: "text/html", status:

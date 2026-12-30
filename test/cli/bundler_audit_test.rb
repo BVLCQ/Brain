@@ -79,6 +79,13 @@ class BundlerAuditTest < ActiveSupport::TestCase
     assert_match "NOT CHECKED", said
   end
 
+  test "asks of its own copy, wherever git was led by who calls" do
+    said, = audit '[ -n "$GIT_DIR$GIT_WORK_TREE$GIT_INDEX_FILE" ] && echo LED >&2; exit 128', at: @copy, "GIT_DIR" => "/x", "GIT_WORK_TREE" => "/x", "GIT_INDEX_FILE" => "/x/index"
+
+    assert_match "NOT CHECKED", said
+    assert_no_match "LED", said
+  end
+
   # git leaves the folder when the clone came and the checkout did not, as on a full disk: what is there reads as a copy, and
   # an advisory that is not in it as a gem with nothing wrong.
   test "is red when a clone stops halfway and leaves a part of the list" do
@@ -99,6 +106,8 @@ class BundlerAuditTest < ActiveSupport::TestCase
     spoiled = {
       "files missing" => -> { @copy.join("gems/massa.yml").delete },
       "a file cut" => -> { @copy.join("gems/massa.yml").write("") },
+      "a file git was told not to look at" => -> { git("update-index", "--skip-worktree", "gems/massa.yml") and @copy.join("gems/massa.yml").delete },
+      "a file git takes as unchanged" => -> { git("update-index", "--assume-unchanged", "gems/massa.yml") and @copy.join("gems/massa.yml").delete },
       "nothing checked out" => -> { git "clone", "-q", "--no-checkout", @copy.to_s, @folder.join("bare").to_s and @copy = @folder.join("bare") },
       "no commit" => -> { @copy.join(".git").rmtree and git("init", "-q") },
       "a repository with nothing in it" => -> { @copy.children.each(&:rmtree) and git("init", "-q") },
@@ -154,12 +163,12 @@ class BundlerAuditTest < ActiveSupport::TestCase
     end
 
     # The program itself, with a `git` of the test's before the machine's and the list kept in a folder of the test's.
-    def audit(script, at:)
+    def audit(script, at:, **env)
       real = ENV["PATH"].split(":").map { File.join(it, "git") }.find { File.executable?(it) }
       @folder.join("bin").mkpath
       @folder.join("bin/git").tap { it.write("#!/bin/sh\n#{script}\n") && it.chmod(0o755) }
       code = 'load "bin/bundler-audit"; GemAudit.main(%w[ check --update ], wait: 0)'
-      out, status = Open3.capture2e({ "PATH" => "#{@folder.join("bin")}:#{ENV["PATH"]}", "REAL" => real, "BUNDLER_AUDIT_DB" => at.to_s }, RbConfig.ruby, "-e", code, chdir: Rails.root.to_s)
+      out, status = Open3.capture2e({ "PATH" => "#{@folder.join("bin")}:#{ENV["PATH"]}", "REAL" => real, "BUNDLER_AUDIT_DB" => at.to_s, **env }, RbConfig.ruby, "-e", code, chdir: Rails.root.to_s)
       [ out, status.exitstatus ]
     end
 
