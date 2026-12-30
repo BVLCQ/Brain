@@ -857,3 +857,8 @@ runs the three probes before the push.
      queue of the tests hides it.
 235. **A failing part that vanishes from a queue or a count.** "Nothing waits" is then false. Say what could not be read.
 236. **`include A, B` when the order matters.** B's `included` block runs first. One `include` a line.
+237. **A CI job that presses names of pages whose change does not start it.** The rename merges green, and reddens the next PR. Hold the names
+     by a static test that runs on every PR.
+238. **"Nothing changed" over everything an app keeps.** An idle Brain writes at five-minute marks. Name what is left out, in the log too.
+239. **A process looked for by the folder in its command line.** Puma and Solid Queue rename themselves. Compare the pids of before and after.
+240. **`CI=true` as the only guard of a script that installs or stops a service.** Some people export it. Ask for what only the job gives.
