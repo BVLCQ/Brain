@@ -868,3 +868,15 @@ runs the three probes before the push.
 243. **A new reading judged by its own examples.** Run hundreds of ordinary questions on the base and on the head, and defend each one that
      changed.
 244. **`Timeout.timeout` around a browser call.** It cuts the driver's connection, and every later call of the test fails with it.
+245. **`AbortSignal.timeout` on a `fetch` goes on after the headers, and cuts the body.** A long list on a slow network stopped in the middle and
+     looked whole. Limit the silence between pieces, and show a page once all of it is here.
+246. **`overflow-wrap: anywhere` lets a flex item shrink to one letter**, and ordinary words break. `break-word` alone lets a long name widen the
+     page. Keep `anywhere`, and give the text beside others `flex-basis: auto` or a floor.
+247. **A shared rule's `min-width` beats a page's `min-w-40`** when its selector is stronger, with no sign of it.
+248. **`innerWidth` grows with what is too wide on a phone's page**, so "right > innerWidth" never fails. Compare with
+     `document.documentElement.clientWidth`.
+249. **A page frozen by `Page.setWebLifecycleState` stays hidden after `active`.** The next test waits for ever on a click. Open another tab and
+     close it.
+250. **An assertion's `wait:` is no upper bound.** Selenium holds the call while a page loads. Where the time is the rule, measure it.
+251. **A transition of 0.01 ms is still a transition.** axe read a page with the colours it started from. Wait until nothing moves.
+252. **An address that changes only after the `#` loads nothing.** A page that reads its hash listens for `hashchange`.
