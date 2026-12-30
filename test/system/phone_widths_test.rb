@@ -39,11 +39,11 @@ class PhoneWidthsTest < ApplicationSystemTestCase
         if ([ it, ...parents(it) ].some((up) => getComputedStyle(up).opacity === "0") && !it.matches(".drawer-toggle")) faults.push(`${name(it)} waits for a hover`)
       }
       if ([ ...document.querySelectorAll("kbd") ].some(seen)) faults.push("a key is drawn")
-      // With letters twice as big a long word has no line of its own size.
+      // With letters twice as big a long word has no line of its own size. An address of e-mail is a name with no space, and may break.
       const texts = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT)
       for (let text; screen >= 360 && (text = texts.nextNode());) {
         if (!seen(text.parentElement)) continue
-        for (const { 0: word, index } of text.data.matchAll(/(?<!\p{L})\p{L}{2,14}(?!\p{L})/gu)) {
+        for (const { 0: word, index } of text.data.matchAll(/(?<!@\S*)(?<!\p{L})\p{L}{2,14}(?!\p{L}|\S*@)/gu)) {
           const range = document.createRange()
           range.setStart(text, index)
           range.setEnd(text, index + word.length)
