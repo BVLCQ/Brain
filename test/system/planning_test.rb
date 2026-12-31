@@ -34,7 +34,7 @@ class PlanningTest < ApplicationSystemTestCase
     within("[data-column=projects]") { assert_selector "a[aria-current=true]", text: "Acordos com produtores" }
 
     within("[data-column=goals]") { click_link "Primeiro ponto sem sustos" }
-    within("[data-column=projects]") { click_link "Reforma da loja" }
+    until_visited("/planejamento/PROJ-91") { within("[data-column=projects]") { click_link "Reforma da loja" } }
     within("[data-column=deliverables]") { click_link "Planta da reforma aprovada" }
 
     assert_current_path "/planejamento/PROJ-91.1"

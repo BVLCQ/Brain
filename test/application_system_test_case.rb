@@ -128,10 +128,16 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     until_drawn("refresh", &write)
   end
 
+  # A click that leads to a page much like this one, waited for until that page is drawn. What the next click looks for is on both, and a
+  # press on the old one, let go on the new, is no click at all.
+  def until_visited(path, &press)
+    until_drawn("visit", path, &press)
+  end
+
   # The mark on <html> stays through a morph and a replaced body, and a full load takes it away with the page.
-  def until_drawn(awaited)
-    page.execute_script(<<~JS, awaited)
-      const html = document.documentElement, awaited = html.dataset.awaited = arguments[0]
+  def until_drawn(awaited, path = nil)
+    page.execute_script(<<~JS, awaited, path)
+      const html = document.documentElement, awaited = html.dataset.awaited = arguments[0], path = arguments[1]
       const after = (name, matches, next) => addEventListener(name, function heard(event) {
         if (!matches(event)) return
         removeEventListener(name, heard)
@@ -141,6 +147,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
       if (awaited === "submit") {
         after("turbo:submit-end", ({ detail }) => detail.fetchResponse, ({ detail }) => drawn(detail.success ? "turbo:load" : "turbo:render"))
+      } else if (awaited === "visit") {
+        after("turbo:load", ({ detail }) => new URL(detail.url).pathname === path, () => delete html.dataset.awaited)
       } else {
         after("turbo:before-stream-render", ({ target }) => target.getAttribute("action") === "refresh",
           () => after("turbo:visit", () => true, () => drawn("turbo:load")))
