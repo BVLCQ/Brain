@@ -1,0 +1,48 @@
+{
+  "name": "leftovers-mobile",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "seed": "An installed extension whose class is not there, on the demo: the server is started from a rackup file outside the repository that loads the app, turns \"hindsight\" on as the owner, saves the memory's mode as \"embed\", and has Memory.provider answer an entry whose provider is \"Soro::Sumiu\".",
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/"
+    },
+    {
+      "expect_text": "Minhas tarefas atrasadas"
+    },
+    {
+      "expect_text": "venceu há"
+    },
+    {
+      "screenshot": "leftovers-inicio-mobile"
+    },
+    {
+      "goto": "/configuracao/memoria"
+    },
+    {
+      "wait_for": "[data-memory-broken]"
+    },
+    {
+      "expect_text": "A extensão que dá a memória não está funcionando."
+    },
+    {
+      "screenshot": "leftovers-passo-memoria-mobile"
+    },
+    {
+      "goto": "/configuracoes/saude"
+    },
+    {
+      "expect_text": "A extensão que dá a memória não está funcionando, então a memória fica parada."
+    },
+    {
+      "screenshot": "leftovers-saude-mobile"
+    }
+  ]
+}
