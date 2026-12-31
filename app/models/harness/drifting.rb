@@ -11,7 +11,8 @@ module Harness::Drifting
 
   # What drifted, as the reasons Saúde words (`health.checks.agents.parts`), in the order of Conectar's steps; none while
   # everything is as Conectar left it. A Desconectar that left Brain's files is one reason of its own: its token is
-  # revoked, so nothing else is read. So is one that another Brain of this computer took since: what is there is that one's. An agent of a kind Brain keeps no files for ("Outro agente") has nothing to read.
+  # revoked, so nothing else is read. So is one that another Brain of this computer took since: what is there is that
+  # one's. An agent of a kind Brain keeps no files for ("Outro agente") has nothing to read.
   def drift
     if !connected? || Harness::Agent[agent_kind].nil? then []
     elsif leftover? then [ :leftover ]
