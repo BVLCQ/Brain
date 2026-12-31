@@ -2278,6 +2278,7 @@ pt-BR:
       ruby: "A versão nova pede outro Ruby, que ainda não está nesta máquina."
       stop: "O Brain não parou a tempo."
       service_unreadable: "O Brain não conseguiu ler o arquivo do serviço de login, então não se desligou. Peça ao seu agente para reinstalar o Brain, que refaz esse arquivo, e tente de novo."
+      service_file: "Não consegui trocar o arquivo que diz ao sistema como ligar o Brain: o disco está cheio, ou o computador não deixou."
       backup: "Não consegui preparar a cópia dos dados para a atualização."
       migration: "Os dados não passaram para o formato novo. Seus dados de verdade nem foram tocados: só a cópia."
       service: "O Brain não ligou com a versão nova, ou não respondeu a tempo."

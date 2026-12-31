@@ -227,7 +227,10 @@ module Release
       raise Error, "#{Brain::Updater::Passages::FILE}: #{e.message}."
     end
 
+    # And what this version writes in the files that start Brain, as digests: an installed Brain says before an update that they change.
+    # Loaded here alone: signing needs nothing of it.
     def write_sizes(dir)
+      require_relative "../lib/brain/launcher/service_files"
       pattern = /\Abrain-(?<version>3\.[0-9]+\.[0-9]+)-(?<platform>#{PLATFORMS.join('|')})\.tar\.gz\z/
       found = Dir.children(dir).filter_map { pattern.match(it) }.sort_by { PLATFORMS.index(it[:platform]) }
       raise Error, "#{dir} holds no release tarball." if found.empty?
@@ -236,7 +239,7 @@ module Release
         path = File.join(dir, match[0])
         { "name" => match[0], "platform" => match[:platform], "compressed_bytes" => File.size(path), "unpacked_bytes" => unpacked_bytes(path) }
       end
-      File.write(File.join(dir, "SIZES.json"), JSON.pretty_generate({ "version" => found.first[:version], "artifacts" => artifacts }) + "\n")
+      File.write(File.join(dir, "SIZES.json"), JSON.pretty_generate({ "version" => found.first[:version], "artifacts" => artifacts, "service_files" => Brain::Launcher::ServiceFiles.fingerprints }) + "\n")
 
       rows = artifacts.map { "| #{it['platform']} | `#{it['name']}` | #{megabytes(it['compressed_bytes'])} | #{megabytes(it['unpacked_bytes'])} |" }
       [ "| Platform | Artifact | Compressed | Unpacked |", "|---|---|---:|---:|", *rows ].join("\n") + "\n"

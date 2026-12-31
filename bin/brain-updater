@@ -19,6 +19,7 @@ require_relative "../lib/brain/launcher/runner"
 require_relative "../lib/brain/launcher/service"
 require_relative "../lib/brain/updater/job"
 require_relative "../lib/brain/updater/applier"
+require_relative "../lib/brain/updater/service_plan"
 require_relative "../lib/brain/updater/snapshot"
 require_relative "../lib/brain/updater/restore/switcher"
 
@@ -66,6 +67,15 @@ snapshot_through = lambda do |release, verb, *folders|
   true
 end
 
+# The one thing this version asks of the one it brings about the files that start Brain (spec/08 §5, "The interface").
+service_plan = lambda do |release|
+  ask = lambda do |*words|
+    runner.run(RbConfig.ruby, "--disable-gems", release.join("bin/service-files").to_s, *words, env: ENV.to_h.slice("PATH", "LANG").merge("HOME" => instance.home.to_s),
+      chdir: release, unsetenv_others: true, timeout: 60)
+  end
+  Brain::Updater::ServicePlan.for(instance:, environment: service.environment, ask:)
+end
+
 job = restoring ? Brain::Updater::Restore::Job.new(instance.data_dir.join(Brain::Updater::Restore::Job::DIRECTORY)) : Brain::Updater::Job.new(instance.data_dir.join("update"))
 what = restoring ? "restore" : "update"
 logger.call("#{what} started")
@@ -75,6 +85,6 @@ common = { instance:, job:, service:, rails:, up:, served_version:, log: logger,
 if restoring
   Brain::Updater::Restore::Switcher.new(**common, quiet: ->(folder) { snapshot_through.call(release, "quiet", folder) }).call
 else
-  Brain::Updater::Applier.new(**common, snapshot: ->(from, to) { snapshot_through.call(release, "copy", from, to) }).call
+  Brain::Updater::Applier.new(**common, snapshot: ->(from, to) { snapshot_through.call(release, "copy", from, to) }, service_plan:).call
 end
 logger.call("#{what} ended: #{job.read&.fetch("status")}")

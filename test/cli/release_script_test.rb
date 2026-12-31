@@ -382,6 +382,7 @@ class ReleaseScriptTest < ActiveSupport::TestCase
       assert_equal "brain-3.0.0-linux-arm64.tar.gz", linux["name"]
       assert_equal File.size(File.join(dir, linux["name"])), linux["compressed_bytes"]
       assert_equal 2_000_000, linux["unpacked_bytes"]
+      assert_equal Brain::Launcher::ServiceFiles.fingerprints, sizes["service_files"], "an installed Brain compares its own with these (spec/08 §5)"
 
       assert_includes table, "| Platform | Artifact | Compressed | Unpacked |"
       assert_includes table, "| linux-arm64 | `brain-3.0.0-linux-arm64.tar.gz` |"

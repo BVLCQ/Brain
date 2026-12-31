@@ -20,6 +20,8 @@ module Brain
     class Service
       # Seconds: a page holds the database while it asks, and other writers wait five.
       LOGIN_TIMEOUT = 3
+      # Longer than the agent's own time to stop (ExitTimeOut, ServiceFiles).
+      UNLOAD_TIMEOUT = 30
 
       # `up` answers whether /up responds on the instance's port; the CLI passes it in, since the library opens no
       # connection of its own (spec/01 §7).
@@ -245,17 +247,34 @@ module Brain
           end
         end
 
-        # `kickstart -k` kills the running instance first; a service that is not loaded is bootstrapped.
+        # launchd goes on with the definition it read when it loaded the agent: `kickstart -k` ends what runs and starts that same one,
+        # whatever the file says by now. So the agent is taken out and loaded again, which reads the file. One with no file left, or
+        # that launchd does not let go of, is at least started again.
         def restart_launchd
-          if @runner.run("launchctl", "print", service).ok?
-            @runner.run("launchctl", "kickstart", "-k", service).ok?
-          else
+          if !loaded? || (@instance.launchd_plist.file? && unload)
             start_launchd
+          else
+            @runner.run("launchctl", "kickstart", "-k", service).ok?
           end
+        end
+
+        def loaded? = @runner.run("launchctl", "print", service).ok?
+
+        # `bootout` may answer before the agent is gone, and one still there is not loaded again.
+        def unload
+          @runner.run("launchctl", "bootout", service, timeout: UNLOAD_TIMEOUT)
+          deadline = @clock.call + UNLOAD_TIMEOUT
+          while loaded?
+            return false if @clock.call >= deadline
+
+            @sleeper.call(0.5)
+          end
+          true
         end
 
         def restart_systemd
           if @instance.systemd_unit.file?
+            reread_units
             @runner.run("systemctl", "--user", "restart", service, timeout: 30).ok?
           else
             stop_recorded && start_detached
@@ -264,11 +283,15 @@ module Brain
 
         def start_systemd
           if @instance.systemd_unit.file?
+            reread_units
             @runner.run("systemctl", "--user", "start", service, timeout: 30).ok?
           else
             start_detached
           end
         end
+
+        # systemd too keeps the unit as it last read it, until it is told to read its files again.
+        def reread_units = @runner.run("systemctl", "--user", "daemon-reload", timeout: 30)
 
         def take(lock)
           lock.flock(File::LOCK_EX | File::LOCK_NB)

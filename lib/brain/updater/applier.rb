@@ -6,6 +6,7 @@ require "securerandom"
 require "time"
 require_relative "durable"
 require_relative "job"
+require_relative "service_files"
 require_relative "snapshot"
 require_relative "swap"
 
@@ -21,7 +22,8 @@ module Brain
     #    were never touched;
     # 3. flush every staged file and folder, then go live by renames, journaled and flushed in order: `staged`,
     #    `storage_swapped` (storage/ becomes `update/previous-<id>/storage`, the staging copy becomes storage/),
-    #    `current_swapped` (the relative link, renamed over the old one), `started`, `done`;
+    #    `current_swapped` (the relative link, renamed over the old one), `started`, `done`. The files that start Brain go in after
+    #    `current`, and come back before it (ServiceFiles): the new version's text of them was asked for before Brain was stopped;
     # 4. when the new version does not come up healthy, it is stopped and `rolling_back` is journaled, then back by renames (storage/ to
     #    `update/failed-<id>/storage`, the kept storage and `current` back), the job ends `rolled_back`, and the old version
     #    starts. What the new one wrote stays in failed-<id>/.
@@ -44,15 +46,17 @@ module Brain
       MIGRATE_TIMEOUT = 900
       # Per kind, the folders of earlier updates kept after a later success (the newest stay, this update's among them).
       KEEP = 2
-      KEPT = %w[ backup previous staging ].freeze
+      KEPT = %w[ backup previous staging service ].freeze
 
       # `rails` runs `bin/rails <args>` of a release folder for the instance and answers a Launcher::Runner::Result;
       # `up` answers whether /up responds; `log` takes one line; `served_version` answers the version the Brain that answers
       # /up says it is, or nil. `snapshot` and `settle` make the staging copy and close the migrated one (Snapshot, run
-      # through a release's own bundle by bin/brain-updater).
+      # through a release's own bundle by bin/brain-updater). `service_plan` says what a release changes in the files that start Brain
+      # (ServicePlan), given its folder.
       def initialize(instance:, job:, service:, rails:, up:, served_version: -> { nil }, log: ->(_line) { }, clock: -> { Time.now },
                      sleeper: ->(seconds) { sleep(seconds) }, up_timeout: UP_TIMEOUT, durable: Durable.new,
-                     snapshot: ->(from, to) { Snapshot.copy(from, to) }, settle: ->(folder) { Snapshot.settle(folder) })
+                     snapshot: ->(from, to) { Snapshot.copy(from, to) }, settle: ->(folder) { Snapshot.settle(folder) },
+                     service_plan: ->(_release) { {} })
         @instance = instance
         @job = job
         @service = service
@@ -66,6 +70,7 @@ module Brain
         @durable = durable
         @snapshot = snapshot
         @settle = settle
+        @service_plan = service_plan
       end
 
       def call
@@ -82,6 +87,7 @@ module Brain
         @versions = @instance.app_dir.join("versions")
         @release = @versions.join(@name)
         @swap = swap_for(state)
+        @service_files = ServiceFiles.new(job: @job, update_dir: @swap.update_dir, id: @swap.id, durable: @durable, log: @log)
         @previous_target = File.readlink(current)
         @job.update { it["previous_target"] = @previous_target }
         @stopping = @live = false
@@ -107,6 +113,7 @@ module Brain
 
         # From stopping Brain to judging the one that came up. A restore's switch has its own (Restore::Switcher).
         def run
+          prepare_service_files
           stop
           stage
           migrate
@@ -139,6 +146,13 @@ module Brain
           @release.join("lib/brain/constants.rb").read[/VERSION\s*=\s*"([^"]+)"/, 1]
         rescue SystemCallError
           nil
+        end
+
+        # Brain still runs: a version that cannot leave its file here is refused with nothing stopped.
+        def prepare_service_files
+          @service_files.prepare(@service_plan.call(@release))
+        rescue SystemCallError => error
+          raise Failure.new(:service_file, "#{error.class}: #{error.message}")
         end
 
         def stop
@@ -194,7 +208,15 @@ module Brain
             @job.journal!("storage_swapped")
             @swap.point_current("versions/#{@name}")
             @job.journal!("current_swapped")
+            bring_service_files
           end
+        end
+
+        # After `current`: a kill in between leaves the new version under the old file, which every version starts from (spec/08 §5).
+        def bring_service_files
+          @service_files.bring
+        rescue SystemCallError => error
+          raise Failure.new(:service_file, "#{error.class}: #{error.message}")
         end
 
         def start
@@ -231,7 +253,10 @@ module Brain
 
         def give_up(error)
           # Nothing of Brain's has been touched until it began to stop; and a service that would not stop is still the old one.
-          return @job.finish(:failed, reason: error.reason) unless @stopping && error.reason != :stop
+          unless @stopping && error.reason != :stop
+            tidy_service_files
+            return @job.finish(:failed, reason: error.reason)
+          end
 
           @live ? roll_back(error) : abandon(error)
         end
@@ -240,9 +265,13 @@ module Brain
         # The job ends before the old version starts: a Brain that starts while this updater still holds its job would wait.
         def abandon(error)
           safely("remove the staging copy") { FileUtils.rm_rf(@swap.staging_root) }
+          tidy_service_files
           @job.finish(:failed, reason: error.reason, rollback: "none", backup: backup_name)
           start_old
         end
+
+        # They have not changed yet: only what waited beside them goes.
+        def tidy_service_files = safely("tidy up beside the login service's file") { @service_files.settle("old") }
 
         # Went live and did not hold: by renames, the old version and its data back, what the new one wrote kept in failed-<id>/.
         # Once the new version is stopped, `rolling_back` is journaled before the first rename, so a kill anywhere in the
@@ -262,6 +291,7 @@ module Brain
           # its Reconciliation reads `started` and goes forward, rather than leave Brain down until the icon is clicked.
           return leave_open(error, restart: true) unless safely("journal the way back") { @job.journal!(Job::ROLLING_BACK) }
 
+          safely("put the login service's file back") { @service_files.settle("old") }
           begin
             @swap.back!(@previous_target)
           rescue Swap::Unresolvable => unresolvable

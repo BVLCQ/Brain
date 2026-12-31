@@ -270,3 +270,19 @@ An installed Brain judges an update with the code it already has, so the way fro
    key. *Not taken:* one item written over, which has a moment with neither key; the number alone, which signed the way to a stolen key in the review's trial.
 8. **A key that was left is still dangerous while some Brain holds it**: whoever has it can sign another way out for that Brain. So the old item can go from the Keychain as soon as a
    version signed by the new key is out, and a stolen key has no safe passage.
+
+## Amendment (P8-22, interpretation, 2026-12-31): an update brings the files that start Brain
+
+The checklist's option A: the update he approved writes them between the switch and the start, and puts the old ones back if the version fails. The readings
+([spec/08](../spec/08-install-and-operations.md) §5 has the rules and the interface):
+
+1. **The version that comes says the text, and the version that leaves moves it.** The updater is the old version's, and the first release's will meet versions of years from
+   now, so all it knows is one program call with six facts. *Not taken:* loading a file of the new release into the updater (its code would have to fit this one's), a template in the release (each new
+   placeholder would need an updater that knows it), and the new version writing the file itself, which would leave the way back to the code that failed.
+2. **`script/install` asks the same program**, so there is one text and no copy of it in shell. An installer newer than a release that lacks the program refuses it; none was ever published.
+3. **Bytes say whose the file is**, not a mark or a digest kept somewhere: a mark survives his change, and a digest is missing in the copies installed before it. The three settings the file gained
+   before this amendment are listed in the code, so those copies count as Brain's. The price: Brain's own file that an update could not replace is a version behind at the next one, and is then taken
+   for one he changed, until Brain is installed again; so no sentence says that he changed it, only that it is not as this version writes it. *Fallback:* a digest in the data folder.
+4. **A file closed to changes is his**, whatever closes it, though a rename would go past its mode: closing it is how a person keeps a program out. The updater does not guess from a list of locks: it tries the rename on a
+   second name of the same file while Brain still runs. *Fallback:* replacing what a rename can.
+5. **A file that stays does not stop the update.** Any version starts under any version's file, by the promise. Only a full or failing disk does, since nothing after it would fare better. *Fallback:* refusing the update until he installs again.

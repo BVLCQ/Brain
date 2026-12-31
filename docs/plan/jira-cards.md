@@ -239,6 +239,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P8-20 | Desinstalar tira, ou diz, tudo o que o Brain deixou fora das pastas dele | o servidor de memória e o que ele registrou nos agentes saem; o que fica é dito, com o lugar |
 | P8-21 | Poder trocar a chave que assina as versões (antes da primeira versão pública, que já precisa saber o caminho) | um Brain com a chave antiga chega a uma versão assinada pela nova; sem a passagem, recusa |
 | P8-22 | A atualização traz também o arquivo do serviço de login | uma versão que muda o arquivo chega inteira pela atualização, e volta inteira quando falha |
+| P8-22b | A página Atualização diz quando o arquivo do serviço de login muda | a frase aparece antes do clique só quando a versão muda o arquivo, e o resultado diz o que aconteceu |
 
 ## Fase 9 — Importação e virada
 

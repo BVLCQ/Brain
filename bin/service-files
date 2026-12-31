@@ -1,0 +1,21 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# What this version of Brain writes in the login service's file (`service`) or in service.env (`environment`), on standard output:
+#
+#   bin/service-files service system=macos label=… data_dir=… app_dir=… port=… ruby=…
+#
+# The one door through which script/install and the updater of an OLDER Brain ask this version for the text (spec/08 §5, "The
+# interface"). It is a promise: the call, its words and its answer stay as they are for as long as Brain updates itself. It runs with
+# `--disable-gems`, writes nothing, and ends with 1 and nothing on standard output when it cannot answer.
+
+require_relative "../lib/brain/launcher/service_files"
+
+begin
+  role, *facts = ARGV
+  text = Brain::Launcher::ServiceFiles.from(facts).text(role)
+  $stdout.binmode.write(text)
+rescue Brain::Launcher::ServiceFiles::Unknown => error
+  warn "service-files: #{error.message}"
+  exit 1
+end

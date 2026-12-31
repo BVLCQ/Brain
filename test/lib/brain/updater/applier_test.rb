@@ -270,7 +270,7 @@ class Brain::Updater::ApplierTest < ActiveSupport::TestCase
 
   test "keeps the newest two copies and kept storages of earlier updates, and never a failed one" do
     update = @installation.data_dir.join("update")
-    %w[ backup previous ].each do |kind|
+    %w[ backup previous service ].each do |kind|
       3.times { |index| update.join("#{kind}-old#{index}").tap(&:mkpath).utime(Time.utc(2026, 1, 1 + index), Time.utc(2026, 1, 1 + index)) }
     end
     update.join("failed-oldx/storage").mkpath
@@ -281,6 +281,7 @@ class Brain::Updater::ApplierTest < ActiveSupport::TestCase
     id = @job.read["id"]
     assert_equal %W[ backup-#{id} backup-old2 ], update.glob("backup-*").map { it.basename.to_s }.sort.sort_by { it == "backup-#{id}" ? 0 : 1 }
     assert_equal %W[ previous-#{id} previous-old2 ].sort, update.glob("previous-*").map { it.basename.to_s }.sort
+    assert_equal %w[ service-old1 service-old2 ], update.glob("service-*").map { it.basename.to_s }.sort
     assert update.join("failed-oldx").directory?
   end
 

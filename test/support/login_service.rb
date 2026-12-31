@@ -12,7 +12,8 @@ class LoginService
 
   attr_reader :instance, :runner
   # `loses_answers`: a change takes effect and its command fails all the same. `silent`: what login opens is not said.
-  attr_accessor :refuses, :loses_answers, :silent, :opens_at_login, :loaded, :answers
+  # `lingers`: how many looks an agent taken out is still there for.
+  attr_accessor :lingers, :refuses, :loses_answers, :silent, :opens_at_login, :loaded, :answers
 
   # The service's file as script/install writes it for a data folder (InstallerTest reads one it wrote).
   def self.file(folder, macos:)
@@ -85,12 +86,19 @@ class LoginService
       case (argv.drop(1) - %w[ --user ]).first
       when "enable", "disable" then !refuses && (self.opens_at_login = argv.include?("enable")).then { !loses_answers }
       when "is-enabled", "print-disabled" then silent ? nil : says_login(argv)
-      when "print" then whole || loaded
+      when "print" then whole || loaded || lingering?
       when "is-active" then loaded
       when "bootstrap" then opens_at_login && !loaded && (self.loaded = true)
       when "bootout" then loaded && !(self.loaded = false)
       else true
       end
+    end
+
+    def lingering?
+      return false unless lingers.to_i.positive? && runner.calls.any? { it.argv.include?("bootout") }
+
+      self.lingers -= 1
+      true
     end
 
     def says_login(argv)

@@ -90,7 +90,9 @@ idempotent: running it again checks and repairs.
 5. Register **one login service**: a launchd agent `app.brain.<instance>` on macOS, or a systemd user unit on
    Linux and WSL2. It runs Puma with Solid Queue on `127.0.0.1:8790`, or the next free port, which is recorded
    (B-09, B-10). launchd is asked for twenty-five seconds for a stop (`ExitTimeOut`), in which the phone's address goes and the queue ends
-   ([ADR-0035](../adr/0035-brain-from-the-phone.md)). Until the switch the label is `app.brain3.default` for the standard data folder and `app.brain3.<12 hex digits>`,
+   ([ADR-0035](../adr/0035-brain-from-the-phone.md)). What the file and `service.env` hold is said by the version being installed, through its
+   `bin/service-files` (§5, "The interface"), so an earlier version installed again by hand gets its own; a release without that program is refused.
+   Until the switch the label is `app.brain3.default` for the standard data folder and `app.brain3.<12 hex digits>`,
    made from the folder's address, for any other (§7, #383), and the port is recorded in `<data>/port`
    and kept on the next run. Where no service manager answers (a container, WSL2 without systemd), the installer
    starts Brain detached, says so, and says how to turn systemd on in WSL2. **Starting with the system** is on, unless the
@@ -103,7 +105,7 @@ idempotent: running it again checks and repairs.
    **Each data folder has its own service** (#383), and whose a service is, is told by the data folder its file names. The installer
    never takes another folder's: where that one has the default name, the standard folder gets a name from its address too. A name
    other than the default is recorded in `<data>/service.env` (`BRAIN_SERVICE`), for the launcher.
-   - *The move.* Before #383 every folder had the default name. An update inside Brain leaves the service as it is, and the launcher
+   - *The move.* Before #383 every folder had the default name. An update inside Brain keeps the service's name, and the launcher
      goes on using it; the next install stops it, takes its file away just before the new one takes its place (so no login finds two), and keeps
      the login as he chose. Cut in between, Brain opens by the icon, and the next install ends the move. A version from before the
      names, installed again, gets the default name back, or runs with no service where another folder has it, and this folder's own goes
@@ -648,7 +650,7 @@ them, the live job's steps, how the last update ended, and Novidades.
         (`notify-send`, else a `zenity` dialog; with neither, only the log).
 
      Before it stops anything the updater checks that the unpacked release says the version the plan names. It restarts the
-     service (`launchctl kickstart -k`, `systemctl --user restart`) and requires the answering Brain to say, in
+     service on the file as it is now (`launchctl bootout`, then `bootstrap`; `systemctl --user daemon-reload`, then `restart`) and requires the answering Brain to say, in
      `X-Brain-Version` on `/up`, the version it installed, and `brain:update:health` of the new version checks
      `BRAIN_UPDATE_EXPECT_VERSION` too, so an old Brain that stayed up never counts as a success. One that never
      answers ends the job as not started (`service`), not as a failed check (`health`). A service that will not
@@ -661,7 +663,7 @@ them, the live job's steps, how the last update ended, and Novidades.
      ending, and the updater takes over only a job that is still running with no updater and no journal: any other (one that
      ended, or that another updater took) it leaves exactly as it is. Saúde shows an error, in plain words, until the owner has read an interrupted or unsettled outcome on Atualização.
      **The extra copy**: `backup-<job>/` is a whole, flushed copy taken before the migration; nothing restores it by itself.
-     **Pruning the update's folders.** After a later success, of the `backup-*`, `previous-*` and `staging-*` folders the
+     **Pruning the update's folders.** After a later success, of the `backup-*`, `previous-*`, `staging-*` and `service-*` folders the
      newest two of each kind stay (this update's among them) and older ones go. `failed-*` and `discarded-*` are never
      pruned, and neither is any folder of an update that ended refused: that job leaves `<data>/update/refused-<job>`,
      which outlives its file, and keeps its folders.
@@ -713,8 +715,42 @@ them, the live job's steps, how the last update ended, and Novidades.
     installs Brain again** with the installer's one command (§2), over what is there; their data stay. Until then their Brain refuses the new versions and, if the key was stolen, would take one signed by the thief.
     The order of a new line is in the checklist, and begins by deleting **every** `brain-release-signing-key*` item from the Keychain. `script/release-key` makes the first key of the new line only once nothing of the
     old one is left there, in the project or in the secret, and never takes up an item made for another line: it names the item and says what to do.
-- **The login service's file is the installer's alone.** An update leaves the launchd agent, the systemd unit and `service.env` as the last
-  installation wrote them, and they go on naming `current`; what a new version changes in them comes by installing again, until P8-22.
+- **An update brings the files that start Brain** (P8-22, [ADR-0008](../adr/0008-packaging-and-distribution.md) Amendment): the launchd agent or the systemd unit,
+  and `service.env`. The updater that runs is the version that leaves, so it asks the version that comes for the text.
+  - **The interface**, a promise of every release to every updater already installed. It is kept for as long as Brain updates itself; a new
+    need gets a new fact with a default, or a program beside this one, never a change here:
+    1. `<ruby> --disable-gems <release>/bin/service-files <role> <name>=<value>…`, with `role` `service` or `environment`, prints the whole text of that file on
+       standard output and ends with 0. When it cannot, it prints nothing there and ends with another code. It writes nothing and needs no gem. It runs in the
+       release's folder with `PATH`, `LANG` and `HOME` alone in its environment, and has 60 seconds and 256 KiB for its answer.
+    2. Six facts are required, and these six only, for ever: `system` (`macos` or `linux`, WSL2 included), `label`, `data_dir`, `app_dir`, `port` and `ruby` (the
+       program's path). A name it does not know is ignored. **Any fact a later version adds has a default when it is not sent**, since the updaters already installed never send it.
+    3. The service's file starts `<app_dir>/current/bin/rails server` with that Ruby, and says `BRAIN_DATA_DIR` as today's does; `service.env` has
+       `BRAIN_DATA_DIR`, `PORT` and a `PATH` that begins with Ruby's folder. Only settings change. So any version starts under any version's file, which
+       is what a kill between the two moves, or a file that stays, leaves for a while.
+    4. `SIZES.json` has `service_files`: for each system, for each role, the SHA-256 of that text for the facts of `Brain::Launcher::ServiceFiles::SAMPLE`, which never change.
+    5. **What the updater leaves on the disk**, since after a kill past `current_swapped` it is the version that comes that settles what the version that left wrote, and its page reads it:
+       - in the journal, `service_files`: `starts` (the role that counts on this machine), `changed` (by role: `path`, and `old` and `new`, the SHA-256 of each text), `left`
+         (by role, why it stays: `other`, `closed`, `unsaid` or `unread`, below) and, when a text is still to be put in place, `owed` (`old` or `new`);
+       - both texts, in `<data>/update/service-<job>/<role>.old` and `.new`;
+       - beside each file, `<file>.<job>.partial` (the text that waits) and `<file>.<job>.trial.partial` (gone at once).
+  - **Before Brain is stopped** the updater asks for both texts, keeps the old and the new, writes the change in the journal and the new text beside each file. A full disk ends the
+    update there, `service_file`, with nothing stopped or changed. **Then it tries the rename to come**, over a second name (a hard link) of the very same file: a lock of the Finder's or `chattr`'s, an
+    access list, a folder closed or of somebody else's, or a disk that is only read answers there as it would later. That file is left alone, `closed`, and the update goes on.
+  - **Right after `current`** the new text takes the file's place by a rename, and **right before `current` goes back** the old one does. What is in the place decides, so
+    each move is right after a cut, and Reconciliation runs the same ones. When it goes back and the disk refuses, the data go back and Brain opens all the same: the
+    journal says which text is `owed`, and each start tries again, only under the version that text belongs to.
+  - **Whose the file is.** It is replaced only when it names this data folder and is, byte by byte, what this version or an installer from before P8-22 wrote for the same facts, which
+    are read from what is there (the port, the name, the Ruby, the folders). A missing file is not made. One that stays never stops the update, and the job says why in `left`:
+    - `other`: it is not as this version writes it. He changed it, it is a link, or it is Brain's own from another version, left behind by an update that could not replace it;
+    - `closed`: it, or its folder, is closed to changes;
+    - `unsaid`: the version that comes gave no text this Brain could still find itself by;
+    - `unread`: `service.env` is gone, or open to others, so this Brain cannot tell what it was installed with.
+  - **The restart reads the file again.** launchd keeps the definition it loaded, and `kickstart -k` only ends what runs and starts that same one (launchctl(1)), so the agent is
+    taken out and loaded again, once launchd has let it go; systemd is told to read its units before every start. A Brain that settles a cut update at its own start has
+    been started already: the file is right, and its settings count from the next time the service is loaded. The login choice (`<data>/login-start`) is not in the file.
+  - **The updater outlives the service it stops**: on macOS it is in a process group of its own, and launchd ends only the job's group (launchd.plist(5), `AbandonProcessGroup`);
+    under systemd it is a unit of its own (`systemd-run --user`).
+  - **Atualização** does not say any of this yet but for `service_file`, the reason of an update that ended there (P8-22b).
 - **Limits.** The package download stops at 1 GB and the feed at 5 MB as the bytes arrive, not after.
 - **Migrations** must be reversible, or paired with the pre-update backup, which every update takes.
 - **Novidades** shows one sentence per version, for non-technical readers, from the changelog's summary line, with the

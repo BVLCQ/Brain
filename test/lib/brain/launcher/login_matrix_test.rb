@@ -91,11 +91,11 @@ class Brain::Launcher::LoginMatrixTest < ActiveSupport::TestCase
     def expected(act, os, file, system, service, fake_loaded:)
       return [ [], act != :stop ] if system == :absent || service.in?(%i[ other none ])
       return [ [], act == :start ] if service == :unreadable
-      return [ [ act.to_s ], false ] if os == "linux-gnu"
+      return [ [ *("daemon-reload" unless act == :stop), act.to_s ], false ] if os == "linux-gnu"
       return [ fake_loaded ? [ "bootout" ] : [], false ] if act == :stop
 
-      up = fake_loaded ? { start: "kickstart", restart: "kickstart -k" }.fetch(act) : "bootstrap"
-      [ [ "enable", up, *("disable" if stays_off?(file, system)) ], false ]
+      up = fake_loaded ? { start: %w[ kickstart ], restart: %w[ bootout bootstrap ] }.fetch(act) : %w[ bootstrap ]
+      [ [ "enable", *up, *("disable" if stays_off?(file, system)) ], false ]
     end
 
     # His choice, or how the system has it when that cannot be read.

@@ -439,6 +439,8 @@ fetch_release() {
     rm -rf "$_fr_unpack"
     printf 'versão %s instalada em %s\n' "$RELEASE_VERSION" "$_fr_dir"
   fi
+  [ -f "$_fr_dir/bin/service-files" ] ||
+    { err "a versão $RELEASE_VERSION é de antes deste instalador, que não sabe registrar o serviço de login dela. Nada foi mudado nos seus dados."; return 1; }
 }
 
 # Whether the version's folder is there, whole and from the package with this SHA-256.
@@ -810,33 +812,12 @@ choose_port() {
 
 # --- 8. the login service ------------------------------------------------------------------------------------------
 
-xml_escape() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g'; }
-
-# systemd expands %-specifiers in these settings; quotes only where systemd unquotes (ExecStart=, Environment=).
-systemd_escape() { printf '%s' "$1" | sed -e 's/%/%%/g'; }
-
-systemd_quote() { printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/%/%%/g')"; }
-
-# ExecStart= also expands $VARIABLES, so a literal $ is written $$.
-systemd_exec_quote() { systemd_quote "$1" | sed -e 's/\$/$$/g'; }
-
-# One line per variable, NAME=value: what the service runs with, and nothing of the installer's own environment. The
-# preview's switch and hosts are set empty, so a systemd user manager that imported a session's BRAIN_PREVIEW, or a
-# launchd that carries one, never passes it on (the app turns the preview on only for BRAIN_PREVIEW=1). So is the demo's
-# switch: a Brain that took itself for the demo would refuse its owner's work.
-service_environment() {
-  printf 'RAILS_ENV=production\n'
-  printf 'BRAIN_DATA_DIR=%s\n' "$DATA_DIR"
-  printf 'PORT=%s\n' "$PORT"
-  printf 'BINDING=127.0.0.1\n'
-  printf 'SOLID_QUEUE_IN_PUMA=1\n'
-  printf 'BOOTSNAP_CACHE_DIR=%s\n' "$DATA_DIR/tmp/cache"
-  printf 'PIDFILE=%s\n' "$DATA_DIR/tmp/server.pid"
-  printf 'PATH=%s\n' "$RUBY_DIR/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-  printf 'LANG=%s\n' "$UTF8_LOCALE"
-  printf 'BRAIN_PREVIEW=\n'
-  printf 'BRAIN_PREVIEW_HOSTS=\n'
-  printf 'BRAIN_DEMO=\n'
+# What a file that starts Brain holds, `service` (the launchd agent or the systemd unit) or `environment` (service.env), in the words
+# of the version being installed: it says it, here and to the updater that brings it to an older Brain (spec/08 §5), so the two never
+# differ, and an earlier version installed again gets its own.
+service_text() {
+  "$RUBY_DIR/bin/ruby" --disable-gems "$RELEASE_DIR/bin/service-files" "$1" "system=$OS" "label=$LABEL" "data_dir=$DATA_DIR" \
+    "app_dir=$APP_DIR" "port=$PORT" "ruby=$RUBY_DIR/bin/ruby"
 }
 
 # A name this folder's service had and has no more: its file goes just before the new one takes its place, so no login ever
@@ -854,47 +835,9 @@ retire_names() {
   done
 }
 
-write_launchd_plist() {
+write_service_file() {
   mkdir -p "$(dirname "$SERVICE_FILE")" || return 1
-  {
-    printf '<?xml version="1.0" encoding="UTF-8"?>\n'
-    printf '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
-    printf '<plist version="1.0">\n<dict>\n'
-    printf '  <key>Label</key>\n  <string>%s</string>\n' "$LABEL"
-    printf '  <key>ProgramArguments</key>\n  <array>\n'
-    printf '    <string>%s</string>\n' "$(xml_escape "$RUBY_DIR/bin/ruby")" "$(xml_escape "$APP_DIR/current/bin/rails")" server
-    printf '  </array>\n'
-    printf '  <key>WorkingDirectory</key>\n  <string>%s</string>\n' "$(xml_escape "$APP_DIR/current")"
-    printf '  <key>EnvironmentVariables</key>\n  <dict>\n'
-    service_environment | while IFS= read -r _wl_line; do
-      printf '    <key>%s</key>\n    <string>%s</string>\n' "${_wl_line%%=*}" "$(xml_escape "${_wl_line#*=}")"
-    done
-    printf '  </dict>\n'
-    printf '  <key>RunAtLoad</key>\n  <true/>\n'
-    printf '  <key>KeepAlive</key>\n  <dict>\n    <key>SuccessfulExit</key>\n    <false/>\n  </dict>\n'
-    # The whole stop: the phone's address goes in ten seconds at most, and the queue in five (Brain::PhonePort::REST).
-    printf '  <key>ExitTimeOut</key>\n  <integer>25</integer>\n'
-    printf '  <key>ProcessType</key>\n  <string>Interactive</string>\n'
-    printf '  <key>StandardOutPath</key>\n  <string>%s</string>\n' "$(xml_escape "$DATA_DIR/log/brain.log")"
-    printf '  <key>StandardErrorPath</key>\n  <string>%s</string>\n' "$(xml_escape "$DATA_DIR/log/brain.log")"
-    printf '</dict>\n</plist>\n'
-  } >"$SERVICE_FILE.tmp" && retire_names && mv -f "$SERVICE_FILE.tmp" "$SERVICE_FILE"
-}
-
-write_systemd_unit() {
-  mkdir -p "$(dirname "$SERVICE_FILE")" || return 1
-  {
-    printf '[Unit]\nDescription=Brain 3\n\n[Service]\nType=simple\n'
-    printf 'WorkingDirectory=%s\n' "$(systemd_escape "$APP_DIR/current")"
-    service_environment | while IFS= read -r _ws_line; do
-      printf 'Environment=%s\n' "$(systemd_quote "$_ws_line")"
-    done
-    printf 'ExecStart=%s %s server\n' "$(systemd_exec_quote "$RUBY_DIR/bin/ruby")" "$(systemd_exec_quote "$APP_DIR/current/bin/rails")"
-    printf 'Restart=on-failure\nRestartSec=5\n'
-    printf 'StandardOutput=append:%s\n' "$(systemd_escape "$DATA_DIR/log/brain.log")"
-    printf 'StandardError=append:%s\n' "$(systemd_escape "$DATA_DIR/log/brain.log")"
-    printf '\n[Install]\nWantedBy=default.target\n'
-  } >"$SERVICE_FILE.tmp" && retire_names && mv -f "$SERVICE_FILE.tmp" "$SERVICE_FILE"
+  service_text service >"$SERVICE_FILE.tmp" && retire_names && mv -f "$SERVICE_FILE.tmp" "$SERVICE_FILE"
 }
 
 # With no service manager to talk to, Brain starts now, detached, and the icon starts it later (P8-03).
@@ -903,11 +846,10 @@ write_systemd_unit() {
 start_detached() {
   (
     cd "$APP_DIR/current" || exit 1
-    service_environment >"$TMP_WORK/service.env" || exit 1
     set -- "HOME=$HOME"
     while IFS= read -r _sd_line; do
       set -- "$@" "$_sd_line"
-    done <"$TMP_WORK/service.env"
+    done <"$DATA_DIR/service.env"
     nohup env -i "$@" "$RUBY_DIR/bin/ruby" bin/rails server >>"$DATA_DIR/log/brain.log" 2>&1 </dev/null 9>&- &
   )
 }
@@ -916,10 +858,7 @@ start_detached() {
 # answers (P8-03). The owner's alone, like everything the installer writes. A service whose name is not the default is named
 # here too, for the launcher; written before its file, and until that file is this folder's the launcher goes by the old one.
 write_service_env() {
-  {
-    service_environment
-    [ "$LABEL" = "$DEFAULT_LABEL" ] || printf 'BRAIN_SERVICE=%s\n' "$LABEL"
-  } >"$DATA_DIR/service.env.tmp" && mv -f "$DATA_DIR/service.env.tmp" "$DATA_DIR/service.env"
+  service_text environment >"$DATA_DIR/service.env.tmp" && mv -f "$DATA_DIR/service.env.tmp" "$DATA_DIR/service.env"
 }
 
 # The owner's choice on "Iniciar o Brain com o sistema" (A máquina, P8-04f): off only when he said so, and unknown when the
@@ -966,7 +905,7 @@ warn_still_on() {
 # shellcheck disable=SC3013 # dash, bash and busybox all have -ef
 same_folder() { [ "$1" = "$2" ] || [ "$1" -ef "$2" ]; }
 
-# The data folder a login service's file names, as write_launchd_plist or write_systemd_unit wrote it, or as another program saved
+# The data folder a login service's file names, as the release writes it, or as another program saved
 # it again (tabs, a value with no quotes); nothing when it names none. Brain::Launcher::Instance#named_folder reads the same.
 service_folder() {
   case "$OS" in
@@ -1020,11 +959,11 @@ register_service() {
   fi
   case "$SERVICE" in
     launchd)
-      write_launchd_plist || { err "não consegui escrever $SERVICE_FILE"; return 1; }
+      write_service_file || { err "não consegui escrever $SERVICE_FILE"; return 1; }
       start_launchd || { err "o launchd recusou o serviço $LABEL"; return 1; }
       printf 'serviço de login: launchd %s\n' "$LABEL" ;;
     systemd)
-      write_systemd_unit || { err "não consegui escrever $SERVICE_FILE"; return 1; }
+      write_service_file || { err "não consegui escrever $SERVICE_FILE"; return 1; }
       if ! start_systemd; then
         err "o systemd recusou o serviço $LABEL.service"
         return 1

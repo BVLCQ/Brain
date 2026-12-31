@@ -2,6 +2,7 @@
 
 require "pathname"
 require_relative "job"
+require_relative "service_files"
 require_relative "swap"
 
 module Brain
@@ -28,6 +29,9 @@ module Brain
     # - when the folders do not allow any of this (one is missing): nothing is changed further, the job ends `failed` with
     #   rollback `incomplete` and Brain does not start until the owner has looked. That is a clean exit, not a crash, so
     #   the service manager does not start it again and again.
+    #
+    # The files that start Brain go the same way as the version (ServiceFiles), and one the disk still owes from an update that ended is
+    # tried again at each start. The service manager reads them at the next time it loads the service, not in the middle of this start.
     #
     # While the updater is alive and has stopped Brain to copy, swap or go back (no journal yet, `staged`,
     # `storage_swapped`, `rolling_back`), a Brain that starts opens nothing and waits. The updater ends those states before
@@ -61,7 +65,7 @@ module Brain
         state = @job.read
         return Result.new(:none) unless state
         return Result.new(:refused) if refused?(state)
-        return Result.new(:none) unless state["status"] == "running"
+        return pay_service_files(state) unless state["status"] == "running"
 
         if @job.alive?(state, from_boot: true)
           # Before the updater takes the job over, the app downloads and unpacks: nothing of storage/ is in hand.
@@ -101,6 +105,23 @@ module Brain
 
       private
         def open_job(boot) = Job.new(@data_dir.join("update"), boot:, durable: @durable)
+
+        def service_files(state)
+          ServiceFiles.new(job: @job, update_dir: @job.path.dirname, id: state.fetch("id"), durable: @durable, log: @log)
+        end
+
+        # Never in the way of the start, whatever comes of it: the updater may still hold the lock as it starts the old version.
+        # The text goes in only under the version it belongs to: another may have been installed by hand since.
+        def pay_service_files(state)
+          if (owed = state.dig("service_files", "owed"))
+            whose = owed == "new" ? "versions/#{state.dig("plan", "name")}" : state["previous_target"]
+            settling(state) { |job| service_files(job).settle(swap_for(job).current_target == whose ? owed : nil) }
+          end
+          Result.new(:none)
+        rescue SystemCallError => error
+          @log.call("could not note what became of the login service's file: #{error.message}")
+          Result.new(:none)
+        end
 
         def swap_for(state) = Swap.new(data_dir: @data_dir, app_dir: @app_dir, id: state.fetch("id"), durable: @durable)
 
@@ -145,6 +166,7 @@ module Brain
           # Brain would open an empty database in place of a missing storage: that is not something to start on.
           raise Swap::Unresolvable.new(:no_storage, "#{swap.storage} is not there") unless swap.storage.directory?
 
+          service_files(state).settle("old")
           swap.set_staging_aside!
           @job.finish(:failed, reason: :interrupted, rollback: "none", journal: "discarded")
           Result.new(:discarded)
@@ -154,6 +176,7 @@ module Brain
         # the way back (back! sees from the folders what is left).
         def roll_back(state, swap)
           @job.journal!(Job::ROLLING_BACK) unless state["journal"] == Job::ROLLING_BACK
+          service_files(state).settle("old")
           swap.back!(state.fetch("previous_target"))
           @job.finish(:rolled_back, reason: state["failure"] || :interrupted, rollback: "done", journal: "rolled_back", backup: backup_name(state))
           Result.new(:rolled_back)
@@ -162,6 +185,7 @@ module Brain
         def go_forward(state, swap)
           raise Swap::Unresolvable.new(:mismatch, "the new version and its storage do not agree") unless swap.forward_consistent?(state.dig("plan", "name"))
 
+          service_files(state).settle("new")
           @job.update { it["reconciled"] = "forward" }
           Result.new(:forward)
         end

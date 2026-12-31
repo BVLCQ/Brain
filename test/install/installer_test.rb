@@ -760,6 +760,48 @@ class InstallerTest < ActiveSupport::TestCase
     assert_equal 2, calls("launchctl").grep(/\Abootstrap /).size
   end
 
+  # The updater of an older Brain asks the release the same way (spec/08 §5), so what is installed and what an update brings are one text.
+  test "writes the service's file and service.env byte for byte as the release says, on each system, in a folder with odd characters" do
+    data = @home.join("pão & 100% \"meu\" $HOME")
+    each_system(data) do |machine, instance, _folder|
+      assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok?
+
+      files = Brain::Launcher::ServiceFiles.of(instance, Brain::Launcher::Service.new(instance, runner: nil, up: nil).environment)
+      assert_equal files.text("service"), file_of(instance).binread, machine
+      assert_equal files.text("environment"), instance.service_env_path.binread, machine
+      assert_match(/#{Regexp.escape(instance.label)}/, files.text("environment"))
+      assert_equal [ 0o600, 0o600 ], [ file_of(instance), instance.service_env_path ].map { it.stat.mode & 0o777 }
+    end
+  end
+
+  test "gives a version installed by hand, the earlier one or a later one, the files that version writes" do
+    data = @home.join(".local/share/brain")
+    each_system(data) do |machine, instance, _folder|
+      build_release
+      assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok?
+      today = [ file_of(instance), instance.service_env_path ].map(&:binread)
+
+      build_release(service_files: ServiceFilesRig::FUTURE)
+      assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok?
+      assert_match(/Nice/, file_of(instance).read)
+      assert_match(/BRAIN_NOVO=1/, instance.service_env_path.read)
+
+      build_release
+      assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok?
+      assert_equal today, [ file_of(instance), instance.service_env_path ].map(&:binread)
+    end
+  end
+
+  test "refuses a version that does not say how the system starts it, with nothing registered" do
+    build_release(service_files: nil)
+    result = install(:linux)
+
+    refute result.ok?
+    assert_includes result.output, "é de antes deste instalador"
+    assert_not @home.join(".local/share/brain-app/current").exist?
+    assert_empty services(@home.join(".config/systemd/user"))
+  end
+
   # "Iniciar o Brain com o sistema" turned off (P8-04f, Q-64): the service manager keeps the service from login, the file
   # says why, and a run of the installer starts Brain now and leaves both as they are.
   test "keeps Brain from opening at login on a new install of the same version, on each system, once the owner turned it off" do
@@ -1478,7 +1520,8 @@ class InstallerTest < ActiveSupport::TestCase
     end
 
     # One tarball per platform, each a fake app whose bin/rails records how it was called and plays its part.
-    def build_release(knows_names: true)
+    # `service_files` is the program that says what the service's file holds (nil for a release from before it); this checkout's by default.
+    def build_release(knows_names: true, service_files: Rails.root.join("bin/service-files").read)
       stage = @root.join("stage")
       sums = %w[macos-arm64 macos-x86_64 linux-x86_64 linux-arm64].map do |platform|
         name = "brain-#{VERSION}-#{platform}"
@@ -1486,6 +1529,9 @@ class InstallerTest < ActiveSupport::TestCase
         dir.join("mise.toml").write(%([tools]\nruby = "#{RUBY_PIN}"\n))
         dir.join("lib/brain/launcher").mkpath
         dir.join("lib/brain/launcher/instance.rb").write(knows_names ? Rails.root.join("lib/brain/launcher/instance.rb").read : "")
+        dir.join("lib/brain/launcher/service_files.rb").write(Rails.root.join("lib/brain/launcher/service_files.rb").read)
+        dir.join("bin").mkpath
+        service_files ? dir.join("bin/service-files").write(service_files) : FileUtils.rm_f(dir.join("bin/service-files"))
         # The detached server starts with `env -i`, so the fake app finds its state by path, not by FAKE_STATE.
         stub dir.join("bin/rails"), <<~SH.gsub("$FAKE_STATE", @state.to_s)
           printf '%s|%s|%s|%s|%s|%s|%s|%s\\n' "$*" "$RAILS_ENV" "$BRAIN_DATA_DIR" "$BOOTSNAP_CACHE_DIR" "$BRAIN_PREVIEW" "$BRAIN_PREVIEW_HOSTS" "$LEAK_PROBE" "$BRAIN_DEMO" >>"$FAKE_STATE/rails.log"

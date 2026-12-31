@@ -559,7 +559,8 @@ class Backup::RestoreTest < ActiveSupport::TestCase
     sources = [ *Dir[Rails.root.join("app/models/backup/restore/*.rb")], Rails.root.join("lib/brain/updater/restore/switcher.rb"), Rails.root.join("lib/brain/updater/applier.rb") ]
     reasons = sources.flat_map { File.read(it).scan(/(?:refuse|refused|give_up|Failure\.new)[ (]\(?:(\w+)/).flatten }.uniq
     assert_operator reasons.size, :>, 15
-    (reasons - %w[ backup ] + %w[ interrupted ]).each { assert I18n.exists?("restores.reasons.#{it}"), it }
+    # `service_file` is an update's alone: a restore changes no version, and never touches the file that starts Brain.
+    (reasons - %w[ backup service_file ] + %w[ interrupted ]).each { assert I18n.exists?("restores.reasons.#{it}"), it }
   end
 
   private

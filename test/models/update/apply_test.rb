@@ -35,6 +35,30 @@ class Update::ApplyTest < ActiveSupport::TestCase
     assert_empty enqueued_jobs
   end
 
+  # As launchd ends a job: every process of the job's group, and no other (launchd.plist(5), AbandonProcessGroup).
+  test "starts an updater that outlives the end of the service's whole process group" do
+    said = Pathname(Dir.mktmpdir("brain-group-")).join("pid")
+    updater = nil
+    service = fork do
+      Process.setpgrp
+      @defaults.first.call([ RbConfig.ruby, "--disable-gems", "-e", "File.write(ARGV[0] + '.new', Process.pid); File.rename(ARGV[0] + '.new', ARGV[0]); sleep 60", said ], env: {})
+      sleep 60
+    ensure
+      Process.exit!(0)
+    end
+    Timeout.timeout(30) { sleep 0.05 until said.exist? }
+    updater = said.read.to_i
+
+    Process.kill(:KILL, -service)
+    Process.wait(service)
+
+    assert_equal updater, Process.getpgid(updater), "it leads a group of its own"
+    assert_equal 1, Process.kill(0, updater)
+  ensure
+    Process.kill(:KILL, updater) if updater
+    FileUtils.rm_rf(said.dirname)
+  end
+
   test "waits for the import of a Brain 2, and for the switch from it" do
     { Brain2::Import::KIND => :importing, Brain2::Switch::KIND => :switching, Brain2::Switch::BACK => :switching }.each do |kind, reason|
       run = acting_as(:owner) { Run.create!(kind:, arguments: {}, presence: "owner", actor_kind: "user") }

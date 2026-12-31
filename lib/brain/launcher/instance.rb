@@ -103,7 +103,7 @@ module Brain
       # Every name whose file is this folder's: more than one after an installer from before the names, saved and run again,
       # wrote the default file beside this folder's own.
       def held_labels
-        file = macos? ? launchd_plist(LABEL) : systemd_unit(LABEL)
+        file = service_file(LABEL)
         file.dirname.glob("app.brain3.*#{file.extname}").map { it.basename(file.extname).to_s }.sort
           .select { NAMED.match?(it) && service_of(it) == :ours }
       end
@@ -111,6 +111,11 @@ module Brain
       # Whose the registered login service is, by the data folder its file names: :ours, :other, :none (no file), or
       # :unreadable, one that cannot be read or names none.
       def login_service = service_of(label)
+
+      # Whether the text of a service's file names this data folder, as login_service reads it.
+      def names_data_dir?(text) = named_folder(text.dup)&.then { same_data_dir?(it) } || false
+
+      def same_data_dir?(folder) = same_folder?(folder.to_s, data_dir.to_s)
 
       # Whether this folder still goes by the name every folder had, with none of its own: then only the file tells whose the
       # service is.
@@ -138,6 +143,16 @@ module Brain
         app_dir.join(SHARED).exist? || (!same_folder?(standard_data_dir.to_s, data_dir.to_s) && standard_data_dir.join("service.env").exist?)
       end
 
+      # The app folder as the service's file spells it: whoever asks may know it by its real address, and the installer wrote the one
+      # it was given (/home is a link on some systems).
+      def spelled_app_dir
+        spelled = working_folder(service_file.binread)&.delete_suffix("/current")
+        spelled && same_folder?(spelled, app_dir.to_s) ? spelled : app_dir.to_s
+      rescue SystemCallError
+        app_dir.to_s
+      end
+
+      def service_file(name = label) = macos? ? launchd_plist(name) : systemd_unit(name)
       def launchd_plist(name = label) = home.join("Library/LaunchAgents/#{name}.plist")
       def systemd_unit(name = label) = config_home.join("systemd/user/#{name}.service")
       def config_home = Pathname(present(env["XDG_CONFIG_HOME"]) || home.join(".config"))
@@ -185,7 +200,7 @@ module Brain
         end
 
         def service_of(name)
-          folder = named_folder((macos? ? launchd_plist(name) : systemd_unit(name)).binread) or return :unreadable
+          folder = named_folder(service_file(name).binread) or return :unreadable
           same_folder?(folder, data_dir.to_s) ? :ours : :other
         rescue Errno::ENOENT
           :none
@@ -193,17 +208,24 @@ module Brain
           :unreadable
         end
 
-        # As script/install writes it (xml_escape in the plist, systemd_quote in the unit), or as another program saved it again:
+        # As ServiceFiles writes it, or as another program saved it again:
         # tabs, a value with no quotes. Its service_folder reads the same.
         def named_folder(file)
           text = file.force_encoding(Encoding::UTF_8).scrub
           if macos?
-            text[%r{<key>BRAIN_DATA_DIR</key>\s*<string>([^<]+)</string>}, 1]&.gsub(/&(lt|gt|quot|amp);/) { { "lt" => "<", "gt" => ">", "quot" => '"', "amp" => "&" }[$1] }
+            unescape(text[%r{<key>BRAIN_DATA_DIR</key>\s*<string>([^<]+)</string>}, 1])
           else
             value = text[/^\s*Environment\s*=\s*"BRAIN_DATA_DIR=(.+)"\s*$/, 1] || text[/^\s*Environment\s*=\s*BRAIN_DATA_DIR=([^\s"']+)\s*$/, 1]
             value&.gsub(/\\(.)|%%/) { $1 || "%" }
           end
         end
+
+        def working_folder(file)
+          text = file.force_encoding(Encoding::UTF_8).scrub
+          macos? ? unescape(text[%r{<key>WorkingDirectory</key>\s*<string>([^<]+)</string>}, 1]) : text[/^WorkingDirectory=(.+)$/, 1]&.gsub("%%", "%")
+        end
+
+        def unescape(xml) = xml&.gsub(/&(lt|gt|quot|amp);/) { { "lt" => "<", "gt" => ">", "quot" => '"', "amp" => "&" }[$1] }
 
         def same_folder?(one, other)
           File.expand_path(one) == File.expand_path(other) || File.identical?(one, other)

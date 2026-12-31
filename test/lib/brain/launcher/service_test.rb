@@ -75,16 +75,31 @@ class Brain::Launcher::ServiceTest < ActiveSupport::TestCase
     assert_equal 1, runner.spawned.size
   end
 
-  test "restarts the service for real: kickstart -k, systemctl restart, or the recorded pid told to stop first" do
-    loaded = FakeLauncherRunner.new { |argv| argv[0] == "launchctl" }
-    assert service(loaded, up: true, os: "darwin24").restart
-    assert_equal [ "kickstart", "-k", "gui/#{Process.uid}/app.brain3.default" ], loaded.commands("launchctl").last.argv.drop(1)
+  test "restarts the service for real, on the file as it is now: the agent taken out and loaded again, the units read again first" do
+    fake = LoginService.new(@home)
+    fake.loaded = true
+    assert fake.service.restart
+    assert_equal [ "enable", "bootout", "bootstrap" ], fake.acts
+    assert_equal [ "launchctl", "bootstrap", "gui/#{Process.uid}", fake.instance.launchd_plist.to_s ], fake.runner.commands("launchctl").last.argv
 
     @home.join(".config/systemd/user").mkpath
     @home.join(".config/systemd/user/app.brain3.default.service").write(LoginService.file(@data, macos: false))
     units = FakeLauncherRunner.new { |argv| argv[0] == "systemctl" }
     assert service(units, up: true).restart
-    assert_equal [ "--user", "restart", "app.brain3.default.service" ], units.commands("systemctl").last.argv.drop(1)
+    assert_equal [ [ "--user", "daemon-reload" ], [ "--user", "restart", "app.brain3.default.service" ] ], units.commands("systemctl").last(2).map { it.argv.drop(1) }
+  end
+
+  # launchctl may answer a bootout before the agent is gone, and would refuse to load one that is still there.
+  test "loads the agent again only once launchd let it go, and starts the one it has when it never does" do
+    { 3 => %w[ bootout bootstrap ], 1000 => [ "bootout", "kickstart -k" ] }.each do |looks, acts|
+      fake = LoginService.new(@home.join(looks.to_s))
+      fake.loaded = true
+      fake.lingers = looks
+      now = 0
+      service = Brain::Launcher::Service.new(fake.instance, runner: fake.runner, up: -> { true }, clock: -> { now }, sleeper: ->(seconds) { now += seconds })
+      assert service.restart
+      assert_equal acts, fake.acts - %w[ enable ]
+    end
   end
 
   # "Iniciar o Brain com o sistema" off (Q-64): the icon, an update and a restore start Brain all the same, and leave the
