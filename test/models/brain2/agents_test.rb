@@ -353,9 +353,9 @@ class Brain2::AgentsTest < ActiveSupport::TestCase
   test "never takes the entry of another Brain 3 of this computer for its own, there or back, and says so" do
     another_brain_takes "claude-code"
     mine = claude
-    assert_includes plan.lines.map(&:to_s), "“Claude Code” fica como está: #{words(:why, :another)}."
+    [ "“Claude Code” fica como está: #{words(:why, :another)}.", I18n.t("brain2_switch.agents.connect") ].each { assert_includes plan.lines.map(&:to_s), it }
     run = switch!
-    assert_equal [ "concluido", "aviso", "Claude Code ficou como estava: #{words(:why, :another)}." ], [ run.status, step(run).state, step(run).message ]
+    assert_equal [ "concluido", "aviso", "Claude Code ficou como estava: #{words(:why, :another)}. #{I18n.t("brain2_switch.agents.connect")}" ], [ run.status, step(run).state, step(run).message ]
     assert_equal [ mine, %w[ brain brain ] ], [ claude, names.last(2) ], "the others go"
     assert_equal [ [ :another ], false ], standing.then { [ it.left.map(&:left), it.incomplete? ] }
 
@@ -379,6 +379,53 @@ class Brain2::AgentsTest < ActiveSupport::TestCase
     assert_equal mine, claude
     assert_not_includes step(go_back!).message.to_s, "Claude Code"
     assert_equal mine, claude
+  end
+
+  test "gives Brain 2's entry back beside another Brain 3's, where its place is free" do
+    switch!
+    another_brain_takes "cursor"
+    Harness.find_by!(slug: "cursor").destroy!
+    theirs = JSON.parse(read(".cursor/mcp.json"))["mcpServers"]
+    assert_equal %w[ brain3 ], theirs.keys
+
+    assert_equal [ "concluido", "feito" ], go_back!.then { [ it.status, step(it).state ] }
+    assert_equal theirs.merge(JSON.parse(@as_before[".cursor/mcp.json"].first)["mcpServers"]), JSON.parse(read(".cursor/mcp.json"))["mcpServers"]
+    assert_equal [ "returned", {} ], standing.then { [ it.state, it.aside.agents ] }
+  end
+
+  test "an agent whose token's mark does not read is left and said, and holds neither job" do
+    before, unread = home, ->(kind) { path(".config/brain/agents/#{kind}.brain").tap(&:delete).make_symlink(path(".claude.json")) }
+    unread.("claude-code")
+    mine = claude
+    run = switch!
+    assert_equal [ "concluido", "aviso", true ], [ run.status, step(run).state, step(run).message.start_with?("Claude Code ficou como estava: #{words(:why, :another)}.") ]
+    assert_equal [ mine, %w[ brain brain ] ], [ claude, names.last(2) ]
+
+    unread.("codex")
+    back = go_back!
+    assert_equal [ "concluido", "aviso", false ], [ back.status, step(back).state, standing.open? ]
+    assert_includes step(back).message, "O registro do Brain 2 em Codex continua guardado aqui: #{words(:why, :another)}."
+    assert_equal before[".hermes/config.yaml"], home[".hermes/config.yaml"], "the others are back"
+  end
+
+  test "says nothing of an agent that only another Brain 3 connected and that has nothing of Brain 2's" do
+    write ".cursor/mcp.json", "{}"
+    another_brain_takes "cursor"
+    Harness.find_by!(slug: "cursor").destroy!
+    theirs = read(".cursor/mcp.json")
+
+    assert_not_includes plan.lines.map(&:to_s).join, "Cursor"
+    assert_equal "feito", step(switch!).state
+    assert_empty standing.left
+    assert_equal theirs, read(".cursor/mcp.json")
+  end
+
+  test "what to do is not cut from the step's short text, with three agents that another Brain took" do
+    switch!
+    %w[ claude-code codex hermes ].each { another_brain_takes it }
+    said = step(go_back!).message
+    assert_equal 3, said.scan(words(:why, :another)).size
+    assert said.end_with?(I18n.t("brain2_switch.agents.mend")), said
   end
 
   test "says before his yes what goes, who is left with no Brain, and that an open agent has to be closed" do

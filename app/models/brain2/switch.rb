@@ -258,7 +258,7 @@ class Brain2::Switch
     def told_of(left, aside = nil)
       kept, others = left.partition { it.left != :skill_stays && aside&.keeps_of?(it.place.path) }
       said = others.map { I18n.t("brain2_switch.agents.left", agent: it.place.name, why: I18n.t(it.left, scope: "brain2_switch.agents.why")) }
-      [ *said, *kept.map(&:kept_words), (I18n.t("brain2_switch.agents.mend") if kept.any?) ].compact.join(" ")
+      [ *said, *Brain2::Agents.ways(others).map { I18n.t(it) }, *kept.map(&:kept_words), (I18n.t("brain2_switch.agents.mend") if kept.any?) ].compact.join(" ")
     end
 
     # Those that are Brain 2's in a look of now: since the first one the routines were let go, and a number may be another program's.

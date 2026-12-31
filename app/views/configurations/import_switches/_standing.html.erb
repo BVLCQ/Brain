@@ -17,6 +17,7 @@
     <% if owed.icons.any? || owed.command == :give %><p data-switch-names-ready><%= t(".ready_names") %></p><% end %>
     <% [ *standing.names.left, *owed.left, *standing.own_owed.map { [ it, nil ] } ].uniq.each do |reason, name| %><p data-switch-names-left="<%= reason %>"><%= Brain2::Names.words(reason, name) %></p><% end %>
     <% standing.left.each do |finding| %><p data-switch-left><%= t(".left", agent: finding.place.name, why: t(finding.left, scope: "brain2_switch.agents.why")) %></p><% end %>
+    <% Brain2::Agents.ways(standing.left).each do |way| %><p data-switch-left-way><%= t(way) %></p><% end %>
     <% if (memory = standing.memory) %>
       <p data-switch-memory="<%= standing.memory_state %>"><%= memory %></p>
       <%= hotkey_link_to t(".memory_open"), settings_memory_path(anchor: "memory-bancos"), key: "m", class: "btn btn-sm justify-self-start" unless standing.memory_state == :unseen %>

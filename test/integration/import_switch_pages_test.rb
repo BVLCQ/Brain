@@ -110,6 +110,13 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     switch!(jobs.last)
     visit
     assert_select "[data-switch-left]", text: "Claude Code está como estava: o registro deste Brain foi mudado à mão."
+    assert_select "[data-switch-left-way]", 0
+
+    config.write(config.read.sub('"type": "outro"', '"type": "stdio"'))
+    Harness::TokenFile.new(slug: "claude-code", home: Harness.machine.home).write("token-do-outro-brain-da-padaria-demo") # secret-scan: allow
+    visit
+    assert_select "[data-switch-left]", text: "Claude Code está como estava: a conexão dele é de outro Brain, ou este não consegue provar que é dele."
+    assert_select "[data-switch-left-way]", text: "Para usar neste Brain um agente que é de outro, conecte-o em Agentes."
     assert_select "[data-switch-use]", 0, "nothing more to complete"
   end
 

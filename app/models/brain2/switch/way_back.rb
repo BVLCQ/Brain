@@ -23,6 +23,7 @@ class Brain2::Switch::WayBack
     def agents
       going, giving = @agents.select(&:renames?), @agents.select { it.act.in?(%i[ both give ]) }
       [ *named(:agents_go, names_of(going)), *named(:agents_give, names_of(giving)), *@agents.select(&:left).map { left_line(it) },
+        *Brain2::Agents.ways(@agents.reject { @aside.keeps_of?(it.place.path) }).map { Gate::Line.say(it) },
         (say(:agents_permissions) if going.any?), (say(:agents_open) if @agents.any?(&:act)) ].compact
     end
 

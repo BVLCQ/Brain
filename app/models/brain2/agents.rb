@@ -33,6 +33,9 @@ class Brain2::Agents
   WRITES = %i[ both rename take give ].freeze
   ACTS = [ *WRITES, :skill ].freeze
 
+  # What he may do about agents left with no entry of Brain 2's kept, as the keys of the words, each said once: only another Brain's have one.
+  def self.ways(findings) = findings.any? { it.left == :another } ? [ "brain2_switch.agents.connect" ] : []
+
   def initialize(folder, computer: Brain2::Computer.new)
     @folder, @computer = folder, computer
   end

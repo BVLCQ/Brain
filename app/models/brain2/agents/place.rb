@@ -25,7 +25,7 @@ class Brain2::Agents::Place
   def outward(text, format)
     entry = format.entry(text, NEW)
 
-    if of_another?(text, format) then :another
+    if of_another?(text, format, OLD, NEW) then (:another if known? || (entry && yield(entry)))
     elsif ours(text, format, NEW).in?(%i[ present changed ]) then left_behind(OLD)
     elsif entry && !yield(entry) then :taken
     else
@@ -42,7 +42,7 @@ class Brain2::Agents::Place
   # he put back himself is back.
   def homeward(text, format, kept)
     entry, here = kept&.fetch("entry", nil), format.entry(text, NEW)
-    return (:another if known? || kept) if of_another?(text, format)
+    return (:another if known? || kept) if of_another?(text, format, NEW) # with its entry under the other name, the place of Brain 2's is free
 
     case ours(text, format, NEW)
     when :changed then :changed
@@ -62,9 +62,15 @@ class Brain2::Agents::Place
   private
     def home = Harness.machine.home
     def ours(text, format, name) = harness.state_in(text, format, name)
-    # Whether the entry of a Brain 3 that is there is another's of this computer, or cannot be proved to be this one's: every Brain names the same
-    # token file, so the entry alone does not say (Harness::Connectable#taken_by_another?).
-    def of_another?(text, format) = [ OLD, NEW ].any? { ours(text, format, it).in?(%i[ present changed ]) } && harness.taken_by_another?
+
+    # Whether the entry of a Brain 3 under one of these names is another's of this computer, or cannot be proved to be this one's: every Brain names
+    # the same token file, so the entry alone does not say (Harness::Connectable#taken_by_another?). A token or a mark that does not read proves nothing.
+    def of_another?(text, format, *names)
+      names.any? { ours(text, format, it).in?(%i[ present changed ]) } && harness.taken_by_another?
+    rescue Harness::Refused
+      true
+    end
+
     def left_behind(name) = (:skill if harness.skill_waits?(name))
     def same?(text, format, entry) = format.lift(text, NEW).last.except("at", "left") == entry.except("at", "left")
 end

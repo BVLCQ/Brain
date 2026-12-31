@@ -46,6 +46,7 @@ class Brain2::Switch::Plan
       going, taking = @agents.select(&:renames?), @agents.select(&:takes?)
       [ *named(:agents_go, names_of(going)), *named(:agents_take, names_of(taking)), *named(taking.one? ? :agents_alone_only : :agents_alone, names_of(taking - going)),
         *@agents.select(&:left).map { say(:agents_left, agent: it.place.name, why: Gate::Line.say("brain2_switch.agents.why.#{it.left}")) },
+        *Brain2::Agents.ways(@agents).map { Gate::Line.say(it) },
         *(@agents.any?(&:act) ? [ say(:agents_open) ] : [ say(:agents_none) ]) ]
     end
 
