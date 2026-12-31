@@ -82,4 +82,72 @@ class DeclarativeOwnerWordTest < ActionDispatch::IntegrationTest
     assert response.parsed_body["ok"], response.body
     assert_not_nil refusal_of(:agent, "pedidos_demo.create", { cliente: "Caio-demo" })
   end
+
+  # An undo of what a gate kept for him answers to the switch of the command that does it, as well as to its own (D-14, ADR-0003).
+  test "an agent takes back a move of his only with the switch of the command that made it" do
+    acting_as(:owner) { move_order("comecar", "terminar"); move_order("devolver") }
+
+    # What he did, then what he undid (the way back is no move of the package), then what he did again.
+    %w[ recebido pronto recebido ].each do |state|
+      assert_equal state, order.state
+      assert_undone_only_with "pedidos_demo.devolver"
+      acting_as(:owner) { last_event.undo }
+    end
+  end
+
+  test "an agent goes back by a move that is his only with the switch of its command, whoever made the one it undoes" do
+    by_agent { Brain::Extensions.run("pedidos_demo.move") { order.move("comecar", **provenance_of(:agent)) } }
+    assert_undone_only_with "pedidos_demo.devolver"
+  end
+
+  test "a way back that is not his asks no switch of its own, and a gate the package dropped since still asks the command's" do
+    acting_as(:owner) { move_order("comecar"); move_order("devolver") } # from `producao`, where `comecar` goes back to
+    let_agents_bring_all
+    turn_limit_off "pedidos_demo.move"
+    apart { call :relay, "events.undo", { event_id: last_event.id, quote: "ok" }; assert response.parsed_body["ok"], response.body }
+
+    moves = PackageFixtures::RECORDS.dig("pedido", "moves")
+    write_records(records: records_with(moves: { **moves, "devolver" => moves["devolver"].except("gate") }))
+    read_packages
+    assert_undone_only_with "pedidos_demo.devolver"
+  end
+
+  test "nobody brings his yes to an undo of what a package that is gone made, or no command makes any more" do
+    acting_as(:owner) { move_order("comecar", "terminar"); move_order("devolver") }
+    let_agents_bring_all
+
+    write_records(commands: PackageFixtures::COMMANDS.except("devolver"))
+    read_packages
+    assert_undo_refused nil
+
+    put_back(@loaded_before)
+    assert_undo_refused nil
+    acting_as(:owner) { last_event.undo }
+    assert_equal "pronto", order.state
+  end
+
+  private
+    def last_event = order.events.order(:id).last
+
+    # Refused with that one switch off and every other on, and let by with it on, which leaves the record as it was found.
+    def assert_undone_only_with(command)
+      let_agents_bring_all
+      apart { call :relay, "events.undo", { event_id: last_event.id, quote: "ok" }; assert response.parsed_body["ok"], response.body }
+
+      assert_undo_refused turn_limit_off(command)
+    end
+
+    # Answers the switch's key.
+    def turn_limit_off(command)
+      Autonomy::Limits.of_command(command).key.tap do |key|
+        Preference.current.then { it.update!(export_defaults: it.export_defaults.deep_merge(Preference::AgentLimits::KEY => { key => false })) }
+      end
+    end
+
+    def assert_undo_refused(limit)
+      assert_no_changes(-> { [ order.state, changes.where(eventable_type: "ExtensionRecord").count ] }) { call :relay, "events.undo", { event_id: last_event.id, quote: "ok" } }
+      error = response.parsed_body["error"]
+      assert_equal [ "forbidden_presence", limit ], error.values_at("code", "limit"), response.body
+      assert_equal I18n.t("autonomy.refusals.limit_none"), error["message"] if limit.nil?
+    end
 end

@@ -62,6 +62,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # So is a phone's pairing, on both screens: no agent lets one in, relaying him or not (ADR-0035 item 7); and so are the way's switch, a
   # phone's name and its access, on Configurações › Celular (P8-16).
   # So are the files he chooses or drops on Documentos (P3-12d): a browser hands them, and an agent has `inbox.capture`, by their paths.
+  # So are the switches of what an agent may bring in his name (D-14, P4-16): one that could turn its own on would have none.
   # So is the demo, a program on his computer that he alone opens, enters and closes (P-17, P8-04l).
   OWNER_IN_PERSON = %w[
     configurations/access_tokens#create configurations/access_tokens#destroy configurations/agent_authorizations#create
@@ -79,7 +80,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     setup/demos#create setup/demos#destroy setup/demo_entries#create
     setup/memories#create setup/memory_installs#create goals/export_folders#update configurations/export_folders#update
     configurations/native_extensions#create
-    configurations/update_installations#create configurations/support_bundles#create
+    configurations/agent_limits#update configurations/update_installations#create configurations/support_bundles#create
   ].freeze
 
   # Development and test only (test/static/dev_routes_test.rb): writes for the people who build Brain, never the owner's.

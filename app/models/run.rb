@@ -437,6 +437,8 @@ class Run < ApplicationRecord
 
       Autonomy::Policy.authorize(definition.as, action:)
       self.class.refuse_unless_in_person(definition) unless verb == :canceled
+      # Taken up again, it does what its own command does: the owner's switch of that one answers too (D-14).
+      Autonomy::Policy.authorize_carried(Autonomy::Limits.of_run(self)) unless verb == :canceled || definition.as == "fact"
     end
 
     # Journals the next step as running and answers it, or nil when there is none to run: the run ended, failed or was

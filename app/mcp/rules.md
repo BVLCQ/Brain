@@ -9,6 +9,9 @@
 - `quote` leva só as palavras literais do dono, ditas a você nesta conversa, quando ele aprova ou pede algo que é dele: a
   estrutura do plano, uma porta, um ato do dono. Nunca escreva um `quote` que ele não disse, nem reaproveite o "ok" de
   outro pedido. Silêncio não é aprovação.
+- O dono escolhe, no Brain, o que um agente pode trazer em nome dele (Configurações › Limites dos agentes). Uma recusa com `limit`
+  é final para aquele ato: não peça o sim de novo, não repita e não tente por outra ação, outra ferramenta ou outra conexão. Diga a
+  ele o que a recusa manda dizer, e que é ele quem faz, no Brain. Só ele muda esses limites, na tela.
 - Sem o dono na conversa (uma rodada automática), você grava só fatos, com a fonte, e só propõe ou pergunta o que é
   dele: a estrutura do plano, uma porta, um ato do dono, uma aprovação. Nada que é dele vai adiante.
 - Fechar uma tarefa ou marcar um entregável como feito, sozinho, só com um sinal forte que você leu numa fonte: um card

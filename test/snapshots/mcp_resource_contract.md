@@ -4,7 +4,7 @@ Brain é o segundo cérebro do dono, neste computador. As ferramentas são agrup
 
 ## Como chamar
 
-Cada ferramenta recebe action e params; a action describe lista as ações que a sua conexão pode chamar. Os params são os da ação, com o código do registro que o caminho nomeia. Uma leitura pede o escopo read; o resto, write. Quem repassa as palavras do dono as manda em quote, literais, e só numa ação que grava. Um fato leva prov e source. Uma recusa vem com o código e o motivo, em português.
+Cada ferramenta recebe action e params; a action describe lista as ações que a sua conexão pode chamar. Os params são os da ação, com o código do registro que o caminho nomeia. Uma leitura pede o escopo read; o resto, write. Quem repassa as palavras do dono as manda em quote, literais, e só numa ação que grava. O dono escolhe o que um agente pode trazer em nome dele: uma recusa com limit é final para aquele ato, por qualquer caminho, e quem faz é ele, no Brain. Um fato leva prov e source. Uma recusa vem com o código e o motivo, em português.
 
 ## Ferramentas de leitura do Brain 2
 

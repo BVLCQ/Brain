@@ -97,7 +97,7 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 | `cfg-saude` (configuracoes-1.js) | #113 P8-07 |
 | `cfg-rotina` (configuracoes-1.js) | #75 P4-11 |
 | `cfg-agentes` (configuracoes-1.js) | #72 P4-08 |
-| `cfg-limites` (limites.js) — **waits for the owner's pick** | [Q-37](../plan/QUESTIONS.md); its task is written once he picks |
+| `cfg-limites` (limites.js) | P4-16, P4-16b |
 | `cfg-memoria` (configuracoes-1.js) | #89 P5-10, #88 P5-09, #83 P5-04 |
 | `cfg-fontes`, `cfg-repos` (configuracoes-1.js) | #71 P4-07 |
 | `cfg-conexoes` (configuracoes-2.js) | #91 P6-01 |
@@ -165,7 +165,7 @@ The contrast under each name is measured in the browser, on a real field at rest
 and an outline), refused (`error`) and disabled it stays as it is. Switches do not change: theirs already passes. In the app a refused field of a
 command's form (`forms/_field`) has only the red words, and so it is drawn in `tarefa`.
 
-## Waiting for a pick: `cfg-limites`, Limites dos agentes
+## `cfg-limites`, Limites dos agentes: the owner picked A on 2026-12-31
 
 Asked by the owner on 2026-12-28 (Q-37): "Toggle para tudo que ele precisa, uma sessão exclusiva com todas as opções. Me dê
 5 opções no protótipo". When he says yes in a conversation, the agent brings that yes to Brain with his words; this section
@@ -297,6 +297,7 @@ link here, since a fact has one editor.
 | 2026-12-15 | `pergunta` | (J, round 2) | "A versão J é a que mais se parece com uma conversa no Claude Code. Mas ainda não está como eu quero. Veja outras soluções como Claude Code, Antigravity," (the note was cut there) — round 3: k–n, recommended L | #40, #56, #74 |
 | 2026-12-15 | `portoes` | D | After the builder explained the five gates in chat (confirm, exact text, plan change, reason, typed "ok"), the owner: "Sim, vale a D" | #52 |
 | 2026-12-15 | `pergunta` | L (round 3) | "L" — "Painel do Claude Code": the conversation as in the Claude Code panel, steps folded into one row, the question as a card above the composer | #40, #56, #74 |
+| 2026-12-31 | `cfg-limites` | A | "Por assunto" — ruling P-24; what the catalog gained since the drawing is placed in P4-16's [checklist](../plan/checklists/P4-16.md) | P4-16, P4-16b |
 
 A version in brackets was the owner's provisional letter on a screen that got a new round (or, for `portoes`, an
 explanation first); the screen's pick comes from the new round.

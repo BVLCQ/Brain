@@ -103,6 +103,7 @@ module OwnerWordMatrix
     end
 
     def holds?(who, command, params, answer = nil)
+      let_agents_bring_all if who == :relay
       before = [ changes.count, Task.count ]
       call who, command, (who == :relay ? { **params, quote: "ok" } : params)
       # A task opened again meets the check for duplicates, which is about the title and not about who decides.

@@ -1,0 +1,42 @@
+<%# One subject: its switch turns all of it on, or off once all of it is on; its rows open under it. The first one starts open. %>
+<% state = subject.state %>
+<div class="relative border-t border-base-300 px-4 py-2 first:border-t-0" id="limits-<%= subject.key %>" data-limits-subject="<%= subject.key %>">
+  <div class="absolute right-4 top-2 z-1 flex min-h-8 items-center">
+    <%= button_to settings_agent_limits_path, method: :patch, params: { subject: subject.key, on: (state != true).to_s, shown: subject.switches.map(&:key) }, id: "limits-#{subject.key}-switch",
+      class: "toggle toggle-sm toggle-primary shrink-0 aria-[checked=mixed]:grid-cols-[0.5fr_1fr_0.5fr]", form: { class: "contents" }, role: "checkbox",
+      aria: { checked: state, label: t("configurations.agent_limits.show.whole", subject: subject.title, on: subject.on, total: subject.total) },
+      data: { command: "agent-limit", keeps_focus: true, navigable_list_target: "item" } do %><% end %>
+  </div>
+  <details class="group" <%= "open" if subject_iteration.first? %>>
+    <summary class="flex min-h-8 cursor-pointer items-center gap-2 pr-14">
+      <%= icon "chevron-right", class: "size-4 shrink-0 transition-transform group-open:rotate-90" %>
+      <h2><span class="font-semibold"><%= subject.title %></span>
+        <span class="ml-2 text-sm font-normal text-muted"><%= t("configurations.agent_limits.show.of", on: subject.on, total: subject.total) %></span></h2>
+    </summary>
+    <div class="pb-2 pl-6">
+      <% if subject.note %><p class="text-sm text-muted"><%= subject.note %></p><% end %>
+      <ul>
+        <% subject.switches.each do |switch| %>
+          <% on, id = limits.on?(switch), "limit-#{switch.key.parameterize}" %>
+          <li class="flex items-start gap-3 border-t border-line-soft py-2 first:border-t-0" id="<%= id %>" data-limit="<%= switch.key %>">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <label class="cursor-pointer font-medium" for="<%= id %>-switch" id="<%= id %>-name"><%= switch.name %></label>
+                <% unless switch.starts_on? %><span class="badge badge-sm badge-soft badge-warning whitespace-nowrap"><%= t(switch.stake, scope: "agent_limits.stakes") %></span><% end %>
+              </div>
+              <p class="text-sm" id="<%= id %>-means">
+                <span class="<%= class_names("text-muted": !on) %>"><%= t("configurations.agent_limits.show.when_on", what: switch.when_on) %></span>
+                <span class="<%= class_names("text-muted": on) %>"><%= t("configurations.agent_limits.show.when_off", what: switch.when_off) %></span>
+              </p>
+            </div>
+            <span class="flex min-h-8 items-center">
+              <%= button_to settings_agent_limits_path, method: :patch, params: { switch: switch.key, on: (!on).to_s }, id: "#{id}-switch", class: "toggle toggle-sm toggle-primary shrink-0",
+                form: { class: "contents" }, role: "switch", aria: { checked: on, labelledby: "#{id}-name", describedby: "#{id}-means" },
+                data: { command: "agent-limit", keeps_focus: true, navigable_list_target: "item" } do %><% end %>
+            </span>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </details>
+</div>

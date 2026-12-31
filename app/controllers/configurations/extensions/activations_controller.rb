@@ -25,7 +25,7 @@ class Configurations::Extensions::ActivationsController < Configurations::BaseCo
   def create
     accepted = accepted_words
     restored, displaced, left, asked = @activation.restored_doors, @activation.turning_off, @activation.waiting.size, @activation.asked_doors
-    turned_on = @activation.turn_on(**shown, **agent_provenance)
+    turned_on = telling_of_a_limit { @activation.turn_on(**shown, **agent_provenance) }
     summary = summary_of(turned_on, restored, ReviewQueue.new.items_of(turned_on).size, displaced:, left:, accepted:, unseen: unseen_words(turned_on, asked))
 
     respond_to do |format|

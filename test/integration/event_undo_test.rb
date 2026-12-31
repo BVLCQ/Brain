@@ -5,6 +5,8 @@ require "test_helper"
 class EventUndoTest < ActionDispatch::IntegrationTest
   include TestExtension, QueryCounting, McpCalls
 
+  setup :let_agents_bring_all
+
   TOKENS = {
     "agente" => { client_id: "claude-code", scopes: %w[ read write ] },
     "agente-leitura" => { client_id: "claude-code", scopes: %w[ read ] },

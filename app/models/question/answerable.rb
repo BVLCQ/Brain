@@ -24,7 +24,7 @@ module Question::Answerable
     require_owner_gate(:answered, :answer_owner_only)
     refuse_to(:answered, :answer_required, field: :answer) if answer.blank?
     refuse_to(:answered, :not_open, status:) unless pending?
-    refuse_rule_from_a_phone(answer) if granting
+    authorize_answer(answer, granting:)
 
     transaction do
       free = options.empty? || options.exclude?(answer)
@@ -53,7 +53,7 @@ module Question::Answerable
   def answering(answer:)
     refuse_to(:answered, :answer_required, field: :answer) if answer.blank?
     refuse_to(:answered, :not_open, status:) unless pending?
-    refuse_rule_from_a_phone(answer)
+    authorize_answer(answer)
 
     Question::Answering.new(text:, answer:, grant: grant_for(answer), effect: :given)
   end
@@ -132,9 +132,15 @@ module Question::Answerable
       end
     end
 
-    # What an agent may do from then on is given at the computer: a phone's answer grants nothing (ADR-0035 item 9).
-    def refuse_rule_from_a_phone(answer)
-      raise Brain::Error::ForbiddenPresence, I18n.t("autonomy.refusals.phone") if Current.from_a_phone? && rule_for(answer)
+    # What answering with it asks beyond the class of the act, before anyone is sent to him for a yes: a phone gives an agent no permission
+    # (ADR-0035 item 9), and an agent that brings his answer needs the switch of answering, whatever the command, and the one of a
+    # permission when it is one, which acts outside Brain (D-14).
+    def authorize_answer(answer, granting: true)
+      Autonomy::Policy.authorize_carried("questions.answer")
+      return unless granting && (Current.from_a_phone? || Current.relaying?) && rule_for(answer)
+
+      raise Brain::Error::ForbiddenPresence, I18n.t("autonomy.refusals.phone") if Current.from_a_phone?
+      Autonomy::Policy.authorize_carried(Autonomy::Limits::GRANTS_RULE)
     end
 
     def rule_for(answer)

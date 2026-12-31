@@ -11,7 +11,7 @@ class Proposals::AcceptancesController < ApplicationController
   command "proposals.accept", on: :create, kind: :owner_act, gate: :confirm, irreversible: true, ui: true,
     params: { how: { type: :string, max: 2_000 }, effort: { type: :string, max: 100 } }, example: { effort: "2h" }
 
-  before_action :set_proposal, :refuse_door, :refuse_without_effort
+  before_action :set_proposal, :refuse_door, :refuse_by_limit, :refuse_without_effort
 
   def create
     @proposal.accept(how: params[:how].presence, effort: params[:effort].presence)
@@ -28,6 +28,9 @@ class Proposals::AcceptancesController < ApplicationController
     def refuse_door
       raise Brain::Error::Validation.new(t("proposals.acceptances.create.door", code: @proposal.code), field: "proposal") if @proposal.door?
     end
+
+    # Nor is an agent sent for his literal ok to what he does not let one bring (D-14).
+    def refuse_by_limit = @proposal.authorize_relayed_yes
 
     # A reestimate is accepted with its new effort (Brain 2's proposal.accept form requires it): without one, accepting
     # would record an acceptance that changes nothing and cannot be reopened.

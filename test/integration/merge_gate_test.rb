@@ -9,6 +9,8 @@ class MergeGateTest < ActionDispatch::IntegrationTest
   include GateLines
   include McpCalls, TaskTestHelper
 
+  setup :let_agents_bring_all
+
   PROV = { prov: "observado", source: "SRC-0001" }.freeze
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/revisao" }.freeze
   COMMANDS = %w[ actions.merge proposals.accept review.accept_batch ].freeze

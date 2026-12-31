@@ -7,6 +7,8 @@ require "test_helper"
 class DocumentsWritesTest < ActionDispatch::IntegrationTest
   include GateLines, DropFixtures
 
+  setup :let_agents_bring_all
+
   TOKENS = {
     "agente" => { client_id: "claude-code", scopes: %w[ read write ] },
     "agente-relay" => { client_id: "claude-code", scopes: %w[ read write relay ] },

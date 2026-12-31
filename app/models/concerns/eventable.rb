@@ -148,6 +148,10 @@ module Eventable
       device: Current.device
   end
 
+  # The commands that do what undoing that event does, where no switch of Limites dos agentes names the act (Autonomy::Policy): a record whose
+  # commands are its package's knows them (ExtensionRecord). A nil among them is an act no command does.
+  def commands_to_undo(_event) = []
+
   # What the owner did to this record, the oldest first: in person or through an agent with his words (Event#by_owner?),
   # of these actions, or of any. The one place a rule asks what his word on a record was (his ruling of 2026-12-22, #69).
   def owner_events(*actions, since: 0)

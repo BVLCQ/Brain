@@ -1,0 +1,388 @@
+# Limites dos agentes (D-14, P4-16): each switch of Autonomy::Limits in the owner's words. `on` and `off` go after "Ligada:" and "Desligada:", and the
+# agent that is refused reads `off` as what the owner does instead.
+pt-BR:
+  autonomy:
+    refusals:
+      limit: "O dono não deixa um agente trazer o sim dele para isto: «%{name}» está desligada em Limites dos agentes. Vale para todos os agentes e para qualquer caminho: não peça o sim de novo nem tente por outro comando. Diga a ele: “O Brain não me deixa trazer esse sim: %{instead}.” Nada mudou."
+      limit_none: "Isto só o dono faz, na sessão dele no Brain, nem com as palavras dele um agente faz. Não tente por outro comando: diga a ele. Nada mudou."
+  preferences:
+    refusals:
+      agent_limits_in_person: "%{action}: o que um agente pode trazer em nome do dono só o dono muda, em Configurações › Limites dos agentes, no computador"
+  activities:
+    actions:
+      preference_agent_limits_changed: "mudou os limites dos agentes: %{name}"
+      preference_agent_yes_refused: "ouviu não ao trazer o seu sim para “%{name}”"
+    variants:
+      preference_agent_limits_changed:
+        "on":
+          "true": "deixou os agentes trazerem o seu sim: %{name}"
+          "false": "não deixa mais os agentes trazerem o seu sim: %{name}"
+  settings:
+    overview:
+      lines:
+        agent_limits:
+          "on":
+            zero: "nenhuma de %{total} ligada: nenhum agente traz um sim seu"
+            one: "1 de %{total} ligada"
+            other: "%{count} de %{total} ligadas"
+  configurations:
+    agent_limits:
+      show:
+        title: "Limites dos agentes"
+        purpose: "Quando você diz sim numa conversa, o agente traz esse sim para o Brain. Aqui você escolhe o que ele pode trazer."
+        rule: "Desligada, ele ouve não e você faz no Brain. A regra é a mesma para todos os agentes."
+        agentless: "Nenhum agente conectado ainda. O que você deixar aqui já vale para o primeiro."
+        connect: "Conectar um agente"
+        count: "%{on} de %{total} ligadas"
+        of: "%{on} de %{total}"
+        subjects: "As chaves, por assunto"
+        whole: "%{subject}, o grupo todo: %{on} de %{total} ligadas"
+        when_on: "Ligada: %{what}."
+        when_off: "Desligada: %{what}."
+      update:
+        turned_on:
+          one: "Ligada: %{name}."
+          other: "%{name}: %{count} chaves ligadas."
+        turned_off:
+          one: "Desligada: %{name}."
+          other: "%{name}: %{count} chaves desligadas."
+    agents:
+      show:
+        limits: "Quando você diz sim numa conversa, o agente traz esse sim para o Brain. %{summary}."
+        open_limits: "Abrir Limites dos agentes"
+  agent_limits:
+    all: "todas as chaves"
+    his_alone: "o que só você faz"
+    groups:
+      tasks: "Tarefas"
+      review: "Revisão"
+      decisions: "Decisões"
+      plan: "Objetivos e projetos"
+      portfolio: "Portfólio"
+      documents: "Documentos"
+      people: "Pessoas"
+      routine: "Perfil e rotina"
+      memory: "Fontes e memória"
+      extensions: "Extensões"
+      doors: "Portas"
+    notes:
+      review: "Aceitar por ele pede as duas chaves: a daqui e a do que a proposta faz. Responder “liberar sempre” também pede duas: a de responder e a de liberar."
+      extensions: "O que uma extensão nova trouxer entra aqui desligado."
+      doors: "Agenda e Drive: ligada ou desligada, cada envio pede um sim só dele, com o conteúdo exato na sua frente."
+    stakes:
+      plan: "muda o plano"
+      many: "vale para muita coisa"
+      brain: "muda o Brain"
+      gone: "não volta"
+      outside: "fora do Brain"
+      unsaid: "de uma extensão"
+    unknown:
+      "on": "ele faz quando você diz"
+      "off": "você faz na página dela"
+    yours:
+      title: "Só você, sempre"
+      why: "Nenhum agente faz isto, nem com o seu sim. Por isso não há chave."
+      rows:
+        limits:
+          what: "Mexer nestes limites"
+          more: "aqui"
+        agents:
+          what: "Conectar, autorizar e desconectar um agente"
+        phones:
+          what: "Abrir o Brain no celular e autorizar um"
+        extensions:
+          what: "Instalar, atualizar e remover extensões"
+        folders:
+          what: "Escolher as pastas do computador e do Drive"
+          more: "na página de cada uma"
+        backup:
+          what: "Escolher onde, quando e quantos backups ficam"
+        restore:
+          what: "Voltar para uma cópia do backup"
+        update:
+          what: "Atualizar o Brain"
+        uninstall:
+          what: "Desinstalar o Brain"
+        import:
+          what: "Trazer tudo do Brain 2"
+        checks:
+          what: "Testar as conexões"
+        repairs:
+          what: "Os consertos que mexem nos seus arquivos ou pedem uma escolha"
+        owner:
+          what: "Dizer quem é o dono"
+          more: "na configuração guiada"
+    alone:
+      title: "Não precisa do seu sim"
+      why: "Ele faz sozinho, diz de onde tirou e fica em Atividade. O que você já decidiu, sozinho ele não muda."
+      rows:
+        read:
+          what: "Ler e procurar no Brain"
+        tasks:
+          what: "Abrir, mudar e mover tarefas"
+        close:
+          what: "Concluir uma tarefa com prova"
+          more: "cartão em Concluído, PR mesclado ou reunião que aconteceu"
+        merge:
+          what: "Unir duas tarefas repetidas, quando o decisor confirma"
+          more: "o decisor é o que você escolhe em Memória"
+        facts:
+          what: "Registrar decisões, conquistas e entregáveis"
+        documents:
+          what: "Guardar e resumir documentos"
+        people:
+          what: "Acrescentar pessoas e apelidos"
+        portfolio:
+          what: "Registrar oportunidades e processos, e sugerir notas"
+        focus:
+          what: "Montar o plano da semana no Foco"
+        ask:
+          what: "Propor e perguntar a você"
+          more: "a resposta é sempre sua"
+        doors:
+          what: "Fechar uma porta"
+          more: "menos a do backup; fechar é o lado seguro"
+        extensions:
+          what: "Ligar ou desligar uma extensão"
+          more: "menos religar a que você desligou"
+    switches:
+      task_close:
+        name: "Concluir uma tarefa"
+        "on": "ele conclui quando você diz"
+        "off": "você conclui em Tarefas"
+      task_due:
+        name: "Confirmar ou mudar um prazo"
+        "on": "a data que você disse fica firme"
+        "off": "você confirma na tarefa"
+      task_park:
+        name: "Deixar para Depois, ou trazer de volta"
+        "on": "ele move quando você diz"
+        "off": "você move em Tarefas"
+      task_drop:
+        name: "Descartar uma tarefa"
+        "on": "ele descarta quando você diz"
+        "off": "você descarta na tarefa"
+      task_reopen:
+        name: "Reabrir uma tarefa"
+        "on": "ele reabre quando você diz"
+        "off": "você reabre na tarefa"
+      task_merge:
+        name: "Unir duas tarefas repetidas"
+        "on": "ele une as duas que você apontou"
+        "off": "você une em Revisão"
+      focus_arrange:
+        name: "Mudar ou tirar um bloco do Foco"
+        "on": "ele ajusta o plano da semana"
+        "off": "você ajusta em Foco"
+      proposal_accept:
+        name: "Aceitar uma proposta"
+        "on": "ele aceita a que você aprovou"
+        "off": "você aceita em Revisão"
+      proposal_reject:
+        name: "Rejeitar uma proposta"
+        "on": "ele rejeita com o seu motivo"
+        "off": "você rejeita em Revisão"
+      question_answer:
+        name: "Responder uma pergunta dele"
+        "on": "vale a resposta que você deu na conversa"
+        "off": "você responde em Revisão"
+      proposal_batch:
+        name: "Aceitar várias propostas de uma vez"
+        "on": "um sim seu aceita todas as que ele mostrou"
+        "off": "você aceita em Revisão"
+      question_resume:
+        name: "Responder e já mandar continuar"
+        "on": "ele volta a trabalhar na mesma hora"
+        "off": "você responde e retoma em Revisão"
+      rule_grant:
+        name: "Liberar um comando para o agente, sempre"
+        "on": "“liberar sempre” dito na conversa vale, e ele usa o comando sem perguntar de novo"
+        "off": "você responde “liberar sempre” em Revisão"
+      decision_replace:
+        name: "Trocar uma decisão sua"
+        "on": "ele troca, e a antiga fica riscada"
+        "off": "você troca em Decisões"
+      owner_word_undo:
+        name: "Voltar atrás no que você decidiu"
+        "on": "ele desfaz atos seus em qualquer tela"
+        "off": "você desfaz em Atividade"
+      plan_add:
+        name: "Criar um objetivo ou projeto"
+        "on": "ele cria o que você aprovou"
+        "off": "você cria em Planejamento"
+      plan_revise:
+        name: "Mudar um objetivo ou projeto"
+        "on": "ele muda título, situação ou dono"
+        "off": "você muda em Planejamento"
+      plan_close:
+        name: "Fechar um objetivo ou projeto"
+        "on": "ele fecha quando você diz"
+        "off": "você fecha em Planejamento"
+      plan_remove:
+        name: "Remover um objetivo ou projeto"
+        "on": "ele remove, com tudo o que há dentro"
+        "off": "você remove em Planejamento"
+      plan_progress:
+        name: "Dizer quanto já andou"
+        "on": "o seu número fica ao lado do calculado"
+        "off": "você diz em Planejamento"
+      deliverable_change:
+        name: "Mudar um entregável que você marcou"
+        "on": "ele remarca quando você diz"
+        "off": "você marca em Planejamento"
+      opportunity_stage:
+        name: "Mudar a etapa de uma oportunidade"
+        "on": "ele move quando você diz"
+        "off": "você move em Portfólio"
+      opportunity_score:
+        name: "Confirmar as notas de uma oportunidade"
+        "on": "as notas que você disse ficam firmes"
+        "off": "você confirma na oportunidade"
+      opportunity_promote:
+        name: "Levar uma oportunidade para o plano"
+        "on": "ela vira objetivo, projeto ou entregável"
+        "off": "você promove na oportunidade"
+      process_retire:
+        name: "Aposentar um processo, ou trazer de volta"
+        "on": "ele muda quando você diz"
+        "off": "você muda no processo"
+      file_copy:
+        name: "Copiar arquivos do computador"
+        "on": "ele copia os que você indicou"
+        "off": "você solta em Documentos"
+      file_move:
+        name: "Mover arquivos do computador"
+        "on": "o arquivo sai da pasta e vem para o Brain"
+        "off": "você move em Documentos"
+      inbox_read:
+        name: "Ler agora o que chegou"
+        "on": "ele lê a caixa de entrada na hora"
+        "off": "você pede em Documentos"
+      note_edit:
+        name: "Mudar uma nota sua"
+        "on": "ele muda o texto quando você diz"
+        "off": "você muda na nota, em Documentos"
+      export_file:
+        name: "Exportar para a sua pasta"
+        "on": "o arquivo fica neste computador"
+        "off": "você exporta na página dele"
+      person_merge:
+        name: "Unir duas pessoas"
+        "on": "tarefas, decisões e documentos vão juntos"
+        "off": "você une em Pessoas"
+      profile_change:
+        name: "Mudar o seu perfil"
+        "on": "ele muda como o Brain vê você"
+        "off": "você muda em Perfil"
+      shift_change:
+        name: "Mudar os seus turnos"
+        "on": "ele ajusta dias e horas"
+        "off": "você ajusta em Rotina"
+      auto_sync_now:
+        name: "Rodar o Auto-sync agora"
+        "on": "ele começa uma rodada"
+        "off": "você começa em Rotina"
+      auto_sync_schedule:
+        name: "Mudar quando o Auto-sync roda"
+        "on": "ele liga, desliga ou troca o horário"
+        "off": "você muda em Rotina"
+      look_change:
+        name: "Trocar o tema e as teclas"
+        "on": "ele troca quando você pede"
+        "off": "você troca em Aparência"
+      source_change:
+        name: "Pôr, mudar ou tirar uma fonte"
+        "on": "ele muda o que o Brain lê"
+        "off": "você muda em Fontes"
+      repository_change:
+        name: "Seguir ou largar um repositório"
+        "on": "ele muda a lista"
+        "off": "você muda em Repositórios"
+      conversation_rename:
+        name: "Renomear uma conversa com o Brain"
+        "on": "ele troca o título"
+        "off": "você troca na conversa"
+      conversation_delete:
+        name: "Apagar uma conversa com o Brain"
+        "on": "o texto some em segundos"
+        "off": "você apaga na conversa"
+      memory_care:
+        name: "Sincronizar, testar ou reparar a memória"
+        "on": "ele cuida dela quando você pede"
+        "off": "você cuida em Memória"
+      run_control:
+        name: "Parar ou repetir algo em andamento"
+        "on": "ele para, continua ou tenta de novo"
+        "off": "você usa os botões do andamento"
+      health_fix:
+        name: "Consertar o que a Saúde apontou"
+        "on": "ele faz os consertos marcados como seguros"
+        "off": "você conserta em Saúde"
+      memory_pages:
+        name: "Reescrever os resumos da memória"
+        "on": "usa a sua chave paga e troca o texto"
+        "off": "você pede em Memória"
+      memory_service:
+        name: "Trocar o serviço ou a chave da memória"
+        "on": "a chave antiga some de vez"
+        "off": "você troca em Memória"
+      memory_rebuild:
+        name: "Refazer a memória do zero"
+        "on": "ele apaga tudo e manda de novo"
+        "off": "você refaz em Memória"
+      memory_update:
+        name: "Atualizar o programa da memória"
+        "on": "ele instala a versão nova"
+        "off": "você atualiza em Memória"
+      developer_mode:
+        name: "Ligar o modo desenvolvedor"
+        "on": "extensões suas rodam sem as garantias"
+        "off": "você liga em Extensões"
+      extension_on:
+        name: "Religar uma extensão que você desligou"
+        "on": "ela volta a agir quando você diz"
+        "off": "você liga em Extensões"
+      calendar_send:
+        name: "Pôr ou tirar blocos da sua agenda"
+        "on": "ele traz o seu sim, um envio por vez"
+        "off": "você aprova cada envio em Foco"
+      drive_document:
+        name: "Enviar um documento ao Drive"
+        "on": "ele traz o seu sim, um envio por vez"
+        "off": "você aprova cada envio em Revisão"
+      drive_folder:
+        name: "Criar ou desfazer uma pasta no Drive"
+        "on": "ele traz o seu sim, uma pasta por vez"
+        "off": "você aprova na oportunidade"
+      drive_folder_change:
+        name: "Renomear, fechar ou reabrir uma pasta no Drive"
+        "on": "ele traz o seu sim, uma pasta por vez"
+        "off": "você faz na oportunidade"
+      drive_page:
+        name: "Criar, mudar ou tirar um arquivo da pasta no Drive"
+        "on": "ele traz o seu sim, um envio por vez"
+        "off": "você aprova cada envio na oportunidade"
+      drive_later:
+        name: "Deixar para depois um aviso do Drive"
+        "on": "ele deixa ou traz de volta, e nada sai"
+        "off": "você deixa na oportunidade"
+      drive_folders_stop:
+        name: "Parar as pastas que o Auto-sync cria"
+        "on": "ele retira o sim que você deu ao Auto-sync"
+        "off": "você para na oportunidade"
+      drive_give_up:
+        name: "Desistir de um envio ao Drive"
+        "on": "ele tira da espera, e nada sai"
+        "off": "você desiste em Revisão"
+      door_open:
+        name: "Ligar uma porta"
+        "on": "ele abre um caminho para fora"
+        "off": "você liga em Portas"
+      backup_now:
+        name: "Fazer um backup agora"
+        "on": "ele faz uma cópia a mais"
+        "off": "você faz em Backup"
+      backup_off:
+        name: "Desligar o backup da semana"
+        "on": "o Brain para de se copiar"
+        "off": "você desliga em Portas"

@@ -30,6 +30,21 @@ Com a escrita desligada, na conversa ele só consulta: não cria tarefa e não m
 começo é deixar assim nos primeiros dias, e ligar quando quiser que ele trabalhe com você. Quase tudo o que ele grava
 tem **“Desfazer”**.
 
+### O que ele pode trazer em seu nome
+
+Em **“Configurações”** › **“Limites dos agentes”** há uma chave para cada coisa que um agente pode trazer com o seu sim,
+separadas por assunto. Ligada, o sim que você dá na conversa vale. Desligada, ele ouve não, e você faz no Brain. A regra é a
+mesma para todos os agentes.
+
+Começa ligado o que é do dia a dia e se desfaz com um clique, como concluir uma tarefa. Começa desligado o que custa mais caro se
+for engano: mudar o plano, mexer no próprio Brain, o que não volta e o que sai para a sua agenda ou o seu Drive. Mudar uma chave
+tem **“Desfazer”**, e só você muda, no computador.
+
+Há uma resposta sua que deixa o agente usar um comando sem perguntar de novo. Ela tem chave própria, que começa desligada:
+**“Liberar um comando para o agente, sempre”**.
+
+No fim da página está o que nenhum agente faz, nem com o seu sim, e o que ele faz sozinho, sem precisar dele.
+
 ### Outro agente
 
 **“Outro agente…”** cria um token, que é uma senha feita para um programa. Ele aparece uma vez só, na hora em que é

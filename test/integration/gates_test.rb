@@ -7,6 +7,8 @@ require "test_helper"
 class GatesTest < ActionDispatch::IntegrationTest
   include GateLines, GateFixtures, DropFixtures, CatalogSamples
 
+  setup { let_agents_bring_all(*GATES.values.pluck(:command)) }
+
   # A Turbo form submit from a page of Brain's, as the owner's browser sends one.
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/tarefas" }.freeze
 

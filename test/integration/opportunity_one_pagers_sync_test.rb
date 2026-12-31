@@ -9,6 +9,8 @@ class OpportunityOnePagersSyncTest < ActionDispatch::IntegrationTest
   CODE = "OPP-0091"
   DETAIL = "## Proposta\nUm caderno de encomendas 🥐 no balcão.".freeze
 
+  setup :let_agents_bring_all
+
   setup do
     open_the_drive
     ask "make"

@@ -5,6 +5,8 @@ require "test_helper"
 class OpportunityCopiesTest < ActionDispatch::IntegrationTest
   include FakeCopies, QueryCounting
 
+  setup :let_agents_bring_all
+
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/portfolio/pastas" }.freeze
   CODE, PAPER, NAME = "OPP-0091", "SRC-0902", "SRC-0902 — planta-da-reforma.md"
   TEXT = Rails.root.join("test/fixtures/files/planta-da-reforma.md").read.freeze

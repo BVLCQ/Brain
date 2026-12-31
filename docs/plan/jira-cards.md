@@ -124,6 +124,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P4-14 | Matriz de extensões no CI | verde em macOS, Linux e Windows |
 | P4-15 | Ponta a ponta com um agente real e relatório | caixa de entrada do demo processada via MCP/CLI |
 | P4-16 | Limites do que um agente traz em seu nome | cada chave desligada recusa o repasse; a tela escolhida no protótipo |
+| P4-16b | Limites dos agentes: busca, o que você mudou e o que ouviu não | achar uma chave pelo nome, voltar ao começo e permitir a partir de um pedido recusado |
 
 ## Fase 5 — Memória
 

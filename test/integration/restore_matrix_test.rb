@@ -39,7 +39,9 @@ class RestoreMatrixTest < ActionDispatch::IntegrationTest
     "developer_mode" => { given: -> { preference developer_mode: true }, gone: -> { preference developer_mode: true }, spoilt: -> { preference(developer_mode: true); sql "UPDATE preferences SET developer_mode = 'talvez'" },
       names: { given: "o modo desenvolvedor", gone: "o modo desenvolvedor" } },
     "backup_settings" => { given: -> { preference export_defaults: { Backup::Settings::KEY => { "folder" => folder.to_s, "weekday" => 2, "time" => "04:00", "keep" => 4 } } },
-      gone: -> { preference export_defaults: { Backup::Settings::KEY => { "folder" => "/Volumes/disco-antigo/copias", "de_outra_versao" => 1 } } }, spoilt: -> { preference(export_defaults: {}); sql "UPDATE preferences SET export_defaults = '[]'" }, names: {} }
+      gone: -> { preference export_defaults: { Backup::Settings::KEY => { "folder" => "/Volumes/disco-antigo/copias", "de_outra_versao" => 1 } } }, spoilt: -> { preference(export_defaults: {}); sql "UPDATE preferences SET export_defaults = '[]'" }, names: {} },
+    "agent_limits" => { given: -> { preference export_defaults: { Preference::AgentLimits::KEY => { "task_close" => false, "plan_add" => true } } },
+      gone: -> { preference export_defaults: { Preference::AgentLimits::KEY => { "de_outra_versao" => true } } }, spoilt: -> { preference(export_defaults: {}); sql "UPDATE preferences SET export_defaults = '{\"agent_limits\": [7]}'" }, names: {} }
   }.freeze
 
   # A file is of the computer and not of a Brain, so both columns of a pair are the same file: what changes is what is in it.

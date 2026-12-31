@@ -4,6 +4,9 @@ require "test_helper"
 # theme, through the owner's page and the JSON face, for every presence.
 class SettingsWritesBTest < ActionDispatch::IntegrationTest
   include QuietWatchMachine
+
+  setup :let_agents_bring_all
+
   TOKENS = {
     "escrita" => { client_id: "claude-code", scopes: %w[ read write ] },
     "relay" => { client_id: "claude-code", scopes: %w[ read write relay ] },

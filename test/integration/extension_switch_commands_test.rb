@@ -7,6 +7,8 @@ require "support/package_fixtures"
 class ExtensionSwitchCommandsTest < ActionDispatch::IntegrationTest
   include PackageFixtures, NativeFixtures, TestExtension, CallsAsAgent, ActiveJob::TestHelper
 
+  setup :let_agents_bring_all
+
   setup do
     Extension.find_or_create_by!(name: "processes") { it.version = "1.0.0" }.update_columns(enabled: false)
   end

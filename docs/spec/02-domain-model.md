@@ -913,7 +913,7 @@ by their codes (spec/11 §5.4).
   `track_event` asks it for every declared verb, after the presence and provenance checks, so a refusal records
   nothing. The system keeps the steps P1-04 gave it (a cascade's drop or reopen). Turning an extension on stays open
   to every present voice (spec/11 §5.6), and removing one is an owner act (D-04). The limits of what an agent
-  brings in his name (D-14, not built yet: P4-16) and the `relay` token scope are checked where the token is read (the command layer).
+  brings in his name (D-14; `Autonomy::Limits`, one switch for each thing, ADR-0003's amendment of 2026-12-31) and the `relay` token scope are checked where the token is read (the command layer).
 - **"O que o agente fez sozinho"** (D-03) is `Event.done_alone(on: Current.today)`: the events of an agent alone or an
   unattended run that carry an `evidence_id`, and what a round did outside Brain by what the owner let it do (a verb declared `alone: true`: Foco's
   `focus_removed`, P-11, and `door_setting_folder_made`, J-05), recorded that day in the machine's zone, in order, undone or not
@@ -967,7 +967,8 @@ by their codes (spec/11 §5.4).
   - `Preference` holds the theme, export defaults and similar, developer mode (N-06): off by default, turned on
     only with the owner's typed "ok" ([`11`](11-extensions.md) §8), and the number keys the owner set on Atalhos
     (`number_keys`: a page's key to its number, or to none for a key he cleared; O-09), whether the keys of one letter
-    act (`export_defaults["letter_keys"]`, there only while they are off; WCAG 2.1.4, P10-02c), and Auto-sync's settings as he
+    act (`export_defaults["letter_keys"]`, there only while they are off; WCAG 2.1.4, P10-02c), the
+    switches of Limites dos agentes he has another way than they start (`export_defaults["agent_limits"]`, D-14, P4-16), and Auto-sync's settings as he
     sets them on Rotina (`auto_sync`: whether the routine runs by itself, whether it catches up once after the machine
     slept, and its times; spec/07 §5, P4-11a; empty until he sets one). A page an extension registers keeps its entry
     while the extension is off, so the key never moves.

@@ -6,6 +6,8 @@ require "test_helper"
 class ExtensionVoiceTest < ActionDispatch::IntegrationTest
   include McpCalls, TaskTestHelper
 
+  setup :let_agents_bring_all
+
   # The owner, an agent alone and an unattended run, each with a value of its own, then a relay, whose words may put back
   # what the owner replaced. `/mcp` speaks only to a token (spec/03 §5), so it has no voice of the owner's own. A rename is
   # not here: it declares no opposite yet, which part b gives it.

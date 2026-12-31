@@ -78,6 +78,7 @@ module Nav
     Setting.new(key: "profile", label: "nav.settings.profile", path: "/configuracoes/perfil", group: :you),
     Setting.new(key: "routine", label: "nav.settings.routine", path: "/configuracoes/rotina", group: :you),
     Setting.new(key: "agents", label: "nav.settings.agents", path: "/configuracoes/agentes", group: :uses),
+    Setting.new(key: "agent_limits", label: "nav.settings.agent_limits", path: "/configuracoes/limites", group: :uses),
     Setting.new(key: "memory", label: "nav.settings.memory", path: "/configuracoes/memoria", group: :uses),
     Setting.new(key: "sources", label: "nav.settings.sources", path: "/configuracoes/fontes", group: :uses),
     Setting.new(key: "repositories", label: "nav.settings.repositories", path: "/configuracoes/repositorios", group: :uses),

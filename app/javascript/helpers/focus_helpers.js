@@ -94,11 +94,16 @@ function firstOf(scope, fields) {
 
 function placeOf(control) {
   const proof = proofOf(control)
+  // A switch that says so is the same one whichever way it now stands: it holds his place by its id.
+  if (control.id && control.hasAttribute("data-keeps-focus")) return { page: location.pathname, id: control.id }
 
   return { page: location.pathname, proof: sameAs(proof).length === 1 && proof, around: control.parentElement.closest("main [id]")?.id }
 }
 
-function goBackTo({ proof, around }) {
+function goBackTo({ id, proof, around }) {
+  const kept = id && document.getElementById(id)
+  if (kept?.checkVisibility()) return kept.focus()
+
   const [ same, another ] = proof ? sameAs(proof) : []
   if (same && !another) return same.focus()
 

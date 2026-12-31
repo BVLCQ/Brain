@@ -7,6 +7,8 @@ require "test_helper"
 class TaskCommandsTest < ActionDispatch::IntegrationTest
   include TaskTestHelper, MachineZone
 
+  setup :let_agents_bring_all
+
   # The owner's words, as a relaying agent quotes them: no gate asks for his literal yes here.
   QUOTE = "pode fazer isso"
   # What an agent alone or an unattended run says about where a fact came from (C-05).

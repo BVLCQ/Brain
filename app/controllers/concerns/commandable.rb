@@ -38,6 +38,7 @@ module Commandable
     around_action :answering_a_refusing_disk
     before_action :authorize_command, if: :command?
     around_action :preventing_writes_on_reads, if: :command?
+    around_action :telling_of_a_limit, if: :command?
 
     rescue_from Brain::Error, with: :render_error
     rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
@@ -71,6 +72,7 @@ module Commandable
     # error's too, writes out the characters its reader cannot see, as the MCP tools and the CLI do (Brain::Invisible, #80).
     def process_action(*)
       super
+      keep_refused_yeses
       response.body = Brain::Invisible.escape(response.body) if response.media_type == "application/json"
     rescue ActionDispatch::Http::Parameters::ParseError
       request.format.json? ? render_error(Brain::Error::Usage.new(I18n.t("brain.errors.json_malformed"))) : raise
@@ -110,6 +112,7 @@ module Commandable
         Autonomy::Policy.authorize_voice(declaration.kind, action: declaration.name)
       end
       check_params declaration
+      Autonomy::Policy.authorize_relay(declaration) unless declaration.read? || Current.presence == "owner"
       open_to_a_phone declaration if Current.from_a_phone?
     end
 
@@ -120,6 +123,29 @@ module Commandable
       end
 
       Current.for_a_phone = true
+    end
+
+    # What an agent may do alone went on without the owner's words (Autonomy::Policy.authorize_relay), and needed them after all: it is told
+    # of the switch, not to bring a yes. So is one whose date was his, which is an agent's own only with its reason. The reason a gate asks for is
+    # about the call, whoever makes it, and a fact inside the call was told by its own switch (Brain::Commands::Facts).
+    def telling_of_a_limit
+      yield
+    rescue Brain::Error::GateRequired, Brain::Error::Validation => error
+      field = error.details[:field].to_s
+      raise if Current.unheard.nil? || field.start_with?("facts/") || (error.is_a?(Brain::Error::GateRequired) ? field == "reason" : field != "due_reason")
+
+      Autonomy::Policy.refuse_limit(Current.limit)
+    end
+
+    # The yeses of his that a switch refused, kept for him to see once the command ended, for a refusal rolls back all that it was in. Never at
+    # the answer's cost.
+    def keep_refused_yeses
+      return if Current.refused_yeses.empty?
+
+      about = { command: declared_command.name, code: params.values_at(*request.path_parameters.keys.grep(/id\z/), :code).compact.first }
+      Current.refused_yeses.each { Preference.current.keep_refused_yes(**about, **it) }
+    rescue ActiveRecord::ActiveRecordError, Brain::Error, SQLite3::Exception => error
+      Rails.error.report(error, handled: true)
     end
 
     # A JSON-only GET (`ui: false`) refuses any other format, `Accept: */*` included, before the action reads (#313).

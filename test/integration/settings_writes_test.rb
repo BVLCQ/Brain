@@ -6,6 +6,8 @@ require "test_helper"
 class SettingsWritesTest < ActionDispatch::IntegrationTest
   include McpCalls
 
+  setup :let_agents_bring_all
+
   TOKENS = {
     "escrita" => { client_id: "claude-code", scopes: %w[ read write ] },
     "relay" => { client_id: "claude-code", scopes: %w[ read write relay ] },

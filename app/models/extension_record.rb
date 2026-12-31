@@ -145,6 +145,16 @@ class ExtensionRecord < ApplicationRecord
     Brain::Extensions.registry.package(extension).commands.select { it.type == type && it.move&.from&.include?(current_state) }.map(&:key)
   end
 
+  # To undo a move takes back what a command of the package did, and may go back by what another does: those of the two that are his. So an
+  # undo of an undo finds the move it goes back to. None, with no package there to say.
+  def commands_to_undo(event)
+    return [] if type&.moves.nil?
+
+    before, after = event.particulars.values_at("before", "after").map { it&.dig("state") }
+    ways = [ type.moves.between(before, after), type.moves.between(after, before) ].compact
+    (ways.select(&:his?).presence || ways).flat_map { commands_of(it).presence || [ nil ] }
+  end
+
   # What a command answers: `gone` are the fields whose record is not there any more, `computed` what Brain works out of it now,
   # and `failed` why one of those has no answer.
   def reading(there: self.class.standing([ self ]))
@@ -255,6 +265,10 @@ class ExtensionRecord < ApplicationRecord
   def title = (document[type.title] if type)
 
   private
+    def commands_of(move)
+      Brain::Extensions.registry.package(extension).commands.select { it.type == type && it.move == move }.map(&:key)
+    end
+
     def in_the_callers_voice(&) = Brain::Extensions.speaking_for(self.class, owner: extension, &)
 
     def require_owner_gate(...) = in_the_callers_voice { super }

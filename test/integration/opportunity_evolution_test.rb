@@ -5,6 +5,8 @@ require "test_helper"
 class OpportunityEvolutionTest < ActionDispatch::IntegrationTest
   include FakeOnePagers
 
+  setup :let_agents_bring_all
+
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/portfolio/pastas" }.freeze
   CODE, OTHER = "OPP-0091", "OPP-0092"
   LEVAIN = "OPP-0092: Lembrete automático do levain"

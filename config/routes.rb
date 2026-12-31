@@ -121,6 +121,8 @@ Rails.application.routes.draw do
       resource :authorization, only: %i[ new create ], path: "autorizar", path_names: { new: "confirmar" },
         controller: "agent_authorizations"
     end
+    # Limites dos agentes (D-14, P-24): the switches of what an agent may bring in his name, one or a whole subject at a time, his alone.
+    resource :agent_limits, only: %i[ show update ], path: "limites"
     # Celular (N-14, ADR-0035): the way's switch, the pairing and his phones, each write his at the computer and never a command.
     resource :phones, only: :show, path: "celular" do
       resource :way, only: %i[ create destroy ], path: "caminho", controller: "phone_ways"

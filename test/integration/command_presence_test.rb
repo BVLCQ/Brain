@@ -7,6 +7,8 @@ require "test_helper"
 class CommandPresenceTest < ActionDispatch::IntegrationTest
   include CommandFixtures, TestExtension
 
+  setup { let_agents_bring_all(*ASKING) }
+
   QUOTE = "pode fechar, sim"
 
   # Who calls: the owner's session, or a token of this presence and these scopes, with a quote or without.

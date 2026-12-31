@@ -279,6 +279,9 @@ Celular (P8-16, the owner's pick A of `celular`) has, at the step he is in: `o` 
 or the switch); `n` (Autorizar um celular, Mostrar outro código) and `Esc` (Cancelar, Agora não); `s` (É este, autorizar) and `x` (Não é o meu). Of the selected phone, the first until j/k move it from inside the list, `r` is Tirar o acesso and `e` Mudar o nome, and `z` is
 Tirar o acesso de todos. Each opens a question in its place, where `s` does it (⌘↵ saves the name) and `Esc` leaves it; the rows have no key while it is open, nor while a code waits. `p` is Pedir de novo para tirar while an address could not be taken back and no way is on.
 
+Limites dos agentes (P4-16) gives no key to its switches, one per row and one per subject: j/k walk those in view, the subjects' and the
+open ones' rows, and Space or ↵ presses the one reached. The focus stays on a switch after it is pressed. A subject opens with ↵ or Space on its title, a Tab away.
+
 Fontes (P3-13) has `n` (Nova fonte), and Portas has `l` (Ligar a porta, which opens the confirm gate, whose Aceitar is
 `a`) or `d` (Desligar a porta) for the door it shows; on Exportações (P6-08), `t` (Trocar, of the folder typed) and `b` (Usar a pasta
 do Brain, while it is another). Perfil (P3-13) has `e` (Editar, on Você), `a` and `x` (Aplicar and Descartar the change an agent proposed, while one

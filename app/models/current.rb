@@ -19,12 +19,19 @@ class Current < ActiveSupport::CurrentAttributes
   # run it is running: the command layer alone says so (Commandable#authorize_command), and Autonomy::Policy asks.
   # `letting_in` is the phone he pressed "É este" for (Configurations::PhoneAuthorizationsController), while that press runs, and
   # `opening_program` the extension whose "Abrir o …" he pressed (Configurations::PhoneProgramsController).
+  # `limit` is the switch that the command running now answers to (Autonomy::Limits), `unheard` the owner's words that an agent relayed while
+  # it was off, which speak for nobody, and `refused_yeses` the ones refused so far, which the command layer keeps for his page.
+  attribute :limit, :unheard, :refused_yeses
   attribute :presence, :actor_kind, :actor_name, :run, :quote, :zone, :undoing, :command, :scopes, :caller_voice, :lent_voice, :via,
     :recorded_event_ids, :device, :for_a_phone, :letting_in, :opening_program
 
   # The events this request or job recorded, in order, so the owner's page can offer to take them back (E-11).
   def recorded_event_ids
     super || self.recorded_event_ids = []
+  end
+
+  def refused_yeses
+    super || self.refused_yeses = []
   end
 
   def actor_kind

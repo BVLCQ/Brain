@@ -5,6 +5,8 @@ require "test_helper"
 class OpportunitySuggestionsTest < ActionDispatch::IntegrationTest
   include FakeOnePagers
 
+  setup :let_agents_bring_all
+
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/portfolio/pastas" }.freeze
   CODE = "OPP-0091"
   TEXT = "Reservar o forno às sextas. Fonte: reunião de 12/12 com a cozinha.".freeze

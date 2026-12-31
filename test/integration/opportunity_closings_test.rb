@@ -5,6 +5,8 @@ require "test_helper"
 class OpportunityClosingsTest < ActionDispatch::IntegrationTest
   include FakeCopies
 
+  setup :let_agents_bring_all
+
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/portfolio/pastas" }.freeze
   CODE, PAPER = "OPP-0091", "SRC-0902"
   NAME = "OPP-0091: Encomendas de Natal por mensagem"

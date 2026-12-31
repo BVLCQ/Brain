@@ -237,7 +237,8 @@ rules of its point:
   says `patch`, `put` or `delete`. A served command is in the catalog (`owner: <extension>`) while the extension is on;
   a served one that an unattended run may never call, though its class would let it, says `attended: true` (P7-01c);
   a served one an agent may call says in `owner_word:` which decision of the owner's it could take back (D-11,
-  `spec/03` §1), which the suite asks of every official extension; one with `attended: true` is refused to an unattended
+  `spec/03` §1), which the suite asks of every official extension; what any other says there is only its own claim, so each command
+  of its that writes has a switch in Limites dos agentes, off (D-14, ADR-0003's amendment of 2026-12-31); one with `attended: true` is refused to an unattended
   run in the catalog itself (P6-02b); a fact or an owner act the owner may do from his phone says `phone:` (P8-15), true or the params he may give, which a door never
   opens by, and which none of the official ones says (Q-144 A). A phone reads the pages of an extension that is on, with no control of theirs that it would be
   refused, and a view whose words name such a control asks `within_reach?(address, verb)` and says something else (P8-15b);

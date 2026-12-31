@@ -210,6 +210,7 @@ class Task < ApplicationRecord
       if Current.presence == "unattended"
         raise Brain::Error::ForbiddenPresence, I18n.t("events.refusals.unattended", action: "task_#{verb}")
       elsif !Current.owner_voice?
+        Autonomy::Policy.refuse_unheard
         refuse_to(verb, key)
       end
     end

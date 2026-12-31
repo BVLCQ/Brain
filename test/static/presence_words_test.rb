@@ -23,6 +23,7 @@ class PresenceWordsTest < ActionDispatch::IntegrationTest
     Credential.create!(key: "memory.decider", value: "chave-decisor-demo-0004") # secret-scan: allow
     stub_request(:post, "https://inference.hindsight.vectorize.io/v1/systemone").to_return { { body: JSON.generate(answers: { same_task: { answer: @decider, reason: "a mesma vistoria" } }) } }
     @decider = "yes"
+    let_agents_bring_all
   end
 
   test "says of an agent alone and of an unattended run what the model answers them" do

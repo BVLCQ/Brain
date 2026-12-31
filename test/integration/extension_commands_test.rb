@@ -72,6 +72,7 @@ class ExtensionCommandsTest < ActionDispatch::IntegrationTest
 
   test "never lets a handler do the owner's acts in a relayed voice: a Core task stays open" do
     turn_on_test_extension
+    let_agents_bring_all
     task = tasks(:forno)
     with_handler(Batches::Bake) { |_params| task.reload.close(how: "feito", prov: "declarado", source: "s") && {} }
 
@@ -97,6 +98,7 @@ class ExtensionCommandsTest < ActionDispatch::IntegrationTest
 
   test "lends the caller's voice and words to the command's own records only" do
     turn_on_test_extension
+    let_agents_bring_all
 
     post "/batches/discard.json", params: { code: "BATCH-0002", prov: "declarado", quote: "pode descartar" }.to_json,
       headers: WRITE.merge("Authorization" => "Bearer relay")

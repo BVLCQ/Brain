@@ -14,6 +14,7 @@ class Configurations::AgentsController < Configurations::BaseController
       @entry = @roster.pick(params[:agente]) unless @other_agent
       @rules = @entry.harness.readable_rules if @entry
       set_skills if @entry
+      @limits = Configurations::AgentLimits.new
       @mcp_url = "#{request.base_url}/mcp"
       @access_tokens = AccessToken.active.includes(:harness).order(created_at: :desc, id: :desc).to_a
       @draft ||= AccessToken.new(scopes: AccessToken::DRAFT_SCOPES)

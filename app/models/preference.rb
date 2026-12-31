@@ -2,6 +2,7 @@
 # keys he set on Atalhos (O-09). One row.
 class Preference < ApplicationRecord
   include Eventable, Refusable
+  include AgentLimits
 
   # `auto` follows the operating system until the owner picks one of the two daisyUI themes.
   THEMES = %w[ auto brain brain-dark ].freeze
@@ -321,7 +322,7 @@ class Preference < ApplicationRecord
 
     def export_defaults_are_a_hash
       errors.add(:export_defaults, :invalid) unless export_defaults.is_a?(Hash) && Backup::Settings.valid?(export_defaults[Backup::Settings::KEY]) &&
-        Export::Defaults.valid?(export_defaults[Export::Defaults::KEY]) && export_defaults[LETTER_KEYS].in?([ nil, false ])
+        Export::Defaults.valid?(export_defaults[Export::Defaults::KEY]) && export_defaults[LETTER_KEYS].in?([ nil, false ]) && AgentLimits.valid?(export_defaults[AgentLimits::KEY])
     end
 
     def auto_sync_are_settings

@@ -87,6 +87,11 @@ class Configurations::Overview
       end
     end
 
+    def agent_limits
+      limits = Configurations::AgentLimits.new
+      [ "ok", summary(:agent_limits, :on, count: limits.on, total: limits.total) ]
+    end
+
     def memory
       mode, provider = Memory.mode, Memory.provider
 

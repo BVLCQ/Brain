@@ -7,6 +7,8 @@ require "test_helper"
 class QuestionsLoopTest < ActionDispatch::IntegrationTest
   include TaskTestHelper, CatalogSamples
 
+  setup :let_agents_bring_all
+
   JSON_HEADERS = { "Content-Type" => "application/json", "Accept" => "application/json" }.freeze
   UNICODE = "farinha \u2028do\u2029 moinho\u0085 de sempre"
 

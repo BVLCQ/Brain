@@ -262,14 +262,14 @@ class AskedExtensionsTest < ActionDispatch::IntegrationTest
 
   test "is asked with nothing of the request, whoever makes it" do
     given = { presence: "agent", quote: "pode fechar", via: "mcp", device: Object.new, scopes: %w[ read relay ], run: Object.new, undoing: Object.new, command: "x.y",
-      caller_voice: { voice: "owner" }, lent_voice: "owner", for_a_phone: true, letting_in: Object.new, recorded_event_ids: [ 1 ], opening_program: "curioso" }
+      caller_voice: { voice: "owner" }, lent_voice: "owner", for_a_phone: true, letting_in: Object.new, limit: Object.new, unheard: "pode", refused_yeses: [ {} ], recorded_event_ids: [ 1 ], opening_program: "curioso" }
     names = Current.defaults.keys - %i[ zone presence actor_kind actor_name ]
     assert_empty names - given.keys, "a new attribute of Current: say here what it lends"
 
     Current.set(given) do
       Brain::Extensions.asking("curioso") do
-        names.excluding(:recorded_event_ids).each { assert_nil Current.public_send(it), it }
-        assert_empty Current.recorded_event_ids
+        names.excluding(:recorded_event_ids, :refused_yeses).each { assert_nil Current.public_send(it), it }
+        assert_empty Current.recorded_event_ids + Current.refused_yeses
         assert_equal [ "system", "extension", "curioso" ], [ Current.presence, Current.voice, Current.acting_extension ]
       end
       given.each { |name, value| assert_equal value, Current.public_send(name) }

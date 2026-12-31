@@ -114,7 +114,7 @@ Error. HTTP status 4xx, and the CLI exit code follows `error.code`:
 | `duplicate_suspected` | 409 | a similar open task exists | `candidates`; resend with `not_duplicate_of` after judging | 2 |
 | `not_found` | 404 | "não consta" | — | 3 |
 | `validation` | 422 | the model refused, with Brain 2's PT-BR message | `field` | 4 |
-| `forbidden_presence` | 403 | this token may not do this (for example Auto-sync relaying an approval) | — | 4 |
+| `forbidden_presence` | 403 | this token may not do this (for example Auto-sync relaying an approval) | `limit`, when a switch of Limites dos agentes refused a relayed yes: final for that act | 4 |
 | `gate_required` | 403 | needs the owner, or an agent relaying the owner with `quote` | `review_url`, `review_code` | 4 |
 | `door_closed` | 403 | the door is off or the destination is not allowed | — | 4 |
 | `too_many_requests` | 429 | this token called too often (spec/01 §8); nothing was done, and `Retry-After` says when to come back | `retry_after`, in seconds | 9 |
@@ -191,6 +191,10 @@ A code the CLI does not know (a newer Brain's) exits 1.
   from the transport, never from a header: `mcp` for a call `/mcp` dispatched (a Rack env key no HTTP client can set),
   `cli` for any other token on the JSON face ([ADR-0011](../adr/0011-the-terminal-makes-its-own-token.md) item 7), and `ui` for the
   owner's session.
+- **The limits of a relay** (D-14, P4-16). Each command that needs the owner's yes answers to one switch of Configurações › Limites dos
+  agentes (`Autonomy::Limits`), judged after the params and before the act, the same for JSON, the CLI, `/mcp` and an extension's command. Off,
+  the relayed yes is refused `forbidden_presence` with `limit`; what the agent may do alone goes on as its own act, without the `quote` and with no default `prov` or `source`. ADR-0003's
+  amendment of 2026-12-31 has the rules for an undo, a proposal, a job taken up again and a fact inside another command.
 
 ## 4. The CLI (`brain`)
 

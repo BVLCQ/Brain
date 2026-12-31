@@ -8,6 +8,8 @@ require "puma"
 # and the token comes from the config (0600), a private file, stdin or BRAIN_TOKEN, never the command line, and is never
 # printed, whatever happens.
 class BrainCommandsTest < ActiveSupport::TestCase
+  setup :let_agents_bring_all
+
   CLI = Rails.root.join("bin/brain").to_s
   # An agent's fact needs its provenance (C-05).
   PROV = [ "--prov", "declarado", "--source", "conversa com marina-demo" ].freeze
@@ -42,6 +44,28 @@ class BrainCommandsTest < ActiveSupport::TestCase
       assert status.success?, out + err
       assert_includes out, "- title: Separar o fermentoescondido"
       assert_no_match(/[\e\u2028]/, out)
+    end
+  end
+
+  # Limites dos agentes (D-14, P4-16), as the switches start.
+  test "refuses a yes of his whose switch is off, takes one whose switch is on, and does alone what needs none" do
+    Preference.current.update!(export_defaults: {})
+
+    with_server do |url|
+      save_config(url:, token: @token)
+      status, out, err = brain("plan", "remove_goal", "GOAL-93", "--reason", "não faz mais falta", "--quote", "ok")
+      assert_refusal "forbidden_presence", 4, [ status, out, err ]
+      assert_equal "plan_remove", JSON.parse(out).dig("error", "limit")
+      assert Goal.exists?(code: "GOAL-93")
+
+      status, out, err = brain("actions", "reopen", "TASK-0906", "--quote", "pode reabrir")
+      assert status.success?, out + err
+
+      told = [ "deliveries", "record", "Fornada de sábado vendida", "--quote", "pode registrar" ]
+      assert_refusal "validation", 4, brain(*told)
+      status, out, err = brain(*told, "--prov", "observado", "--source", "SRC-0001")
+      assert status.success?, out + err
+      assert_equal [ "observado", "SRC-0001", nil ], Event.where(action: "win_recorded").last.then { [ it.prov, it.source, it.quote ] }
     end
   end
 

@@ -6,6 +6,8 @@ require "test_helper"
 class OwnerWordCommandsTest < ActionDispatch::IntegrationTest
   include TaskTestHelper
 
+  setup :let_agents_bring_all
+
   PROVENANCE = { prov: "observado", source: "SRC-0001" }.freeze
   CALLERS = {
     agent: { client_id: "claude-code", scopes: %w[ read write ] },

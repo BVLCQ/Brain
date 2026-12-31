@@ -8,6 +8,8 @@ require "test_helper"
 class McpPromptsResourcesTest < ActionDispatch::IntegrationTest
   include McpCalls
 
+  setup :let_agents_bring_all
+
   setup do
     BrainMcp::Endpoint.reset!
   end

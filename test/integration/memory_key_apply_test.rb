@@ -6,6 +6,8 @@ require_relative "../support/brain2_folder"
 class MemoryKeyApplyTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper, SetupMemory, SweepMemoryRuns, DiskFixtures
 
+  setup :let_agents_bring_all
+
   OLD, NEW = "chave-vazada-demo-0393", "chave-nova-demo-0393" # secret-scan: allow
   STOPPED = %({"Service":"hindsight","State":"exited","Health":""})
   APPLYING = "O servidor está sendo aplicado no trabalho ao lado."

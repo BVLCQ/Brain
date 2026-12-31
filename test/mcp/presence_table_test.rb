@@ -8,6 +8,8 @@ require_relative "../integration/token_presence_test"
 class McpPresenceTableTest < ActionDispatch::IntegrationTest
   include McpCalls, CommandFixtures
 
+  setup { let_agents_bring_all(*ASKING) }
+
   QUOTE = TokenPresenceTest::QUOTE
   PATHS = { "read" => [ "GET", "/fixtures/read", "read_it" ] }.merge(
     %w[ fact autonomous owner_act door approval ].to_h { [ it, [ "POST", "/fixtures/#{it}", it ] ] }

@@ -78,6 +78,9 @@ module Brain
         end
       end
 
+      # Whether it ships with Brain (Loader): said by where it was read from, never by itself.
+      def official? = @official
+
       def initialize(document, official: false)
         raise Refused.new(:manifest_not_mapping) unless document.is_a?(Hash)
 

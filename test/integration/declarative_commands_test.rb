@@ -231,6 +231,7 @@ class DeclarativeCommandsTest < ActionDispatch::IntegrationTest
       with_packages do |registry|
         assert_empty registry.broken
         turn_on_package
+        let_agents_bring_all
         @tokens = { agent: mcp_token(:write), relay: mcp_token(:relay), unattended: mcp_token(:unattended) }
         yield
       end

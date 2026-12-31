@@ -44,7 +44,7 @@ class Backup::Restore::Side
   # The theme, the keys and whatever else is on the preferences' row that is no opening.
   def preferences
     @preferences ||= rows("SELECT * FROM preferences ORDER BY id LIMIT 1").first.to_h.then do |row|
-      { "theme" => row["theme"] || "auto", "number_keys" => bag(row["number_keys"]), "export_defaults" => bag(row["export_defaults"]).except(Backup::Settings::KEY) }
+      { "theme" => row["theme"] || "auto", "number_keys" => bag(row["number_keys"]), "export_defaults" => bag(row["export_defaults"]).except(Backup::Settings::KEY, Preference::AgentLimits::KEY) }
     end
   end
 
@@ -113,12 +113,14 @@ class Backup::Restore::Side
 
     def switch(row, on = row["enabled"], **settings) = { "on" => ON.include?(on), **settings.stringify_keys }
 
-    # Those of one row: the copies' folder and hours, memory with its providers and mental models, Auto-sync, developer mode. One he
-    # never set is not there.
+    # Those of one row: the copies' folder and hours, what an agent may bring in his name, memory with its providers and mental models,
+    # Auto-sync, developer mode. One he never set is not there.
     def settings
       row = rows("SELECT * FROM preferences ORDER BY id LIMIT 1").first.to_h
       auto_sync = AutoSync::Settings.new(bag(row["auto_sync"])).state
-      { "backup_settings" => { "on" => true, **Backup::Settings.new(bag(row["export_defaults"])[Backup::Settings::KEY]).state }, "memory_setup" => memory_setup,
+      kept = bag(row["export_defaults"])
+      { "backup_settings" => { "on" => true, **Backup::Settings.new(kept[Backup::Settings::KEY]).state },
+        "agent_limits" => { "on" => true, "choices" => Preference::AgentLimits.read(kept) }, "memory_setup" => memory_setup,
         "auto_sync" => ({ "on" => auto_sync.delete("enabled"), **auto_sync } if bag(row["auto_sync"]).present?),
         "developer_mode" => switch(row, row["developer_mode"]) }.compact
     end

@@ -73,6 +73,7 @@ pt-BR:
       device: "o acesso do celular %{name}"
       rule: "a permissão %{name} (%{agent})"
       backup_settings: "a pasta e o horário das cópias"
+      agent_limits: "os limites dos agentes"
     # What the gate says, a line each (Backup::Restore::Plan).
     gate:
       act: "Pôr o Brain desta cópia no lugar do de hoje"

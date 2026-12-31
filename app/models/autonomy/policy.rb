@@ -56,6 +56,42 @@ class Autonomy::Policy
       if (code = refusal(kind, voice:, evidence:, verdict:, declared: Current.for_a_phone))
         raise Brain::Error.for(code), refusal_message(kind, voice, action)
       end
+      authorize_undo(kind, action) if Current.undoing
+    end
+
+    # The owner's switches of what an agent may bring in his name (D-14, Autonomy::Limits), asked of every command a relay calls, once its
+    # params are judged. With the one it answers to off, what only his yes allows is refused at once; a fact, or a close that may rest on a
+    # hard signal, goes on as the agent's own, without his words, and is refused only where it needed them (Commandable). A switch takes
+    # away and never gives: the table above, the gates and the doors judge what it lets by.
+    def authorize_relay(declaration)
+      Current.limit = Autonomy::Limits.of(declaration)
+      return if Current.voice != "relay" || Current.limit.nil? || Current.limit.on?
+
+      if declaration.kind.in?(%w[ fact autonomous ])
+        Current.unheard, Current.quote = Current.quote, nil
+      else
+        refuse_limit Current.limit
+      end
+    end
+
+    # What a command does that another switch answers for: an undo, an accepted proposal, a job taken up again. His yes to the one command is
+    # none to the other, so both are on, or it is refused; and with no switch at all it is his alone. Only a relay's command is asked. `limit`
+    # is the switch, or the command that does the same.
+    def authorize_carried(limit)
+      limit = Autonomy::Limits::BY_COMMAND.fetch(limit) if limit.is_a?(String)
+      refuse_limit(limit) if Current.limit && Current.voice == "relay" && !limit&.on?
+    end
+
+    # Final for the act: it says who does it, and where. What the agent brought is kept for the owner to see (Commandable).
+    def refuse_limit(limit)
+      Current.refused_yeses << { limit:, words: Current.unheard || Current.quote }
+      message = limit ? I18n.t("autonomy.refusals.limit", name: limit.name, instead: limit.when_off) : I18n.t("autonomy.refusals.limit_none")
+      raise Brain::Error::ForbiddenPresence.new(message, limit: limit&.key)
+    end
+
+    # What an agent alone is refused, to one whose words of his were not heard: the switch, not what an agent alone is told.
+    def refuse_unheard
+      refuse_limit(Current.limit) if Current.unheard
     end
 
     # Raises the refusal no request could lift for whoever speaks now, and nothing else: a cell that waits on evidence
@@ -98,6 +134,20 @@ class Autonomy::Policy
     end
 
     private
+      # What an undo writes answers to the switch of that act. A fact does only where it takes back what the owner did; and what goes out
+      # by a door, which is asked for under a run's own name, to the switch of what it takes back. An act that no switch names answers to those
+      # of the commands that do it, which the record knows; with none, it is his alone.
+      def authorize_undo(kind, action)
+        return if kind.to_s == "fact" && !Current.undoing.by_owner?
+
+        limit = Autonomy::Limits.of_act(action, kind:)
+        limit ||= Autonomy::Limits.of_act(Current.undoing.action, kind:) if kind.to_s == "door"
+        return authorize_carried(limit) if limit
+
+        commands = Current.undoing.eventable&.commands_to_undo(Current.undoing).presence || [ nil ]
+        commands.each { authorize_carried(Autonomy::Limits.of_command(it)) }
+      end
+
       def refusal_message(kind, voice, action)
         return I18n.t("autonomy.refusals.phone") if voice == "phone"
 

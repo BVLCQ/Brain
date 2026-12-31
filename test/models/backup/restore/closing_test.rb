@@ -181,6 +181,24 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     going_live(moved) { assert_not Backup.weekly?, "one he did not say yes to still asks" }
   end
 
+  test "keeps today's limits of what an agent may bring, and with none to read only what the copy had off" do
+    copy = another_brain { in_person { Preference.current.change_agent_limits({ "plan_add" => true, "task_close" => false }, name: "x") } }
+    today = changed { Preference.current.change_agent_limits({ "task_drop" => false }, name: "x") }
+    going_live(today, arriving: copy) do |told|
+      assert_equal({ "task_drop" => false }, Preference.current.agent_limits)
+      assert_includes told["kept"], "agent_limits"
+    end
+    alone = Backup::Restore::Side.at(copy) { |side| Backup::Restore::Openings.new(side.remember, nil, back: false).rows }
+    assert_equal({ "task_close" => false }, alone.dig("agent_limits", "choices"))
+  end
+
+  test "lets an agent bring nothing when his limits cannot be written, and keeps them when the copies' settings cannot" do
+    Backup::Restore::Closing.send(:shut, "agent_limits")
+    assert Autonomy::Limits::SWITCHES.none?(&:on?)
+    Backup::Restore::Closing.send(:shut, "backup_settings")
+    assert Autonomy::Limits::SWITCHES.none?(&:on?)
+  end
+
   # What the copy brought cannot be kept with today's settings of the copies: they go, and what he chose about his keys does not.
   test "keeps the keys of one letter off when the copies' settings cannot be written" do
     nova = @workspace.join("nova").tap(&:mkpath).to_s

@@ -7,6 +7,8 @@ require "test_helper"
 class PlansGateTest < ActionDispatch::IntegrationTest
   include GateLines, McpCalls, TaskTestHelper, TestExtension
 
+  setup :let_agents_bring_all
+
   PROV = { prov: "observado", source: "SRC-0001" }.freeze
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/revisao" }.freeze
   REASON = "decidido hoje"

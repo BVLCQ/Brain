@@ -5,6 +5,8 @@ require "test_helper"
 class ApprovalUndoTest < ActionDispatch::IntegrationTest
   include TestExtension, McpCalls, QueryCounting, DiskFixtures
 
+  setup :let_agents_bring_all
+
   WHY = "a aprovação já foi usada, e retirá-la não desfaz o que ela liberou: quando isso tem como se desfazer, o Desfazer fica na linha do próprio ato"
   PAYLOAD = "# Relatório da semana"
   # Who asks, by the token it carries over JSON (the owner's session with none) and what else it says.

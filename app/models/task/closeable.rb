@@ -31,7 +31,10 @@ module Task::Closeable
 
   def close(how: nil, outcome: nil, evidence: nil, documents: [], win: nil, impact: nil, prov: nil, source: nil, occurred_on: nil)
     refuse_to(:closed, :not_open, status:) unless open?
-    refuse_to(:closed, :watching_never_alone) if list == "watching" && Current.agent_voice?
+    if list == "watching" && Current.agent_voice?
+      Autonomy::Policy.refuse_unheard
+      refuse_to(:closed, :watching_never_alone)
+    end
     refuse_over_owner(:closed, :kept_open) if Current.agent_voice? && kept_open_by_owner?
     documents = closing_documents(documents)
 

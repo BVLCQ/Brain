@@ -8,6 +8,8 @@ class PromotionGateTest < ActionDispatch::IntegrationTest
   include GateLines
   include McpCalls
 
+  setup :let_agents_bring_all
+
   PROV = { prov: "observado", source: "SRC-0001" }.freeze
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/portfolio/OPP-0091" }.freeze
   LEVELS = {

@@ -34,20 +34,29 @@ module Brain
         def run(fact, index)
           entry = entries[fact["command"]] or raise Brain::Error::NotFound.new(field: "facts/#{index}/command")
           params = fact["params"].to_h
-          # The owner's words come once, for the whole call (D-06), and no fact takes a gate's answer.
+          # The owner's words come once, for the whole call (D-06), and no fact takes a gate's answer. Each fact's own switch says whether
+          # they are heard (D-14), be the call's on or off.
           body = with_provenance(entry, params.except(*entry.path_params, *Commandable::RESERVED))
-          body = body.merge("quote" => Current.quote) if Current.quote
+          body = body.merge("quote" => his_words) if his_words
 
           answer = BrainMcp::InternalDispatch.nested(method: entry.verb, path: entry.json_path(params), params: body)[:body]
           if answer["ok"] == true
             Result.new(command: entry.name, data: answer["data"], summary: answer["summary"], warnings: answer["warnings"])
           else
+            keep_refused_yes(entry, answer["error"].to_h)
             raise refusal(answer["error"].to_h, entry, index)
           end
         rescue Brain::Error => error
           raise error if error.details[:field].to_s.start_with?("facts/")
 
           raise refusal(error.to_h.stringify_keys, entry, index)
+        end
+
+        def his_words = Current.unheard || Current.quote
+
+        # A fact's own refusal by a switch of his (D-14) goes back with all the call wrote, so the call keeps it (Commandable).
+        def keep_refused_yes(entry, error)
+          Current.refused_yeses << { limit: Autonomy::Limits.find(error["limit"]), command: entry.name, words: his_words } if error.key?("limit")
         end
 
         # The catalog, read once for the call's facts.

@@ -6,6 +6,8 @@ require "test_helper"
 class RetiredDoorTest < ActionDispatch::IntegrationTest
   include McpCalls, DiskFixtures, ExportFixtures
 
+  setup :let_agents_bring_all
+
   SOURCED = { prov: "observado", source: "SRC-0901" }.freeze
   # Each with its name, what is said of it, and the consent an installed Brain has of it: the digest of the declaration it was given to.
   GONE = {

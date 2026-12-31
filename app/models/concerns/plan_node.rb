@@ -99,6 +99,8 @@ module PlanNode
     revised = dup.tap { it.send(:assign_revision, changes) }
     before, after = state, revised.state
     changed = before.keys.reject { before[it] == after[it] }
+    # To end it is what Fechar does, whose own switch answers too (D-14).
+    Autonomy::Policy.authorize_carried("plan.close_goal") if after[:status] == "finalizado" && changed.include?(:status)
     changes = changed.map { Gate::Line.say("planning.diff.change", field: Gate::Line.say("planning.diff.fields.#{it}"), before: shown(it, before[it]), after: shown(it, after[it])) }
 
     PlanChange::Draft.of((Gate::Line.say("planning.diff.revised", code: Gate::Line.id(code), changes: Gate::Line.join(changes, "; ")) if changed.any?),

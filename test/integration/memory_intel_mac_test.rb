@@ -5,6 +5,8 @@ require "test_helper"
 class MemoryIntelMacTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper, SetupMemory, McpCalls
 
+  setup :let_agents_bring_all
+
   REASON = I18n.t("memory.runtime.problems.embeddings_unsupported")
   KEY = "chave-vetores-demo-0071".freeze # secret-scan: allow
   SCREENS = { "setup" => PATH, "Configurações" => "/configuracoes/memoria" }.freeze

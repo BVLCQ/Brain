@@ -80,6 +80,7 @@ class UndoRoundTripTest < ActionDispatch::IntegrationTest
     "original_transcribed" => [ nil, -> { originals(:manual_forno).transcribe("O forno aquece em 40 minutos.") } ],
     "original_transcription_forgotten" => [ -> { originals(:manual_forno).transcribe("O forno aquece em 40 minutos.") }, -> { originals(:manual_forno).forget_transcription } ],
     "person_renamed" => [ nil, -> { Person.owner.be_called("Padeiro (demo)") } ],
+    "preference_agent_limits_changed" => [ nil, -> { Preference.current.change_agent_limits({ "task_close" => false }, name: "Concluir uma tarefa") } ],
     "preference_backup_changed" => [ nil, -> { Preference.current.change_backup(folder: Dir.mktmpdir("copias-demo"), weekday: 5, time: "20:00", keep: 4) } ],
     "preference_export_folder_changed" => [ nil, -> { Preference.current.change_export_folder(Dir.mktmpdir("contadora-demo")) } ],
     "preference_login_start_changed" => [ -> { @health_machine.login_start = LoginService.new(@health_machine.data_dir.join("home"), file: :on).login_start }, -> { Preference.current.set_login_start(false) } ],

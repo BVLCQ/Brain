@@ -253,6 +253,7 @@ class Question < ApplicationRecord
     require_owner_gate(:answered, :answer_owner_only)
     refuse_resumable(:answered)
     refuse_to(:answered, :answer_required, field: :answer) if pending? && answer.blank?
+    authorize_answer(answer) if pending?
     Run.refuse_beside_another(Run.kinds.fetch("question_resume"), { session: run_record.session })
     answer = self.answer unless pending?
     harness = run_record.harness

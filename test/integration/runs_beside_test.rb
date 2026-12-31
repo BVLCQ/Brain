@@ -5,6 +5,8 @@ require "test_helper"
 class RunsBesideTest < ActionDispatch::IntegrationTest
   include McpCalls, TaskTestHelper
 
+  setup :let_agents_bring_all
+
   SESSION = "3f2a9c1e-7b4d-4e8a-9c2d-5e8f1a2b3c4d"
   BUSY = "Uma rodada do Auto-sync já está rodando: espere ela terminar."
   RESUMING = "O agente já está retomando esta conversa com uma resposta sua: espere ele terminar."

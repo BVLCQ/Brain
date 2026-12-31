@@ -65,6 +65,9 @@ class CommandFixturesController < ApplicationController
 end
 
 module CommandFixtures
+  # Those an agent brings his yes to, each with a switch of its own, off (Autonomy::Limits).
+  ASKING = %w[ fact autonomous owner_act door approval ].map { "fixtures.#{it}" }.freeze
+
   def draw_command_fixtures(&block)
     with_routing do |set|
       set.draw do

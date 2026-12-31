@@ -9,6 +9,8 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
   include SweepMemoryRuns
   include DropFixtures, McpCalls, FullMemory, CatalogSamples
 
+  setup :let_agents_bring_all
+
   # The owner's literal yes: a relayed owner act whose gate takes the owner's answer needs one (P3-04).
   QUOTE = "ok"
 

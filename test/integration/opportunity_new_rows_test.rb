@@ -5,6 +5,8 @@ require "test_helper"
 class OpportunityNewRowsTest < ActionDispatch::IntegrationTest
   include FakeOnePagers, QueryCounting
 
+  setup :let_agents_bring_all
+
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/portfolio/pastas" }.freeze
   CODE = "OPP-0091"
 

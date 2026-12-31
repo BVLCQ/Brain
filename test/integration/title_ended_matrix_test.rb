@@ -144,6 +144,8 @@ end
 class TitleEndedMatrixTest < ActionDispatch::IntegrationTest
   include McpCalls, TitleEndedMatrix
 
+  setup :let_agents_bring_all
+
   setup do
     acting_as(:owner) { %w[ processes opportunities ].each { Extension.turn_on(it) } }
     @kind = KINDS[:task]
@@ -309,6 +311,8 @@ end
 class TitleEndedInBrain2Test < ActionDispatch::IntegrationTest
   include ImportTestHelper
   include TitleEndedMatrix
+
+  setup :let_agents_bring_all
 
   setup do
     data = { "title" => TitleEndedMatrix::TITLE, "area" => "producao" }

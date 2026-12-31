@@ -205,6 +205,13 @@ module ActiveSupport
       Current.set(**PRESENCE_CASES.fetch(who), &)
     end
 
+    # Every switch of Limites dos agentes on (D-14), extensions' commands included: what a test of what a relay may do needs, where the switch is
+    # not what it is about. The row alone, with no act of the owner's. `others` are commands of a test's own, which no catalog lists.
+    def let_agents_bring_all(*others)
+      preference = Preference.current
+      preference.update!(export_defaults: preference.export_defaults.to_h.merge(Preference::AgentLimits::KEY => [ *Autonomy::Limits.all.map(&:key), *others ].index_with(true)))
+    end
+
     # Extensions on or off as they are found, with no act of the owner's: what a test about something else needs.
     def turn_on(*names) = names.each { |name| Extension.find_or_create_by!(name:) { it.version = "1.0.0" }.update!(enabled: true) }
     def turn_off(*names) = Extension.where(name: names).find_each { it.update!(enabled: false) }

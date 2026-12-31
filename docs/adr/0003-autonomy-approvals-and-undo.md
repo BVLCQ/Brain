@@ -49,8 +49,8 @@ compensation cannot restore, for example a reader who already saw a published fi
   1. Auto-sync tokens can never approve.
   2. Relayed approvals record the quote and show up in the activity drawer and the daily list.
   3. Every action can be undone.
-  4. A setting under Configurações › Agentes, on by default, restricts what an agent may bring in the owner's name: a
-     switch for each thing, in a section of its own (D-14). It is not built yet: P4-16, after his pick in the prototype.
+  4. Configurações › Limites dos agentes restricts what an agent may bring in the owner's name: a switch for each thing, in a section
+     of its own (D-14, P-24). What is built is in the amendment of 2026-12-31 (P4-16), below.
 - The policy lives in one place (`Autonomy::Policy` or the model concern that owns it) and is tested as a table:
   command class × presence × evidence kind gives allowed or refused.
 
@@ -398,7 +398,50 @@ presses the fix.
    `ok` or `aprovo`, and with no gate any words of his that the agent quotes will do, as for closing or editing a task. If
    overruled: the three acts ask for the literal yes again, from a relay alone. Decisions, documents, proposals and questions keep their reasons.
 2. **"Liberar sempre" covers the whole program (D-13)**, as built.
-3. **What an agent may bring in his name gets its limit (D-14)**: Consequences, item 4, built by P4-16.
+3. **What an agent may bring in his name gets its limit (D-14)**: Consequences, item 4, built by P4-16 (the amendment of 2026-12-31).
+
+## Amendment (D-14 as built, P4-16, 2026-12-31)
+
+`Autonomy::Limits` is the list of the switches: what each is called, the commands it answers for, and how it starts. `Autonomy::Policy` refuses.
+`Preference::AgentLimits` keeps what he changed, and only that: how a switch starts is in the code. The interpretations, which the owner can
+overrule:
+
+1. **A switch only takes away.** On, a relayed yes allows what the table above allows a relay: a door still asks one yes per send, on the exact
+   payload. An agent alone and an unattended run are judged as before, whatever the switches say.
+2. **Off, an owner act or a door is refused at once** (`forbidden_presence`, with `limit`, the switch), in words that are final for that act
+   and that the agent can pass on. **A fact, or a close, goes on without his words**: it is the agent's own act, recorded with no quote and
+   with no provenance given for it, so the agent states `prov` and `source` as it does alone and is refused as it is alone without them.
+   It is refused in the words of the switch only where his yes was needed (D-11, a close with no hard signal, a firm date). If overruled:
+   the whole call is refused, so an agent that quotes him in order to add a person is refused too.
+3. **A yes that reaches an act by another command needs both switches.** An undo answers to `events.undo`'s and to the switch of what it
+   takes back, which for a move of a package's record is the one of the command that makes it (and of the one that makes the way back, when
+   that is his), so it is his alone with the package gone; an accepted proposal, alone or in a batch, to the one of accepting and to the switch of what accepting does; an answer given
+   with `questions.resume`, to the one of answering; an extension turned on again with a door he had opened, to the one of opening a door;
+   a revision that ends a goal or a project, to the one of closing it; a memory update that starts an empty memory, to the one of making
+   it again from nothing; a job taken up again, to its own command's; a fact inside
+   `inbox.artifact_write`, to its own, whatever the call's says. An act that no switch covers is his alone. A yes that an agent relayed to a
+   question (`outro`) frees no act whose switch is off now. **The one exception is `opportunities.promote`**: it creates a goal, a project or a
+   deliverable with "Criar um objetivo ou projeto" off. To become one is all that promoting is, its row says so, and both start off.
+   No exception, but the act itself under another verb: a merge drops the one that leaves, closing is recorded as a revision, and stopping the
+   Drive folders withdraws his yes.
+   `test/integration/agent_limits_ways_test.rb` runs each command's example as a relay and names any act of his that another switch
+   answers for and that is not asked.
+4. **What no switch names starts off** (fail closed): a new command of an extension has a switch of its own, under Extensões, named by its
+   summary, in quotation marks when the words are a stranger's. A fact goes without a switch only when it says why it takes back nothing
+   he decided (`owner_word`, in words), and only Brain's own or an official extension's is taken at its word: every write of any
+   other extension has a switch. It is of that installation: the extension removed and installed again starts off again. For Brain's own commands
+   `test/integration/agent_limits_catalog_test.rb` goes red first.
+5. **Only the owner changes one, in his session at the computer**: no command does, and neither does an agent, a relay or a phone. The change
+   is an event with Desfazer.
+6. **A refused yes is kept** (`preference_agent_yes_refused`), as the agent's doing and never as his word: which switch, the command, the
+   record and up to 200 characters of what the agent said he said, cleaned. The same one is kept once a day, and 100 a day at most.
+7. **A restore keeps the switches as they are today**, as it does every other opening (ADR-0025). With nobody to say what today's
+   are, what the copy turned on is not taken.
+8. **"Liberar sempre" has a switch of its own, off** ("Liberar um comando para o agente, sempre", marked "fora do Brain"). That answer lets the
+   agent use the command from then on without asking, outside Brain too, so it is no ordinary answer, which starts on (P-24: on is for what stays
+   in Brain). It is asked besides the switch of answering, from `questions.answer` and from `questions.resume`. **This reading is the build
+   driver's, not a ruling: the drawing the owner picked did not show him that an answer could do this, and he may overrule it.** If overruled:
+   the answer that grants a rule is his alone, with no switch, as authorizing an agent is; or it answers to the switch of any answer.
 
 ## Amendment (P3-16d, interpretation, 2026-12-29)
 

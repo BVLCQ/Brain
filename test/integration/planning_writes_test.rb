@@ -8,6 +8,8 @@ require "test_helper"
 class PlanningWritesTest < ActionDispatch::IntegrationTest
   include GateLines, TaskTestHelper, MachineZone
 
+  setup :let_agents_bring_all
+
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/planejamento" }.freeze
   JSON_HEADERS = { "Content-Type" => "application/json" }.freeze
   REASON = "a sócia pediu na reunião de segunda"

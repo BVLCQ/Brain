@@ -14,7 +14,7 @@
 # Brain has it off, or on for something else, which is no reading he said yes to. Auto-sync's times are the import's, as he is told.
 class Backup::Restore::Openings
   # No switch, only settings: they are always today's.
-  ALWAYS = %w[ backup_settings memory_setup ].freeze
+  ALWAYS = %w[ backup_settings memory_setup agent_limits ].freeze
   # Those of one row, which the Brain that comes may never have set.
   SET_ONCE = [ *ALWAYS, "auto_sync" ].freeze
 
@@ -30,6 +30,8 @@ class Backup::Restore::Openings
       row, today = @arriving.openings[key].to_h, said[key]
       after = { **row, **(imported_source?(key) ? {} : today.to_h), "on" => ALWAYS.include?(key) || !!(row["on"] && goes_on?(key, row, today)) }
       after.merge!("tokens" => both = Array(row["tokens"]) & Array(today.to_h["tokens"]), "on" => both.any?) if agent?(key)
+      # With nobody to say what he lets an agent bring today, what the copy turned on is not taken for it.
+      after["choices"] = row["choices"].to_h.reject { |_, on| on } if key == "agent_limits" && today.nil?
       # With the extension not here today, no key of it is either, and none comes back.
       after["keys"] = {} if key.start_with?("network:") && today.nil?
       after["on"] &&= held?(key)

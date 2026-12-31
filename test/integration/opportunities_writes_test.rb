@@ -10,6 +10,8 @@ require "test_helper"
 class OpportunitiesWritesTest < ActionDispatch::IntegrationTest
   include GateLines, QueryCounting
 
+  setup :let_agents_bring_all
+
   TOKENS = {
     "agente" => { client_id: "claude-code", scopes: %w[ read write ] },
     "agente-relay" => { client_id: "claude-code", scopes: %w[ read write relay ] },

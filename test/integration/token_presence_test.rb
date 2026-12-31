@@ -8,6 +8,8 @@ require "test_helper"
 class TokenPresenceTest < ActionDispatch::IntegrationTest
   include CommandFixtures, TestExtension
 
+  setup { let_agents_bring_all(*ASKING) }
+
   QUOTE = "ok"
 
   setup do

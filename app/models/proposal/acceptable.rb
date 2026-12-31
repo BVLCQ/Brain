@@ -13,6 +13,11 @@ module Proposal::Acceptable
   # The doors' codes (spec/02 §1): exports, focus plans and feedback issues, and Brain 2's messages.
   DOOR_PREFIXES = %w[ MSG PUB FOCUS FB ].freeze
 
+  # What accepting does on its task, by the command that does the same, whose switch answers for it too (Autonomy::Limits). A change to
+  # what the owner decided answers by its own act (`mudar-decisao`).
+  EFFECTS = { "fechar-acao" => "actions.close", "descartar-acao" => "actions.drop", "unificar-acao" => "actions.merge", "mudar-prazo" => "actions.update",
+    "reestimar" => "actions.update", "mudar-decisao" => nil }.freeze
+
   BatchResult = Data.define(:accepted, :failed)
 
   included do
@@ -23,8 +28,11 @@ module Proposal::Acceptable
     # The event of the owner's latest yes to one of these sentences, or nil: what an agent was told to ask him, word for
     # word, so nothing is read into another text of its own (D-11).
     def agreement(*sentences)
-      where(kind: "outro", status: "aceita").select { |asked| sentences.any? { Folding.same_words?(asked.summary, it) } }
-        .flat_map { it.owner_events("proposal_accepted") }.max_by(&:id)
+      yeses = where(kind: "outro", status: "aceita").select { |asked| sentences.any? { Folding.same_words?(asked.summary, it) } }
+        .flat_map { it.owner_events("proposal_accepted") }
+      # With the switch of the act off (D-14), a yes an agent relayed frees it no more than the same words with the act would.
+      yeses = yeses.select { it.presence == "owner" } if Current.limit && !Current.limit.on?
+      yeses.max_by(&:id)
     end
 
     # Brain 2's `review accept <codes…>`. Codes come in any form; the queue's duplicate pairs as `DUPE:TASK-…:TASK-…`.
@@ -99,6 +107,7 @@ module Proposal::Acceptable
   def accept(how: nil, effort: nil, prov: nil, source: nil, occurred_on: nil)
     require_owner_gate(:accepted, :owner_only)
     refuse_unacceptable
+    authorize_relayed_yes
 
     transaction do
       effect = self.effect
@@ -106,6 +115,12 @@ module Proposal::Acceptable
       track_event :accepted, prov:, source:, occurred_on:, particulars: { effect:, how:, effort: }.compact_blank
       apply_effect(how:, effort:, prov:, source:, occurred_on:)
     end
+  end
+
+  # An agent that brings his yes to a proposal, alone or in a batch, brings one to accepting it and one to what accepting does.
+  def authorize_relayed_yes
+    Autonomy::Policy.authorize_carried("proposals.accept")
+    Autonomy::Policy.authorize_carried(limit_of_effect) if EFFECTS.include?(kind)
   end
 
   def accepted?
@@ -132,6 +147,11 @@ module Proposal::Acceptable
         refuse_to(:accepted, change.record.is_a?(ExtensionRecord) && !change.record.page? ? :change_moves_no_page : :change_moves, fields: change.extras_names.join(" e ")) if change&.extras.present?
         refuse_to(:accepted, :change_decided_since) unless change&.stands?
       end
+    end
+
+    def limit_of_effect
+      command = EFFECTS.fetch(kind)
+      command || change && Autonomy::Limits.of_act("#{change.record.class.event_prefix}_#{change.verb}")
     end
 
     # How the task closed: his words, or the proposal's.

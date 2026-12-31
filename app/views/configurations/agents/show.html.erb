@@ -16,4 +16,12 @@
   <% end %>
 </div>
 
+<section class="card border border-base-300 bg-base-100" id="agent-limits" aria-labelledby="agent-limits-title">
+  <div class="card-body gap-3">
+    <h2 class="text-lg font-semibold" id="agent-limits-title"><%= t("nav.settings.agent_limits") %></h2>
+    <p class="text-sm"><%= t(".limits", summary: t("configurations.agent_limits.show.count", on: @limits.on, total: @limits.total)) %></p>
+    <div><%= link_to t(".open_limits"), settings_agent_limits_path, class: "btn btn-sm" %></div>
+  </div>
+</section>
+
 <%= render "configurations/access_tokens/tokens", access_tokens: @access_tokens, draft: @draft, issued: @issued %>

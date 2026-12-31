@@ -7,6 +7,8 @@ require "test_helper"
 class ReviewWritesTest < ActionDispatch::IntegrationTest
   include TaskTestHelper
 
+  setup :let_agents_bring_all
+
   # A Turbo form submit from Revisão, as the owner's browser sends one.
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/revisao" }.freeze
   JSON_HEADERS = { "Content-Type" => "application/json", "Accept" => "application/json" }.freeze

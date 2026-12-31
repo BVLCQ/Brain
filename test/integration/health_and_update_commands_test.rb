@@ -6,6 +6,8 @@ require "support/calls_as_agent"
 class HealthAndUpdateCommandsTest < ActionDispatch::IntegrationTest
   include MachineZone, CallsAsAgent, ActiveJob::TestHelper
 
+  setup :let_agents_bring_all
+
   FEED = Update::Source::DEFAULT_URL
 
   test "looks for a new version for every voice, says it without its addresses, and starts none" do

@@ -92,6 +92,9 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
   | relay | yes | yes | yes | yes | yes |
   | agent alone | `gate_required` | yes, listed in "fez sozinho" | `gate_required` | yes | yes (the owner's words: `gate_required`), listed |
   | Auto-sync | `gate_required` | yes, listed | `forbidden_presence` | yes | yes (the owner's words: `forbidden_presence`), listed |
+
+  With the switch of an act off in Limites dos agentes (D-14), the relay's row is the agent's alone, and what needed his words is
+  `forbidden_presence` with `limit`.
 - **Without a hard signal** the agent opens a proposal (`fechar-acao`, `descartar-acao`, `unificar-acao`, …) or a
   question. A rejected proposal does not come back for the same reason, whatever the source or the wording (D-11), and an
   agent has one open proposal of a kind about a task (of an update, one for each summary): new evidence is added to it.

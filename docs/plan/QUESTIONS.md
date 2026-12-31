@@ -289,8 +289,7 @@ they do now.
 
 **Answer: A (owner, 2026-12-28):** "A - Toggle para tudo que ele precisa, uma sessão exclusiva com todas as opções. Me dê 5 opções no
 protótipo". Ruling D-14. The task is P4-16: a switch for everything an agent may bring in his name, in a section of its own, with the
-limit on from the start. It is built after he picks one of five versions of that screen in the prototype. Until then relayed approvals answer to the
-policy as they do now.
+limit on from the start. He picked version A of that screen, "Por assunto", on 2026-12-31 (P-24).
 
 ### Q-38 Does `processes.reinstate` take the reason gate? (2026-12-22)
 

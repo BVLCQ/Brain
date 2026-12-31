@@ -5,6 +5,8 @@ require "test_helper"
 class MemoryReflectionTest < ActionDispatch::IntegrationTest
   include McpCalls
 
+  setup :let_agents_bring_all
+
   setup do
     BrainMcp::Endpoint.reset!
     extensions(:hindsight).update!(enabled: true)

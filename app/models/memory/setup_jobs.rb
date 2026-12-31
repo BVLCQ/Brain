@@ -92,6 +92,8 @@ class Memory::SetupJobs
     def update(way: nil)
       available!
       way ||= way_to_update
+      # A memory that starts again from nothing is what refazer does, a switch of its own for an agent with his words (D-14).
+      Autonomy::Policy.authorize_carried("memory.rebuild") if way == :renewal
       refuse_when_busy
       way == :renewal ? Run.start(:memory_renew, arguments: { "agreed" => Memory::Agreement.terms }.compact) : Run.start(:memory_update)
     end

@@ -140,9 +140,13 @@ class Extension::Activation
         unlisted: (out_of_catalog(turning_on) - turned_on_by_him).any?, replaces: turning_off.any? }.select { _2 }.keys
     end
 
-    # A door he consented to comes back with its extension (O-07), so an agent alone does not bring it back.
+    # A door he consented to comes back with its extension (O-07), so an agent alone does not bring it back, and one with his words needs
+    # the switch of opening a door too (D-14).
     def refuse_reopening
-      return unless Current.voice == "agent" && restored_doors.any?
+      return if restored_doors.none?
+
+      Autonomy::Policy.authorize_carried("settings.door_on")
+      return unless Current.voice == "agent"
 
       raise Brain::Error::GateRequired, I18n.t("extensions.refusals.reopens_door", extension: title, doors: restored_doors.map(&:title).to_sentence, count: restored_doors.size)
     end

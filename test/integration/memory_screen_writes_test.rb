@@ -10,6 +10,8 @@ require "test_helper"
 class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
   include SweepMemoryRuns
 
+  setup :let_agents_bring_all
+
   SERVER = %r{\Ahttp://127\.0\.0\.1:8890/}
   TOKENS = {
     "escrita" => { client_id: "claude-code", scopes: %w[ read write ] },

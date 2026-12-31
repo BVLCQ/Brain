@@ -5,6 +5,8 @@ require "test_helper"
 class ExportsTest < ActionDispatch::IntegrationTest
   include FakeDocs, McpCalls
 
+  setup :let_agents_bring_all
+
   test "exports for the owner in JSON, replaces, and is undone by the command" do
     get dev_session_path
     first, second = 2.times.map do |turn|
