@@ -55,6 +55,21 @@ class HomeTest < ApplicationSystemTestCase
     current_window.resize_to(*self.class::DESKTOP)
   end
 
+  test "keeps what is blocked inside the card of the next days, on a laptop too" do
+    acting_as(:owner) { Task.open(title: "Assar a fornada da feira", due_on: "2026-12-16", blocked_by: "TASK-0901") }
+    visit root_path
+
+    [ 1440, 1280, 1024 ].each do |width|
+      current_window.resize_to(width, 900)
+      assert_equal width, evaluate_script("innerWidth")
+      list, badge = find("[data-agenda] ul").rect, find("[data-agenda] .badge", text: "bloqueada", match: :first).rect
+
+      assert_operator badge.x + badge.width, :<=, list.x + list.width + 1, "#{width} px"
+    end
+  ensure
+    current_window.resize_to(*self.class::DESKTOP)
+  end
+
   test "opens the first item of Precisa de você in full with its decision, and the others in one line each with theirs" do
     within "[data-needs]" do
       assert_selector "article[data-expanded]", count: 1, text: proposals(:reestimar_forno_novo).summary
