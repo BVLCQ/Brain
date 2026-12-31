@@ -2218,6 +2218,7 @@ pt-BR:
       memory:
         ok: "O servidor de memória respondeu na última olhada do Brain (a cada 5 minutos)."
         "off": "A memória está desligada, ou nenhuma extensão de memória está ligada: não há servidor para olhar."
+        broken: "A extensão que dá a memória não está funcionando, então a memória fica parada. Seus registros estão a salvo, e as buscas respondem só por eles. Em Extensões você pode desligá-la, atualizá-la ou ligar outra."
         too_old: "O servidor de memória é de uma versão antiga e não ligou, nem reparado. Em Memória, “Atualizar” mostra a saída, que não apaga a memória antiga."
         unsupported: "%{problem} Até lá a memória fica parada, e nada do que está aqui se perde."
         off_with_server: "A memória está desligada, ou nenhuma extensão de memória está ligada. %{server}"

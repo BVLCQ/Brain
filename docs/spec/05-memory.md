@@ -629,7 +629,8 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
 
 - **With the extension that gives the memory broken** no page of Brain fails (P10-01a):
   - its class does not load (`Memory::Provider.broken?`): Memória says so and leads to Extensões, keeps Modo and Provedores, and draws nothing
-    that would ask the extension. The reads it leaves out answer `validation` in the same words;
+    that would ask the extension. The reads it leaves out answer `validation` in the same words. The setup's step says the same and offers no
+    install, which could not end well, and Saúde warns, whatever the server answered, with the way to Extensões;
   - it loads and fails when it is called (a library or a method it lacks, an error the contract does not say, an answer that is not one): the
     error is in the log, and the call counts as a server that does not answer (`Memory::Provider::Broken`, an `Unavailable`). Memória opens
     whole, and the Servidor card says that it is the extension that failed.

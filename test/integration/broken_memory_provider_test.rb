@@ -99,6 +99,45 @@ class BrokenMemoryProviderTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "says so on the setup's step, where nothing can be installed with it, and lets him choose to have none" do
+    with_provider("Soro::Sumiu", mode: "embed") do
+      get "/configuracao/memoria"
+      assert_response :success
+      assert_select "[data-memory-broken] a[href=?]", settings_extensions_path
+      assert_select "[data-memory-mode=none] button"
+      assert_select "[data-memory-install], [data-command=setup-memory-install]", 0
+
+      patch settings_memory_mode_path, params: { mode: "none", return_to: "/configuracao/memoria" }
+      get "/configuracao/memoria"
+      assert_select "[data-memory-broken]", 0
+      assert_select "[data-memory-install=off]"
+    end
+  end
+
+  test "keeps the install's own card on the setup's step while its job is at work" do
+    with_provider("Soro::Sumiu", mode: "embed") do
+      acting_as(:owner) { Setup.new.memory.install }
+      get "/configuracao/memoria"
+      assert_select "[data-memory-broken]"
+      assert_select "[data-memory-install=under_way]"
+    end
+  end
+
+  test "warns on Saúde, whatever the server answered, and leads to Extensões" do
+    Memory::Runtime::State.new(Memory::Runtime.machine.data_dir).update(watch: { "checked_at" => Current.time.iso8601 })
+    assert_equal "ok", Health::Checks.memory.level, "over the extension that works"
+
+    with_provider("Soro::Sumiu") do
+      finding = Health::Checks.memory
+      assert_equal [ "aviso", "broken", "extensions" ], [ finding.level, finding.reason.to_s, finding.link ]
+      get settings_health_path
+      assert_select "main *", text: finding.cause
+
+      MemorySetup.current.update!(mode: "none")
+      assert_equal "off", Health::Checks.memory.reason.to_s, "nobody asks it anything"
+    end
+  end
+
   test "refuses each read of the memory in words, and reports the extension's error once" do
     with_provider("Soro::Sumiu", mode: "full") do
       READS.each do |path|

@@ -313,6 +313,9 @@ module Health::Checks
         server = MemorySetup.current.leaving.server
         server ? finding(:memory, "ok", :off_with_server, server:) : finding(:memory, "ok", :off)
       end
+    elsif Memory::Provider.broken?(Memory.provider)
+      # Before the server's: it may be up, and nothing here can speak with it.
+      finding :memory, "aviso", :broken, link: "extensions"
     elsif (problem = watch["problem"]).present?
       # A repair is what already failed there: the way out is on Memória (#406). The watch names LM Studio off before the server.
       if problem == "embeddings_unsupported"

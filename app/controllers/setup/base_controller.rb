@@ -92,6 +92,7 @@ class Setup::BaseController < ApplicationController
     def load_memory
       @memory = @setup.memory
       @overview = Memory::Overview.new(setup: @memory.setup)
+      @broken = Memory::Provider.broken?(Memory.provider)
       @slots = MemorySetup::Catalog.slots
       @keys_set = Credential.defined_among(@slots.map { MemorySetup.credential_key(it) })
       @diagnosis = Setup::Diagnosis.new(@memory.run).to_s if @memory.standing == :failed

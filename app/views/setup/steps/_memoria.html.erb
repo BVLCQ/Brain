@@ -5,6 +5,10 @@
   <p id="memory-missing" role="alert" class="alert alert-soft alert-error"><%= @missing %></p>
 <% end %>
 
+<% if @broken %>
+  <%= render "configurations/memory/broken" %>
+<% end %>
+
 <% if @memory.chosen? %>
   <%= render "configurations/memory/tiles", overview: @overview, status: "setup/steps/memory_status" %>
 <% else %>
@@ -25,7 +29,8 @@
   <%= render "configurations/memory/egress", leaving: @memory.leaving %>
 <% end %>
 
-<% if @memory.chosen? || @memory.under_way? %>
+<%# With the extension broken no install can end well: only a job already at work is shown. %>
+<% if @memory.under_way? || (@memory.chosen? && !@broken) %>
   <%= render "setup/steps/memory_install" %>
 <% end %>
 
