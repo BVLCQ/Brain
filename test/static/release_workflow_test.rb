@@ -296,7 +296,7 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
         at = Pathname(dir).join("checkout")
         git tree, "clone", "--quiet", "--no-tags", tree.to_s, at.to_s
         git at, "tag", "v3.0.0"
-        said, passed = run_step(@sign, "Fetch the versions already out", at, "HOME" => dir)
+        said, passed = run_step(@sign, "Fetch the versions already out", at, "HOME" => dir, "GITHUB_REF" => "refs/tags/v3.0.0")
 
         assert passed, said
         assert_equal "tag", Open3.capture2("git", "-C", at.to_s, "cat-file", "-t", "refs/tags/v3.0.0").first.strip
@@ -311,15 +311,41 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
       Dir.mktmpdir do |dir|
         at = Pathname(dir).join("checkout")
         git tree, "clone", "--quiet", "--no-tags", tree.to_s, at.to_s
-        said, passed = run_step(@sign, "Fetch the versions already out", at, "HOME" => dir)
+        said, passed = run_step(@sign, "Fetch the versions already out", at, "HOME" => dir, "GITHUB_REF" => "refs/heads/main")
         assert passed, said
         assert_includes said, "No version is out yet"
 
+        said, passed = run_step(@sign, "Fetch the versions already out", at, "HOME" => dir, "GITHUB_REF" => "refs/tags/v3.0.0")
+        assert_not passed, "a tag that GitHub does not list was taken for the first version"
+        assert_includes said, "does not have this one"
+
+        tag_as_out(tree, "v3.0.0")
+        assert run_step(@sign, "Fetch the versions already out", at, "HOME" => dir, "GITHUB_REF" => "refs/tags/v3.0.0").last
+        said, passed = run_step(@sign, "Fetch the versions already out", at, "HOME" => dir, "GITHUB_REF" => "refs/tags/v3.0")
+        assert_not passed, "another version's tag was taken for this one's: #{said}"
+
         git at, "remote", "set-url", "origin", Pathname(dir).join("gone").to_s
-        said, passed = run_step(@sign, "Fetch the versions already out", at, "HOME" => dir)
+        said, passed = run_step(@sign, "Fetch the versions already out", at, "HOME" => dir, "GITHUB_REF" => "refs/heads/main")
         assert_not passed, "signed without knowing which versions are out: #{said}"
       end
     end
+  end
+
+  test "a publishing run again makes its draft anew, and touches nothing when the version is out or GitHub does not say" do
+    in_a_tree do |tree, _key|
+      gh = tree.join("bin/gh").tap { it.dirname.mkpath }
+      { "true" => [ true, [] ], "echo true 11; echo true 12" => [ true, %w[11 12] ], "echo true 11; echo false 12" => [ false, [] ], "echo false 12" => [ false, [] ],
+        "echo HTTP 502 >&2; exit 1" => [ false, [] ], "echo true 11; exit 1" => [ false, [] ] }.each do |list, (passes, dropped)|
+        gh.write("#!/bin/sh\nif [ \"$2\" = --paginate ]; then #{list}; exit; fi\necho \"gh $*\"\n")
+        gh.chmod(0o755)
+        said, passed = run_step(@publish, "Create the draft release", tree, "TAG" => "v3.1.0", "GH_REPO" => "forno/brain", "PATH" => "#{gh.dirname}:#{ENV["PATH"]}")
+
+        assert_equal passes, passed, "#{list}: #{said}"
+        assert_equal dropped, said.scan(%r{^gh api --method DELETE repos/forno/brain/releases/(\d+)$}).flatten, list
+        assert_equal passes, said.include?("gh release create v3.1.0 --draft --verify-tag"), list
+      end
+    end
+    assert_not_includes step(@publish, "Upload the assets")["run"], "--clobber", "an upload never writes over a file that is there"
   end
 
   test "uploads the papers of passage beside the signature when there are any" do

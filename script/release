@@ -440,7 +440,8 @@ module Release
       sha = main_sha
       check_tag_absent
       check_green(sha)
-      @git.call("tag", "--annotate", "--message", "Brain #{@version}", tag, sha)
+      # A plain tag: the message and the author of an annotated one go through no data gate, so the deployer keeps it off GitHub.
+      @git.call("tag", "--no-sign", tag, sha)
       @git.call("push", "origin", "refs/tags/#{tag}")
       @out.puts "release: tagged #{tag} at #{sha[0, 7]} on Forgejo; waiting for the mirror."
       wait_for(sha)

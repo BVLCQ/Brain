@@ -1065,3 +1065,9 @@ runs the three probes before the push.
 355. **A step that was only ever tried with something there already.** `git fetch` of `refs/tags/v*` ends with 1 when no tag matches, so the signing of
      the first release stopped on its own trial, and the test had always made a tag first. Give each step of a release its first time too:
      no version, no key, no file; and keep "there is none" apart from "it did not answer".
+356. **Two pieces that meet for the first time on the day.** `script/release` made an annotated tag, and the deployer refuses those, as nobody reads
+     their message for the owner's data. Each had its tests, and the first release stopped between them. When one program hands something to
+     another of the platform, read what the other one takes, and test the shape it asks for, not only that yours was called.
+357. **"Not found" taken from a command that failed.** `gh release view … || true` read an answer that did not come as "there is no release", and
+     `gh` itself says "release not found" of some 5xx. With a write after it, a version already out could be written over. Before a step that
+     writes, ask for the list and look in it, and let a list that fails stop the step (355 again, one step further on).

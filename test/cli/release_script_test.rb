@@ -162,10 +162,25 @@ class ReleaseScriptTest < ActiveSupport::TestCase
 
     assert_equal 0, call_release([ VERSION ], git:, clock: clock(0, 0, 15, 30, 45), sleeper: ->(s) { slept << s })
 
-    assert_includes git.calls, [ "tag", "--annotate", "--message", "Brain #{VERSION}", "v#{VERSION}", SHA ]
+    assert_includes git.calls, [ "tag", "--no-sign", "v#{VERSION}", SHA ]
     assert_includes git.calls, [ "push", "origin", "refs/tags/v#{VERSION}" ]
     assert_equal [ Release::WAIT_INTERVAL ] * 2, slept
     assert_match(/v#{Regexp.escape(VERSION)} is on GitHub/, @out.string)
+  end
+
+  # The deployer mirrors a tag that is a name for a commit, and no other: an annotated one stopped the first release on its way.
+  test "makes a tag that is the commit itself, whatever his git is told to sign" do
+    Dir.mktmpdir do |dir|
+      run = ->(*arguments) { Open3.capture2e("git", "-C", dir, "-c", "user.name=Forno", "-c", "user.email=forno@example.com", "-c", "commit.gpgsign=false", "-c", "tag.gpgSign=true", *arguments).first.strip }
+      run.("init", "--quiet")
+      run.("commit", "--quiet", "--allow-empty", "--message", "Forno")
+      git = FakeGit.new(github_tags: [ "", "#{SHA}\trefs/tags/v#{VERSION}\n" ])
+      assert_equal 0, call_release([ VERSION ], git:)
+
+      made = git.calls.find { it.first == "tag" }
+      assert_empty run.(*made.map { it == SHA ? "HEAD" : it })
+      assert_equal "commit", run.("cat-file", "-t", "refs/tags/v#{VERSION}")
+    end
   end
 
   test "stops waiting after the timeout with the line that retries the wait" do

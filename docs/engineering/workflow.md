@@ -417,7 +417,7 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
     that SHA must have finished green, and Install must be green on that SHA, or on main's last completed run when
     no push to that SHA touched an install file. No Install run of main, older or newer, may still be going.
 
-  Then it tags main's SHA (an annotated `v<version>`) with the owner's git, pushes the tag to Forgejo, and waits, up
+  Then it tags main's SHA (a plain `v<version>`: the deployer keeps an annotated one off GitHub, since its message goes through no data gate) with the owner's git, pushes the tag to Forgejo, and waits, up
   to 15 minutes, until the mirror shows the tag on GitHub. After a timeout the tag stays on Forgejo, and
   `script/release wait <version>` resumes the wait.
 - The tag on GitHub runs `release.yml` (testing.md §8). Each platform's job runs
@@ -427,7 +427,8 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
   the owner's key, signs that list (`script/release sign`, B-18), or stops the release: also when a version already tagged could not follow to that key (P8-21). `publish`, the one job that may write and
   that runs no checkout, no mise and no third-party action, verifies the checksums, the papers of passage and the signature, creates a draft GitHub Release
   with the sizes and GitHub's generated notes (until P8-05 brings the `CHANGELOG.md` convention), uploads every
-  asset, and only then makes it public. That is the release the app's update check reads
+  asset, and only then makes it public. Run again, it drops the draft a stopped run left and makes another; a version that is out, or a GitHub that does not
+  answer, stops it. That is the release the app's update check reads
   ([`../spec/08-install-and-operations.md`](../spec/08-install-and-operations.md) §5). A red release job publishes
   nothing and comes back as a Forgejo issue. Running the workflow by hand builds, smokes, writes the checksums and
   sizes, and tries the signing once there is a key, without publishing.

@@ -215,8 +215,12 @@ jobs:
           set -euo pipefail
           git config --global --add safe.directory "$PWD"
           # Before the first version there is no tag to match, and git ends with 1 for that. Asked first, so a GitHub that
-          # does not answer still stops the signing.
+          # does not answer still stops the signing; so does a list without the tag that runs this.
           out="$(git ls-remote --tags origin 'refs/tags/v*')"
+          if [[ "$GITHUB_REF" == refs/tags/* ]] && ! cut -f2 <<< "$out" | grep -xF "$GITHUB_REF" > /dev/null; then
+            echo "::error::GitHub's list of versions does not have this one, so nothing is signed."
+            exit 1
+          fi
           if [ -z "$out" ]; then echo "No version is out yet."; exit 0; fi
           git fetch --quiet --depth 1 origin '+refs/tags/v*:refs/tags/v*'
 
@@ -348,7 +352,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" --draft --verify-tag --generate-notes --notes-file notes/sizes.md
+        # A job run again after it stopped halfway drops the draft it left and makes another, so no note nor file of an earlier run stays. A
+        # version that is out is never touched. Asked by the list, and not by `gh release view`, which says "not found" of some answers that
+        # did not come: a list that fails stops the step.
+        run: |
+          set -euo pipefail
+          found="$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == env.TAG) | "\(.draft) \(.id)"')"
+          while read -r draft id; do
+            if [ -n "$id" ] && [ "$draft" != true ]; then echo "::error::$TAG is out already, so nothing is published over it."; exit 1; fi
+          done <<< "$found"
+          while read -r _ id; do
+            if [ -n "$id" ]; then gh api --method DELETE "repos/$GH_REPO/releases/$id"; fi
+          done <<< "$found"
+          gh release create "$TAG" --draft --verify-tag --generate-notes --notes-file notes/sizes.md
 
       - name: Upload the assets
         env:
