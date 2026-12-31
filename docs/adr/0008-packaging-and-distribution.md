@@ -286,3 +286,6 @@ The checklist's option A: the update he approved writes them between the switch 
 4. **A file closed to changes is his**, whatever closes it, though a rename would go past its mode: closing it is how a person keeps a program out. The updater does not guess from a list of locks: it tries the rename on a
    second name of the same file while Brain still runs. *Fallback:* replacing what a rename can.
 5. **A file that stays does not stop the update.** Any version starts under any version's file, by the promise. Only a full or failing disk does, since nothing after it would fare better. *Fallback:* refusing the update until he installs again.
+6. **The sentence before the press comes from digests in `SIZES.json`**, an asset `SHA256SUMS` already covers, since the package is only downloaded after the press: one for each file on each system, compared
+   for the file that counts here, so a change in `service.env` alone says nothing where a service manager starts Brain. It compares with the version that runs, so versions he skipped count. It looks at the file and tries
+   nothing, so a lock that only the trial meets is told in the outcome. *Fallback:* a line in the changelog, which nothing would check.

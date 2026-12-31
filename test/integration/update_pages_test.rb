@@ -203,7 +203,131 @@ class UpdatePagesTest < ActionDispatch::IntegrationTest
     assert_empty enqueued_jobs
   end
 
+  # The digests the release publishes against this version's, and the file as it is on this machine (spec/08 §5).
+  test "says before the press that this version changes how the system starts Brain, only when it does" do
+    sign_in_as_owner
+    ours = Brain::Launcher::ServiceFiles.fingerprints
+    ServiceFilesRig::HOSTS.each do |system, host|
+      path, today = installed_service(system, host)
+      older = @files.text("service", without: %w[ BRAIN_DEMO ExitTimeOut ])
+      another = ours.merge(system => ours[system].merge("service" => "f" * 64))
+      {
+        "the same file" => [ ours, today, nil ], "another file" => [ another, today, "changes" ],
+        "only service.env, which does not count here" => [ ours.merge(system => ours[system].merge("environment" => "f" * 64)), today, nil ],
+        "only another system's" => [ ours.merge("another" => { "service" => "f" * 64 }), today, nil ],
+        "another, and not as Brain writes it" => [ another, "#{today}<!-- meu -->", "other" ], "the same, and not as Brain writes it" => [ ours, "#{today}#", nil ],
+        "the same, over an older installer's" => [ ours, older, "changes" ], "a release that does not say" => [ nil, today, nil ],
+        "another, and closed" => [ another, today, "closed", 0o400 ], "the same, over an older one, and closed" => [ ours, older, "closed", 0o400 ],
+        "the same, and closed" => [ ours, today, nil, 0o400 ]
+      }.each do |what, (digests, file, said, mode)|
+        path.chmod(0o600)
+        path.binwrite(file)
+        path.chmod(mode || 0o600)
+        assert_equal [ said ].compact, notices(digests), "#{system}: #{what}"
+      end
+      path.chmod(0o600)
+    end
+
+    assert_equal %w[ changes ], notices("linux" => { "service" => "f" * 64 })
+    assert_select "[data-update-service-files=changes]", text: /muda como o sistema liga o Brain.*A sua escolha de abrir ou não o Brain com o sistema continua a mesma/m
+    assert_no_broken_text
+    Update::Apply.availability = -> { false }
+    assert_empty notices("linux" => { "service" => "f" * 64 })
+  end
+
+  test "counts service.env where no service manager has a file, and says when it cannot be read" do
+    sign_in_as_owner
+    path, = installed_service("linux", "linux-gnu")
+    another = { "linux" => { "service" => "f" * 64, "environment" => "f" * 64 } }
+    @instance.service_env_path.chmod(0o644)
+    assert_equal %w[ unread ], notices(another)
+    assert_empty notices(Brain::Launcher::ServiceFiles.fingerprints)
+
+    @instance.service_env_path.chmod(0o600)
+    path.delete
+    assert_empty notices("linux" => { "service" => "f" * 64 })
+    assert_equal %w[ changes ], notices(another)
+
+    @instance.service_env_path.delete
+    assert_empty notices(another)
+  end
+
+  test "opens with digests of a shape it does not know" do
+    sign_in_as_owner
+    installed_service("linux", "linux-gnu")
+    [ { "linux" => 3 }, { "linux" => "f" * 64 }, { "linux" => { "service" => 3 } }, {} ].each { |digests| assert_empty notices(digests) }
+  end
+
+  test "tells after the update what became of the file that starts Brain" do
+    sign_in_as_owner
+    installed_service("linux", "linux-gnu").first.binwrite("[Service]\n")
+    both = { "service" => {}, "environment" => {} }
+    {
+      [ :succeeded, { "changed" => both } ] => /também foi trocado pelo desta versão/,
+      [ :succeeded, { "changed" => { "environment" => {} }, "left" => { "service" => "other" } } ] => /não estava como a versão anterior o escreve.*instalar o Brain de novo por cima/m,
+      [ :succeeded, { "left" => { "service" => "closed" } } ] => /estava fechado para mudanças.*abrir o arquivo para mudanças e instalar/m,
+      [ :succeeded, { "left" => { "service" => "unread" } } ] => /não conseguiu ler como foi instalado.*instalar o Brain de novo por cima/m,
+      [ :succeeded, { "left" => { "service" => "unsaid" } } ] => /não disse como o sistema deve ligar o Brain/,
+      [ :succeeded, { "changed" => both, "owed" => "new" } ] => /ainda é o da versão antiga/,
+      [ :rolled_back, { "changed" => both, "owed" => "old" } ] => /ainda é o da versão que não passou/,
+      [ :succeeded, { "changed" => { "service" => {} }, "left" => { "environment" => "other" } } ] => /também foi trocado pelo desta versão/
+    }.each do |(ending, files), words|
+      ended(ending, files)
+      get settings_update_path
+      assert_select "[data-outcome=#{ending}]", text: words
+      assert_no_broken_text
+    end
+
+    ended(:rolled_back, { "changed" => both })
+    get settings_update_path
+    assert_select "[data-outcome=rolled_back]", text: /o arquivo que diz/i, count: 0
+    ended(:failed, nil, reason: :service_file)
+    get settings_update_path
+    assert_select "[data-outcome=failed][data-reason=service_file]", text: /o disco está cheio, ou o computador não deixou\.\s+Nada mudou no seu Brain/
+  end
+
+  test "stops telling him to install again once the file is as this version writes it" do
+    sign_in_as_owner
+    path, today = installed_service("macos", "darwin27")
+    { "#{today}<!-- meu -->" => 1, today => 0 }.each do |file, told|
+      path.binwrite(file)
+      %w[ other closed unread ].each do |why|
+        ended(:succeeded, { "left" => { "service" => why } })
+        get settings_update_path
+        assert_select "[data-outcome=succeeded]", text: /não mexeu n/, count: 1
+        assert_select "[data-outcome=succeeded]", text: /instalar o Brain de novo/, count: told
+      end
+    end
+  end
+
   private
+    # What the page says before the press, of a release with these digests.
+    def notices(digests)
+      Update.state.write("available" => available("3.0.1").merge("service_files" => digests))
+      get settings_update_path
+      assert_response :success
+      css_select("[data-update-service-files]").map { it["data-update-service-files"] }
+    end
+
+    # The files an installer of this version left in the scratch home, on the system given.
+    def installed_service(system, host)
+      data, home = @data_dir, @data_dir.join("home-#{system}")
+      @instance = instance = Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => data.to_s, "BRAIN_APP_DIR" => home.join("app").to_s }, home:, host_os: host, kernel_release: "6.8.0")
+      Uninstall.launcher = -> { instance }
+      @files = Brain::Launcher::ServiceFiles.from([ "system=#{system}", "label=app.brain3.default", "data_dir=#{data}", "app_dir=#{home.join("app")}", "port=8791", "ruby=/r/bin/ruby" ])
+      instance.service_env_path.binwrite(@files.text("environment"))
+      instance.service_env_path.chmod(0o600)
+      path = instance.service_file("app.brain3.default").tap { it.dirname.mkpath }
+      [ path, @files.text("service").tap { |text| path.binwrite(text) } ]
+    end
+
+    def ended(status, files, reason: :health)
+      Update.job.path.delete if Update.job.path.exist?
+      Update.job.start({ "version" => "3.0.1", "from" => "3.0.0" })
+      Update.job.update { it["service_files"] = files.merge("starts" => "service") } if files
+      Update.job.finish(status, **(status == :succeeded ? {} : { reason: }))
+    end
+
     def sign_in_as_owner
       get dev_session_path
     end

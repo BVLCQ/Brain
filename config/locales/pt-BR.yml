@@ -6569,6 +6569,23 @@ pt-BR:
           one: "Na versão %{version}, a extensão nativa %{names} não carregou na checagem antes da troca: ela fica desligada, com o estado e os dados guardados, e a atualização seguiu sem ela. O Modo desenvolvedor mostra o erro."
           other: "Na versão %{version}, as extensões nativas %{names} não carregaram na checagem antes da troca: elas ficam desligadas, com o estado e os dados guardados, e a atualização seguiu sem elas. O Modo desenvolvedor mostra os erros."
         incomplete: "O Brain não conseguiu voltar sozinho: seus dados estão guardados nas pastas da atualização, ao lado da pasta storage, e nada foi apagado. Peça ajuda ao seu agente."
+      service_files:
+        notices:
+          changes: "Esta versão também muda como o sistema liga o Brain. Ao atualizar, o arquivo que cuida disso é trocado, e o antigo volta se a versão não passar. A sua escolha de abrir ou não o Brain com o sistema continua a mesma."
+          other: "Esta versão também muda como o sistema liga o Brain, mas o arquivo que cuida disso neste computador não está como a versão de hoje o escreve. A atualização não mexe nele, e a versão nova liga com ele como está. Se quiser o novo, peça ao seu agente, depois de atualizar, para instalar o Brain de novo por cima."
+          closed: "Esta versão também muda como o sistema liga o Brain, mas o arquivo que cuida disso neste computador, ou a pasta dele, está fechado para mudanças. A atualização não mexe nele, e a versão nova liga com ele como está. Se quiser o novo, abra-o para mudanças antes de atualizar."
+          unread: "Esta versão também muda como o sistema liga o Brain, mas o Brain não conseguiu ler como foi instalado neste computador. Por isso a atualização não mexe no arquivo que cuida disso, e a versão nova liga com ele como está. Se quiser o novo, peça ao seu agente, depois de atualizar, para instalar o Brain de novo por cima."
+        outcomes:
+          changed: "O arquivo que diz ao sistema como ligar o Brain também foi trocado pelo desta versão."
+          other: "O arquivo que diz ao sistema como ligar o Brain não estava como a versão anterior o escreve, então a atualização não mexeu nele."
+          closed: "O arquivo que diz ao sistema como ligar o Brain, ou a pasta dele, estava fechado para mudanças, então a atualização não mexeu nele."
+          unsaid: "Esta versão não disse como o sistema deve ligar o Brain, então a atualização não mexeu no arquivo que cuida disso."
+          unread: "O Brain não conseguiu ler como foi instalado neste computador, então a atualização não mexeu no arquivo que diz ao sistema como ligá-lo."
+          owed: "O arquivo que diz ao sistema como ligar o Brain ainda é o da versão antiga, porque o computador não deixou trocá-lo. O Brain tenta de novo cada vez que liga."
+          not_back: "O arquivo que diz ao sistema como ligar o Brain ainda é o da versão que não passou, porque o computador não deixou trocá-lo. O Brain tenta de novo cada vez que liga."
+        advice:
+          install: "Se quiser o desta versão, peça ao seu agente para instalar o Brain de novo por cima."
+          open_and_install: "Se quiser o desta versão, peça ao seu agente para abrir o arquivo para mudanças e instalar o Brain de novo por cima."
     news:
       show:
         title: "Novidades"

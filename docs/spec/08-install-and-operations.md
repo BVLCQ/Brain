@@ -750,7 +750,9 @@ them, the live job's steps, how the last update ended, and Novidades.
     been started already: the file is right, and its settings count from the next time the service is loaded. The login choice (`<data>/login-start`) is not in the file.
   - **The updater outlives the service it stops**: on macOS it is in a process group of its own, and launchd ends only the job's group (launchd.plist(5), `AbandonProcessGroup`);
     under systemd it is a unit of its own (`systemd-run --user`).
-  - **Atualização** does not say any of this yet but for `service_file`, the reason of an update that ended there (P8-22b).
+  - **Atualização says it before the press**, comparing the digest of the one file that counts here (`SIZES.json`, read only when `SHA256SUMS` vouches for it) with this version's: that the way the system
+    starts Brain changes too, or that it changes and the file here will stay, and why (`other`, `closed` or `unread`). A release that does not say, or whose `SIZES.json` cannot be had, gets no sentence there and is
+    found all the same. The outcome then says what happened, whatever the reason in `left`, and how to get this version's file, only while the one here is not as this version writes it.
 - **Limits.** The package download stops at 1 GB and the feed at 5 MB as the bytes arrive, not after.
 - **Migrations** must be reversible, or paired with the pre-update backup, which every update takes.
 - **Novidades** shows one sentence per version, for non-technical readers, from the changelog's summary line, with the

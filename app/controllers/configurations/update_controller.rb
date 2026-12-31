@@ -8,6 +8,7 @@ class Configurations::UpdateController < Configurations::BaseController
     @available = @state.available
     @news = Update::News.versions(state: @state)
     @running = Update.job.running?
+    @service_files = Update::ServiceFiles.notice(@available) if @available && Update::Apply.available? && !@running
 
     respond_to do |format|
       format.html

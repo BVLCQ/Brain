@@ -3,6 +3,8 @@
 <% status = job["status"] %>
 <% reason = job["reason"] %>
 <% version = job.dig("plan", "version") %>
+<% service_files = safe_join([ Update::ServiceFiles.outcome(job)&.then { t("configurations.update.service_files.outcomes.#{it}") },
+     Update::ServiceFiles.advice(job)&.then { t("configurations.update.service_files.advice.#{it}") } ].compact, " ") %>
 <% finished = (Time.iso8601(job["finished_at"]) if job["finished_at"]) %>
 <% case status %>
 <% when "succeeded" %>
@@ -11,6 +13,7 @@
       <span>
         <%= t("configurations.update.outcomes.succeeded", version:) %>
         <%= t("configurations.update.outcomes.judged_failed", why: t("update.reasons.#{job["failure"]}", default: t("update.reasons.unexpected"))) if job["failure"] %>
+        <%= service_files %>
       </span>
     </div>
   <% end %>
@@ -19,6 +22,7 @@
     <span>
       <%= t("configurations.update.outcomes.rolled_back", version:, from: job.dig("plan", "from"), why: t("update.reasons.#{reason}", default: t("update.reasons.unexpected"))) %>
       <%= t("configurations.update.outcomes.start_failed") if job["start_failed"] %>
+      <%= service_files %>
     </span>
   </div>
 <% when "failed" %>
@@ -27,6 +31,7 @@
       <%= t("update.reasons.#{reason}", default: t("update.reasons.unexpected")) %>
       <%= job["rollback"] == "incomplete" ? t("configurations.update.outcomes.incomplete") : t("configurations.update.outcomes.unchanged") %>
       <%= t("configurations.update.outcomes.start_failed") if job["start_failed"] %>
+      <%= service_files %>
     </span>
   </div>
 <% end %>

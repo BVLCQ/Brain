@@ -150,6 +150,36 @@ class Update::ChainTest < ActiveSupport::TestCase
     assert_equal "unreadable", Update.state.error
   end
 
+  # script/release writes the digests, and no package is downloaded for them.
+  test "keeps what the release says of the files that start Brain, only when its SHA256SUMS vouches for it" do
+    digests = { "macos" => { "service" => "a" * 64, "environment" => "b" * 64 } }
+    sizes = JSON.generate("service_files" => digests)
+    base = "#{ASSETS}/v3.0.1"
+    { sizes => digests, "not JSON" => nil, "[]" => nil, '{"service_files": 1}' => nil }.each do |text, kept|
+      found = release("3.0.1").tap { it["assets"] << { "name" => "SIZES.json", "browser_download_url" => "#{base}/SIZES.json" } }
+      stub_feed(found)
+      stub_request(:get, "#{base}/SIZES.json").to_return(body: text)
+      stub_request(:get, "#{base}/SHA256SUMS").to_return(body: "#{Digest::SHA256.hexdigest(text)}  SIZES.json\n")
+      assert_equal [ kept ], [ Update::Check.run["service_files"] ], text
+      assert_nil Update.state.error
+    end
+
+    stub_request(:get, "#{base}/SIZES.json").to_return(body: sizes.sub("aaa", "bbb"))
+    stub_request(:get, "#{base}/SHA256SUMS").to_return(body: "#{Digest::SHA256.hexdigest(sizes)}  SIZES.json\n")
+    assert_equal [ "3.0.1", nil ], Update::Check.run.values_at("version", "service_files")
+  end
+
+  test "finds the version all the same when SIZES.json is listed and cannot be had" do
+    base = "#{ASSETS}/v3.0.1"
+    stub_feed(release("3.0.1").tap { it["assets"] << { "name" => "SIZES.json", "browser_download_url" => "#{base}/SIZES.json" } })
+    stub_request(:get, "#{base}/SHA256SUMS").to_return(body: "")
+    [ ->(asked) { asked.to_return(status: 500) }, ->(asked) { asked.to_timeout } ].each do |answer|
+      answer.call(stub_request(:get, "#{base}/SIZES.json"))
+      assert_equal [ "3.0.1", nil ], Update::Check.run.values_at("version", "service_files")
+      assert_nil Update.state.error
+    end
+  end
+
   test "refuses to apply when BRAIN_UPDATE_PUBLIC_KEY names a key that cannot be read, instead of checking nothing" do
     good = FakeRelease.new("3.0.1")
     stub_feed(release("3.0.1"))

@@ -1,6 +1,6 @@
 # Looks for a newer release (spec/08 §5): once a day (`Update::CheckJob`), when the icon is clicked
 # (`bin/rails brain:update:check`, started by `brain open`) and when the owner asks on Atualização. It reads the feed,
-# the release's `SHA256SUMS` and its CHANGELOG.md through Outbound (purpose `update.check`), keeps what it found in
+# the release's `SHA256SUMS`, its CHANGELOG.md and its SIZES.json through Outbound (purpose `update.check`), keeps what it found in
 # `<data>/update/state.json`, and never downloads a package. Anyone present may ask: it only looks.
 class Update::Check
   Release = Data.define(:version, :tag, :assets)
@@ -9,6 +9,8 @@ class Update::Check
   TAG = /\Av(3\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))\z/
   MAX_FEED_BYTES = 5.megabytes
   MAX_TEXT_BYTES = 2.megabytes
+  UNREACHED = [ Outbound::Refused, Outbound::TooManyRedirects, Outbound::TooLarge, SocketError, SystemCallError, IOError,
+    Timeout::Error, OpenSSL::SSL::SSLError, JSON::ParserError, Net::ProtocolError, Net::HTTPBadResponse ].freeze
 
   # How long a look answers for who asks again.
   FRESH = 1.minute
@@ -31,9 +33,10 @@ class Update::Check
     release = newest
     found = release && describe(release)
     news = found ? changelog_of(release, found) : []
+    found["service_files"] = service_files_of(release, found) if found
     state.write(base.merge("checked_at" => Time.current.utc.iso8601, "error" => nil, "available" => found, "news" => news.presence || base["news"]))
     found
-  rescue Outbound::Refused, Outbound::TooManyRedirects, Outbound::TooLarge, SocketError, SystemCallError, IOError, Timeout::Error, OpenSSL::SSL::SSLError, JSON::ParserError, Net::ProtocolError, Net::HTTPBadResponse => error
+  rescue *UNREACHED => error
     Rails.logger.info("update check failed: #{error.class}")
     state.write(base.merge("attempted_at" => Time.current.utc.iso8601, "error" => error_key(error)))
     nil
@@ -69,14 +72,27 @@ class Update::Check
         "passages_url" => release.assets[Brain::Updater::Passages::NAME] }
     end
 
-    # The release's CHANGELOG.md, read only when the release's own SHA256SUMS vouches for it.
     def changelog_of(release, found)
-      url = release.assets["CHANGELOG.md"] or return []
-      sums = Brain::Updater::Package.sums(fetch(found["sums_url"], limit: MAX_TEXT_BYTES))
-      text = fetch(url, limit: MAX_TEXT_BYTES)
-      return [] unless sums["CHANGELOG.md"] == Digest::SHA256.hexdigest(text)
+      vouched(release, found, "CHANGELOG.md").then { it ? Update::Changelog.parse(it).map { |version| version.to_h.stringify_keys } : [] }
+    end
 
-      Update::Changelog.parse(text).map { it.to_h.stringify_keys }
+    # What the version writes in the files that start Brain, as one digest per system and role (Brain::Launcher::ServiceFiles.fingerprints):
+    # the page says before the press that they change. nil when the release does not say, or that one file cannot be had: the version is
+    # found all the same.
+    def service_files_of(release, found)
+      sizes = JSON.parse(vouched(release, found, "SIZES.json") || "{}")
+      sizes["service_files"] if sizes.is_a?(Hash) && sizes["service_files"].is_a?(Hash)
+    rescue *UNREACHED => error
+      Rails.logger.info("update check: no SIZES.json: #{error.class}")
+      nil
+    end
+
+    # One of the release's small files, read only when the release's own SHA256SUMS vouches for it.
+    def vouched(release, found, name)
+      url = release.assets[name] or return
+      @sums ||= Brain::Updater::Package.sums(fetch(found["sums_url"], limit: MAX_TEXT_BYTES))
+      text = fetch(url, limit: MAX_TEXT_BYTES)
+      text if @sums[name] == Digest::SHA256.hexdigest(text)
     end
 
     def fetch(url, headers: {}, limit:)

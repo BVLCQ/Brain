@@ -44,6 +44,10 @@
     <div role="status" class="alert alert-soft alert-info text-sm" data-update-unavailable><span><%= t(".unavailable") %></span></div>
   <% end %>
 
+  <% if @service_files %>
+    <div role="status" class="alert alert-soft alert-info text-sm" data-update-service-files="<%= @service_files %>"><span><%= t("configurations.update.service_files.notices.#{@service_files}") %></span></div>
+  <% end %>
+
   <% if steps.any? %>
     <section class="card border border-base-300 bg-base-100" aria-labelledby="update-job" data-update-job data-status="<%= @job["status"] %>">
       <div class="card-body gap-3">
