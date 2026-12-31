@@ -1,0 +1,32 @@
+{
+  "name": "fix-disconnect",
+  "description": "Two Brains on one computer: Codex was connected here, and another Brain connected it since. Undoing this Brain's Conectar leaves the agent's files as they are, and the toast says so. Desconectar itself asks in the browser's own dialog, which the capture script dismisses: its toast says the same sentence (test/integration/agent_connections_test.rb).",
+  "seed": "bin/rails demo:reset, then bin/rails runner 'url = Harness::Connectable::REMOVAL_URL; Current.set(presence: \"owner\", actor_kind: \"owner\") do %w[ claude-code codex ].each do |kind| harness = Harness.of(kind).tap(&:save!); harness.update!(mcp_registered: false, cli_installed: false, skill_installed: false, hook_installed: false); harness.install_token(%w[ read relay ]); harness.register_server(url:); harness.install_skill; harness.install_hook(url:); harness.record_connection; end; end; home = Pathname(Harness.machine.home.root); raise \"not the scratch home\" unless home.to_s.start_with?(Rails.root.to_s); home.join(\".config/brain/agents/codex.token\").write(\"o\" * 30 + \"\\n\"); settings = home.join(\".claude/settings.json\"); settings.write(settings.read.sub(\"\\\"timeout\\\": 10\", \"\\\"timeout\\\": 30\")); Dir.glob(home.join(\".claude/skills/brain3/**/SKILL.md\").to_s).first.then { File.write(it, \"minhas palavras\\n\") };', then start the server. The files are in the checkout's scratch agents home (tmp/agents-home), never the machine's. The step takes the Conectar back, so seed again before each capture.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/atividade"
+    },
+    {
+      "click": "tr:has-text('onectou Codex ao Brain') [data-command=undo-entry]"
+    },
+    {
+      "wait_for": "#toasts .alert"
+    },
+    {
+      "expect_text": "Os arquivos do agente ficaram como estavam"
+    },
+    {
+      "screenshot": "fix-disconnect-desfeito"
+    }
+  ]
+}

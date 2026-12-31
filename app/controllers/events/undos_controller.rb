@@ -29,11 +29,13 @@ class Events::UndosController < ApplicationController
     @not_returned = Original.not_returned(@undone)
     @still_allowed = Harness.still_allowed(@undone).to_sentence.presence
     @aside_left = t("configurations.agent_connections.aside_left") if Harness.aside_after?(@undone)
+    @of_another = t("configurations.agent_connections.files_of_another") if Harness.left_to_another?(@undone)
+    @his_left = t("configurations.agent_connections.his_left") if Harness.left_as_his?(@undone)
     @folders_aside = Extension::Shelf.asides_of(@undone).map { Extension::Shelf.written(it) }.to_sentence.presence
     @what = events.sort_by(&:id).reverse.map { helpers.activity_what(it) }.to_sentence
 
     respond_to do |format|
-      format.html { @not_returned.any? ? report_not_returned : redirect_back_or_to(root_path, status: :see_other, (@still_allowed || @aside_left || @folders_aside ? :alert : :notice) => undone_line) }
+      format.html { @not_returned.any? ? report_not_returned : redirect_back_or_to(root_path, status: :see_other, (@still_allowed || @of_another || @aside_left || @folders_aside ? :alert : :notice) => undone_line) }
       format.json
     end
   end
@@ -43,7 +45,7 @@ class Events::UndosController < ApplicationController
     return t("events.undos.create.on_its_way", what: @what) if @undone.any? { it.declared_act&.kind == "door" }
 
     said = @still_allowed ? t("events.undos.create.still_allowed", what: @what, agent: @still_allowed) : t("events.undos.create.done", what: @what)
-    [ said, @aside_left, (t("configurations.extension_stores.set_aside", path: @folders_aside) if @folders_aside) ].compact.join(" ")
+    [ said, @of_another, @his_left, @aside_left, (t("configurations.extension_stores.set_aside", path: @folders_aside) if @folders_aside) ].compact.join(" ")
   end
 
   private

@@ -5,7 +5,7 @@ require "test_helper"
 # test the connection through the registration; Desconectar leaves the home as it was. Only the owner, in person, does
 # any of it: an agent alone, an agent relaying him and an unattended run are refused before anything is written.
 class Harness::ConnectableTest < ActiveSupport::TestCase
-  include ActiveJob::TestHelper
+  include ActiveJob::TestHelper, DiskFixtures
 
   URL = "http://127.0.0.1:3000".freeze
 
@@ -99,7 +99,7 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
     File.write(settings, "{ esquecido,")
     broken = File.binread(settings)
 
-    kept = acting_as(:owner) { harness.disconnect }
+    kept = acting_as(:owner) { harness.disconnect }.refusals
 
     assert_equal [ :unparseable ], kept.values.map(&:reason)
     assert harness.access_tokens.all?(&:revoked?)
@@ -111,7 +111,7 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
     assert_equal :leftover, Harness::Roster.new["claude-code"].state
 
     File.write(settings, JSON.generate("model" => "opus"))
-    assert_empty acting_as(:owner) { harness.disconnect }
+    assert_empty acting_as(:owner) { harness.disconnect }.refusals
     assert_not harness.reload.connected?
     assert_equal [], JSON.parse(File.read(settings)).keys - [ "model" ], "the keys Brain's entry was alone in went with it"
   end
@@ -290,7 +290,7 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
     File.write(config, File.read(config).sub("{", "{ esquecido,"))
     broken = File.binread(config)
 
-    kept = acting_as(:owner) { harness.disconnect }
+    kept = acting_as(:owner) { harness.disconnect }.refusals
 
     assert_equal [ :unparseable ], kept.values.map(&:reason)
     assert token.reload.revoked?, "Desconectar's promise: the token is revoked"
@@ -309,7 +309,7 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
     assert entry.disconnectable?
 
     File.write(config, File.read(config).sub("{ esquecido,", "{"))
-    assert_empty acting_as(:owner) { harness.disconnect }
+    assert_empty acting_as(:owner) { harness.disconnect }.refusals
     assert_not harness.reload.connected?
     assert_not_includes File.read(config), "brain3"
   end
@@ -317,18 +317,91 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
   test "says the token file stayed when it alone would not go, the token revoked all the same" do
     harness = Harness.of("codex")
     connect(harness)
-    elsewhere = File.join(@home, "token-do-dono")
-    File.write(elsewhere, "um arquivo do dono\n")
-    File.delete(token_path("codex"))
-    File.symlink(elsewhere, token_path("codex"))
+    just_before(File, :delete) { raise Errno::EACCES }
 
-    kept = acting_as(:owner) { harness.disconnect }
+    kept = acting_as(:owner) { harness.disconnect }.refusals
 
-    assert_equal [ :link ], kept.values.map(&:reason)
+    assert_equal({ token_file: :unwritable }, kept.transform_values(&:reason))
     assert harness.access_tokens.all?(&:revoked?)
     assert_not harness.reload.connected?, "the token file has no flag of its own"
     assert_equal "token_file", harness.events.find_by!(action: "harness_disconnected").particulars["kept"]
-    assert_equal "um arquivo do dono\n", File.read(elsewhere)
+    assert File.exist?(token_path("codex"))
+  end
+
+  # -- Whose the files are --------------------------------------------------------------------------------------------
+
+  test "touches nothing of the agent's when nobody can read whose token is there, and goes on once he puts it right" do
+    harness = Harness.of("claude-code")
+    connect(harness)
+    acting_as(:owner) { harness.rules_file.write([ "Read" ]) }
+    File.rename(token_path("claude-code"), elsewhere = File.join(@home, "token-guardado"))
+    File.symlink(elsewhere, token_path("claude-code"))
+    before = @machine.tree
+
+    kept = acting_as(:owner) { harness.disconnect }.refusals
+
+    assert_equal({ server: :token_unread, hook: :token_unread, token_file: :token_unread, skill: :token_unread }, kept.transform_values(&:reason))
+    assert_equal before.except(".config/brain/agents/claude-code.rules"), @machine.tree, "only what he allowed went, the safe side"
+    assert harness.access_tokens.all?(&:revoked?)
+    assert harness.reload.leftover?, "Desconectar is there to press again"
+
+    File.rename(elsewhere, token_path("claude-code"))
+    assert_empty acting_as(:owner) { harness.disconnect }.refusals
+    assert_not harness.reload.connected?
+    assert_empty @machine.tree.keys.grep(/recall|\.token|skills\/brain3/)
+  end
+
+  test "takes its own files away by a token it revoked before, and by none at all" do
+    harness = Harness.of("codex")
+    [ -> { harness.access_tokens.each { |token| acting_as(:owner) { token.revoke } } }, -> { File.delete(token_path("codex")) } ].each do |change|
+      connect(harness)
+      change.call
+
+      assert_not acting_as(:owner) { harness.disconnect }.another
+      assert_empty @machine.tree.keys.grep(/\.token|skills\/brain3/)
+      assert_not_includes File.read(File.join(@home, ".codex/config.toml")), "brain3"
+      harness.reload
+    end
+  end
+
+  test "changes nothing of an agent another Brain connected since: its scopes, its config folder and its test are refused" do
+    harness = Harness.of("codex")
+    connect(harness)
+    FileUtils.mkdir_p(File.join(@home, "codex-trabalho"))
+    another_brain_takes("codex")
+    before, calls = @machine.tree, @machine.calls.size
+
+    acting_as(:owner) do
+      [ -> { harness.change_scopes(%w[ read write ]) }, -> { harness.change_config_folder("~/codex-trabalho", url: URL) } ].each do |act|
+        assert_equal :of_another, assert_raises(Harness::Refused, &act).reason
+      end
+    end
+    assert_equal I18n.t("harnesses.refusals.of_another"), start_test(harness).steps.sole.message
+
+    assert_equal [ before, calls ], [ @machine.tree, @machine.calls.size ]
+    assert_equal "", harness.reload.config_dir
+    assert_equal 1, harness.access_tokens.active.count
+  end
+
+  test "stops a Conectar taken up again once another Brain connected the agent, and a new one takes it" do
+    FileUtils.rm_f(@machine.command)
+    harness = Harness.of("codex")
+    run = connect(harness)
+    assert_equal "cli", run.steps.find(&:failed?).key
+    @machine.install_cli
+    another_brain_takes("codex")
+    before = @machine.tree
+
+    acting_as(:owner) { run.retry }
+    perform_enqueued_jobs
+
+    assert_equal [ "skill", I18n.t("harnesses.refusals.of_another") ], run.reload.steps.find(&:failed?).then { [ it.key, it.message ] }
+    assert_equal before, @machine.tree
+
+    acting_as(:owner) { harness.reload.disconnect }
+    assert_equal before, @machine.tree
+    assert connect(harness).succeeded?
+    assert_not harness.taken_by_another?
   end
 
   test "changes a connected agent's scopes by a new token in its file, and its undo gives the old ones back" do
@@ -456,7 +529,7 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
   # -- Words ----------------------------------------------------------------------------------------------------------
 
   test "words every refusal a harness can give, in pt-BR, with no path in it" do
-    reasons = Dir[Rails.root.join("app/models/harness/**/*.rb")].flat_map { File.read(it).scan(/(?:Refused\.new\(|refuse ):(\w+)/).flatten }.uniq
+    reasons = Dir[Rails.root.join("app/models/harness/**/*.rb")].flat_map { File.read(it).scan(/(?:(?<!Undoable::)Refused\.new\(|refuse ):(\w+)/).flatten }.uniq
     reasons += %w[ probe_missing probe_changed probe_foreign probe_silent probe_unauthorized probe_failed ]
 
     assert_operator reasons.size, :>=, 25
@@ -467,6 +540,9 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
   end
 
   private
+    # The files have one path for every Brain of the computer: the last to connect the agent has them.
+    def another_brain_takes(kind) = File.write(token_path(kind), "token-do-outro-brain-da-padaria-demo\n") # secret-scan: allow
+
     SEEDS = {
       "claude-code" => [ ".claude.json", JSON.pretty_generate("numStartups" => 12, "mcpServers" => {}) + "\n" ],
       "codex" => [ ".codex/config.toml", "model = \"o4-mini\"\n" ],

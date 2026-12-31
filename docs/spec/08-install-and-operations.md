@@ -875,11 +875,11 @@ text: what a picture or the video shows is not searched. The browser has no addr
     is this Brain's when Compose's label names its data folder, and a volume when that container mounts it or the runtime's state file
     names it. The volumes stay, and are named, wherever another Brain may be on the computer (what keeps the versions) or has a
     container there. The page asks Docker as it opens, and says so when it does not answer. It waits for a job of the memory.
-  - **His agents** (`Uninstall::Agents`): Desconectar's own code, for each agent, the skill the terminal wrote included. The files have one path
-    for every Brain of a computer, so an agent whose token file has a token that is not this Brain's is left whole, and named. What Brain put
+  - **His agents** (`Uninstall::Agents`): Desconectar's own code and its judgment of whose the files are (spec/07 §6), for each agent, the skill the terminal wrote included. The files have one path
+    for every Brain of a computer, so an agent whose files are another Brain's, or that this one cannot prove to be its own, is left whole, and named. What Brain put
     goes even where he changed it, since it would call a program that is gone: the page says so before the press, and the last page names each
     thing that was not as Brain writes it. A skill he changed stays, and so does an entry he made his own; both are named. Agents alone are
-    Configurações › Agentes' to disconnect. The terminal's authorization (`~/.config/brain/cli.json`), when its token is this Brain's, goes with
+    Configurações › Agentes' to disconnect. The terminal's authorization (`~/.config/brain/cli.json`), when it has this Brain's token and port, goes with
     the command and stays with it, and the page says which.
   - The local decider, a program that outlives Brain, is stopped with the service.
   - These run in the page's own request, before the ticket, since only Brain can prove what is its own, and only that page can say what

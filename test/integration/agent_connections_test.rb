@@ -5,7 +5,7 @@ require "test_helper"
 # "Outro agente…". Every write is the owner's in his own session; an agent's token, relaying him or not, is refused
 # before anything is read or written. The home is a fake one (FakeHarnessMachine), never this computer's.
 class AgentConnectionsTest < ActionDispatch::IntegrationTest
-  include ActiveJob::TestHelper
+  include ConnectedAgent, DiskFixtures
 
   # Brain's address, as a registration names it: loopback, with its port written out (Registration::Server).
   setup do
@@ -258,4 +258,138 @@ class AgentConnectionsTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
     assert_equal 0, Run.where(kind: Harness::Connectable::RUN_KINDS).count
   end
+
+  # -- Two Brains on one computer, and what he changed by hand ---------------------------------------------------------
+
+  test "leaves another Brain's connection as it is, revokes this one's token, and says both" do
+    harness = connect_agent("codex")
+    another_brain_connects "codex"
+    rules = File.join(@machine.root, ".config/brain/agents/codex.rules")
+    File.write(rules, "Read\n")
+    before = @machine.tree
+
+    delete settings_agent_connection_path("codex")
+
+    assert_equal before, @machine.tree
+    assert_empty harness.access_tokens.active
+    assert_not harness.reload.connected?
+    assert_equal "another", harness.events.find_by!(action: "harness_disconnected").particulars["kept"]
+    assert_match(/Codex desconectado deste Brain.*token dele aqui foi revogado.*ficaram como estavam.*outro Brain/, flash[:alert])
+    assert_nil flash[:notice]
+  end
+
+  test "says so too when what he undoes is the Conectar" do
+    harness = connect_agent("codex")
+    another_brain_connects "codex"
+    before = @machine.tree
+
+    post event_undo_path(harness.events.find_by!(action: "harness_connected"))
+
+    assert_equal before, @machine.tree
+    assert_match(/\ADesfeito: .*ficaram como estavam.*outro Brain/, flash[:alert])
+  end
+
+  test "words an undo of the scopes refused over another Brain's connection, on the page and to an agent" do
+    connect_agent("codex")
+    patch settings_agent_scopes_path("codex"), params: { scopes: { relay: "1", write: "1" } }
+    another_brain_connects "codex"
+    before, event = @machine.tree, Event.where(action: "harness_scopes_changed").sole
+
+    post event_undo_path(event)
+    assert_response :see_other
+    assert_includes flash[:alert], I18n.t("harnesses.refusals.of_another")
+
+    post event_undo_path(event, format: :json)
+    assert_response :unprocessable_content
+    assert_equal I18n.t("harnesses.refusals.of_another"), response.parsed_body.dig("error", "message")
+    assert_equal before, @machine.tree
+  end
+
+  test "goes back to Conectar when nothing was installed and the token's file cannot be read" do
+    File.symlink(File.join(@machine.root, "meu"), link = Harness::TokenFile.new(slug: "codex", home: @machine.home).path.tap { FileUtils.mkdir_p(File.dirname(it)) })
+    post settings_agent_connection_path("codex"), params: { connection: { relay: "1", write: "0" } }
+    assert_redirected_to settings_agents_path(agente: "codex")
+    assert_match(/\AConectando o Codex/, flash[:notice], "the job says what it met")
+    perform_enqueued_jobs
+
+    delete settings_agent_connection_path("codex")
+
+    harness = Harness.find_by!(slug: "codex")
+    assert_equal [ false, false, false ], harness.values_at(:mcp_registered, :skill_installed, :hook_installed)
+    assert_equal "unread", harness.events.find_by!(action: "harness_disconnected").particulars["kept"]
+    assert_equal "Codex desconectado, token revogado, nada mais liberado. #{I18n.t("harnesses.refusals.token_unread")}", flash[:alert]
+    get settings_agents_path(agente: "codex")
+    assert_select "[data-command=agent-connect]"
+    assert File.symlink?(link)
+  end
+
+  test "says that Conectar took the agent from another Brain, and only then" do
+    another_brain_connects "codex"
+    @machine.install("cursor")
+    said = %w[ codex cursor ].map do |kind|
+      post settings_agent_connection_path(kind), params: { connection: { relay: "1", write: "0" } }
+      flash[:notice]
+    end
+
+    assert_match(/registro de outro Brain deste computador/, said.first)
+    assert_no_match(/outro Brain/, said.last)
+    perform_enqueued_jobs
+    assert Harness.find_by!(slug: "codex").connected?
+  end
+
+  test "tells what he had changed by hand and went with the rest" do
+    connect_agent
+    edit_json(".claude.json") { it["mcpServers"]["brain3"]["env"] = { "FORNO" => "2" } }
+    edit_json(".claude/settings.json") { it["hooks"].values.first.first["hooks"].first["timeout"] = 30 }
+
+    delete settings_agent_connection_path("claude-code")
+
+    assert_equal [ I18n.t("configurations.agent_connections.destroy.done", agent: "Claude Code"),
+      "Saiu também o que não estava como esta versão do Brain grava, com o que você tenha mudado ali: o registro do Brain e o que o agente roda a cada mensagem." ].join(" "), flash[:notice]
+    assert_nil flash[:alert], "nothing is left for him to do"
+    assert_nil harnesses(:claude_code).events.where(action: "harness_disconnected").last.particulars["kept"]
+  end
+
+  test "keeps the skill he changed and the entry he made his own, and never says that they went" do
+    connect_agent
+    skill = Dir.glob(File.join(@machine.root, ".claude/skills/brain3/**/SKILL.md")).first
+    File.write(skill, "minhas palavras")
+    edit_json(".claude.json") { it["mcpServers"]["brain3"] = { "command" => "/bin/forno" } }
+
+    delete settings_agent_connection_path("claude-code")
+
+    assert_equal "minhas palavras", File.read(skill)
+    assert_equal "/bin/forno", JSON.parse(File.read(File.join(@machine.root, ".claude.json"))).dig("mcpServers", "brain3", "command")
+    assert_equal %w[ yours_left skill_changed own_server ].map { I18n.t(it, scope: "configurations.agent_connections.destroy", agent: "Claude Code") }.join(" "), flash[:alert]
+    assert_equal "yours", harnesses(:claude_code).events.where(action: "harness_disconnected").last.particulars["kept"]
+    assert_not harnesses(:claude_code).reload.connected?, "what stayed is his: there is nothing to press again"
+  end
+
+  test "names in Atividade what would not go, though something of his stayed too" do
+    harness = connect_agent
+    File.write(Dir.glob(File.join(@machine.root, ".claude/skills/brain3/**/SKILL.md")).first, "minhas palavras")
+    File.write(File.join(@machine.root, ".claude.json"), "{ esquecido,")
+    delete settings_agent_connection_path("claude-code")
+    assert_equal "server", harness.events.where(action: "harness_disconnected").last.particulars["kept"]
+    assert_includes flash[:alert], I18n.t("configurations.agent_connections.destroy.skill_changed")
+  end
+
+  test "says after an undo of Conectar too that what he had changed stayed" do
+    harness = connect_agent
+    File.write(Dir.glob(File.join(@machine.root, ".claude/skills/brain3/**/SKILL.md")).first, "minhas palavras")
+
+    post event_undo_path(harness.events.where(action: "harness_connected").last)
+    assert_match(/\ADesfeito: .* #{Regexp.escape(I18n.t("configurations.agent_connections.his_left"))}\z/, flash[:notice])
+  end
+
+  private
+    def edit_json(relative)
+      path = File.join(@machine.root, relative)
+      File.write(path, JSON.pretty_generate(JSON.parse(File.read(path)).tap { yield it }))
+    end
+
+    # The files have one path for every Brain of the computer, and only the token in its file says whose they are.
+    def another_brain_connects(kind)
+      Harness::TokenFile.new(slug: kind, home: @machine.home).write("token-do-outro-brain-da-padaria-demo") # secret-scan: allow
+    end
 end

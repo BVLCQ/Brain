@@ -70,6 +70,12 @@ module Harness::Permissible
       events.select { it.action == "harness_disconnected" && it.particulars["kept"] == "rules" }.map { it.particulars["agent"] }.uniq
     end
 
+    # Whether one of these events found the agent's files another Brain's, and left them.
+    def left_to_another?(events) = events.any? { it.action == "harness_disconnected" && it.particulars["kept"] == "another" }
+
+    # Whether one of them left what he had made his own there.
+    def left_as_his?(events) = events.any? { it.action == "harness_disconnected" && it.particulars["kept"] == "yours" }
+
     def aside_after?(events) = events.any? { it.action == "harness_disconnected" && it.eventable.rules_aside? }
   end
 

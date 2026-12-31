@@ -3,7 +3,7 @@
 # it would call a program that is gone; a skill he changed, or an entry he made his own, stays. It runs while Brain is still here, since the
 # proof of what is this Brain's is in its database.
 #
-# The files have one path for every Brain of this computer, and a token is one Brain's alone: with another's in the file, all of
+# The files have one path for every Brain of this computer: with another's there (Harness::Connectable#taken_by_another?), all of
 # that agent stays and is named. No agent stops the next one, nor the uninstall.
 class Uninstall::Agents
   # What `brain auth login` writes for the terminal (bin/brain).
@@ -27,10 +27,15 @@ class Uninstall::Agents
   # Takes everything away, and answers what stayed.
   def call = found.flat_map { leave(it) }
 
-  # The terminal's own authorization, when it is this Brain's.
+  # The terminal's own authorization, when it is this Brain's. A token it knows with another address may be of the Brain it is a copy of.
   def forget_terminal
-    own_terminal&.then { |bytes| home.delete(home.join(*TERMINAL), was: bytes) }
-    []
+    bytes = known_terminal
+    if bytes.nil? then []
+    elsif elsewhere?(bytes) then [ Uninstall::Left.new(:terminal_of_another, path: terminal_path) ]
+    else
+      home.delete(home.join(*TERMINAL), was: bytes)
+      []
+    end
   rescue StandardError => error
     Rails.error.report(error, handled: true) unless error.is_a?(Harness::Refused)
     [ Uninstall::Left.new(:terminal, path: terminal_path) ]
@@ -38,7 +43,7 @@ class Uninstall::Agents
 
   # Whether the terminal's authorization here is this Brain's.
   def terminal?
-    own_terminal.present?
+    known_terminal&.then { !elsewhere?(it) } || false
   rescue Harness::Refused
     false
   end
@@ -48,7 +53,14 @@ class Uninstall::Agents
   private
     def home = Harness.machine.home
 
-    def own_terminal = home.read(home.join(*TERMINAL))&.then { |bytes| bytes if AccessToken.exists?(token_digest: AccessToken.digest(token_in(bytes))) }
+    def known_terminal = home.read(home.join(*TERMINAL))&.then { |bytes| bytes if AccessToken.exists?(token_digest: AccessToken.digest(said_in(bytes)["token"].to_s)) }
+
+    def elsewhere?(bytes)
+      url = said_in(bytes)["url"]
+      url.present? && URI.parse(url.to_s).port != URI.parse(Harness.machine.base_url).port
+    rescue URI::InvalidURIError
+      true
+    end
 
     def found
       @found ||= begin
@@ -66,15 +78,15 @@ class Uninstall::Agents
     end
 
     def leave(harness)
-      return [ left(:agent_of_another, harness.name, place_of(harness)) ] if harness.taken_by_another? || (@shared && !harness.persisted?)
+      return [ of_another(harness) ] if harness.taken_by_another? || (@shared && !harness.persisted?)
 
-      connected, before = harness.mcp_registered, harness.parts_here
-      refusals = harness.leave_home
-      after, skills = harness.parts_here, harness.skill_folders
-      before.each { |part, (state, path)| @changed << left(WENT.fetch(part), harness.name, path) if state == :changed && after[part].first == :missing }
+      removal = harness.leave_home
+      removal.changed.each { |part, path| @changed << left(WENT.fetch(part), harness.name, path) }
+      return [ of_another(harness) ] if removal.another
 
-      refusals.except(*(:skill if skills.any?)).values.map { refused(harness, it) } + skills.map { left(:skill_changed, harness.name, it) } +
-        [ (refused(harness, Harness::Refused.new(:foreign, path: after[:server].last)) if connected && after[:server].first == :foreign) ].compact
+      removal.refusals.except(*(:skill if removal.skills.any?)).values.map { refused(harness, it) } +
+        removal.skills.map { left(:skill_changed, harness.name, it) } +
+        [ (refused(harness, Harness::Refused.new(:foreign, path: removal.own_server)) if removal.own_server) ].compact
     rescue Harness::Refused => refusal
       [ refused(harness, refusal) ]
     rescue Brain::Error => error
@@ -83,6 +95,8 @@ class Uninstall::Agents
       Rails.error.report(error, handled: true)
       [ stayed(harness, I18n.t("uninstalls.left.whys.other")) ]
     end
+
+    def of_another(harness) = left(:agent_of_another, harness.name, place_of(harness))
 
     # In this page's own words: the agents' screen says to try again, and there is no Brain to try with after this.
     def refused(harness, refusal)
@@ -97,10 +111,9 @@ class Uninstall::Agents
 
     def written(path) = path.to_s.sub(/\A#{Regexp.escape(home.root)}(?=\/)/, "~")
 
-    def token_in(bytes)
-      said = JSON.parse(bytes)
-      said["token"].to_s if said.is_a?(Hash)
+    def said_in(bytes)
+      JSON.parse(bytes).then { it.is_a?(Hash) ? it : {} }
     rescue JSON::ParserError
-      nil
+      {}
     end
 end

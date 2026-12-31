@@ -4,7 +4,8 @@
 # - Conectar is a live job (Harness::Kinds): the token, Brain's server in the agent's config, the CLI, the skill, and a
 #   test through the registration. Its `connected` event, recorded once all of that is in place, undoes by Desconectar.
 # - Desconectar removes what is on disk first, whatever the flags say, so a Conectar that stopped halfway is cleaned up
-#   too, and only then revokes the token and records `disconnected`, which is irreversible: the token stays revoked.
+#   too, and only then revokes the token and records `disconnected`, which is irreversible: the token stays revoked. It takes
+#   away only what is this Brain's (`taken_by_another?`), as Desinstalar does, and answers what stayed and what he had changed.
 # - The config folder is judged (Harness::ConfigFolder) before anything uses it. Changing it on a connected agent moves
 #   the connection: Brain's files leave the old folder, and Conectar runs again in the new one.
 #
@@ -32,7 +33,9 @@ module Harness::Connectable
   # token file is said only when it stayed alone: beside any other part, the line already says the token was revoked,
   # which it is whatever happens to its file. So each word names the parts of the server, the skill and the hook that
   # stayed, and the token file's presence beside them changes nothing. The rules' file comes before them all (`rules`): what
-  # he allowed is still there; then `aside`, a rule that a restore set aside and nothing runs with.
+  # he allowed is still there; then `aside`, a rule that a restore set aside and nothing runs with. Three more say why, not
+  # what (`kept_word`): `another`, the files are another Brain's; `yours`, what he had made his own there; `unread`, nobody could read
+  # whose they are.
   KEPT_WORDS = {
     [ :token_file ] => "token_file",
     [ :server ] => "server", [ :skill ] => "skill", [ :hook ] => "hook",
@@ -42,10 +45,24 @@ module Harness::Connectable
     [ :hook, :server, :skill, :token_file ] => "all"
   }.freeze
 
+  # What a removal did in the agent's home, for Desconectar and Desinstalar to tell: each part that would not go, with its
+  # refusal; of what he had changed by hand, the files of the parts that went all the same, the folders of the skills that stayed
+  # and the file whose server of Brain's name is now his own. `another`: the files are another Brain's, and nothing in them was touched.
+  # `unread`: what says whose they are could not be read, and nothing but what he allowed was.
+  Removal = Data.define(:refusals, :changed, :skills, :own_server, :another, :unread) do
+    def initialize(refusals: {}, changed: {}, skills: [], own_server: nil, another: false, unread: false) = super
+
+    # Something of his stayed because it is his.
+    def his? = skills.any? || own_server.present?
+
+    # What a second try answers, with what the first had already found.
+    def after(earlier) = with(changed: earlier.changed.merge(changed), own_server: own_server || earlier.own_server)
+  end
+
   included do
-    acts :connected, as: :owner_act, undo: ->(_event, **) { disconnect }
+    acts :connected, as: :owner_act, undo: ->(_event, **) { in_words { disconnect } }
     acts :disconnected, as: :owner_act, irreversible: "the agent's token is revoked for good: connecting again issues a new one"
-    acts :scopes_changed, as: :owner_act, undo: ->(event, **) { change_scopes(event.particulars["before"]) }
+    acts :scopes_changed, as: :owner_act, undo: ->(event, **) { in_words { change_scopes(event.particulars["before"]) } }
     acts :config_folder_changed, as: :owner_act, irreversible: "the owner types the other folder again, and a connected agent is connected again there"
 
     scope :connected, -> { where(mcp_registered: true).or(where(cli_installed: true)).or(where(skill_installed: true)).or(where(hook_installed: true)) }
@@ -128,20 +145,21 @@ module Harness::Connectable
   # (pitfall 43), then the token is revoked
   # and its unfinished jobs stop, in one change with the event. A part the home will not give up (an agent's config the
   # owner left unparseable, a link in the way) stays, and its flag with it, so Desconectar can be pressed again once he
-  # fixes it; the token is revoked all the same, as that is Desconectar's promise. Answers each part that stayed, with its refusal.
+  # fixes it; the token is revoked all the same, as that is Desconectar's promise. Files that are another Brain's by now stay whole, and
+  # the token this one had for the agent is revoked too. Answers the Removal.
   def disconnect
     AccessToken.refuse_unless_voice "owner"
     refuse_while_running
-    refusals = { rules_file: refusal_of { withdraw_every_rule }, **remove_installed(strict: false) }.compact
-    kept = refusals.keys
+    removal = leave_files
+    kept = removal.refusals.keys
 
     transaction do
       runs.reject(&:finished?).each(&:cancel)
       access_tokens.active.each(&:revoke)
       update!(mcp_registered: kept.include?(:server), cli_installed: false, skill_installed: kept.include?(:skill), hook_installed: kept.include?(:hook))
-      track_event :disconnected, particulars: { agent: name, kept: kept.include?(:rules_file) ? "rules" : (rules_aside? ? "aside" : KEPT_WORDS[kept.sort]) }.compact
+      track_event :disconnected, particulars: { agent: name, kept: kept_word(removal) }.compact
     end
-    refusals
+    removal
   end
 
   # The connected agent's scopes (F-03), changed by a new token with them in its file and the old one revoked, as
@@ -150,6 +168,7 @@ module Harness::Connectable
     AccessToken.refuse_unless_voice "owner"
     raise Brain::Error::Validation.new(I18n.t("harnesses.refusals.not_connected", agent: name), field: "agent") unless persisted? && connected?
     refuse_while_running
+    refuse_when_taken
     before = access_tokens.active.order(:id).last&.scopes
     raise Brain::Error::Validation.new(I18n.t("harnesses.refusals.no_token", agent: name), field: "scopes") unless before
 
@@ -181,8 +200,10 @@ module Harness::Connectable
       refuse_when_gone(folder) if reconnect
       scopes = access_tokens.active.order(:id).last&.scopes || AccessToken::DRAFT_SCOPES
       skills = consented_skills
-      cleaned = traces?
-      remove_installed(strict: true) if cleaned
+      if (cleaned = traces?)
+        refuse_when_taken
+        remove_installed(strict: true)
+      end
 
       transaction do
         runs.reject(&:finished?).each(&:cancel) if persisted?
@@ -224,25 +245,32 @@ module Harness::Connectable
     raise Harness::Refused.new(:config_folder_missing, path: folder) if folder.present? && !File.directory?(folder)
   end
 
+  # Asked before anything but a new token is written or read for the agent: with another Brain's in its file, a change here would break
+  # that one's connection. Conectar's first step is what takes the agent for this Brain.
+  def refuse_when_taken
+    raise Harness::Refused.new(:of_another) if taken_by_another?
+  end
+
   # Desinstalar (Uninstall::Agents, P8-20): whether Brain may have left something in this agent's home, a skill that
   # `brain skill install` wrote with no connection included.
   def anything_installed? = to_disconnect? || skill_folders.any?
 
-  # Whether the token in this agent's file is another Brain's. The file, and so the entries that name it, have one path for every
-  # Brain of this computer: the last to connect the agent has them.
+  # Whether the token in this agent's file is another Brain's, or this one cannot prove that it is not: the one judgment of Desconectar
+  # and Desinstalar. The file, and so the entries that name it, have one path for every Brain of this computer: the last to connect the
+  # agent has them. Knowing the token proves nothing by itself, since a restored or copied Brain knows the original's.
+  #
+  # - The mark beside the token names the data folder that put it there. This one's is its own, whatever its database says. Another that is
+  #   there is another's; one that is gone was moved or deleted, and then who knows the token has it.
+  # - With no mark (a Conectar from before marks), it is its own when it knows the token and the entry names its port.
   def taken_by_another?
     token = token_file.token
-    token.present? && !(persisted? && access_tokens.exists?(token_digest: AccessToken.digest(token)))
-  end
+    return false if token.blank?
 
-  # How each part that Brain put in this agent's files stands, against what Brain writes, with its file: Desinstalar asks before and after,
-  # to name what went although it was not as Brain writes it.
-  def parts_here
-    hook = hook(url: registered_url)
-    {
-      server: [ state_of { server_state }, registration.path ],
-      **(hook ? { hook: [ state_of { hook.settings.state(hook) }, hook.settings.path ], script: [ state_of { hook.script.state }, hook.script.path ] } : {})
-    }
+    if (folder = token_file.signed_by)
+      !own_data_folder?(folder) && (there?(folder) || !issued?(token))
+    else
+      !issued?(token) || registered_elsewhere?
+    end
   end
 
   # The folders where a skill of Brain's still is, changed by hand or not.
@@ -253,13 +281,13 @@ module Harness::Connectable
   end
 
   # Desconectar, or only the skill of an agent that is not connected. An open agent writes its own config, so it is tried again.
-  # Answers the refusals by part, as Desconectar does.
+  # Answers the Removal, as Desconectar does.
   def leave_home(tries: 3)
-    return { skill: refusal_of { remove_part(:skill) } }.compact unless to_disconnect?
+    return telling_what_was_his { { skill: refusal_of { remove_part(:skill) } }.compact } unless to_disconnect?
 
-    refusals = disconnect
-    refusals = disconnect while refusals.values.any? { it.reason == :changed_meanwhile } && (tries -= 1).positive?
-    refusals
+    removal = disconnect
+    removal = disconnect.after(removal) while removal.refusals.values.any? { it.reason == :changed_meanwhile } && (tries -= 1).positive?
+    removal
   end
 
   # Conectar's steps (Harness::Kinds). Each, run again, finds its own work done or does it again harmlessly.
@@ -273,6 +301,7 @@ module Harness::Connectable
     issued = AccessToken.issue(scopes:, harness: self)
 
     begin
+      token_file.sign(issued.token, data_dir: Harness.machine.data_dir)
       token_file.write(issued.token)
     rescue Harness::Refused
       issued.revoke
@@ -330,6 +359,7 @@ module Harness::Connectable
   # Testar agora: the registration must be Brain's, as Brain writes it now, and its token file the owner's alone; then the
   # server it names answers a read through it (Harness::Probe).
   def probe(url:)
+    refuse_when_taken
     server = server(url:)
     state = registration.state(server)
     raise Harness::Refused.new(PROBE_REFUSALS.fetch(state)) unless state == :present
@@ -352,6 +382,99 @@ module Harness::Connectable
       nil
     rescue Harness::Refused => refused
       refused
+    end
+
+    # The undo's faces word Brain's errors, and know nothing of an agent's files.
+    def in_words
+      yield
+    rescue Harness::Refused => refused
+      why = Harness::Kinds.message_for(refused)
+      raise Event::Undoable::Refused.new(:agent_files, why, why:, field: "agent")
+    end
+
+    # A token it revoked is still its own.
+    def issued?(token) = persisted? && access_tokens.exists?(token_digest: AccessToken.digest(token))
+
+    def own_data_folder?(folder)
+      own = Harness.machine.data_dir.to_s
+      folder == own || File.identical?(folder, own)
+    end
+
+    # Only "not there" is gone: a folder closed to Brain may still hold another.
+    def there?(folder)
+      File.stat(folder).present?
+    rescue Errno::ENOENT, Errno::ENOTDIR
+      false
+    rescue SystemCallError
+      true
+    end
+
+    # Whether an entry of Brain's here calls another port than this Brain's. The host proves nothing: he may open it by either name.
+    def registered_elsewhere?
+      entries = registration.reading { |text, format| Brain::ServerName::NAMES.filter_map { format.entry(text, it) } }.select { server(url: REMOVAL_URL).ours?(it) }
+      entries.any? { port_of(it["args"].each_cons(2).to_h["--url"]) != port_of(Harness.machine.base_url) }
+    end
+
+    def port_of(url)
+      URI.parse(url.to_s).port
+    rescue URI::InvalidURIError
+      nil
+    end
+
+    # Desconectar's work on the files, judged before the first of them changes (pitfall 303). With nothing to say whose they are, all that
+    # is there stays for a second press; what he allowed goes, as taking a permission back is the safe side.
+    def leave_files
+      another = taken_by_another?
+    rescue Harness::Refused => refused
+      refused = Harness::Refused.new(:token_unread, path: refused.path) unless refused.path == registration.path
+      Removal.new(refusals: { rules_file: refusal_of { withdraw_every_rule }, **parts_left.index_with(refused) }.compact, unread: true)
+    else
+      if another
+        Removal.new(another:)
+      else
+        telling_what_was_his { { rules_file: refusal_of { withdraw_every_rule }, **remove_installed(strict: false) }.compact }
+      end
+    end
+
+    # The block takes parts away, and answers the refusals.
+    def telling_what_was_his
+      registered, before = mcp_registered, parts_here
+      refusals = yield
+      after = parts_here
+      changed = before.select { |part, (state, _)| state == :changed && after[part].first == :missing }.transform_values(&:last)
+      state, path = after[:server]
+
+      Removal.new(refusals:, changed:, skills: skill_folders, own_server: (path if registered && state == :foreign))
+    end
+
+    # How each part that Brain put in this agent's files stands, against what Brain writes, with its file.
+    def parts_here
+      hook = hook(url: registered_url)
+      {
+        server: [ state_of { server_state }, registration.path ],
+        **(hook ? { hook: [ state_of { hook.settings.state(hook) }, hook.settings.path ], script: [ state_of { hook.script.state }, hook.script.path ] } : {})
+      }
+    end
+
+    # The parts of Brain's that are there. A file that does not read holds one only if Conectar had put it there.
+    def parts_left
+      states = parts_here.transform_values(&:first)
+      here = ->(part, installed) { states[part].in?(%i[ present changed ]) || (installed && states[part] == :unreadable) }
+
+      [ (:server if here.(:server, mcp_registered)), (:hook if here.(:hook, hook_installed) || here.(:script, hook_installed)),
+        :token_file, (:skill if skill_folders.any?) ].compact
+    end
+
+    # What the event says stayed (its line's variants).
+    def kept_word(removal)
+      kept = removal.refusals.keys
+      if removal.another then "another"
+      elsif kept.include?(:rules_file) then "rules"
+      elsif rules_aside? then "aside"
+      elsif removal.unread then "unread"
+      elsif removal.his? && (kept - [ :token_file ]).empty? then "yours"
+      else KEPT_WORDS[kept.sort]
+      end
     end
 
     def state_of

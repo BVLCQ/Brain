@@ -14,7 +14,7 @@ module Harness::Kinds
     in_the_same_home = ->(arguments, but) { Harness.find_by(id: arguments["harness"])&.busy(but:) }
 
     Run.define :harness_connect, as: :owner_act, in_person: true, alone: in_the_same_home do
-      step(:token, idempotent: true) { |run| Harness::Kinds.write(run) { it.install_token(run.arguments["scopes"]) } }
+      step(:token, idempotent: true) { |run| Harness::Kinds.write(run, takes: true) { it.install_token(run.arguments["scopes"]) } }
       step(:mcp, idempotent: true) { |run| Harness::Kinds.write(run) { it.register_server(url: run.arguments["url"]) } }
       step(:cli, idempotent: true) { |run| Harness::Kinds.work(run, &:check_cli) }
       step(:skill, idempotent: true) { |run| Harness::Kinds.write(run) { it.install_skill(skills: run.arguments["skills"].to_a) } }
@@ -59,10 +59,12 @@ module Harness::Kinds
     raise Run::Failure, message_for(refused)
   end
 
-  # The same, for a step of Conectar that writes: the agent may have left this computer since the step before.
-  def write(run)
+  # The same, for a step of Conectar that writes: the agent may have left this computer since the step before, or another Brain may have
+  # connected it. The step that `takes` the agent is the token's: what comes after it is written only beside this Brain's own.
+  def write(run, takes: false)
     work(run) do |harness|
       harness.refuse_when_gone
+      harness.refuse_when_taken unless takes
       yield harness
     end
   end

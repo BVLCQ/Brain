@@ -229,6 +229,15 @@ daily and reports drift.
   tools (`mcp__<name>__…`, `-t mcp-<name>`) and Saúde follow it. A rule he allowed under one name holds under the other. No door may name a tool of either. The recall hook carries no name.
 - **Whose it is.** A server or block of Brain's name is this harness's only when it reads this harness's token file. Any
   other, the owner's or another harness's in the same file, is foreign: never overwritten, re-pointed or removed.
+  - The token file has one path for every Brain of a computer (another data folder, a restored copy), and a copy knows the original's token.
+    So Conectar writes a mark beside it (`<harness>.brain`): the data folder of the Brain that put it there. The files are this Brain's when
+    the mark names its folder, or a folder that is gone and it knows the token, or when there is no token file.
+  - A connection from before the mark is this Brain's when it knows the token and the entry names its port. **It cannot tell** a copy of such
+    a connection at the same port from its original, nor a copy whose original is on a disk that is not plugged in
+    ([ADR-0016](../adr/0016-the-readings-of-connecting-agents.md) item 26).
+  - Desconectar and Desinstalar ask the same method (`Harness#taken_by_another?`), before the first file changes.
+  - The last Brain to connect an agent has it. Conectar over another's takes it, and its toast says so. A Conectar taken up again, the scopes,
+    the config folder and Testar agora are refused in words instead, with nothing written.
 - **Nothing is written when, in every format:**
   - the file does not parse, or is not UTF-8;
   - a foreign `brain3` server is there;
@@ -291,6 +300,13 @@ daily and reports drift.
 - **Desconectar** removes Brain's server, the recall hook (the script Brain owns whatever the settings do, and the
   entry), the token file and the skill, then revokes the token and stops the agent's unfinished jobs.
   - A part the agent's files will not give up stays, and the owner is told why. The token is revoked all the same.
+  - **Another Brain's files stay whole**, the allow rules included, and this Brain's own token for the agent is revoked: the agent is not
+    connected to it any more. The toast says both, after Desconectar and after undoing Conectar alike, and so does Desconectar's line in
+    Atividade ([ADR-0016](../adr/0016-the-readings-of-connecting-agents.md) item 26).
+  - **A token file, or its mark, that cannot be read** leaves nobody to say whose the files are, so all of them stay, but for what he
+    allowed. Desconectar is offered again when something of Brain's is there, and Conectar when nothing is.
+  - **What he had changed by hand** in Brain's server or hook goes with them, and Desconectar's toast tells it; a skill he
+    changed, or a server of Brain's name that he made his own, stays, and is told. The confirmation says the rule before he presses.
   - What he is told of a permission is what the agent's rules file holds, whatever else stayed: when he allowed something
     and it stayed, the toast says so and where to take it, after Desconectar and after undoing Conectar alike, and no event
     says it was taken. With the token's file alone left, it says that nothing is allowed any more

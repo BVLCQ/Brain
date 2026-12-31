@@ -208,6 +208,32 @@ directly.
     retired). The call takes no arguments, and what is judged is Brain 2's bare overview, `today` and `counts`, since
     Brain 2's read tools answer without the envelope; a refusal is still the envelope, and an error.
 
+### Two Brains on one computer
+
+26. **Desconectar takes only what is this Brain's, and revokes this Brain's token whatever it finds** (items 9 and 17).
+    - Every Brain of a computer writes the same paths, so something in them has to say whose they are. The token does not: a Brain restored
+      from a copy of the backup, or copied by hand, knows the original's.
+    - **The mark.** Conectar, and a change of scopes, write beside the token (`~/.config/brain/agents/<harness>.brain`, 0600) the data folder
+      of the Brain that put it there, with the token's digest, so a mark of another token says nothing. Two Brains are never in one folder, a
+      restore does not carry it, and an update, another port or an older copy restored in place leaves it as it is.
+    - **The judgment** (`Harness#taken_by_another?`). This folder: its own, even with a token its database does not know. Another folder that
+      is there: another's. One that is gone: its own when it knows the token, as a Brain whose folder was moved does.
+    - **With no mark** (connected before marks): its own when it knows the token and the entry names its port. The host proves nothing, since
+      he may open Brain as `localhost`.
+    - **What it cannot tell.** A copy of a connection with no mark, at the same port; and a copy whose original is on a disk that is not
+      plugged in, which reads as gone. Both take the original's connection for their own. A Brain with no mark whose port changed, or one
+      whose old folder another Brain has now, is told that it cannot prove it.
+    - **The way out** is in the words: Conectar here, which takes the agent and writes the mark, then Desconectar. So Conectar is not refused
+      over another's connection, and says what it took.
+    - With another's there, nothing in the agent's files is touched, the allow rules included. This Brain's token is revoked all the same: it
+      is Desconectar's promise, and he asked for this Brain and that agent to part.
+    - What cannot be read stops the removal, but for the allow rules: taking a permission back is the safe side (#138).
+    - The terminal's authorization has its address in it and no mark, so the uninstall leaves one of another port, and names it.
+    - *Not covered:* an agent this Brain connected in a config folder of its own, when another Brain then connected it in the default one. This
+      one's entry stays in that folder, calling with the other's token file, and the words say that it cannot prove it.
+    - *Fallback:* the address alone, with no mark (a copy at the same port is then never told apart); or refuse the whole Desconectar, the
+      token still live, and send him to the other Brain.
+
 ## Consequences
 
 - Connecting and disconnecting leave the agent's files, and the folders the owner had, as they were (the per-agent

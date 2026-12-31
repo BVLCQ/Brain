@@ -134,7 +134,8 @@ class PartialRemovalTest < ActionDispatch::IntegrationTest
       @connected = acting_as(:owner) { @harness.track_event(:connected, particulars: { agent: @harness.name, scopes: %w[ read ], folder: false }) }
 
       FileUtils.mkdir_p(File.dirname(token_path))
-      File.write(token_path, "brain3_x")
+      # This Brain's own, or the files would be another's and stay whole.
+      File.write(token_path, acting_as(:owner) { AccessToken.issue(scopes: %w[ read ], harness: @harness) }.token)
     end
 
     # A folder that refuses is Harness::Home's refusal, as CI's user may write in any.

@@ -61,6 +61,17 @@ class Uninstall::AgentsTest < ActiveSupport::TestCase
     assert_equal "/bin/forno", JSON.parse(path(".claude.json").read).dig("mcpServers", "brain3", "command")
   end
 
+  test "names after a second try the entry he made his own, which the first had found" do
+    connect_agent
+    edit(".claude.json") { it["mcpServers"]["brain3"] = { "command" => "/bin/forno" } }
+    settings = path(".claude/settings.json")
+    changing = -> { just_before(File, :chmod) { settings.write("#{settings.read} ") } }
+    changing.call
+
+    assert_match(/o servidor com o nome deste Brain não é mais o que ele pôs/, leave.sole.to_s)
+    assert_equal 2, Event.where(action: "harness_disconnected").count
+  end
+
   test "leaves whole an agent that another Brain of this computer connected since" do
     connect_agent
     write(".config/brain/agents/claude-code.token", "token-do-outro-brain-da-padaria-demo\n") # secret-scan: allow
@@ -110,6 +121,29 @@ class Uninstall::AgentsTest < ActiveSupport::TestCase
     writing = -> { just_before(File, :chmod) { config.write("#{config.read} "); writing.call } }
     writing.call
     assert_match(/Claude Code, em ~\/\.claude\.json: o agente está aberto/, leave.sole.to_s)
+  end
+
+  test "names after a second try what went in the first, and leaves an agent another Brain connected between the two" do
+    connect_agent
+    edit(".claude/settings.json") { it["hooks"].values.first.first["hooks"].first["timeout"] = 30 }
+    config = path(".claude.json")
+    just_before(File, :chmod) { config.write("#{config.read} ") }
+    mine = agents
+    assert_empty acting_as(:owner) { mine.call }
+    assert_equal [ "Claude Code, em ~/.claude/settings.json: o que o agente roda a cada mensagem." ], mine.changed.map(&:to_s)
+
+    connect_agent
+    edit(".claude/settings.json") { it["hooks"].values.first.first["hooks"].first["timeout"] = 30 }
+    just_before(File, :chmod) { config.write("#{config.read} ") }
+    token = path(".config/brain/agents/claude-code.token")
+    # The other Brain connects the agent as soon as this one's token is gone.
+    another = -> { just_after(File, :delete) { token.exist? ? another.call : token.write("token-do-outro-brain-da-padaria-demo\n") } } # secret-scan: allow
+    another.call
+    mine = agents
+    left = acting_as(:owner) { mine.call }
+    assert_equal :agent_of_another, left.sole.key
+    assert_equal 1, mine.changed.size, "what went before is named all the same"
+    assert_equal "token-do-outro-brain-da-padaria-demo\n", token.read
   end
 
   test "says that an agent with a job under way stays" do

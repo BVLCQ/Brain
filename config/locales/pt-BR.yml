@@ -397,6 +397,8 @@ pt-BR:
       probe_missing: "O registro do Brain sumiu da configuração do agente. Conecte de novo."
       probe_changed: "O registro do Brain na configuração do agente mudou desde que o Brain o gravou. Conecte de novo."
       probe_foreign: "O servidor com o nome deste Brain, na configuração do agente, não é dele. Desconecte, confira o arquivo e conecte de novo."
+      of_another: "Outro Brain deste computador conectou este agente depois, ou este não consegue provar que a conexão é dele. Nada foi gravado: desconecte aqui, o que deixa os arquivos do agente como estão, e conecte de novo para ele falar com este."
+      token_unread: "O Brain não conseguiu ler o arquivo do token deste agente, ou o que está ao lado dele e diz qual Brain o pôs ali. Por isso não tirou nada dos arquivos do agente."
       probe_token: "O arquivo do token do agente sumiu, ou outras contas desta máquina podem lê-lo. Conecte de novo."
       probe_silent: "O servidor do Brain no registro do agente não respondeu a tempo."
       probe_unauthorized: "O Brain recusou o token do agente: ele foi revogado. Conecte de novo."
@@ -535,6 +537,7 @@ pt-BR:
           one: "e mais 1"
           other: "e mais %{count}"
         processed_since: "O agente já processou %{code}. Nada mudou: em Atividade, desfaça primeiro “processou %{code}”, e depois isto."
+        agent_files: "Não deu para desfazer isto. %{why}"
         failed: "Não deu para desfazer isto: o registro não aceitou voltar como era. Nada mudou."
   memory:
     provider:
@@ -2305,6 +2308,7 @@ pt-BR:
       went_hook: "%{agent}, em %{path}: o que o agente roda a cada mensagem."
       went_script: "%{agent}, em %{path}: o programa que o agente roda a cada mensagem."
       decider: "O decisor local continua ligado, com o modelo na memória. Ele para quando você reiniciar o computador."
+      terminal_of_another: "A autorização do terminal, em %{path}, ficou: ela aponta para outro endereço, e pode ser de outro Brain deste computador."
       terminal: "A autorização do terminal, em %{path}, não pôde ser apagada. Apague esse arquivo."
       agent_file: "%{agent}, em %{path}: %{why} Para tirar à mão, apague dali o que tem o nome brain3 ou o caminho .config/brain."
       whys:
@@ -4214,6 +4218,9 @@ pt-BR:
           catalog_silent: "desligou a extensão %{extension}, que o catálogo de extensões retirou"
       harness_disconnected:
         kept:
+          another: "desconectou %{agent} deste Brain e revogou o token dele aqui; os arquivos do agente ficaram como estavam, porque o registro é de outro Brain deste computador, ou este não consegue provar que é dele"
+          unread: "desconectou %{agent} e revogou o token; o que há do Brain nos arquivos do agente ficou como estava, porque não deu para ler qual Brain o pôs ali"
+          yours: "desconectou %{agent} e revogou o token; o que você tinha mudado à mão nos arquivos do agente ficou"
           rules: "desconectou %{agent} e revogou o token, mas o que estava liberado para ele ficou, num arquivo que não se deixou apagar"
           aside: "desconectou %{agent} e revogou o token; nada está liberado para ele, mas uma permissão que uma restauração tirou de uso pode ter ficado num arquivo à parte"
           server: "desconectou %{agent} e revogou o token; o servidor do Brain ficou na configuração do agente, que não se deixou editar"
@@ -5900,7 +5907,7 @@ pt-BR:
         connect: "Conectar"
         test: "Testar agora"
         disconnect: "Desconectar"
-        disconnect_confirm: "Desconectar o %{agent}? O Brain tira o servidor dele da configuração do agente, a skill e o arquivo do token, revoga o token e tira tudo o que você liberou para ele sempre. Uma execução dele que já começou termina com o que tinha liberado ao começar. Isso não se desfaz: conectar de novo cria outro token, sem nada liberado."
+        disconnect_confirm: "Desconectar o %{agent}? O Brain tira o servidor dele da configuração do agente, a skill e o arquivo do token, revoga o token e tira tudo o que você liberou para ele sempre. Uma execução dele que já começou termina com o que tinha liberado ao começar. O que você mudou à mão no registro ou no hook sai junto; numa skill, fica. Se outro Brain deste computador conectou o agente depois, os arquivos ficam como estão. Isso não se desfaz: conectar de novo cria outro token, sem nada liberado."
         scopes: "Escopos"
         read: "Leitura (sempre)"
         relay: "Retransmitir o que você aprova"
@@ -5939,15 +5946,28 @@ pt-BR:
         token: "Criar um token para ele"
         token_note: "O token novo lê e retransmite o que você aprova, e aparece uma vez só, aqui. Ele entra na lista de tokens abaixo, onde você o revoga."
     agent_connections:
+      files_of_another: "Os arquivos do agente ficaram como estavam, com o que estiver liberado para ele: o registro é de outro Brain deste computador, ou este não consegue provar que é dele. Se não houver outro, conecte o agente aqui e desconecte de novo, e o Brain tira o que é dele."
+      his_left: "O que você tinha mudado à mão nos arquivos do agente ficou."
       aside_left: "Uma permissão que uma restauração tirou de uso pode ter ficado num arquivo à parte, que o Brain não conseguiu apagar. Ela não vale agora, e só volta a valer se você voltar para o Brain em que a liberou: aí ela aparece em Configurações › Agentes, com o botão Tirar."
       create:
         started: "Conectando o %{agent}: você pode sair desta tela."
+        taken: "Ele estava com o registro de outro Brain deste computador, ou de um que este não reconhece: daqui em diante, ele fala com este."
       destroy:
         done: "%{agent} desconectado: servidor, skill e arquivo do token tirados, token revogado, nada mais liberado."
         partial: "Token do %{agent} revogado: ele não fala mais com o Brain. Mas nem tudo saiu: %{why} Depois de corrigir, desconecte de novo."
         rules_left: "Token do %{agent} revogado: ele não fala mais com o Brain. Mas o que você liberou para ele sempre continua no arquivo: %{why} Depois de corrigir, tire em Liberado sempre, nesta tela."
         rules_and_more_left: "Token do %{agent} revogado: ele não fala mais com o Brain. Mas nem tudo saiu, e o que você liberou para ele sempre continua no arquivo: %{why} Depois de corrigir, desconecte de novo."
-        token_left: "%{agent} desconectado, token revogado, nada mais liberado. Só o arquivo do token ficou, e ele não serve para mais nada: %{why}"
+        token_left: "%{agent} desconectado, token revogado, nada mais liberado. O arquivo do token ficou, e não serve para mais nada: %{why}"
+        unread_left: "%{agent} desconectado, token revogado, nada mais liberado. %{why}"
+        of_another: "%{agent} desconectado deste Brain, e o token dele aqui foi revogado."
+        yours_left: "%{agent} desconectado: token revogado, nada mais liberado."
+        went_changed: "Saiu também o que não estava como esta versão do Brain grava, com o que você tenha mudado ali: %{what}."
+        went:
+          server: "o registro do Brain"
+          hook: "o que o agente roda a cada mensagem"
+          script: "o programa que ele roda a cada mensagem"
+        skill_changed: "A skill do Brain na pasta do agente foi mudada à mão, e o que você mudou ficou. Se não quiser guardar, apague a pasta dela."
+        own_server: "O servidor com o nome deste Brain, na configuração do agente, não é mais o que ele pôs, e ficou."
     agent_rules:
       destroy:
         done: "Tirado: o %{agent} não tem mais essa permissão. Uma execução que já começou termina com o que tinha; a próxima já não a tem."

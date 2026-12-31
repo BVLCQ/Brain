@@ -106,3 +106,10 @@ por isso só trabalham com você presente.
 
 Em **“Configurações”** › **“Agentes”**, abra o agente e aperte **“Desconectar”**. Isso não tem **“Desfazer”**, mas
 você pode conectar de novo quando quiser. O que ele já fez no Brain continua lá.
+
+- **Se você mudou à mão o que o Brain pôs no agente:** o registro dele e o que o agente roda a cada mensagem saem
+  mesmo assim, e o Brain diz quais tinham mudança. Uma skill que você mudou fica.
+- **Se você tem dois Brains no computador:** vale o último que conectou o agente. No outro, **“Desconectar”** encerra o
+  acesso do agente àquele Brain e deixa os arquivos do agente como estão.
+- **Se o Brain disser que não consegue provar que o registro é dele** e não houver outro Brain: aperte **“Conectar”** e
+  depois **“Desconectar”**.
