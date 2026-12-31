@@ -963,3 +963,17 @@ runs the three probes before the push.
 303. **What refuses later is asked first.** When a second program judges the same request, one method judges for both, before the first step that
      has no way back.
 304. **A browser asks for some files with no cookie**, the app's manifest at each page: what counts or refuses strangers leaves them out.
+305. **A control found again by its command alone may be another row's.** Held Enter undid eleven entries. Compare all that it sends, and when it
+     is not certain, focus something that does nothing.
+306. **`Array#join` drops the html-safe mark**, so what was escaped is escaped again (`&amp;` in a tab's name). Use `safe_join`, and an `_html` key
+     where a translation holds it.
+307. **Every page draws frames of its own.** `turbo:frame-render` says nothing of his press: ask the link or the form where its answer goes. And a
+     Turbo preview is drawn first: what acts once on `turbo:render` skips `html[data-turbo-preview]`.
+308. **A probe that expects nothing is caught by any mutant.** Run the control first: a probe that compared the sides in the wrong order had its
+     mutant "fail" for that.
+309. **An outline inside a filled button may be the fill's own colour**: 1:1, seen only by the measure.
+310. **`focus()` and Tab do not scroll the same way.** Tab brings the caret's line of a text box into view, not the box: a test that calls
+     `focus()` never sees its foot covered.
+311. **A width forced on a mobile driver does not survive a visit.** Force it after the page has loaded.
+312. **Git works in the background after a commit.** Its lock came and went under a test that was copying the folder. The test process turns
+     `maintenance.auto` and `gc.auto` off; a program that reads a repository it wrote does too.
