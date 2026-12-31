@@ -27,7 +27,7 @@ argument: "Um termo ou o código do processo."
 3. Pergunte só o que falta, uma coisa de cada vez: o responsável (uma pessoa), quem executa, a recorrência (o `describe`
    lista as opções; as que acontecem sob demanda ou por evento pedem quantas vezes por mês), a duração por execução
    (`45m`, `1h30m`), as ferramentas, as entradas e saídas, as dores e a maturidade de 1 a 5.
-4. Grave como declaração do dono com `brain_portfolio.processes_add`, com o `quote` do que ele disse.
+4. Grave como declaração do dono com `brain_processes.add`, com o `quote` do que ele disse.
 5. O playbook: `brain_portfolio.link`. Vigiado (`watch: true`, só um playbook ou one-pager do Drive), ele entra em Fontes
    e o Brain o relê só quando ele muda: isso é do dono, então pergunte e mande o `quote` do que ele disse; sem as palavras
    dele, ligue sem vigiar. Para tirar o link sem apagar o documento: `brain_portfolio.unlink`; o que o dono ligou, só com
@@ -35,7 +35,7 @@ argument: "Um termo ou o código do processo."
 
 ## Quando é você que cadastra (dentro do dump)
 
-`brain_portfolio.processes_add`, com a fonte, que é obrigatória. Só o que o texto afirma; o campo sem base fica vazio (é
+`brain_processes.add`, com a fonte, que é obrigatória. Só o que o texto afirma; o campo sem base fica vazio (é
 uma lacuna, e lacuna é informação).
 
 Aposentar um processo é só do dono, com o motivo.

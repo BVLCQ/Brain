@@ -381,7 +381,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/tarefas",
-      "summary": "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason).",
+      "summary": "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. Um dia sem ano (20/10) é deste ano. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason).",
       "kind": "fact",
       "gate": "none",
       "requires": "write",
@@ -460,6 +460,14 @@
           "due_reason": {
             "type": "string",
             "maxLength": 1000
+          },
+          "not_duplicate_of": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 10000
+            }
           },
           "prov": {
             "type": "string",
@@ -1380,7 +1388,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/eventos/:event_id/desfazer",
-      "summary": "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz. Desfazer a criação de um objetivo ou projeto é recusado, com os códigos, quando algo mudou dentro dele depois. Uma remoção de objetivo ou projeto gravada por uma versão antiga, cujo evento só dá os códigos do que havia dentro, devolve só ele: avise o dono antes. O que o dono fez, ou desfez, um agente sozinho não desfaz: ele propõe ou pergunta.",
+      "summary": "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz. Desfazer a criação de um objetivo ou projeto é recusado, com os códigos, quando algo mudou dentro dele depois. Uma remoção de objetivo ou projeto gravada por uma versão antiga, cujo evento só dá os códigos do que havia dentro, devolve só ele: avise o dono antes. O que o dono fez, ou desfez, um agente sozinho não desfaz: ele propõe ou pergunta. Nem a tarefa ou a oportunidade que ele mesmo abriu, porque desfazer é descartar, que é do dono: proponha. O event_id é o id da tabela events, que brain_query lê.",
       "kind": "fact",
       "gate": "none",
       "requires": "write",

@@ -271,7 +271,8 @@ class FormsTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_content
     assert_select "input[name='task[title]'][value=?]", "Conferir o forno a lenha"
-    assert_select "[data-form-error], [data-field-error]", text: /TASK-0901/
+    assert_select "[data-form-error], [data-field-error]", text: /TASK-0901.*mude o título para dizer o que a distingue/m
+    assert_no_match "not_duplicate_of", response.body
   end
 
   test "drops the browser's own keys, a blank choice and a blank number, and a list with a blank in it" do

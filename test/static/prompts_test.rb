@@ -32,13 +32,7 @@ class PromptsTest < ActiveSupport::TestCase
 
   # The actions a prompt names that the catalog does not serve yet, each with the task that brings it. The list only
   # shrinks: an action that a task built leaves it (a test holds that), and the prompt then names a real one.
-  NOT_YET_ACTIONS = {
-    # spec/03 §5 names these and no task row builds them yet (the P3-08 review, and P3-07 for dupes): a follow-up issue
-    # takes them.
-    "brain_tasks.dupes" => "follow-up",
-    "brain_portfolio.opportunities_add" => "P3-11", "brain_portfolio.opportunities_evidence" => "P3-11",
-    "brain_portfolio.processes_add" => "P3-11", "brain_portfolio.score" => "P3-11", "brain_portfolio.promote" => "P3-11"
-  }.freeze
+  NOT_YET_ACTIONS = {}.freeze
 
   # NOT_YET_ACTIONS and NOT_YET_TOOLS as P4-05 left them. Never add to these: a task takes its entries out as it serves
   # them, and a prompt that needs an action nobody plans waits for the spec. Extension groups count as served from P4-12.
@@ -90,8 +84,8 @@ class PromptsTest < ActiveSupport::TestCase
   # not built yet.
   TOOL_REFERENCE = /`((?:brain_[a-z_]+|#{BrainMcp::Group::READ_TOOLS.join("|")}))(?:\.([a-z_]+))?`/
 
-  # The focus, week and recap prompts name the tools of an extension's group, which is on the list while the extension is on.
-  setup { turn_on "focus", "reports" }
+  # Some prompts name the tools of an extension's group, which is on the list while the extension is on.
+  setup { turn_on "focus", "google", "opportunities", "opportunity_drive", "processes", "reports" }
 
   test "has one prompt for every kept Brain 2 skill, none for a dropped one, and Brain 3's own" do
     assert_equal 29, V2_SKILLS.size
@@ -219,6 +213,15 @@ class PromptsTest < ActiveSupport::TestCase
       assert existing.fetch(tool, []).include?(action) || NOT_YET_ACTIONS.key?("#{tool}.#{action}"),
         "#{name} names #{tool}.#{action}: a command the catalog does not serve, and not in NOT_YET_ACTIONS"
     end
+  end
+
+  # P4-15: what each prompt tells an agent to call is offered to the connection he makes by default plus Escrita, not only
+  # served by some group. The run found the three the dump stands on missing from it.
+  test "names only actions that a connection with every scope is offered" do
+    access = BrainMcp::Access.new(token: "", scopes: %w[ read write relay ], presence: "agent")
+    offered = BrainMcp::Group.all.to_h { [ it.name, it.visible(access).keys ] }
+
+    assert_empty references.select { |_, tool, action| action && offered.fetch(tool, []).exclude?(action) }.map { |name, tool, action| "#{name}: #{tool}.#{action}" }
   end
 
   test "lets the list of actions not built yet only shrink" do

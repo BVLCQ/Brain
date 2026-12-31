@@ -422,7 +422,7 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
       assert_equal "usage", body.dig("error", "code"), stmt
     end
 
-    assert_equal I18n.t("mcp.read_tools.query.sql_refused"), mcp_call("brain_query", { sql: "SELECT key, value FROM credentials" }, token: mcp_token(:read)).first.dig("error", "message")
+    assert_equal I18n.t("mcp.read_tools.query.sql_secret"), mcp_call("brain_query", { sql: "SELECT key, value FROM credentials" }, token: mcp_token(:read)).first.dig("error", "message")
 
     body, error = mcp_call("brain_query", { sql: "select 1" }, token: mcp_token(:read))
     assert_not error, "a lowercase select reads"

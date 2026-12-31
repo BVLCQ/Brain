@@ -121,6 +121,30 @@ class McpToolListTest < ActionDispatch::IntegrationTest
     assert_not tools["brain_forms"].dig("inputSchema", "properties").key?("quote")
   end
 
+  # P4-15: a relay token speaks as the agent it is on every call with no quote. Judged by the relay's voice alone, the scopes a
+  # connection starts with hid what the dump's prompt stands on: propose, ask and applied.
+  test "shows a relay token all that a write token sees, the acts only an agent does included" do
+    write, relay = %i[ write relay ].map { actions_of(mcp_tools(token: mcp_token(it))).compact_blank }
+
+    assert_empty write.flat_map { |tool, actions| (actions - relay.fetch(tool, [])).map { "#{tool}.#{it}" } }
+    assert_empty %w[ propose ask applied ] - relay["brain_review"]
+    described, = mcp_call("brain_review", { action: "describe" }, token: mcp_token(:relay))
+    assert_equal relay["brain_review"] - %w[ describe ], described.dig("data", "actions").pluck("action")
+  end
+
+  test "lets a relay token ask and propose as the agent it is, and refuses the same with the owner's words" do
+    token = mcp_token(:relay)
+    ask = { action: "ask", params: { text: "O fornecedor da bancada é o mesmo do forno?", kind: "identidade", prov: "observado", source: "conversa" } }
+
+    body, error = mcp_call("brain_review", ask, token:)
+    assert_not error, body.inspect
+    assert_equal "agent", Event.order(:id).last.presence
+
+    body, error = mcp_call("brain_review", { **ask, params: { **ask[:params], text: "E o do piso?" }, quote: "pergunta aí" }, token:)
+    assert error
+    assert_equal "forbidden_presence", body.dig("error", "code")
+  end
+
   test "hides from each token the actions its voice is refused outright, and shows what evidence or a yes could lift" do
     door = Brain::Commands::Catalog.find("probes.create").then { it.with(declaration: it.declaration.with(kind: "door", gate: "exact_payload")) }
     owner_act = Brain::Commands::Catalog.find("probes.create").then { it.with(declaration: it.declaration.with(kind: "owner_act")) }

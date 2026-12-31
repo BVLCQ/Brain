@@ -14,7 +14,7 @@ description: "A revisão da semana: os próximos 14 dias, o radar dos goals, as 
    - as conquistas da semana (as entregas e os entregáveis);
    - o foco: sem um plano aprovado em vigor, **proponha** o prompt `focus` (não o aplique);
    - as propostas de mudança no plano: só com evidência nova, uma de cada vez;
-   - as duplicadas: `brain_tasks.dupes`, cada par julgado como no prompt `dump`, e as propostas de unir ou descartar
+   - as duplicadas: `brain_review.queue` com `kind` `dupe`, cada par julgado como no prompt `dump`, e as propostas de unir ou descartar
      abertas, para o dono decidir de uma vez.
 3. Com o dono na conversa, faça o relatório da semana com `brain_reports.generate` (`tipo` `semana`, `semana` o mesmo dia):
    os números e as listas são do Brain, e o seu texto entra nele como seu. Numa rodada automática, pare no texto gravado: o

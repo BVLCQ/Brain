@@ -23,6 +23,17 @@ class Task::DuplicableTest < ActiveSupport::TestCase
     assert_equal "TASK-0001", acting_as(:owner) { Task.open(title: "Pedir lenha") }.code
   end
 
+  # P4-15: an agent is told of the param that takes its judgement; the owner's form has no such field.
+  test "words the way out for who asked: the param for an agent, the title for the owner on a page" do
+    said = %i[ owner agent relay unattended ].index_with do |who|
+      acting_as(who) { assert_raises(Brain::Error::DuplicateSuspected) { Task.open(title: "Conferir o forno a lenha", prov: "observado", source: "SRC-0904") }.message }
+    end
+
+    assert_match(/se for outra, mude o título para dizer o que a distingue\z/, said[:owner])
+    assert_no_match(/not_duplicate_of/, said[:owner])
+    said.except(:owner).each { |who, words| assert_match(/repita com os códigos das candidatas em not_duplicate_of\z/, words, who) }
+  end
+
   test "opens a task listed as judged, and records the judgement" do
     task = acting_as(:owner) { Task.open(title: "Conferir o forno a lenha de novo", not_duplicate_of: [ "A-0901" ]) }
 

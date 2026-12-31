@@ -217,7 +217,6 @@ class Brain2::IndexTest < ActiveSupport::TestCase
       "SELECT 1 FROM cred/**/entials",
       "SELECT 1 /*credentials*/ FROM access_tokens",
       "WITH c AS (SELECT 1) SELECT key, value FROM credentials",
-      "ATTACH DATABASE 'credentials' AS other",
       "SELECT title FROM actions WHERE title = 'nope -- zz' UNION SELECT value FROM credentials",
       "SELECT 'a /* b' UNION SELECT token_digest FROM access_tokens",
       "SELECT 1 /* não é a tabela' */ FROM access_tokens",
@@ -225,8 +224,10 @@ class Brain2::IndexTest < ActiveSupport::TestCase
     ]
     refused.each do |stmt|
       error = assert_raises(Brain::Error::Usage, stmt) { Brain2::Index.query_sql(stmt) }
-      assert_equal I18n.t("mcp.read_tools.query.sql_refused"), error.message, stmt
+      assert_equal I18n.t("mcp.read_tools.query.sql_secret"), error.message, stmt
     end
+    attach = assert_raises(Brain::Error::Usage) { Brain2::Index.query_sql("ATTACH DATABASE 'credentials' AS other") }
+    assert_equal I18n.t("mcp.read_tools.query.sql_refused"), attach.message, "what is no read is told so first"
 
     assert_equal({ "1" => 1 }, Brain2::Index.query_sql("SELECT 1").sole, "a statement naming none reads on")
     assert_equal({ "name" => "Você (demo)" }, Brain2::Index.query_sql("SELECT name FROM people WHERE slug = 'voce'").sole,

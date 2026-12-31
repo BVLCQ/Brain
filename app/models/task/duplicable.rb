@@ -94,9 +94,10 @@ module Task::Duplicable
 
       def refuse_duplicates(probe, judged:)
         if (candidates = similar(probe, threshold: Task::Similarity::STRONG, except: judged)).any?
-          raise Brain::Error::DuplicateSuspected.new(I18n.t("tasks.duplicates.suspected", candidates: candidates.map {
-            "#{it[:code]} (#{it[:status]}) · #{it[:title]} · #{format("%.2f", it[:score])} · #{it[:why].join("; ")}"
-          }.join(" | ")), candidates:)
+          named = candidates.map { "#{it[:code]} (#{it[:status]}) · #{it[:title]} · #{format("%.2f", it[:score])} · #{it[:why].join("; ")}" }.join(" | ")
+          # His form has no field for the judgement, so only an agent is told of the param that takes it.
+          words = Current.owner_himself? ? "suspected_on_page" : "suspected"
+          raise Brain::Error::DuplicateSuspected.new(I18n.t(words, scope: "tasks.duplicates", candidates: named), candidates:)
         end
       end
   end

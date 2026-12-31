@@ -95,8 +95,26 @@ class ArtifactFactsTest < ActionDispatch::IntegrationTest
     assert_equal "duplicate_suspected", error["code"]
     assert_response :conflict
     assert_match "Fato 1 (actions.open) recusado", error["message"]
-    assert_match "Nada foi gravado", error["message"]
+    assert_match(/not_duplicate_of\. Nada foi gravado: nem o artefato/, error["message"], "one sentence ends before the other starts")
     assert error["candidates"].present?, "the fact's candidates travel with its refusal"
+  end
+
+  # P4-15: the refusal asked for a judgement that no param of the command could carry.
+  test "opens the task a refusal suspected, in the same call, once the agent names the candidates it judged" do
+    judged = tasks(:forno).code
+    twin = { command: "actions.open", params: { title: "Conferir o forno a lenha", list: "watching", not_duplicate_of: [ judged ] } }
+
+    assert_difference -> { Task.count } => 1, -> { DuplicatePair.count } => 1 do
+      as_token("agente") { post_json document_artifact_path("SRC-0904"), artifact(facts: [ twin ]) }
+    end
+    assert_response :created
+    assert_equal [ judged, Task.order(:id).last.code ].sort, DuplicatePair.last.then { [ it.task.code, it.other.code ].sort }
+
+    stranger = { command: "actions.open", params: { title: "Conferir o forno a lenha outra vez", list: "watching", not_duplicate_of: [ "TASK-9999" ] } }
+    assert_no_changes -> { [ Task.count, Event.count ] } do
+      as_token("agente") { post_json document_artifact_path("SRC-0905"), artifact(facts: [ stranger ]) }
+    end
+    assert_response :not_found
   end
 
   test "refuses more facts than one call takes, and a fact that is not an object of a command and its params" do

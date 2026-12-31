@@ -9,6 +9,9 @@
 - `quote` leva só as palavras literais do dono, ditas a você nesta conversa, quando ele aprova ou pede algo que é dele: a
   estrutura do plano, uma porta, um ato do dono. Nunca escreva um `quote` que ele não disse, nem reaproveite o "ok" de
   outro pedido. Silêncio não é aprovação.
+- Num ato do dono com portão (o `gate` do `describe` não é `none`), o `quote` é a resposta inteira dele, e só «ok» ou «aprovo»
+  passam, em maiúsculas ou minúsculas (para ligar o modo desenvolvedor, só «ok»). Se ele disse sim com outras palavras, não
+  as troque nem as corte: diga o que vai acontecer e peça uma dessas duas.
 - O dono escolhe, no Brain, o que um agente pode trazer em nome dele (Configurações › Limites dos agentes). Uma recusa com `limit`
   é final para aquele ato: não peça o sim de novo, não repita e não tente por outra ação, outra ferramenta ou outra conexão. Diga a
   ele o que a recusa manda dizer, e que é ele quem faz, no Brain. Só ele muda esses limites, na tela.

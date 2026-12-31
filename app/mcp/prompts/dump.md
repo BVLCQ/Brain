@@ -48,8 +48,9 @@ decida no lugar do dono o que é dele.
      artefato. A resposta traz o que cada fato devolveu, os códigos inclusive.
    - As pessoas novas e os entregáveis que o artefato cita entram antes, com os comandos deles: o artefato é gravado
      antes dos fatos.
-   - Se o Brain recusa uma parte, o artefato ou qualquer fato, nada fica gravado: o erro diz qual fato (`facts/2/…`).
-     Corrija e grave tudo de novo.
+   - Uma decisão entra com o dia de hoje: se ela foi tomada noutro dia, diga qual no `context`.
+   - Se o Brain recusa uma parte, o artefato ou qualquer fato, nada fica gravado: a mensagem diz qual fato, contando do
+     um («Fato 2»), e o `field` conta do zero (`facts/1/…`). Corrija e grave tudo de novo.
 7. Depois do artefato e dos fatos do original, marque-o como processado com `brain_inbox.archive`. Um original que não
    vira artefato (repetido, ruído, uma leitura vazia) sai com `brain_inbox.discard`, sempre com o motivo.
 8. Só o Brain numera: nunca escreva um código que ele não devolveu.
@@ -62,7 +63,9 @@ decida no lugar do dono o que é dele.
 - **O prazo de toda tarefa nova `mine` ou `waiting` é decisão sua.** O texto diz o prazo: é essa a data, e o `due_reason`
   é o que o texto diz. Não diz: sugira pelo contexto (o método está no prompt `todo`, em *Sugerir prazo*). Nos dois
   casos o Brain a guarda como sugerida até o dono confirmar; só a fala dele, no `quote`, faz um prazo firme, e o que já
-  é firme fica (a sua data espera como proposta). Sem base nenhuma: sem prazo, com o motivo. `watching` não leva prazo.
+  é firme fica (a sua data espera como proposta). Um dia sem ano («15/01») é deste ano: se o texto fala do ano que vem,
+  mande o ano. Sem base nenhuma: sem `due` e sem `due_reason`, que só acompanha uma data; o porquê vai no resumo do
+  artefato. `watching` não leva prazo.
 - **Não feche** uma tarefa porque o texto "parece" resolvê-la: proponha o fecho com `brain_review.propose`, com a
   evidência. Só um sinal forte fecha sozinho (abaixo).
 
@@ -94,15 +97,17 @@ aí siga o prompt `done`.
 
 ### Duplicadas
 
-Antes de abrir, compare com as abertas pelo título (`brain_tasks.dupes`). O mesmo pedido costuma chegar por reunião,
-Slack e Jira, e a mesma coisa não vira duas tarefas:
+Antes de abrir, leia as abertas (`brain_actions`) e compare pelo sentido: o Brain só recusa a que repete as palavras de
+outra, e «cotar» e «pedir orçamento» passam por ele. O mesmo pedido costuma chegar por reunião, Slack e Jira, e a mesma
+coisa não vira duas tarefas:
 
 - é a mesma: não abra; acrescente o que veio de novo na que existe (`brain_tasks.update`), com a fonte;
-- é outra: abra (`brain_tasks.open`). Se o Brain recusar por parecida demais e você julgou que é outra, diga isso na
-  chamada.
+- é outra: abra (`brain_tasks.open`). Se o Brain recusar por parecida demais e você julgou que é outra, repita a chamada
+  com os códigos das candidatas em `not_duplicate_of`;
+- você abriu uma repetida: desfazê-la é descartá-la, um ato do dono. Proponha (`unificar-acao`).
 
-No fim, `brain_tasks.dupes` sem título lista os pares abertos que ninguém julgou. Julgue cada par pelo sentido (o Brain
-só aponta palavras em comum):
+No fim, `brain_review.queue` com `kind` `dupe` lista os pares abertos que ninguém julgou. Julgue cada par pelo sentido (o
+Brain só aponta palavras em comum):
 
 - não são a mesma: `brain_tasks.not_dup` (o motivo é opcional);
 - uma já cobre a outra, ou as duas têm pedaços: `brain_review.propose`, dizendo qual sai, qual fica e por quê (fica a
@@ -117,11 +122,11 @@ dono na conversa, só proponha.
 
 Ao extrair dores, ineficiências ou ideias de melhoria:
 
-- **Oportunidade:** `brain_portfolio.opportunities_add`, com a área, o problema, a sugestão, a proveniência e a fonte. O
-  Brain avisa de uma parecida: se é a mesma ideia, some a evidência (`brain_portfolio.opportunities_evidence`); se é
-  nova, diga isso na chamada. Você só cria no estágio `ideia`: nunca mova o estágio, nunca grave um ICE como firme
+- **Oportunidade:** leia antes as que existem (`opportunities`), as em espera também: o Brain não avisa de uma parecida.
+  Se é a mesma ideia, some a evidência (`brain_opportunities.evidence`); se é nova, `brain_opportunities.add`, com a área, o
+  problema, a sugestão, a proveniência e a fonte. Você só cria no estágio `ideia`: nunca mova o estágio, nunca grave um ICE como firme
   (sugerir é a triagem do prompt `opportunity`) e nunca promova.
-- **Processo citado e sem ficha:** confira com `brain_search` e cadastre com `brain_portfolio.processes_add`, só com o
+- **Processo citado e sem ficha:** confira com `brain_search` e cadastre com `brain_processes.add`, só com o
   que o texto afirma. Recorrência, duração e responsável que não constam ficam vazios: lacuna é informação.
 - A área precisa existir. Se não existe, pergunte ao dono; não a invente.
 - Um link do Drive sobre uma oportunidade (um documento, uma planilha, uma apresentação citados): `brain_portfolio.link`,

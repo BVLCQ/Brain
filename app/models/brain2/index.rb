@@ -136,14 +136,13 @@ module Brain2
       # Brain 2 read it), and so does a second one after the trailing semicolons — Brain 2 read `SELECT` only; here a leading `WITH` reads like any other SELECT (the task's reading), its main verb judged
       # where sqlite's grammar puts the query: the word after the CTE bodies' closing paren, so `WITH c AS (SELECT 1)
       # REPLACE INTO actions` is refused and not a parse error. A statement naming a secret-bearing table is refused
-      # in the same breath (ADR-0004 item 3), the verb and the name judged on the cleaned copy noise_free makes. The
+      # too, in words of its own (ADR-0004 item 3), the verb and the name judged on the cleaned copy noise_free makes. The
       # wrapper keeps the statement on lines of its own, so a trailing comment in it cannot swallow the wrapping `)` and
       # the LIMIT.
       def query_sql(stmt)
         stmt = stmt.strip.rstrip(";")
-        if stmt.include?(";") || stmt.match?(FORBIDDEN) || names_a_secret_table?(stmt)
-          raise Brain::Error::Usage.new(I18n.t("mcp.read_tools.query.sql_refused"), field: "sql")
-        end
+        raise Brain::Error::Usage.new(I18n.t("mcp.read_tools.query.sql_refused"), field: "sql") if stmt.include?(";") || stmt.match?(FORBIDDEN)
+        raise Brain::Error::Usage.new(I18n.t("mcp.read_tools.query.sql_secret"), field: "sql") if names_a_secret_table?(stmt)
         raise Brain::Error::Usage.new(I18n.t("mcp.read_tools.query.sql_refused"), field: "sql") unless main_verb(noise_free(stmt))
 
         select_rows("SELECT * FROM (\n#{stmt}\n) LIMIT #{ROW_LIMIT}")

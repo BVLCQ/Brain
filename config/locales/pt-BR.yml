@@ -1560,7 +1560,8 @@ pt-BR:
     again:
       proposed: "Nada foi criado: o dono encerrou %{dropped} (%{title}). %{proposal} pede a ele que ela volte, em Revisão; se ele aceitar, repita este comando."
     duplicates:
-      suspected: "possível tarefa duplicada — nada gravado: %{candidates}. Se for a mesma, não crie: acrescente à existente; se for outra, repita informando as candidatas julgadas"
+      suspected: "possível tarefa duplicada — nada gravado: %{candidates}. Se for a mesma, não crie: acrescente à existente; se for outra, repita com os códigos das candidatas em not_duplicate_of"
+      suspected_on_page: "possível tarefa duplicada — nada gravado: %{candidates}. Se for a mesma, não crie: acrescente à existente; se for outra, mude o título para dizer o que a distingue"
       judged_on_open: "julgada diferente ao abrir"
       merged_reason: "unificada em %{code}"
       merge_proposed: "Unificar %{code} em %{into}"
@@ -4484,7 +4485,7 @@ pt-BR:
       actions:
         merge: "Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono, e nunca une as que o dono disse que são duas."
         not_dup: "Julga duas tarefas diferentes: o par sai da varredura de duplicadas. O motivo é opcional."
-        open: "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason)."
+        open: "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. Um dia sem ano (20/10) é deste ano. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason)."
         update: "Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro. A data de um agente sozinho é uma sugestão e pede o motivo (due_reason): nunca troca nem tira o prazo firme do dono, e espera ao lado dele como proposta (due_proposals na resposta), que o dono aceita ou rejeita."
         close: "Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte, que nomeia na chamada (signal: card em Concluído, PR mesclado ou commit, reunião que aconteceu), nunca uma tarefa em Observando, nem uma que o dono reabriu ou não quis fechar (essa ele propõe). O fechamento rico liga os documentos e registra a conquista (win, impact), ou atualiza a da tarefa."
         reopen: "Reabre uma tarefa concluída ou descartada; o motivo é opcional. Só o dono, ou o agente repassando as palavras dele."
@@ -4547,7 +4548,7 @@ pt-BR:
         report: "Diz como foi a leitura de uma fonte (source_key): novidades, sem_novidade (a janela não trouxe nada: não é falha) ou falhou, com o erro. Uma leitura boa limpa as falhas; duas falhas seguidas vão para a Saúde."
         repos_fetch: "Busca os commits novos dos repositórios em Repositórios (só fetch: nunca mescla nem envia), guarda um snapshot de cada repositório com novidades e diz como foi cada um. Os commits novos da branch padrão que citam o código de uma tarefa ou de um entregável viram sinal forte: Brain fecha a tarefa ou marca o entregável feito, com Desfazer em O que o agente fez sozinho. Rode antes do dump; precisa da extensão git_repos ligada."
       events:
-        undo: "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz. Desfazer a criação de um objetivo ou projeto é recusado, com os códigos, quando algo mudou dentro dele depois. Uma remoção de objetivo ou projeto gravada por uma versão antiga, cujo evento só dá os códigos do que havia dentro, devolve só ele: avise o dono antes. O que o dono fez, ou desfez, um agente sozinho não desfaz: ele propõe ou pergunta."
+        undo: "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz. Desfazer a criação de um objetivo ou projeto é recusado, com os códigos, quando algo mudou dentro dele depois. Uma remoção de objetivo ou projeto gravada por uma versão antiga, cujo evento só dá os códigos do que havia dentro, devolve só ele: avise o dono antes. O que o dono fez, ou desfez, um agente sozinho não desfaz: ele propõe ou pergunta. Nem a tarefa ou a oportunidade que ele mesmo abriu, porque desfazer é descartar, que é do dono: proponha. O event_id é o id da tabela events, que brain_query lê."
       health:
         checks: "Lista as checagens de Saúde: nível, causa em palavras simples e o conserto de cada uma."
         recheck: "Refaz agora todas as checagens de Saúde e responde com elas, como health.checks. Só olha: não conserta nada."
@@ -4663,6 +4664,7 @@ pt-BR:
       query:
         event_only: "entidade sem tabela própria — último evento"
         sql_refused: "Uma instrução SELECT (ou WITH) apenas, sem ; extra — a leitura é somente-leitura."
+        sql_secret: "Esta tabela guarda segredos (chaves, tokens, celulares) e não se lê por aqui, por nenhuma consulta."
         sql_heavy: "Tempo ou memória esgotados: a consulta passou do limite (a leitura é somente-leitura)."
         sql_failed: "A consulta não rodou: %{message}"
         value_cut: "valor maior que 8 MB cortado"

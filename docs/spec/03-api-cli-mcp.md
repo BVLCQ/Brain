@@ -111,7 +111,7 @@ Error. HTTP status 4xx, and the CLI exit code follows `error.code`:
 |---|---|---|---|---|
 | `usage` | 400 | malformed input, or a derived field sent as input | `field` | 1 |
 | `ambiguous` | 409 | several people or records match; ask the owner | `candidates`, and `candidates_total` when not all are listed | 2 |
-| `duplicate_suspected` | 409 | a similar open task exists | `candidates`; resend with `not_duplicate_of` after judging | 2 |
+| `duplicate_suspected` | 409 | a similar open task exists | `candidates`; resend with their codes in `not_duplicate_of` after judging (a param of `actions.open` since P4-15) | 2 |
 | `not_found` | 404 | "não consta" | — | 3 |
 | `validation` | 422 | the model refused, with Brain 2's PT-BR message | `field` | 4 |
 | `forbidden_presence` | 403 | this token may not do this (for example Auto-sync relaying an approval) | `limit`, when a switch of Limites dos agentes refused a relayed yes: final for that act | 4 |
@@ -311,7 +311,7 @@ A code the CLI does not know (a newer Brain's) exits 1.
 
 | Tool | Actions (examples) |
 |---|---|
-| `brain_tasks` | `list`, `show`, `open`, `update`, `close`, `reopen`, `drop`, `park`, `confirm_due`, `dupes`, `merge`, `not_dup` |
+| `brain_tasks` | `list`, `show`, `open`, `update`, `close`, `reopen`, `drop`, `park`, `confirm_due`, `merge`, `not_dup`; the pairs nobody judged are `brain_review.queue`'s, with `kind` `dupe` |
 | `brain_records` | decisions (`add`, `supersede`), wins (`record`, `revise`), narratives (`write`, with `kind` `brief`, `week` or `recap`, the last two while `reports` is on; P3-10, P7-02b) |
 | `brain_people` | `resolve`, `add`, `update`, `alias`, `merge` |
 | `brain_planning` | `add_goal`, `revise_goal`, `close_goal`, `remove_goal`, the same four for a project (`*_project`), `add_deliverable`, `revise_deliverable`, `set_deliverable`, `declare_progress`, `retract_progress` (P3-09, [ADR-0014](../adr/0014-the-readings-of-planejamento-writes.md) item 2); `tree` (below), `export_goal` |
@@ -420,7 +420,8 @@ class alone, as every command's is (`config/initializers/refusals_out_of_the_log
   token the actions it holds the scope for (`read` for a read, `write` for a change, never implied), minus those its
   voice is refused outright by the command's class: an agent without `relay` sees no door or approval, an Auto-sync run no
   owner act. A write that waits on evidence or a decider's yes is shown, and the model judges it; so is an agent's owner act,
-  whose `presence` says it waits on the owner.
+  whose `presence` says it waits on the owner. A `relay` token speaks as both, so it is shown what either may do: with his
+  words it relays, and without them it is the agent, which alone proposes, asks and applies an answer (P4-15).
   `quote` is in the schema only for a `relay` token, on a group that writes. A group with nothing to show is not
   listed. A call to an action the token does not see is still dispatched, so the command layer refuses it exactly as
   the JSON face does (`forbidden_presence`, `gate_required`).

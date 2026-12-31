@@ -71,6 +71,7 @@ Q-148 came up building the switch from Brain 2 (P9-03a), is the owner's, and blo
 Q-149 (does the edge of a field get darker) came up in the accessibility review (P10-02a) and was answered on 2026-12-31 (under "Answered").
 Q-151 (how is a file brought without typing its path) came up in the walk of the day (P10-02b) and was answered on 2026-12-31 (under "Answered").
 Q-152 came up measuring Brain at scale (P10-04a), is the owner's, and blocks no row: it decides whether a very long list is shown whole.
+Q-153 came up in the run of a real agent (P4-15), is the owner's, and blocks no row: it decides which words of his, brought by an agent, open a gate.
 On 2026-12-28 the owner was also shown what these built, to say only what he wanted changed, and he changed nothing: Q-44, Q-47,
 Q-48, Q-52, Q-59, Q-62, Q-65, Q-66, Q-73, Q-74, Q-75, Q-78, Q-91, Q-93, Q-99, Q-103, Q-105, Q-110, Q-113, Q-115 and Q-121.
 Each says so in its entry, and stands as built. The ones he was not shown (Q-33, Q-42, Q-43, Q-45, Q-46, Q-49 to Q-51, Q-53 to Q-58, Q-60,
@@ -1698,3 +1699,18 @@ The server makes each page in less than half a second even then; the agent's lis
 
 **Recommendation: B.** **Default until the owner answers: A**, since each of these pages shows today what he approved. If B, C or D: a row of its own, with the same limit in
 what an agent asks (`brain_decisions`, `brain_actions` with the closed ones), which would say how many it left out.
+
+### Q-153 When an agent brings your yes, which words count? (2026-12-31)
+
+Where Brain asks for your yes to one thing (accepting a proposal, opening a door), an agent may bring it only as your whole answer, and only `ok` or `aprovo` pass, as in Brain 2.
+In the run of P4-15 the answer "ok, pode fechar a das receitas" was refused, and the agent had to ask again for one of the two words. An act with no gate, such as closing a task,
+takes any words of yours.
+
+| Option | Trade-off |
+|---|---|
+| **A** Only `ok` or `aprovo`, alone | nobody reads a yes into a sentence; you sometimes answer twice ← **recommended** |
+| **B** An answer that starts with one of them | talks as people do; "ok, mas espere até sexta" would open the gate |
+| **C** Also `sim`, `pode` and `confirmo`, each alone | fewer second askings, and still no sentence is read |
+| **D** Any words, as the agent understands them | never asked twice; the agent decides what you meant, which is what the gate is there to stop |
+
+**Recommendation: A.** **Default until the owner answers: A, as built.** C is one line in `Approval::WORDS` and its tests.

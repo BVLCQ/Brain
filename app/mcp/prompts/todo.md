@@ -8,13 +8,14 @@ argument: "O que o dono disse que precisa fazer, ou o código de uma tarefa sem 
 
 Isto é `declarado`: o dono disse. Não passa pelos Documentos.
 
-0. **Olhe as que já existem antes de abrir.** `brain_tasks.dupes`, com o título (e o projeto, as pessoas e o link, se
-   houver), lista as tarefas abertas e as fechadas há até 30 dias que se parecem. Julgue pelo sentido, não pela palavra:
+0. **Olhe as que já existem antes de abrir.** `brain_actions` lista as abertas e, com `include_closed`, as fechadas
+   também. Julgue pelo sentido, não pela palavra:
    - **é a mesma:** não abra. Diga ao dono qual é e acrescente nela o que veio de novo (`brain_tasks.update`);
    - **já foi feita** (fechada há pouco): avise, e só abra se o dono disser que é outra rodada;
-   - **é outra:** abra. Se o Brain recusar por parecida demais, diga na chamada que você julgou que é outra.
+   - **é outra:** abra. Se o Brain recusar por parecida demais, repita a chamada com os códigos das candidatas em
+     `not_duplicate_of`.
 1. O prazo: o Brain lê "quarta", "amanhã" ou "15/10" como o dono escreveu (`brain_forms.preview` mostra o que ele
-   entendeu). O prazo que o dono disse é firme, com o `quote` dele: sem `quote`, toda data é
+   entendeu). Um dia sem ano é deste ano: se, em dezembro, ele fala de janeiro, mande o ano («15/01/2027»). O prazo que o dono disse é firme, com o `quote` dele: sem `quote`, toda data é
    sugestão sua. Ele não disse: siga **Sugerir prazo**, abaixo; não deixe a tarefa sem data se houver base.
 2. Resolva as pessoas citadas com `brain_people.resolve`. Ambíguo: pergunte (sem o dono na conversa,
    `brain_review.ask`). Não consta: ofereça `brain_people.add`.
@@ -42,7 +43,7 @@ A base, da mais forte à mais fraca (diga em uma frase qual você usou):
 4. **A prioridade e a idade:** `alta` pede uma data curta; `baixa` sem âncora pode ficar sem sugestão.
 
 As regras: a data é hoje ou depois, de preferência num dia útil; nunca invente uma âncora; **sem base nenhuma, não
-sugira** ("não consta", e a tarefa fica sem prazo, com o motivo). `watching` não leva prazo.
+sugira** ("não consta": a tarefa fica sem prazo, e você diz o porquê ao dono). `watching` não leva prazo.
 
 A sugestão é sempre sua, nunca do dono: quando é o dono que abre a tarefa sem dizer prazo, abra-a como ele disse e, em
 seguida, grave a sugestão como sua (`brain_tasks.update` com `due` e o porquê em `due_reason`, sem `quote`). Depois o

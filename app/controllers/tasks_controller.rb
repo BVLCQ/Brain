@@ -28,8 +28,11 @@ class TasksController < ApplicationController
   # Why an agent suggests the date it gives (G-09): the owner's own date is firm and has none, so no form shows it.
   DUE_REASON = { due_reason: { type: :string, max: 1_000, input: :none } }.freeze
 
+  # The candidates of a refusal (`duplicate_suspected`) that the caller judged to be other tasks (G-08), by their codes.
+  JUDGED = { not_duplicate_of: { type: :strings, code: true, max_items: 50, input: :none } }.freeze
+
   command "actions.open", on: :create, kind: :fact, phone: FIELDS.keys, owner_word: :guarded, scope: :task, ui: true, inverse: "events.undo",
-    params: FIELDS.merge(DUE_REASON, Brain::Commands::Declaration::PROVENANCE),
+    params: FIELDS.merge(DUE_REASON, JUDGED, Brain::Commands::Declaration::PROVENANCE),
     example: { title: "Ligar para a farinheira", list: "mine", due: "sex", effort: "30m", project: "PROJ-91", priority: "alta",
       source: "conversa de 14/12" }
   command "actions.update", on: :update, kind: :fact, phone: %i[ title list due ], owner_word: :guarded, scope: :task, ui: true, inverse: "events.undo",
@@ -149,7 +152,7 @@ class TasksController < ApplicationController
 
       { title: given[:title], list: given[:list].presence, owner: given[:owner].presence, due_on: given[:due].presence, due_reason: given[:due_reason].presence,
         effort: given[:effort].presence, project: given[:project].presence, deliverable: given[:deliverable].presence, priority: given[:priority].presence || "normal",
-        people: given[:people] || [], blocked_by: given[:blocked] || [], link: given[:link].presence }.compact_blank.merge(title: given[:title].to_s)
+        people: given[:people] || [], blocked_by: given[:blocked] || [], link: given[:link].presence, not_duplicate_of: given[:not_duplicate_of] || [] }.compact_blank.merge(title: given[:title].to_s)
     end
 
     # An edit says only what changed: a key it does not send stays, and one it sends blank clears (U11).

@@ -22,7 +22,7 @@ Criar, renomear, unir, fechar ou reabrir um goal ou um projeto (as ações de go
 
 1. Mostre ao dono o que muda, antes e depois.
 2. Uma frase: por quê, com a evidência.
-3. Espere o "ok", o "aprovo" ou um equivalente. Silêncio é não.
+3. Espere o "ok" ou o "aprovo". Silêncio é não.
 4. Com a resposta literal dele, chame a ação com o `quote` e o motivo.
 
 Não reapresente uma proposta recusada sem evidência nova. Numa rodada automática, nunca mude a árvore: proponha com

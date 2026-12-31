@@ -73,10 +73,15 @@ module Brain
           body
         end
 
+        # A refusal is written with a full stop or without one, and another sentence follows it here.
+        def sentence(message)
+          message.to_s.match?(/[.!?…]["”»)]*\s*\z/) ? message.to_s.strip : "#{message.to_s.strip}."
+        end
+
         # The fact's refusal, in its own code, with the fact it was and the field inside it.
         def refusal(error, entry, index)
           field = [ "facts/#{index}", error["field"].presence ].compact.join("/")
-          message = I18n.t("brain.errors.fact_refused", position: index + 1, command: entry&.name || "?", message: error["message"])
+          message = I18n.t("brain.errors.fact_refused", position: index + 1, command: entry&.name || "?", message: sentence(error["message"]))
           details = error.except("code", "message", "field").symbolize_keys
 
           Brain::Error::CODES.fetch(error["code"].to_s, Brain::Error::Validation).new(message, **details, field:)

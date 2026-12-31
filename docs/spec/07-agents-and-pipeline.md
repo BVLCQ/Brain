@@ -32,8 +32,8 @@ This is the prompt `dump`, one pass per original in the inbox:
    - Resolve every person with `brain_people.resolve`.
    - An ambiguous identity becomes a question of kind `identidade`, never a guess.
    - A new person is added with aliases.
-4. Before opening a task, check `brain_tasks.dupes`. The model refuses a near-duplicate unless the candidates were
-   judged.
+4. Before opening a task, read the open ones (`brain_actions`) and judge by the sense. The model refuses a near-duplicate
+   by its words, unless the candidates were judged (`not_duplicate_of`); one said in other words passes.
 5. `brain_inbox.artifact_write`, together with the facts, in one call per original: `facts` lists each fact as a
    catalog command with its params, run as that command in the artifact's transaction (ADR-0018 item 7).
 6. The original is marked processed. It cannot be marked processed without an artifact, unless the agent discards

@@ -164,7 +164,7 @@ Mostra uma exportação: se está no Drive, se espera, os avisos e o texto exato
 
 ### `brain_events.undo`
 
-Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz. Desfazer a criação de um objetivo ou projeto é recusado, com os códigos, quando algo mudou dentro dele depois. Uma remoção de objetivo ou projeto gravada por uma versão antiga, cujo evento só dá os códigos do que havia dentro, devolve só ele: avise o dono antes. O que o dono fez, ou desfez, um agente sozinho não desfaz: ele propõe ou pergunta.
+Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz. Desfazer a criação de um objetivo ou projeto é recusado, com os códigos, quando algo mudou dentro dele depois. Uma remoção de objetivo ou projeto gravada por uma versão antiga, cujo evento só dá os códigos do que havia dentro, devolve só ele: avise o dono antes. O que o dono fez, ou desfez, um agente sozinho não desfaz: ele propõe ou pergunta. Nem a tarefa ou a oportunidade que ele mesmo abriu, porque desfazer é descartar, que é do dono: proponha. O event_id é o id da tabela events, que brain_query lê.
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
@@ -1200,11 +1200,11 @@ Julga duas tarefas diferentes: o par sai da varredura de duplicadas. O motivo é
 
 ### `brain_tasks.open`
 
-Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason).
+Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. Um dia sem ano (20/10) é deste ano. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason).
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
-- Parâmetros: `title` (texto, obrigatório), `list` (mine | waiting | watching), `owner` (texto), `due` (texto), `effort` (texto), `project` (texto), `priority` (normal | alta | baixa), `deliverable` (texto), `people` (lista), `blocked` (lista), `link` (texto), `due_reason` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+- Parâmetros: `title` (texto, obrigatório), `list` (mine | waiting | watching), `owner` (texto), `due` (texto), `effort` (texto), `project` (texto), `priority` (normal | alta | baixa), `deliverable` (texto), `people` (lista), `blocked` (lista), `link` (texto), `due_reason` (texto), `not_duplicate_of` (lista), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_tasks.park`
 
