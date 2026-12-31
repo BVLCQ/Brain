@@ -4,6 +4,7 @@ require_relative "support/axe_assertions"
 require_relative "support/failure_trace"
 require_relative "support/stale_inspector"
 require_relative "support/trusted_types"
+require_relative "support/unflushed_disk"
 
 # Chrome rejects Storage.clearDataForOrigin with the "*" origin, which Capybara 3.40's
 # ChromeDriver#reset! sends after every system test (teamcapybara/capybara#2865).
@@ -29,6 +30,8 @@ end
 Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetWithoutWildcardOrigin)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
+  include UnflushedDisk::Case
+
   DESKTOP = [ 1440, 900 ].freeze
   MOBILE = [ 390, 844 ].freeze
   # An iPad in landscape: keys on, since its Safari sends a Macintosh user agent, and a board that still scrolls sideways.
