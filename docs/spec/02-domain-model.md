@@ -68,6 +68,7 @@ Rules:
 - An agent fact without a `source` is refused. These are Brain 2's 12 source-required types, mapped to models.
 - An owner declaration is `prov: declarado`.
 - Provenance shows as a chip on every record (`[doc]`, `[observado]`…).
+- Tasks, decisions and questions are indexed by `source`: a document's page and the list of documents ask what came out of each by its code, and an agent that opens a task, whether one of that source was closed or dropped (P10-04).
 
 ## 3. History: `Event` and `Eventable`
 

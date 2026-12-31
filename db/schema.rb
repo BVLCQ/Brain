@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_045500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_043500) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -191,6 +191,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_045500) do
     t.index ["code"], name: "index_decisions_on_code", unique: true
     t.index ["decided_on"], name: "index_decisions_on_decided_on"
     t.index ["project_id"], name: "index_decisions_on_project_id"
+    t.index ["source"], name: "index_decisions_on_source"
     t.index ["superseded_by_id"], name: "index_decisions_on_superseded_by_id"
     t.check_constraint "superseded_by_id <> id", name: "decisions_not_superseded_by_self"
   end
@@ -744,6 +745,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_045500) do
     t.datetime "updated_at", null: false
     t.index ["code"], name: "index_questions_on_code", unique: true
     t.index ["dedupe_key"], name: "index_questions_open_on_dedupe_key", unique: true, where: "status = 'aberta'"
+    t.index ["source"], name: "index_questions_on_source"
     t.index ["status"], name: "index_questions_on_status"
   end
 
@@ -864,6 +866,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_045500) do
     t.index ["duplicate_of_id"], name: "index_tasks_on_duplicate_of_id"
     t.index ["owner_id"], name: "index_tasks_on_owner_id"
     t.index ["project_id"], name: "index_tasks_on_project_id"
+    t.index ["source", "status"], name: "index_tasks_on_source_and_status"
     t.index ["status", "list"], name: "index_tasks_on_status_and_list"
   end
 
