@@ -12,6 +12,10 @@ require "test_helper"
 # gate as it acts, with the plan shown on the page: it opens no dialog, so it is no opener. Not read here: a submit keyed
 # through `hotkey_options` inside a `form_with` (Revisão's answer and accept forms), and a ticket that is conditional
 # (`if plan`): where it is absent the dialog opens on the same letter, which is Revisão's own question, not this one's.
+#
+# ⌘↵ cannot be kept apart like that: it sends the forms that open gates and it is a gate's too. So no key approves a dialog before it could
+# be read (dialog_controller), but a form's own dialog, which asks for nothing yet. Here: every dialog of the server's is that one,
+# and only the forms' says it is a form's. GateKeysTest presses them in a browser.
 class GateOpenersTest < ActiveSupport::TestCase
   CALL = /hotkey_(button|link)_to\b(.*?)%>/m
   KEY = /\bkey:\s*["']?([a-z])\b/
@@ -27,6 +31,24 @@ class GateOpenersTest < ActiveSupport::TestCase
 
     clashes = openers.select { |_, _, _, key, accept| key == accept }
     assert_empty clashes.map { |path, line, command, key| "#{path}:#{line} opens #{command} on #{key}, the gate's own Aceitar" }
+  end
+
+  test "lets no key approve a dialog before it could be read, ⌘↵ included, but a form's" do
+    dialog = Rails.root.join("app/views/application/_dialog.html.erb").read
+    %w[ click->dialog#hold:capture turbo:morph-element->dialog#drawn keydown.meta+enter->dialog#submit ].each { assert_includes dialog, it }
+
+    all = Dir[Rails.root.join("{app,extensions/*/app}/views/**/*.erb")].to_h { [ it.delete_prefix("#{Rails.root}/"), File.read(it) ] }
+    assert_equal %w[ app/views/forms/_dialog.html.erb ], all.select { |_, text| text.include?("dialog_form_value: true") }.keys
+    assert_equal %w[ app/views/application/_dialog.html.erb ], all.select { |_, text| text.include?("click->dialog#") }.keys
+
+    drawn = all.select { |_, text| text.include?('layout: "application/dialog"') }
+    assert_operator drawn.size, :>, 8
+    own = drawn.select { |_, text| text[/layout: "application\/dialog".*?\bdo\b/m].match?(/\b(action|controller):/) }
+    assert_equal %w[ app/views/gates/_dialog.html.erb ], own.keys, "a dialog with actions of its own loses the wait; the gate's is the styleguide's alone"
+
+    with_dialog = all.select { |_, text| text.match?(/<dialog\b|tag\.dialog\b/) }.keys
+    assert_equal %w[ app/views/application/_dialog.html.erb app/views/layouts/shell/_ask.html.erb app/views/layouts/shell/_cheatsheet.html.erb
+      app/views/layouts/shell/_jump.html.erb app/views/styleguides/sections/_dialogo.html.erb ], with_dialog.sort, "a new kind of dialog: does it approve anything?"
   end
 
   private

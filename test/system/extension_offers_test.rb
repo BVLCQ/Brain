@@ -168,7 +168,10 @@ class ExtensionOffersSystemTest < ApplicationSystemTestCase
     2.times do |time|
       find_field(FIELD).then { |field| field.set("") && field.send_keys(folder.to_s, :enter) }
       assert_selector "dialog#extension-offer[open]"
-      next press(:control, :enter) if time == 1
+      if time == 1
+        until_read
+        next press(:control, :enter)
+      end
 
       press(:escape)
       assert_no_selector "dialog[open]"
@@ -188,6 +191,7 @@ class ExtensionOffersSystemTest < ApplicationSystemTestCase
     within("article[data-extension=pedidos_demo]") { click_on "Ler de novo a pasta de “Demo pedidos_demo”, para atualizar" }
     find_field("Exportar os registros antes, em página HTML e em Markdown", checked: true).send_keys(:space)
     assert_unchecked_field "Exportar os registros antes, em página HTML e em Markdown"
+    until_read
     press(:control, :enter)
     assert_selector "#toasts", text: "“Demo pedidos_demo” atualizada. Ela continua ligada."
     assert_equal [ "1.1.0", 0 ], [ Extension.find_by!(name: "pedidos_demo").version, Export.count ]

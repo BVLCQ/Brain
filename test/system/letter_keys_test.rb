@@ -58,6 +58,7 @@ class LetterKeysSystemTest < ApplicationSystemTestCase
       assert_no_text "Esta página não tem teclas próprias."
       assert_text "↓ / ↑"
       assert_no_text "j / k"
+      assert_text "andar na lista não tem botão", count: 1
     end
     send_keys :escape
     assert_no_selector "dialog[open]"
@@ -113,6 +114,7 @@ class LetterKeysSystemTest < ApplicationSystemTestCase
     assert_selector "body[data-letter-keys=off]"
     assert_no_selector "dialog#gate-dialog [data-command=gate-submit] kbd"
     assert_empty keycaps & [ "a" ]
+    until_read
     hear
     send_keys "a"
     assert_empty evaluate_script("window.heard")
@@ -128,6 +130,30 @@ class LetterKeysSystemTest < ApplicationSystemTestCase
     focus_title
     send_keys "2"
     assert_selector "h1", text: "Tarefas"
+  end
+
+  test "gives a part that stays through the refresh its keys back, and takes them, with what he typed in it" do
+    letters_off
+    visit "/configuracao/planejamento"
+    choose "Fazer à mão"
+    fill_in "Título do objetivo", with: "Encomendas para festas"
+    focus_title
+    keys = -> { evaluate_script("[...document.querySelectorAll('#setup-ways input, #setup-tree-add, [data-command=setup-tree]')].map((it) => it.getAttribute('aria-keyshortcuts'))") }
+    assert_equal [ nil ] * 5, keys.call
+
+    until_refreshed { letters_on }
+    assert_equal %w[ d s f n c ].sort, keys.call.compact.sort
+    assert_equal "Encomendas para festas", find_field("Título do objetivo").value
+    before = all("[data-field=title]").size
+    send_keys "n"
+    assert_selector "[data-field=title]", count: before + 3 # a goal, its project and its deliverable, once
+    focus_title
+    send_keys "d"
+    assert_selector "#setup-ways input:checked[id^=way-]", visible: :all
+    assert_no_selector "#way-mao:checked", visible: :all
+
+    until_refreshed { letters_off }
+    assert_equal [ nil ] * 5, keys.call
   end
 
   %w[ light dark ].each do |scheme|

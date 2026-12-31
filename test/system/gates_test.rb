@@ -51,6 +51,7 @@ class GatesTest < ApplicationSystemTestCase
     press "m"
     field = find_field("Digite ok para confirmar")
     field.fill_in with: "OK"
+    until_read
     field.send_keys [ :control, :enter ]
 
     within("dialog#gate-dialog[open]") { assert_selector "[data-gate-error=typed]", text: "digite ok para confirmar. Nada mudou." }
@@ -59,6 +60,7 @@ class GatesTest < ApplicationSystemTestCase
     field = find_field("Digite ok para confirmar")
     assert_equal "", field.value
     field.fill_in with: "ok"
+    until_read
     field.send_keys [ :control, :enter ]
 
     assert_selector "#toasts", text: "Modo desenvolvedor ligado"

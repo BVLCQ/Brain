@@ -115,6 +115,12 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     until_drawn("submit", &press)
   end
 
+  # A gate takes no key until it could be read (dialog_controller, keyboard.md §1): a test that approves with one waits as he does.
+  def until_read
+    assert_selector page.document, "dialog[open][data-dialog-read]"
+    assert_no_selector page.document, "dialog[open][data-controller~=dialog]:not([data-dialog-read], [data-dialog-form-value])"
+  end
+
   # Another's write, waited for until the refresh it sends is drawn on this page. One heard before it is drawn first, or its
   # visit would drop this one's (failure_trace.js).
   def until_refreshed(&write)

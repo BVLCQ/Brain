@@ -96,9 +96,11 @@ class ProcessesWritesTest < ApplicationSystemTestCase
     within("dialog#gate-dialog[open]") do
       assert_selector "textarea[required]", count: 1 # the browser refuses an empty reason itself
       fill_in "Motivo (obrigatório)", with: "   "
+      until_read
       press [ :control, :enter ]
       assert_selector "[data-gate-error='reason']", text: /motivo/
       fill_in "Motivo (obrigatório)", with: "o forno novo chega antes"
+      until_read
       press [ :control, :enter ]
     end
 
@@ -117,6 +119,7 @@ class ProcessesWritesTest < ApplicationSystemTestCase
     press "x"
     within("dialog#gate-dialog[open]") do
       fill_in "Motivo (obrigatório)", with: "de novo"
+      until_read
       press [ :control, :enter ]
     end
     assert_selector "#toasts", text: "#{process.code} aposentado."

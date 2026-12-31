@@ -54,6 +54,7 @@ class SetupPlanTest < ApplicationSystemTestCase
       assert_selector "[data-gate-preview]", text: "1 objetivo, 2 projetos, 2 entregáveis"
       assert_no_axe_violations
       fill_in "Motivo (obrigatório)", with: "o plano do ano"
+      until_read
       press :control, :enter
     end
 

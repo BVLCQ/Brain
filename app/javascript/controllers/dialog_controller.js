@@ -10,14 +10,48 @@ import { keyboardOff } from "helpers/keyboard_helpers"
 // whose list would open with it. Left alone, the browser picks the ✕, where ↵ throws the form away. The ↵ that opened it, held or
 // pressed again, sends nothing: in a field it counts once he has done anything else there. A gate opens on no field, and never
 // on the button that approves. One that comes back refused opens on what is wrong.
+//
+// Every dialog but a form's is a gate: it asks for a yes to what it shows. No key gives that yes until the dialog has been drawn for a
+// second (READING), whatever the key: ⌘↵, a gate's `a`, ↵ or Space on the button, ↵ in its field. ⌘↵ sends the form that opened it, so the
+// second of two quick presses would approve what nobody read (keyboard.md §1). A second is more than a double press takes, and
+// little for who reads. One too early does nothing, and he presses again; one still held never counts (pressOnceWhileHeld). The
+// mouse, which has to find the button, does not wait.
+const READING = 1000
+
 export default class extends Controller {
   static targets = [ "dismiss", "submit" ]
+  static values = { form: Boolean }
 
   connect() {
+    this.drawn()
     if (this.element.open) return
 
     this.element.showModal()
     if (!keyboardOff()) startingField(this.element)?.focus()
+  }
+
+  disconnect() {
+    this.#stopReading()
+  }
+
+  // Drawn now, or again with something else in it. The second counts from the paint, which waits until the page is in sight.
+  drawn() {
+    this.#stopReading()
+    if (this.formValue) return
+
+    this.element.removeAttribute("data-dialog-read")
+    this.painting = requestAnimationFrame(() => {
+      this.reading = setTimeout(() => this.element.setAttribute("data-dialog-read", ""), READING)
+    })
+  }
+
+  // Every key's yes ends as a click of the button, which only the mouse and the finger count (`detail`).
+  hold(event) {
+    if (this.formValue || event.detail > 0 || this.element.hasAttribute("data-dialog-read")) return
+    if (event.target.closest("button, input")?.type !== "submit") return
+
+    event.preventDefault()
+    event.stopImmediatePropagation()
   }
 
   cancel(event) {
@@ -40,5 +74,10 @@ export default class extends Controller {
 
   close() {
     this.element.close()
+  }
+
+  #stopReading() {
+    cancelAnimationFrame(this.painting)
+    clearTimeout(this.reading)
   }
 }

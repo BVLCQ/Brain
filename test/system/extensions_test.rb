@@ -65,6 +65,7 @@ class ExtensionsTest < ApplicationSystemTestCase
     assert_selector "dialog#extension-activation[open]"
     find("#consent-batch_board").send_keys(:space)
     assert_selector "#consent-batch_board:checked:focus"
+    until_read
     press :control, :enter
 
     assert_selector "#toasts", text: "Fornadas ligada"
@@ -105,6 +106,7 @@ class ExtensionsTest < ApplicationSystemTestCase
       press "v"
       assert_text "Outro texto."
       assert_no_axe_violations
+      until_read
       press :meta, :enter
     end
     assert_selector "#toasts", text: "Texto novo de Demo pedidos_demo aceito"
@@ -126,6 +128,7 @@ class ExtensionsTest < ApplicationSystemTestCase
       within("li[data-native=bloco_do_forno]") { click_on "Ver a rede" }
       within("dialog#extension-network[open]") { assert_text "o código dela pode se conectar sozinho a qualquer endereço" }
       assert_no_axe_violations
+      until_read
       press :control, :enter
       within("dialog#gate-dialog[open]") { assert_text "sai sem aparecer lá" }
       assert_no_axe_violations
@@ -150,16 +153,19 @@ class ExtensionsTest < ApplicationSystemTestCase
     end
     within("dialog#extension-network[open]") { PackageFixtures::HOSTS.each { assert_text it } }
     assert_no_axe_violations
+    until_read
     press :control, :enter
     within("dialog#gate-dialog[open]") do
       PackageFixtures::HOSTS.each { assert_text it }
       assert_no_axe_violations
       fill_in "Digite ok para confirmar", with: "ok"
+      until_read
       press :control, :enter
     end
 
     assert_selector "dialog#extension-network[open] [data-extension-network=allowed]"
     fill_in "Colar a chave", with: "chave-demo-pedidos-0001"
+    until_read
     press :control, :enter
     assert_selector "dialog#extension-network[open] [data-extension-key=set]"
     %w[ light dark ].each do |scheme|
@@ -171,8 +177,10 @@ class ExtensionsTest < ApplicationSystemTestCase
     assert_equal "", find_field("Colar a chave").value
 
     find("dialog#extension-network h2").click
+    until_read
     press "x"
     assert_selector "dialog#extension-network[open] [data-extension-key=missing]"
+    until_read
     press "f"
     assert_selector "dialog#extension-network[open] [data-extension-network=asked]"
     press :escape

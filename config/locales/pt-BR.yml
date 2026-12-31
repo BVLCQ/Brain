@@ -3639,12 +3639,13 @@ pt-BR:
         list_keys:
           title: "Teclas sem botão, com o motivo"
           keys:
-            - key: "↓ / ↑"
-              action: "próximo / anterior item"
-              why: "andar na lista não tem botão; o item escolhido fica marcado"
             - key: "j / k"
               action: "próximo / anterior item"
-              why: "o mesmo que ↓ / ↑"
+              why: "andar na lista não tem botão; o item escolhido fica marcado"
+            - key: "↓ / ↑"
+              action: "próximo / anterior item"
+              why: "o mesmo que j / k"
+              why_alone: "andar na lista não tem botão; o item escolhido fica marcado"
             - key: "← / →"
               action: "coluna anterior / próxima"
               why: "nos quadros, o mesmo que clicar na coluna"

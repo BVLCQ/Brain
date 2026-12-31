@@ -21,6 +21,8 @@ import { pageUnderWay } from "helpers/turbo_helpers"
 // the tab is shown or this controller, loaded late, is here, and is told to refresh if there is a newer one (OwnerPagesChannel). That refresh is like any other: it is
 // gathered with the ones that arrive beside it, and never drawn over his submit. It never polls.
 const OPEN_STATE = [ "open", "aria-expanded", "aria-selected", "data-selected" ]
+// What says a control's key and what it does (HotkeysHelper), its own and the ones card_keys binds.
+const KEY_STATE = [ "data-controller", "data-action", "aria-keyshortcuts", "data-row-key", "data-row-key-action" ]
 const FIELD_STATE = [ "value", "checked" ]
 
 // The controls of a form, asked of the browser and not of the form, where a control named `elements` hides them.
@@ -57,6 +59,7 @@ export default class extends Controller {
     if ((target.hasAttribute("data-live-keep") && !this.#answersSubmitIn(target)) || (target.hasAttribute("data-live-stay") && !detail.newElement) ||
       (target.hasAttribute("data-live-until-asked") && !this.sentForm && !this.followed)) {
       event.preventDefault()
+      if (detail.newElement) this.#freshKeys(target, detail.newElement)
     } else if (target instanceof HTMLInputElement && target.type === "radio") {
       this.#holdGroup(target)
     } else if (this.#edited(target)) {
@@ -142,6 +145,23 @@ export default class extends Controller {
   // The server's markup never says a stream is `connected`: a morph would take the mark off one that still is. Only the socket says it.
   #saysTheSocket(target, attributeName) {
     return attributeName === "connected" && target.localName === "turbo-cable-stream-source"
+  }
+
+  // The part stays, but its controls' keys are the server's: he may have turned those of one letter off or on (Atalhos).
+  #freshKeys(part, fresh) {
+    for (const control of fresh.querySelectorAll("[id], [data-command]")) {
+      const same = control.id ? `#${CSS.escape(control.id)}` : `[data-command="${CSS.escape(control.dataset.command)}"]`
+      const [ his, another ] = part.querySelectorAll(same)
+      if (!his || another || !(this.#keyed(his) || this.#keyed(control))) continue
+
+      for (const name of KEY_STATE) {
+        control.hasAttribute(name) ? his.setAttribute(name, control.getAttribute(name)) : his.removeAttribute(name)
+      }
+    }
+  }
+
+  #keyed(control) {
+    return control.hasAttribute("aria-keyshortcuts") || control.hasAttribute("data-row-key")
   }
 
   #answersSubmitIn(element) {

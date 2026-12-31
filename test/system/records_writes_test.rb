@@ -50,6 +50,7 @@ class RecordsWritesTest < ApplicationSystemTestCase
     within("dialog#gate-dialog[open]") do
       assert_text "Fica: “Heitor-demo” (heitor-demo)"
       assert_text "Viram apelidos: “Caio-demo”"
+      until_read
       press "a"
     end
 
@@ -83,6 +84,7 @@ class RecordsWritesTest < ApplicationSystemTestCase
 
     within("dialog#gate-dialog[open]") do
       fill_in "Motivo", with: "o movimento de domingo cresceu"
+      until_read
       press [ :control, :enter ]
     end
 

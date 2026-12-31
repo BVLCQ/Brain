@@ -30,7 +30,7 @@
         <% rows.each_with_index do |goal, index| %><%= render "setup/steps/tree_line", node: goal, name: "tree[goals][#{index}]" %><% end %>
       </ul>
       <div class="flex flex-wrap items-center gap-2">
-        <%= tag.button type: "button", class: "btn btn-soft btn-sm", data: { action: "tree-editor#add", level: "goals", **row_hotkey_data("n") } do %>
+        <%= tag.button type: "button", id: "setup-tree-add", class: "btn btn-soft btn-sm", data: { action: "tree-editor#add", level: "goals", **row_hotkey_data("n") } do %>
           <span aria-hidden="true">+</span> <%= t("setup.trees.levels.goals") %>
         <% end %>
         <span class="flex-1"></span>

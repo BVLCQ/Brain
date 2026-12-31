@@ -49,6 +49,7 @@ class ImportReplaceSystemTest < ApplicationSystemTestCase
     press :control, :enter
     assert_gate
     assert_no_axe_violations
+    until_read
     switch_over { press "a" }
     assert_no_axe_violations
     land

@@ -66,6 +66,7 @@ class ExtensionRemovalsSystemTest < ApplicationSystemTestCase
 
     open_dialog
     uncheck "Exportar os registros antes, em página HTML e em Markdown"
+    until_read
     press(:control, :enter)
     assert_selector "#toasts", text: "removidas."
     assert_equal 0, Export.count

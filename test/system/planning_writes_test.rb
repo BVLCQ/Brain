@@ -41,6 +41,7 @@ class PlanningWritesSystemTest < ApplicationSystemTestCase
     end
     within("dialog#gate-dialog[open]") do
       fill_in "Motivo (obrigatório)", with: "os produtores pediram para esperar a safra"
+      until_read
       press_submit
     end
 

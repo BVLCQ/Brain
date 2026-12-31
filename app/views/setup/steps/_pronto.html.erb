@@ -68,10 +68,10 @@
   <section class="card min-w-0 border border-base-300 bg-base-100" aria-labelledby="summary-first">
     <div class="card-body gap-2 p-4">
       <h2 id="summary-first" class="text-lg font-semibold"><%= t("setup.summary.first.title") %></h2>
-      <%# Below 900 px there are no keys (E-21), so the third thing is another one. %>
+      <%# Below 900 px there are no keys (E-21), and with those of one letter off few buttons have one, so the third thing is another one. %>
       <ol class="ml-5 flex list-decimal flex-col gap-2 text-sm" data-first-steps>
-        <% [ [ :documents, documents_path, @summary.reader ], [ :review, reviews_path, :text ], [ :shift, root_path, :text, "max-shell:hidden" ],
-             [ :home, root_path, :text, "shell:hidden" ] ].each do |thing, path, text, shown| %>
+        <% [ [ :documents, documents_path, @summary.reader ], [ :review, reviews_path, :text ], *([ [ :shift, root_path, :text, "max-shell:hidden" ] ] if letter_keys?),
+             [ :home, root_path, :text, ("shell:hidden" if letter_keys?) ] ].each do |thing, path, text, shown| %>
           <li class="<%= shown %>"><%= link_to t("setup.summary.first.#{thing}.title"), path, class: "link" %> <span class="block text-xs text-muted"><%= t("setup.summary.first.#{thing}.#{text}") %></span></li>
         <% end %>
       </ol>

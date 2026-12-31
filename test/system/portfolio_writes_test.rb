@@ -164,6 +164,7 @@ class PortfolioWritesTest < ApplicationSystemTestCase
     end
 
     fill_in "Motivo (obrigatório)", with: "vale um projeto"
+    until_read
     press [ :control, :enter ]
 
     assert_selector "#toasts", text: "OPP-0091 promovida ao plano."

@@ -111,6 +111,7 @@ class SetupPlanDraftTest < ApplicationSystemTestCase
     within("dialog#gate-dialog[open]") do
       assert_selector "[data-gate-preview]", text: "2 objetivos, 1 projeto, 1 entregável"
       fill_in "Motivo (obrigatório)", with: "o plano do ano"
+      until_read
       press :control, :enter
     end
     assert_selector "[data-standing-plan]", text: "Abrir o segundo ponto"
@@ -227,6 +228,7 @@ class SetupPlanDraftTest < ApplicationSystemTestCase
     find("main h1").click
     press "x"
     within("dialog#gate-dialog[open]") { assert_selector "[data-gate-act]", text: "Cancelar o job" }
+    until_read
     until_answered { press "a" }
     assert_selector "[data-draft-ended]", text: "Você cancelou o último pedido"
     choose "Descrever"

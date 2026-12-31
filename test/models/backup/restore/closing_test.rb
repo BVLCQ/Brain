@@ -181,6 +181,17 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     going_live(moved) { assert_not Backup.weekly?, "one he did not say yes to still asks" }
   end
 
+  # What the copy brought cannot be kept with today's settings of the copies: they go, and what he chose about his keys does not.
+  test "keeps the keys of one letter off when the copies' settings cannot be written" do
+    nova = @workspace.join("nova").tap(&:mkpath).to_s
+    copy = another_brain { Preference.update_all(export_defaults: { Preference::LETTER_KEYS => false, Export::Defaults::KEY => { "folder" => 7 } }) }
+    today = changed { Preference.current.arrange_backup({ "folder" => nova, "weekday" => 3, "time" => "05:00", "keep" => 12 }) }
+    going_live(today, arriving: copy) do
+      assert_equal({ Preference::LETTER_KEYS => false }, Preference.current.export_defaults)
+      assert_not Preference.current.letter_keys?
+    end
+  end
+
   test "keeps memory's own settings of today, mental models and keys with them, so no key meets another provider" do
     today = changed { MemorySetup.current.update!(providers: { "llm" => "anthropic" }, mental_models: false); Credential.find_by!(key: "memory.llm").update!(value: "chave-b") }
     going_live(today) do |told|

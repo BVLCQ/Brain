@@ -281,6 +281,7 @@ class RunsTest < ApplicationSystemTestCase
 
     send_keys "x"
     assert_selector "dialog#gate-dialog[open]"
+    until_read
     send_keys "a"
 
     assert_state run, "cancelado"

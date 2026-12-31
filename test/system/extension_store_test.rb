@@ -54,12 +54,14 @@ class ExtensionStoreSystemTest < ApplicationSystemTestCase
     assert_no_selector "dialog[open]"
     press :enter
     within("dialog#extension-installation[open]") { assert_text "Você pode lê-lo inteiro antes de ligar." }
+    until_read
     press :control, :enter
     within("dialog#extension-activation[open]") do
       find("summary", text: "Ler o texto inteiro").send_keys(:enter)
       assert_text "Leia os pedidos da padaria"
     end
     assert_selector "#toasts", text: "ainda desligada", visible: :all
+    until_read
     press :control, :enter
     assert_current_path settings_extension_store_path
     assert Brain::Extensions.on?("pedidos_demo")

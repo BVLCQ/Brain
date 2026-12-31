@@ -103,12 +103,14 @@ class ExtensionDraftsSystemTest < ApplicationSystemTestCase
     edit_draft { it.sub("1.0.0", "1.1.0") }
     assert_selector "[data-draft-reading]", text: "v1.1.0", visible: :all
     assert_selector "dialog#draft-removal[open]"
+    until_read
     press(:control, :enter)
     assert_selector "#toasts", text: "mudou depois que você abriu a tela"
     assert_predicate drafts.join("pedidos_demo"), :directory?
 
     press("d")
     assert_selector "dialog#draft-removal[open]"
+    until_read
     press(:control, :enter)
     assert_selector "#toasts", text: "Rascunho pedidos_demo apagado."
     assert_empty drafts.children
@@ -156,6 +158,7 @@ class ExtensionDraftsSystemTest < ApplicationSystemTestCase
     assert_not Extension.exists?(name: "pedidos_demo")
     press("i")
     assert_selector "dialog#extension-offer[open]"
+    until_read
     press(:control, :enter)
     assert_selector "[data-step=install][aria-current=step] [data-draft-installed]"
     assert_current_path page_of

@@ -36,6 +36,7 @@ class SetupMemoryTest < ApplicationSystemTestCase
     visit PATH
     press "x"
     assert_selector "dialog[open]"
+    until_read
     until_answered { press :control, :enter }
     assert_selector "h1", text: "Memória"
     assert_selector "[data-memory-install=canceled] [data-command=setup-memory-install]"

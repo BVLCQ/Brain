@@ -82,6 +82,7 @@ class ImportSystemTest < ApplicationSystemTestCase
     assert_equal [ 0, @folder.to_s ], [ Run.where(kind: Brain2::Import::KIND).count, find_field("Pasta do Brain 2").value ]
 
     open_the_gate
+    until_read
     until_answered { press "a" }
     assert_selector "h1", text: "Relatório de conferência"
     assert_text "Pode sair desta tela"
@@ -135,6 +136,7 @@ class ImportKeysSystemTest < ApplicationSystemTestCase
     press :control, :enter
     assert_selector "dialog[open] [data-gate-preview]", text: "passa a ser o provedor escolhido", wait: AxeAssertions::SETTLE_WAIT
     assert_no_axe_violations
+    until_read
     until_answered { press "a" }
     assert_text "Chave de LLM guardada"
     assert_equal "segredo-demo", Credential.sole.value

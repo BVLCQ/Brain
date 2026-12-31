@@ -127,6 +127,7 @@ class SetupConnectionsTest < ApplicationSystemTestCase
     assert_selector "h1", text: "O que você quer usar"
     find("[data-extension-choice=processes] a[role=switch]").click
     assert_selector "dialog[open]", text: "Desligar"
+    until_read
     until_answered { press :control, :enter }
     assert_selector "h1", text: "O que você quer usar"
     assert_empty Extension.on

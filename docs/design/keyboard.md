@@ -48,6 +48,12 @@ Consequences:
   Aceitar before the owner read the plan (P5-10h's review, #203). An opener takes another letter (`l` the door, `u`
   Atualizar and Desinstalar…, `x` Cancelar o job), and `GateOpenersTest` keeps the two apart. Where a prototype pick
   gives an opener `a`, this contract wins.
+- **No key approves a gate before it could be read.** ⌘↵ sends the form that opens a gate, and it is the gate's as well, so letters kept
+  apart are not enough: two quick presses merged two people with the plan never read (P10-02c's review). Every dialog that asks for a yes
+  takes no key for it (⌘↵, `a`, ↵ or Space on the button, ↵ in its field) until it has been on the screen for **one second**
+  (`READING`, `dialog_controller`), whatever opened it, and again when it comes back refused. A second is more than a double press
+  takes. A press before that does nothing and loses nothing; a held key never counts. The mouse does not wait. A form's dialog asks
+  for nothing yet, so its ⌘↵ is immediate. Desinstalar is a page, not a dialog, and no key is its button's.
 - One helper (`hotkey_button_to`, `hotkey_link_to`) writes both `data-action` and `aria-keyshortcuts`, so the
   declaration exists once.
 
@@ -73,6 +79,7 @@ Configurações › Atalhos has one switch, "Teclas de uma letra", on as Brain c
   none. A `kbd` written by hand asks `key_acts?(key)`. Atalhos and Aparência › Teclas still list the numbers, which are kept, and say that they do not act.
 - **Every act stays in reach.** A control that has a letter is one Tab reaches (`LetterKeysTest`). A confirm gate's Aceitar takes ⌘↵ in place of `a`.
 - It holds at once: the page's `<body>` says it (`data-letter-keys`), so a page already open obeys after its refresh, and so does a dialog open over it.
+  What a refresh leaves as he has it (`data-live-keep`: the setup's ways and tree) takes its controls' keys from the server all the same (`live_controller`).
 
 ## 3. Keys
 
@@ -314,7 +321,7 @@ control (P-01), over this table and over `E-forms-map`. A page may not reuse a g
 - **A form's dialog** (`forms/_dialog`) is the extensions' dialog with fields: Esc presses its visible Cancelar and
   ⌘↵ (Ctrl+↵) its submit button, from a field too. It opens with the focus on its first field that is not a combobox
   (whose list would open with it), or on the first that is wrong when a save comes back refused. Cancelled, it gives the focus back to the control that opened it, when he left by a key ([`ui-style.md`](ui-style.md) §8). A ↵ pressed again, or still held, from the control that opened it sends nothing: in a field, ↵
-  submits only after another key, a press or some text (dictated, pasted) in the dialog, while ⌘↵ and the button always do. A gate opens with the focus off its
+  submits only after another key, a press or some text (dictated, pasted) in the dialog, while ⌘↵ and the button always do. A gate's ⌘↵ waits a second instead (§1). A gate opens with the focus off its
   approving button. A combobox in it keeps its own keys while its box has the focus
   (the second exception to "ignore typing", with Esc and ⌘↵): **↓ ↑** move through the options and open the list,
   **↵** picks the highlighted one (and does not submit the form), **Esc** closes the list and only the list (a second

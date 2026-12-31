@@ -132,6 +132,7 @@ class SetupSourcesTest < ApplicationSystemTestCase
     assert_no_selector "dialog[open]"
     find("[data-extension-off=jira] a").click
     assert_selector "dialog[open]", text: "Jira"
+    until_read
     until_answered { press :control, :enter }
     assert_selector "[data-source-choice=jira]"
     assert_field "source_gmail_name", with: "caixa-principal"

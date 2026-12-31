@@ -26,6 +26,13 @@ class SetupSummarySystemTest < ApplicationSystemTestCase
     visit "/configuracao/pronto"
     assert_selector "[data-first-steps] a", text: "Segure Shift"
     assert_no_selector "[data-first-steps] a", text: "Abra o Início"
+
+    acting_as(:owner) { Preference.current.set_letter_keys(false) }
+    visit current_path
+    assert_selector "[data-first-steps] a", text: "Abra o Início"
+    assert_no_selector "[data-first-steps] a", text: "Segure Shift"
+    acting_as(:owner) { Preference.current.set_letter_keys(true) }
+    visit current_path
     assert_no_axe_violations
     find("main h1").click
     page.driver.browser.action.key_down(:control).send_keys(:enter).key_up(:control).perform

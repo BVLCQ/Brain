@@ -52,6 +52,7 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
     focus_page
     press "l"
     assert_selector "dialog#gate-dialog[open]", text: "Nenhuma cópia espera a sua aprovação."
+    until_read
     press "a"
     assert_selector "#toasts", text: "Backup ligado."
     assert DoorSetting.find_by!(door: "backup").enabled
@@ -136,6 +137,7 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
     focus_page
     press "l"
     assert_selector "dialog#gate-dialog[open]", text: "Cada envio por ela ainda espera a sua aprovação do conteúdo exato."
+    until_read
     press "a"
     assert_selector "#toasts", text: "Docs autorizada de novo, como declarada agora."
     within("[data-door-detail=docs]") do

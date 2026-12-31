@@ -66,7 +66,7 @@ class Backup::Restore::Closing
       def shut(kind, name = nil)
         named = ->(records, &said) { records.select { said.call(it).to_s.scrub == name } }
         case kind
-        when "backup_settings" then Preference.update_all(export_defaults: {})
+        when "backup_settings" then Preference.update_all(export_defaults: Preference.current.letter_keys? ? {} : { Preference::LETTER_KEYS => false })
         when "auto_sync" then Preference.update_all(auto_sync: {})
         when "developer_mode" then Preference.update_all(developer_mode: false)
         when "memory_setup" then [ MemorySetup.all, Credential.where("key LIKE 'memory.%'") ].each(&:delete_all)

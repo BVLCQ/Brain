@@ -31,7 +31,8 @@
       <ul class="mt-1 flex flex-col gap-1">
         <% t(".list_keys.keys").each do |row| %>
           <%# The sheet stays through a refresh, so the page's mark hides what is off, and shows the note under it. %>
-          <li <%= tag.attributes(class: ("in-data-[letter-keys=off]:hidden" if row[:key].match?(/[[:alnum:]]/))) %>><kbd class="kbd kbd-xs"><%= row[:key] %></kbd> <%= row[:action] %> <span class="text-muted">· <%= row[:why] %></span></li>
+          <li <%= tag.attributes(class: ("in-data-[letter-keys=off]:hidden" if row[:key].match?(/[[:alnum:]]/))) %>><kbd class="kbd kbd-xs"><%= row[:key] %></kbd> <%= row[:action] %> <%= tag.span "· #{row[:why]}", class: class_names("text-muted", "in-data-[letter-keys=off]:hidden": row[:why_alone]) %>
+            <% if row[:why_alone] %><span class="hidden text-muted in-data-[letter-keys=off]:inline">· <%= row[:why_alone] %></span><% end %></li>
         <% end %>
       </ul>
     </details>

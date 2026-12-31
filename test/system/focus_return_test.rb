@@ -29,6 +29,7 @@ class FocusReturnTest < ApplicationSystemTestCase
     visit settings_developer_mode_path
     click_on "Ligar o modo desenvolvedor"
     fill_in "Digite ok para confirmar", with: "talvez"
+    until_read
     enter_on "dialog[open] [data-command=gate-submit]"
     assert_selector "[data-gate-error=typed]"
     assert_selector "dialog#gate-dialog[open] input[aria-invalid=true]:focus"
