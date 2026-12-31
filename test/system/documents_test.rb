@@ -29,12 +29,8 @@ class DocumentsTest < ApplicationSystemTestCase
     click_link "Todos os originais"
     assert_selector "[data-originals] [data-document]", count: 5
     assert_selector "[data-originals] [data-document=SRC-0901]", count: 1
-    click_link "documento"
-    assert_selector "[data-originals] [data-document]", count: 3
-
-    click_link "Todos"
     find("[data-document=SRC-0901] a.link", text: "Reunião da obra").click
-    assert_current_path "/documentos/SRC-0901"
+    assert_current_path "/documentos/SRC-0901?lista=todos"
     assert_selector "h1", text: "SRC-0901 · Reunião da obra"
   end
 

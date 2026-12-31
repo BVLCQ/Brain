@@ -1,0 +1,32 @@
+<%# The filters of "Todos os originais" and the options of the one that is open, each with how many documents it has among those that the
+    words and the other filters leave. One with none is off, unless it is chosen. %>
+<div class="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="<%= t("documents.originals.filter") %>">
+  <% Original::Finder::Choice::PARAMS.each_key do |filter| %>
+    <%= originals_link choice.opening(filter), key: { kind: "t", person: "e", project: "p", period: "i" }.fetch(filter), turbo_action: "replace", id: "originals-filter-#{filter}",
+      class: class_names("btn btn-sm text-sm", "btn-active": choice.open == filter), aria: { expanded: choice.open == filter } do %>
+      <span data-hotkey-label><%= t(filter, scope: "documents.originals.filters") %></span>
+      <% if choice[filter].any? %><span class="badge badge-primary badge-sm text-xs"><%= choice[filter].size %></span><% end %>
+      <%= icon "chevron-down", class: "size-4 shrink-0" %>
+    <% end %>
+  <% end %>
+</div>
+
+<% if choice.open %>
+  <div class="mt-2 flex max-h-96 flex-wrap gap-1 overflow-y-auto rounded-box border border-base-300 bg-base-100 p-3" role="group" data-options="<%= choice.open %>"
+    aria-label="<%= t(choice.open, scope: "documents.originals.filters") %>" data-action="keydown.esc->originals-search#shut">
+    <% finder.options.each do |option| %>
+      <% label = capture do %>
+        <% if option.picked %><%= icon "check", class: "size-4 shrink-0" %><% end %>
+        <span class="min-w-0 wrap-anywhere"><%= option.name %></span> <span class="text-xs font-normal"><%= grouped_number(option.count) %></span>
+      <% end %>
+      <% look = class_names("btn btn-sm text-sm h-auto min-h-8 max-w-full", "btn-primary": option.picked) %>
+      <% if option.count.zero? && !option.picked %>
+        <button type="button" class="<%= look %>" disabled data-option="<%= option.value %>"><%= label %></button>
+      <% else %>
+        <%= originals_link choice.toggle(choice.open, option.value), id: "originals-option-#{option.value}", class: look, aria: { current: ("true" if option.picked) },
+          data: { option: option.value } do %><%= label %><% end %>
+      <% end %>
+    <% end %>
+    <p class="w-full pt-1 text-xs text-muted"><%= t(choice.open == :period ? "one_period" : "any_of", scope: "documents.originals") %></p>
+  </div>
+<% end %>

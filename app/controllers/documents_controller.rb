@@ -1,6 +1,6 @@
 # Documentos and the reader (spec/04 §4, E-16, E-17; the owner's picks B of `documentos` and C of `leitor`). The list
-# opens on the inbox, with every original, the newest first and filtered by kind, on its other tab; an original opens in
-# the reader at its code, on the tab the address names (`aba`). The writes (P3-12b) are the note's (`n`), the discard's
+# opens on the inbox, with every original, found by words and filters (Original::Finder, P3-17), on its other tab; an original
+# opens in the reader at its code, on the tab the address names (`aba`). The writes (P3-12b) are the note's (`n`), the discard's
 # (`x`, the reason gate), and Marcar como visto one (`s`) or all (`t`) with the news block; Original::Listing and
 # Original::Reading read every part, in the same number of queries for any number of originals. Both pages and the
 # file's actions are the owner's alone until their JSON faces declare presences (B-12).
@@ -15,6 +15,8 @@ class DocumentsController < ApplicationController
 
   def show
     load_reading(params[:id], tab: params[:aba])
+    # The list he opened it from, for "← Documentos": a choice read as the list's own address is, so it leads nowhere else.
+    @came_from = Original::Finder::Choice.of(params) if params[:lista] == "todos"
   end
 
   private
@@ -26,14 +28,11 @@ class DocumentsController < ApplicationController
     end
 
     def load_page
-      listing = Original::Listing.new(kind: params[:tipo])
+      listing = Original::Listing.new
 
       @tab = params[:aba].presence_in(TABS) || TABS.first
-      @kind = listing.kind
       @counts = listing.counts
-      @kinds = listing.kinds
-      @rows = @tab == "todos" ? listing.all : listing.inbox
-      @total = listing.total if @tab == "todos"
+      @tab == "todos" ? @finder = Original::Finder.new(params).load : @rows = listing.inbox
       @unseen_count = listing.unseen_count
       @unseen = listing.unseen if @tab == "caixa"
       @inbox_dump, @dump_active = InboxDump.last, InboxDump.active if @tab == "caixa"

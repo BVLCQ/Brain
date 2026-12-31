@@ -107,7 +107,18 @@ você escolhe entre duas formas:
 O que chega fica na **“Caixa de entrada”** até o agente ler. Para não esperar a próxima rodada, use
 **“Pedir ao agente agora”**. O que ele lê vai para a empresa que o faz.
 
-Na página do documento, **“O que saiu daqui”** mostra as tarefas, as decisões e as propostas que nasceram dele.
+Para achar um documento, abra **“Todos os originais”** e escreva o que você lembra: uma palavra do título, o nome do
+arquivo, uma pessoa, um projeto. Acento e maiúscula não importam. Os botões **“Tipo”**, **“Pessoa”**, **“Projeto”** e
+**“Período”** diminuem a lista:
+
+- Dois escolhidos no mesmo botão mostram o que está em qualquer um deles. Em botões diferentes, só o que está em todos.
+- O número ao lado de cada opção diz quantos documentos ela traz.
+- **“Limpar filtros”** volta à lista inteira.
+
+Essa busca não lê o texto de dentro dos documentos. Para isso, use **“Ir para…”**.
+
+Na página do documento, **“O que saiu daqui”** mostra as tarefas, as decisões e as propostas que nasceram dele. Ela
+também diz em que listas ele está. Mesmo em várias, ele é um arquivo só, e **“Mostrar na pasta”** abre onde ele fica.
 
 ## Pessoas, decisões e conquistas
 

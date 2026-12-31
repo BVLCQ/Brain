@@ -30,7 +30,7 @@
   <% end %>
 <% end %>
 
-<%= link_to t(".back"), documents_path, class: "link link-hover mb-2 inline-block text-sm text-muted" %>
+<%= link_to t(".back"), documents_path(@came_from&.to_params), class: "link link-hover mb-2 inline-block text-sm text-muted" %>
 <%= render "layouts/shell/page_header", title: "#{reading.code} · #{reading.title}", purpose: document_reader_line(reading) %>
 <%= render "runs/run", run: @inbox_dump if @inbox_dump %>
 
@@ -86,13 +86,33 @@
         </p>
       </div>
     </section>
+
+    <%# Every place of "Todos os originais" that has it, each opening the list there, and the one file it is (P-26, P3-17). %>
+    <section class="card card-border bg-base-100" aria-labelledby="places-title" data-places>
+      <div class="card-body gap-2">
+        <h2 id="places-title" class="text-sm font-semibold"><%= t(".places.title", count: reading.places.size) %></h2>
+        <p class="flex flex-wrap gap-1" data-phone-line>
+          <% reading.places.each do |place| %>
+            <%= link_to place.name, documents_path(Original::Finder::Choice.new(picked: { place.filter => [ place.value ] }).to_params),
+              class: "btn btn-xs text-xs h-auto min-h-6 max-w-full wrap-anywhere", data: { place: place.value } %>
+          <% end %>
+        </p>
+        <p class="text-xs text-muted wrap-anywhere" data-one-file>
+          <% if (shelf = reading.shelf) %>
+            <%= reading.in_folder.missing? ? t(".places.gone_html", **shelf) : t(".places.file_html", **shelf) %>
+          <% else %>
+            <%= t(".places.no_folder_html", name: reading.filename) %>
+          <% end %>
+        </p>
+      </div>
+    </section>
   </div>
 
   <section class="card card-border min-w-0 bg-base-100 lg:sticky lg:top-4" aria-label="<%= t(".reader") %>" data-reader>
     <div class="card-body gap-4">
       <nav class="tabs tabs-border" aria-label="<%= t(".tabs.label") %>">
         <% Original::Reading::TABS.each do |tab| %>
-          <%= documents_tab_link t(tab, scope: "documents.show.tabs"), document_path(reading.code, aba: tab), active: reading.tab == tab %>
+          <%= documents_tab_link t(tab, scope: "documents.show.tabs"), document_path_from(@came_from, reading.code, aba: tab), active: reading.tab == tab %>
         <% end %>
       </nav>
 

@@ -1,9 +1,8 @@
 # Documentos (spec/04 §4, E-16, E-17; the owner's pick B of `documentos`): the inbox, what arrived and still waits for
-# the agent, and every original, the newest first, of one kind or all. A row is one document, its original and the
-# agent's summary together (L-05): its kind, code, title, date, people, projects and how many facts came out of it, and
-# why its file cannot be shown in its folder, if it cannot (gone from it, or a file that runs). Each list is read in the
-# same number of queries however many originals there are, and every original stops at the newest LIMIT, as the activity
-# drawer does, with the total beside it.
+# the agent, the news, and the rows of "Todos os originais", which Original::Finder finds. A row is one document, its
+# original and the agent's summary together (L-05): its kind, code, title, date, people, projects and how many facts came
+# out of it, and why its file cannot be shown in its folder, if it cannot (gone from it, or a file that runs). Each list
+# is read in the same number of queries however many originals there are.
 class Original::Listing
   Row = Data.define(:code, :title, :kind, :date, :status, :state, :people, :projects, :facts, :refusal, :origin, :unseen, :sent_by_owner) do
     def missing?
@@ -18,25 +17,10 @@ class Original::Listing
   # The records an original's facts are (decisions, tasks, questions), by the original each names as its source.
   FACT_MODELS = [ Decision, Task, Question ].freeze
 
-  LIMIT = 200
-
-  attr_reader :kind, :limit
-
-  def initialize(kind: nil, limit: LIMIT)
-    @kind = kind.presence_in(Original::Classifiable::KINDS)
-    @limit = limit
-  end
-
   # How many originals wait in the inbox, and how many there are in all.
   def counts
     by_status = Original.group(:status).count
     { inbox: by_status.fetch("inbox", 0), all: by_status.values.sum }
-  end
-
-  # The kinds there are originals of, in the kinds' own order.
-  def kinds
-    present = Original.distinct.pluck(:kind)
-    Original::Classifiable::KINDS.select { present.include?(it) }
   end
 
   # The news (P2-09's "Novos, ainda não vistos"), newest first, of every kind: what the block lists and what
@@ -53,14 +37,9 @@ class Original::Listing
     rows(Original.inbox)
   end
 
-  # The newest originals of the kind, or of every kind, up to the limit.
-  def all
-    rows(Original.where(id: newest))
-  end
-
-  # How many originals of the kind there are, shown or not.
-  def total
-    of_the_kind.count
+  # These originals, the newest first (Original::Finder).
+  def of(ids)
+    rows(Original.where(id: ids))
   end
 
   private
@@ -87,21 +66,6 @@ class Original::Listing
 
     def default_voice(origin) = origin != "instantaneo"
 
-    def of_the_kind = kind ? Original.where(kind:) : Original.all
-
-    # The ids of the newest up to the limit, by the date the page shows: the newest by the day their summary names, and of those
-    # with no such day the newest to arrive, with all that arrived on the last one's day, since within a day the code decides.
-    def newest
-      with_day = of_the_kind.joins(:artifact).where.not(artifacts: { occurred_on: nil })
-        .order("artifacts.occurred_on DESC, LENGTH(originals.code) DESC, originals.code DESC").limit(limit)
-      by_arrival = of_the_kind.left_joins(:artifact).where(artifacts: { occurred_on: nil })
-      last = by_arrival.order(captured_at: :desc).offset(limit - 1).pick(:captured_at)
-      by_arrival = by_arrival.where(captured_at: last.in_time_zone(Current.zone).beginning_of_day..) if last
-
-      [ with_day, by_arrival ].flat_map { it.pluck(:id, :code, "artifacts.occurred_on", :captured_at) }
-        .sort_by { |_id, code, occurred_on, captured_at| place(date_of(occurred_on, captured_at), code) }.first(limit).map(&:first)
-    end
-
     def place(date, code)
       [ -date.jd, -Codes.split(code).last ]
     end
@@ -116,7 +80,7 @@ class Original::Listing
 
       Row.new(code: original.code, title: artifact&.title || original.file.filename.to_s, kind: original.kind,
         date: date_of(artifact&.occurred_on, original.captured_at), status: original.status,
-        state: state_of(original), people: artifact ? artifact.people.size : 0, projects: artifact&.project_codes || [],
+        state: state_of(original), people: artifact ? artifact.people.map(&:name).sort : [], projects: Array(artifact&.project_codes).uniq,
         facts:, refusal: Original::InFolder.new(original).refusal, origin: original.origin, unseen:, sent_by_owner:)
     end
 

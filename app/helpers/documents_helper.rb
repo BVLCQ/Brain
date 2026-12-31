@@ -17,6 +17,38 @@ module DocumentsHelper
     end
   end
 
+  # A link of "Todos os originais" to another choice (Original::Finder::Choice): only the list is drawn again, and the address follows.
+  # A step that only shows more of the same list takes the place of the one before (`replace`).
+  def originals_link(choice, key: nil, turbo_action: "advance", data: {}, **options, &block)
+    link_to documents_path(choice.to_params), hotkey_options(key, **options,
+      data: { turbo_frame: "originals", turbo_action:, turbo_prefetch: false, **data }), &block
+  end
+
+  # The reader, with the choice of "Todos os originais" that he opens it from in its address (`lista`), or none.
+  def document_path_from(choice, code, **options)
+    document_path(code, **(choice ? choice.to_params.merge(aba: nil, lista: "todos") : {}), **options)
+  end
+
+  # "2.417", as numbers are written here.
+  def grouped_number(number) = number_with_delimiter(number, delimiter: ".")
+
+  # What the list says when it has nothing: about the words, the filters or both, and where a month is chosen once he typed one.
+  def originals_empty_text(finder)
+    choice = finder.choice
+    about = choice.query.blank? ? "filters" : choice.filtered? ? "both" : "words"
+
+    safe_join [ t(about, scope: "documents.originals.empty", query: choice.query), (t("documents.originals.empty.month") if finder.month_typed?) ].compact, " "
+  end
+
+  def originals_clear_label(choice)
+    t(choice.query.blank? ? "filters" : choice.filtered? ? "all" : "words", scope: "documents.originals.clear")
+  end
+
+  # The day of a row, with its year once that is not this one.
+  def document_day(date)
+    date.year == Current.today.year ? day_label(date) : "#{day_label(date)}/#{date.year}"
+  end
+
   # What the drop zone holds a send to before anything goes, with the model's own numbers and words (Original::Drop::Received).
   def drop_zone_limits
     files, bytes = Original::Drop::Plan::MAX_FILES, Original::Drop::Plan::MAX_BYTES

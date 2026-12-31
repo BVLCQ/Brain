@@ -31,7 +31,7 @@ module RoutePages
   VARIANTS = {
     "tasks#index" => %w[ /tarefas?vista=lista /tarefas?filtro=atrasadas ],
     "reviews#index" => %w[ /revisao?tipo=propostas /revisao?tipo=perguntas /revisao?tipo=duplicadas /revisao?tipo=exportacoes ],
-    "documents#index" => %w[ /documentos?aba=todos /documentos?aba=todos&tipo=reuniao ],
+    "documents#index" => %w[ /documentos?aba=todos /documentos?aba=todos&q=obra&tipo=meetings&abre=pessoa ],
     "configurations/doors#show" => %w[ /configuracoes/portas?porta=exports ],
     "configurations/profiles#show" => %w[ /configuracoes/perfil?aba=areas ],
     "configurations/appearance#show" => %w[ /configuracoes/aparencia?aba=teclas /configuracoes/aparencia?aba=app ],

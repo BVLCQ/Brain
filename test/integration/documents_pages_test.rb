@@ -91,26 +91,20 @@ class DocumentsPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-originals] [data-document=SRC-0901]", count: 1
     assert_select "[data-originals] a", text: "reuniao-da-obra.md", count: 0
     assert_select "[data-document=SRC-0901]" do
-      assert_select "td .badge", text: "reunião"
-      assert_select "a[href=?]", "/documentos/SRC-0901", text: "Reunião da obra"
-      assert_select "td", text: "qui 10/12"
+      assert_select ".badge", text: "reunião"
+      assert_select "a[href=?]", "/documentos/SRC-0901?lista=todos", text: "Reunião da obra"
+      assert_select "span", text: "qui 10/12"
+      assert_select "span", text: "Caio-demo, Marina-demo"
+      assert_select "span", text: "· 2 fatos"
       assert_select "a[href=?]", "/documentos/SRC-0901/mostrar-na-pasta", count: 0
       assert_select "a.b-code[href=?]", "/planejamento/PROJ-91", text: "PROJ-91"
       assert_select "button", text: "Mostrar na pasta"
     end
-    assert_equal [ "qui 10/12", "2", "2" ], css_select("[data-document=SRC-0901] td.text-sm").map { it.text.strip }
-    assert_select "[data-document=SRC-0904] .badge", text: "na caixa de entrada"
-  end
-
-  test "lists only the newest originals, and says how many there are in all" do
-    sign_in_as_owner
-    get documents_path(aba: "todos")
-    assert_select "[data-originals-limited]", count: 0
-
-    with_listing_limit(2) { get documents_path(aba: "todos") }
-    assert_equal %w[ SRC-0904 SRC-0905 ], css_select("[data-originals] [data-document]").map { it["data-document"] }
-    assert_select "[data-originals-limited]",
-      text: "Mostrando os 2 mais novos de 5. Para os outros, filtre por tipo ou abra o código em Ir para."
+    assert_select "[data-document=SRC-0904]" do
+      assert_select ".badge", text: "na caixa de entrada"
+      assert_select "span", text: "ninguém ligado ainda"
+    end
+    assert_equal [ "dezembro de 2026" ], css_select("[data-month]").map { it.text.strip }
   end
 
   # The news are drawn beside the inbox alone; the other tab says only how many there are (P10-04).
@@ -123,20 +117,6 @@ class DocumentsPagesTest < ActionDispatch::IntegrationTest
 
     assert_select "header p", text: /5 novos/
     assert_equal 1, asked.size
-  end
-
-  test "filters the originals by the kinds there are" do
-    sign_in_as_owner
-    get documents_path(aba: "todos", tipo: "documents")
-
-    assert_equal [ "Todos", "Slack", "reunião", "documento" ], css_select("[role=group] a").map { it.text.strip }
-    assert_select "[role=group] a.btn-active[aria-current=true]", text: "documento"
-    assert_equal %w[ SRC-0905 SRC-0903 SRC-0902 ], css_select("[data-originals] [data-document]").map { it["data-document"] }
-
-    get documents_path(aba: "todos", tipo: "images")
-    assert_select "[data-originals-empty]", text: "Nenhum original deste tipo. Ver todos os originais" do
-      assert_select "[data-next-step] a[href=?]", "/documentos?aba=todos"
-    end
   end
 
   test "teaches where originals come from before there is any" do
@@ -413,14 +393,6 @@ class DocumentsPagesTest < ActionDispatch::IntegrationTest
   private
     def sign_in_as_owner
       get dev_session_path
-    end
-
-    def with_listing_limit(limit)
-      listing = Original::Listing.method(:new)
-      Original::Listing.define_singleton_method(:new) { |**options| listing.call(**options, limit:) }
-      yield
-    ensure
-      Original::Listing.singleton_class.remove_method(:new)
     end
 
     def capture(content, filename:, **options)

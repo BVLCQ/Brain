@@ -1,0 +1,66 @@
+<%# How many documents there are, what was chosen in words, each with its way out, and the documents: the newest first, under their month,
+    fifty at a time. A document of two people or two projects is one row. %>
+<div class="mt-3 mb-2 flex min-h-8 flex-wrap items-center gap-2">
+  <p class="text-sm wrap-anywhere" id="originals-total" tabindex="-1" data-originals-total>
+    <b><%= t("documents.originals.total", count: finder.total, number: grouped_number(finder.total)) %></b>
+    <%= t("documents.originals.with_words", query: choice.query) if choice.query.present? %>
+  </p>
+  <% finder.picked.each_with_index do |(filter, values), group| %>
+    <% if group.positive? %><b class="text-sm"><%= t("documents.originals.and") %></b><% end %>
+    <% values.each_with_index do |(value, name), index| %>
+      <% if index.positive? %><span class="text-sm"><%= t("documents.originals.or") %></span><% end %>
+      <%= originals_link choice.toggle(filter, value), id: "originals-picked-#{value}", class: "btn btn-xs text-xs h-auto min-h-6 max-w-full",
+        aria: { label: t("documents.originals.take_out", name:) }, data: { picked: value } do %>
+        <span class="min-w-0 wrap-anywhere"><%= name %></span><%= icon "x-mark", class: "size-3 shrink-0" %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% if choice.any? %>
+    <%= originals_link Original::Finder::Choice.new, key: "l", id: "originals-clear", class: "btn btn-sm text-sm ml-auto", data: { clears: true } do %><%= originals_clear_label(choice) %><% end %>
+  <% end %>
+</div>
+
+<% if finder.rows.empty? %>
+  <section class="card card-border bg-base-100" data-originals-empty data-empty>
+    <div class="card-body"><p class="wrap-anywhere" data-next-step><%= originals_empty_text(finder) %></p></div>
+  </section>
+<% else %>
+  <ul class="rounded-box border border-base-300 bg-base-100" aria-label="<%= t("documents.originals.list") %>" data-originals data-controller="navigable-list"
+    data-action="keydown->navigable-list#navigate" data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected"
+    data-navigable-list-returns-value="true">
+    <% finder.rows.chunk_while { |one, other| one.date.beginning_of_month == other.date.beginning_of_month }.each do |rows| %>
+      <li class="border-b border-base-300 bg-base-200 px-3 py-1 text-xs uppercase tracking-wider text-muted first:rounded-t-box" data-month><%= Extension::Snapshot::Month.words(rows.first.date) %></li>
+      <% rows.each do |row| %>
+        <li id="original-<%= row.code %>" class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-soft px-3 py-2 last:border-b-0 hover:bg-base-200 data-selected:bg-base-200"
+          tabindex="-1" data-document="<%= row.code %>" data-navigable-list-target="item" data-action="focusin->navigable-list#hoverSelect">
+          <span class="w-24 flex-none max-shell:w-full"><%= document_kind_chip(row.kind) %></span>
+          <span class="flex min-w-0 flex-1 basis-56 flex-col gap-1">
+            <span class="flex flex-wrap items-center gap-2">
+              <%= link_to row.title, document_path_from(choice, row.code), class: "link link-hover order-1 min-w-0 text-sm font-medium wrap-anywhere" %>
+              <%= link_to row.code, document_path_from(choice, row.code), class: "b-code", title: row.title %>
+              <% if row.status != "processed" %>
+                <span class="badge badge-ghost badge-sm order-2 text-xs"><%= t(row.status, scope: "documents.statuses") %></span>
+              <% end %>
+            </span>
+            <span class="flex flex-wrap items-center gap-1 text-xs text-muted">
+              <span class="wrap-anywhere"><%= row.people.to_sentence(words_connector: ", ", two_words_connector: ", ", last_word_connector: ", ").presence || t("documents.originals.nobody") %></span>
+              <%= safe_join(row.projects.map { record_code(it) }, " ") %>
+              <% if row.facts.positive? %><span>· <%= t("documents.originals.facts", count: row.facts) %></span><% end %>
+            </span>
+          </span>
+          <span class="text-sm whitespace-nowrap"><%= document_day(row.date) %></span>
+          <%= render "documents/reveal", code: row.code, refusal: row.refusal, size: "btn-xs", key: nil %>
+        </li>
+      <% end %>
+    <% end %>
+  </ul>
+  <% if finder.left.positive? %>
+    <div class="mt-3 flex flex-wrap items-center gap-3">
+      <%= originals_link choice.showing_more, key: "m", turbo_action: "replace", id: "originals-more", class: "btn btn-sm text-sm", data: { action: "originals-search#more" } do %>
+        <%= t("documents.originals.more", count: [ finder.left, Original::Finder::Choice::PAGE ].min) %>
+      <% end %>
+      <span class="text-xs text-muted" data-originals-limited><%= t("documents.originals.shown", shown: grouped_number(finder.rows.size), total: grouped_number(finder.total)) %></span>
+    </div>
+  <% end %>
+<% end %>
+<p class="mt-3 text-xs text-muted"><%= t("documents.originals.once") %></p>

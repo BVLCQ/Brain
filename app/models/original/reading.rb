@@ -17,6 +17,7 @@ class Original::Reading
   Fact = Data.define(:code, :title, :prov)
   PersonLink = Data.define(:slug, :name)
   ProjectLink = Data.define(:code, :title)
+  Place = Data.define(:filter, :value, :name)
 
   attr_reader :original
 
@@ -110,9 +111,25 @@ class Original::Reading
   end
 
   def projects
-    codes = artifact&.project_codes || []
+    codes = Array(artifact&.project_codes).uniq
     titles = Project.where(code: codes).pluck(:code, :title).to_h
     codes.map { ProjectLink.new(code: it, title: titles[it]) }
+  end
+
+  # Where it appears on "Todos os originais" (P-26): its month, its kind, each project and each person, or none of them.
+  def places
+    finder, none = Original::Finder.new, Original::Finder::NONE
+    of_none = ->(filter) { [ [ filter, none, finder.name_of(filter, none) ] ] }
+
+    [ [ :period, date.strftime("%Y-%m") ], [ :kind, original.kind ] ].map { |filter, value| [ filter, value, finder.name_of(filter, value) ] }
+      .concat(projects.map { [ :project, it.code, it.title || it.code ] }.presence || of_none.(:project))
+      .concat(people.map { [ :person, it.slug, it.name ] }.presence || of_none.(:person)).map { |filter, value, name| Place.new(filter:, value:, name:) }
+  end
+
+  # The one file's folder on this computer, by year, month and kind (P-05), and its name there; nil for one not yet in a folder.
+  def shelf
+    *folders, name = original.file.key.split("/")
+    { folder: folders.join(" › "), name: } if Original::IN_FOLDER.match?(original.file.key)
   end
 
   private

@@ -191,6 +191,11 @@ Brain), which choose what Enviar does, and `e` (Escolher arquivos, P3-12d: the s
 with the note, never with Enviar — and `t` is Marcar todos como vistos, which is there only while the block "Novos,
 ainda não vistos" has a row.
 
+Its "Todos os originais" (P3-17, the owner's pick B of `documentos-navegar`) has `/` (the search), `t` (Tipo), `e` (Pessoa), `p` (Projeto) and `i` (Período), each
+opening its filter's options with the focus on the first, or closing them, `l` (Limpar filtros, or Limpar a busca, or Limpar tudo) and `m` (Mostrar mais). The drop zone's
+`o`, `m` and `e`, and Marcar todos como vistos' `t`, are of the inbox's tab, never on this one. In the field Esc clears what was typed, and `↓` goes to the list; on the
+options Esc closes them; from a filter `j`, `k` and the arrows go to the list, where they walk the rows and `↵` opens one. Tab reaches each option and each chosen filter's way out.
+
 The reader's "Ler de novo", there only while Brain could not read that PDF (#68), is `l`. Its "Marcar como visto", there
 only while the original is still new (P3-12b), is `s`, and "Descartar com motivo", there while it waits in the inbox, is
 `x` — the reason gate's own dialog opens over the page, and ⌘↵ is its Aceitar. On a quick note no agent has read, Editar is `e`

@@ -110,7 +110,7 @@ How to change it:
 | P3-16c | 3 | Editing a quick note still in the inbox: Brain 2's `note.edit`, which spec/04 §9 says has a web page and has none ([checklist](checklists/P3-16.md)) | UI | Sim — documentos B (the note's own form, on the note) | P3-16 | E-07, E-11 |
 | P3-16d | 3 | What Desfazer says and what it does: `questions.resume`, `memory.update` and `memory.rebuild` say irreversible while the toast cancels the queued run, and Reabrir on a unified duplicate leaves the merge's Desfazer refusing without saying why, for good once it is merged into a third task; A merged into B, then B into C, with the second undone, leaves the first impossible to undo ("o registro mudou depois disso") ([checklist](checklists/P3-16.md)) | code | — | P3-16 | E-11, D-07 |
 | P3-16e | 3 | The other six writes of the owner's pages as commands, or his in person by a rule: Procurar atualização and Atualizar agora, Checar de novo and Saúde's fixes, the support bundle; the list of writes that are no command ends ([checklist](checklists/P3-16.md)) | code | — | P3-16b | F-01, M-02, B-07, B-16 |
-| P3-17 | 3 | Finding a document in Brain: browsing every original, past the newest 200, by one search with filters that add up (P-26, P-31) | UI | Sim — documentos-navegar B | P3-12 | P-26, P-31, P-05 |
+| P3-17 | 3 | Finding a document in Brain: browsing every original, past the newest 200, by one search with filters that add up (P-26, P-31) ([checklist](checklists/P3-17.md)) | UI | Sim — documentos-navegar B | P3-12 | P-26, P-31, P-05 |
 | P4-01 | 4 | Tokens, presence and relay | code | — | P3-01 | D-06, D-07, D-10, F-03, F-04, L-02 |
 | P4-02 | 4 | The `brain` CLI | code | — | P4-01 | F-02, F-06 |
 | P4-03 | 4 | The MCP server | code | — | P4-01 | F-01, F-03 |

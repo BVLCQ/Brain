@@ -17,7 +17,7 @@ class IndexedLookupsTest < ActiveSupport::TestCase
   end
 
   test "counts what came out of each document of the list by its code" do
-    assert_empty plans_of { Original::Listing.new(limit: 2).all }.grep(/SCAN (tasks|decisions|questions) (?!USING COVERING)/)
+    assert_empty plans_of { Original::Listing.new.of(Original.ids) }.grep(/SCAN (tasks|decisions|questions) (?!USING COVERING)/)
   end
 
   test "finds the last movement of a project from its tasks to their events" do
