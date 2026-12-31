@@ -28,6 +28,13 @@ class InboxDumpPageTest < ActionDispatch::IntegrationTest
     assert_select "button[data-command=inbox-agent-run]", count: 0
   end
 
+  test "says that nobody will read the inbox when no agent can run" do
+    Harness.delete_all
+    sign_in_as_owner
+    post documents_dump_path
+    assert_match(/\ANinguém vai ler a caixa de entrada agora: .+\. Os originais continuam nela\.\z/, flash[:notice])
+  end
+
   test "offers the reader's summary-less original the same ask, and its page carries the card too" do
     original = Original.inbox.first
     sign_in_as_owner

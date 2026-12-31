@@ -42,3 +42,4 @@ pt-BR:
     dumps:
       create:
         asked: "O agente vai processar a caixa de entrada agora; o andamento fica na caixa e em Atividade."
+        no_agent: "Ninguém vai ler a caixa de entrada agora: %{reason}. Os originais continuam nela."

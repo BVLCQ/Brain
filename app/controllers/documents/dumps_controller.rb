@@ -9,9 +9,10 @@ class Documents::DumpsController < ApplicationController
 
   def create
     @run = InboxDump.start_now
+    unavailable = Harness::AgentStep.unavailable_reason
 
     respond_to do |format|
-      notice = t("documents.dumps.create.asked")
+      notice = unavailable ? t("documents.dumps.create.no_agent", reason: unavailable) : t("documents.dumps.create.asked")
 
       format.html { redirect_to documents_path, status: :see_other, notice: }
       format.json { render :create, layout: "command", status: :created, locals: { summary: notice } }

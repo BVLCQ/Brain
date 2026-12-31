@@ -15,9 +15,10 @@ module Original::Seenable
 
   class_methods do
     # What is still new: the last of its marks is an unseen — no mark of his yet, or one undone (Desfazer puts it back
-    # in the block). A processed original he has not opened is new too, as the prototype's list of the news reads.
+    # in the block). A processed original he has not opened is new too, as the prototype's list of the news reads. A discarded
+    # one is not, and neither is what he brought and took back.
     def unseen
-      where.not(id: seen_now.select(:eventable_id))
+      where.not(id: seen_now.select(:eventable_id)).where.not(status: "descartado")
     end
 
     # The originals whose latest mark is a seen: a seen event with no unseen after it.

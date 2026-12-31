@@ -28,6 +28,11 @@ class Original::SeenableTest < ActiveSupport::TestCase
     assert_equal [ "owner", "declarado", "painel" ], [ event.presence, event.prov, event.source ]
   end
 
+  test "a note he took back is no news" do
+    acting_as(:owner) { originals(:slack_forno).discard(reason: "repetida") }
+    assert_not_includes Original.unseen.ids, originals(:slack_forno).id
+  end
+
   test "refuses a second mark, of either verb, in the model's own words" do
     acting_as(:owner) { @original.see }
 
