@@ -1,4 +1,5 @@
 require "test_helper"
+require "open3"
 require "yaml"
 
 # The release workflow (P8-01, ADR-0008) is the repository's first job that may write: it publishes the tarballs the
@@ -17,6 +18,7 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
     @doc = YAML.safe_load(@text)
     @build = @doc.dig("jobs", "build")
     @assets = @doc.dig("jobs", "assets")
+    @sign = @doc.dig("jobs", "sign")
     @publish = @doc.dig("jobs", "publish")
   end
 
@@ -25,7 +27,7 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
 
     assert_equal %w[push workflow_dispatch], on.keys
     assert_equal({ "tags" => [ "v*" ] }, on["push"])
-    assert_equal %w[build assets publish], @doc["jobs"].keys
+    assert_equal %w[build assets sign publish], @doc["jobs"].keys
   end
 
   test "builds each platform on its own decided runner, the Mac for macOS 14 and the Linux ones on glibc 2.35" do
@@ -119,11 +121,14 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
     assert_equal({ "contents" => "read" }, @doc["permissions"])
     assert_nil @build["permissions"]
     assert_equal({ "contents" => "write" }, @publish["permissions"])
-    assert_equal "assets", @publish["needs"]
+    assert_equal "sign", @publish["needs"]
+    assert_equal "assets", @sign["needs"]
     assert_equal "build", @assets["needs"]
     assert_nil @assets["permissions"]
     assert_includes @assets["if"], "always() && !failure()"
+    assert_includes @sign["if"], "always() && !failure()"
     assert_includes @publish["if"], "always() && !failure()"
+    assert_includes @publish["if"], "needs.sign.result == 'success'", "a signing that was skipped is no failure"
     assert_includes @publish["if"], "startsWith(github.ref, 'refs/tags/v')"
     assert_equal 1, @text.scan("contents: write").size
   end
@@ -131,7 +136,7 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
   test "the writing job runs no checkout, no mise and no action outside GitHub's download, so its token goes nowhere else" do
     actions = @publish["steps"].filter_map { it["uses"]&.split("@")&.first }
 
-    assert_equal %w[actions/download-artifact actions/download-artifact], actions
+    assert_equal %w[actions/download-artifact] * 3, actions
     refute_includes @publish["steps"].filter_map { it["run"] }.join("\n"), "script/"
   end
 
@@ -152,14 +157,17 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
 
     assert_includes steps[create]["run"], "--draft"
     assert_includes steps[create]["run"], "--generate-notes"
-    assert_includes steps[upload]["run"], "dist/SHA256SUMS"
+    assert_includes steps[upload]["run"].split, "dist/SHA256SUMS"
+    assert_includes steps[upload]["run"].split, "dist/SHA256SUMS.sig"
     assert_includes steps[upload]["run"], "dist/SIZES.json"
     assert_includes steps[upload]["run"], "dist/CHANGELOG.md"
     assert_includes steps[publish]["run"], "--draft=false"
     assert_operator create, :<, upload
     assert_operator upload, :<, publish
     verify = steps.index { it["run"].to_s.include?("shasum -a 256 -c SHA256SUMS") }
-    assert_operator verify, :<, create
+    signature = steps.index { it["name"] == "Verify the signature, as an installed Brain will" }
+    assert_operator verify, :<, signature
+    assert_operator signature, :<, create
     assert_includes steps[create]["run"], "--notes-file notes/sizes.md"
   end
 
@@ -177,7 +185,87 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
     assert fetch, "publish never downloads the checksums and sizes"
   end
 
+  test "the signing key reaches one step of one job, which cannot write and runs GitHub's own actions alone" do
+    named = Rails.root.glob("{.github,.forgejo}/**/*.yml").flat_map { |path| path.read.scan(/secrets\.RELEASE_SIGNING_KEY|secrets\[|toJSON\(secrets|secrets: inherit/).map { [ path.basename.to_s, it ] } }
+
+    assert_equal [ [ "release.yml", "secrets.RELEASE_SIGNING_KEY" ] ], named
+    assert_equal({ "SIGNING_KEY" => "${{ secrets.RELEASE_SIGNING_KEY }}" }, step(@sign, "Sign the checksums")["env"])
+    assert_nil @sign["permissions"]
+    assert_match(/\Aruby:4\.0\.\d+@sha256:\h{64}\z/, @sign.dig("container", "image"))
+    assert_equal %w[actions/checkout actions/download-artifact actions/upload-artifact], @sign["steps"].filter_map { it["uses"]&.split("@")&.first }
+    hand = step(@sign, "Hand the signature to publish")
+    assert_equal "startsWith(github.ref, 'refs/tags/v')", hand["if"], "a dispatch would leave a signature anyone can download"
+    assert_equal %w[dist/SHA256SUMS.sig config/release_signing_key.pem], hand.dig("with", "path").split
+  end
+
+  test "signs a tag with the pair of the tree's public half, leaves no key behind, and publish's own check accepts it" do
+    in_a_tree do |tree, key|
+      assert_signing tree, "refs/tags/v3.0.0", key.private_to_pem, passes: true
+      said, passed = run_step(@publish, "Verify the signature, as an installed Brain will", tree)
+      assert passed, said
+
+      tree.join("dist/SHA256SUMS").write("another list")
+      said, passed = run_step(@publish, "Verify the signature, as an installed Brain will", tree)
+      assert_not passed
+      assert_includes said, "nothing is published"
+    end
+  end
+
+  test "stops a tag before publishing with no key, a key that is none, another kind, another's pair, or no public half" do
+    in_a_tree do |tree, key|
+      { "" => "RELEASE_SIGNING_KEY", "rubbish" => "cannot be read", key.public_to_pem => "cannot be read",
+        OpenSSL::PKey.generate_key("X25519").private_to_pem => "not an Ed25519 key",
+        OpenSSL::PKey.generate_key("ED25519").private_to_pem => "not the pair of" }.each do |secret, words|
+        assert_signing tree, "refs/tags/v3.0.0", secret, passes: false, says: words
+      end
+      tree.join("config/release_signing_key.pem").delete
+      assert_signing tree, "refs/tags/v3.0.0", key.private_to_pem, passes: false, says: "is not in this tree"
+      assert_signing tree, "refs/tags/v3.0.0", "", passes: false, says: "RELEASE_SIGNING_KEY"
+    end
+  end
+
+  test "a dispatch proves the signing once there is a key, and passes without one only while neither half exists" do
+    in_a_tree do |tree, key|
+      assert_signing tree, "refs/heads/main", key.private_to_pem, passes: true
+      assert_signing tree, "refs/heads/main", "", passes: false, says: "RELEASE_SIGNING_KEY"
+      tree.join("config/release_signing_key.pem").delete
+      assert_signing tree, "refs/heads/main", key.private_to_pem, passes: false, says: "is not in this tree"
+      assert_match(/not on yet/, run_step(@sign, "Sign the checksums", tree, "GITHUB_REF" => "refs/heads/main", "SIGNING_KEY" => "").first)
+      assert_not tree.join("dist/SHA256SUMS.sig").exist?
+    end
+  end
+
   private
+    # A tree as the signing job has it, with a key made for this test.
+    def in_a_tree
+      Dir.mktmpdir do |dir|
+        tree, key = Pathname(dir), OpenSSL::PKey.generate_key("ED25519")
+        %w[script config dist temp].each { tree.join(it).mkpath }
+        FileUtils.cp Rails.root.join("script/release"), tree.join("script")
+        tree.join("config/release_signing_key.pem").write(key.public_to_pem)
+        tree.join("dist/SHA256SUMS").write("#{"0" * 64}  brain-3.0.0-linux-arm64.tar.gz\n")
+        yield tree, key
+      end
+    end
+
+    def assert_signing(tree, ref, secret, passes:, says: "")
+      tree.join("dist/SHA256SUMS.sig").tap { it.delete if it.exist? }
+      said, passed = run_step(@sign, "Sign the checksums", tree, "GITHUB_REF" => ref, "SIGNING_KEY" => secret)
+
+      assert_equal passes, passed, said
+      assert_includes said, says
+      assert_equal passes, tree.join("dist/SHA256SUMS.sig").exist?
+      assert_empty tree.join("temp").children, "the key stayed on the runner"
+      secret.lines(chomp: true).reject { it.start_with?("-----") }.each { assert_not_includes said, it }
+    end
+
+    # The step's own script, as the runner has it.
+    def run_step(job, name, tree, env = {})
+      path = [ File.dirname(RbConfig.ruby), ENV["PATH"] ].join(":")
+      said, status = Open3.capture2e({ "RUBYOPT" => nil, "RUNNER_TEMP" => tree.join("temp").to_s, "PATH" => path, **env }, "bash", "-c", step(job, name)["run"], chdir: tree.to_s)
+      [ said, status.success? ]
+    end
+
     def step(job, name)
       job["steps"].find { it["name"] == name } || flunk("no step named #{name}")
     end

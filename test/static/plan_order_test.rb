@@ -69,7 +69,7 @@ class PlanOrderTest < ActiveSupport::TestCase
       phase, number, part = position(id)
       task[:depends].each do |dep|
         dep_phase, dep_number, dep_part = position(dep)
-        assert dep_phase < phase || (dep_phase == phase && (dep_number < number || (dep_number == number && dep_part < part))),
+        assert dep_phase < phase || (dep_phase == phase && (dep_number < number || (dep_number == number && (part.empty? || dep_part < part)))),
           "#{id} depends on #{dep}, which comes after it in the plan"
       end
     end
@@ -99,7 +99,7 @@ class PlanOrderTest < ActiveSupport::TestCase
   private
 
   # The phase, the task's number and the part's letter ("" before "a" before "b"), so a part depends on the one
-  # before it inside its own number.
+  # before it inside its own number. A task with no letter may also wait for a part cut out of it (P8-12 for P8-12a).
   def position(id)
     phase, number = id.delete_prefix("P").split("-")
     [ phase.to_i, number.to_i, number.sub(/\A\d+/, "") ]

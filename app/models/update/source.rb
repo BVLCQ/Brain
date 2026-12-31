@@ -10,6 +10,11 @@ module Update::Source
   KEY_FILE = "config/release_signing_key.pem"
 
   class << self
+    # The running version's own key, whether it ships or not.
+    attr_writer :shipped_key
+
+    def shipped_key = @shipped_key || Rails.root.join(KEY_FILE)
+
     def url = ENV["BRAIN_UPDATE_URL"].presence || DEFAULT_URL
 
     # The hosts an update call may reach: the feed's, and GitHub's asset hosts when the feed is GitHub's.
@@ -37,9 +42,8 @@ module Update::Source
         raise Brain::Updater::Package::Refused.new(:signature, "BRAIN_UPDATE_PUBLIC_KEY is empty") if pem.blank?
 
         pem
-      else
-        path = Rails.root.join(KEY_FILE)
-        path.read if path.file?
+      elsif shipped_key.file?
+        shipped_key.read
       end
     rescue SystemCallError
       raise Brain::Updater::Package::Refused.new(:signature, "BRAIN_UPDATE_PUBLIC_KEY names a file that cannot be read")

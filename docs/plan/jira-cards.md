@@ -224,6 +224,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P8-09 | (DONO) Usuário 2: instalação numa máquina limpa | relatório com tempos e vídeo |
 | P8-10 | Relatório da fase 8 | publicado |
 | P8-11 | Release para Mac Intel | `macos-x86_64` gerado e instalado sem compilador |
+| P8-12a | Versões assinadas e o comando que cria a chave | uma versão sem assinatura válida não é publicada |
 | P8-12 | Primeira execução da release | execução manual verde em todas as plataformas, com link |
 | P8-13 | Celular: as tabelas dos aparelhos | migração vai e volta limpa |
 | P8-14 | Celular: a entrada própria, fechada, e o ponto de extensão que dá o endereço | a porta do celular não responde a nada |

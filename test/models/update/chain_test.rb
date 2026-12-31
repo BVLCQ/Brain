@@ -24,10 +24,13 @@ class Update::ChainTest < ActiveSupport::TestCase
     Update::Apply.spawner = ->(argv, env:) { @spawned << [ argv, env ]; run_updater }
     ENV["BRAIN_DATA_DIR"] = @installation.data_dir.to_s
     @public_key = ENV.delete("BRAIN_UPDATE_PUBLIC_KEY")
+    # The same whether this tree ships its key yet or not (P8-12a): each test says which key there is.
+    Update::Source.shipped_key = @installation.root.join("release_signing_key.pem")
   end
 
   teardown do
     Update.app_dir_source, Update::Apply.spawner, Update::Apply.availability, Update.version_source, Update::Apply.systemd = @defaults
+    Update::Source.shipped_key = nil
     ENV.delete("BRAIN_DATA_DIR")
     ENV["BRAIN_UPDATE_PUBLIC_KEY"] = @public_key if @public_key
     @installation.remove
@@ -176,6 +179,27 @@ class Update::ChainTest < ActiveSupport::TestCase
     assert_equal({ "update.check" => 1, "update.download" => 4 }, EgressEntry.group(:purpose).count)
     assert_equal %w[ api.github.com github.com release-assets.githubusercontent.com ], EgressEntry.distinct.pluck(:host).sort
     assert EgressEntry.all.all?(&:allowed)
+  end
+
+  test "asks for a signature from the day the running version ships a key, and takes the one its pair made" do
+    assert_nil Update::Source.public_key
+    key = OpenSSL::PKey.generate_key("ED25519")
+    Update::Source.shipped_key.write(key.public_to_pem)
+    good = FakeRelease.new("3.0.1")
+    stub_feed(release("3.0.1"))
+    serve(good)
+    Update::Check.run
+    apply_as_owner
+    assert_equal [ "failed", "signature" ], Update.job.read.values_at("status", "reason")
+    assert_nothing_changed
+
+    stub_feed(release("3.0.1", signed: true))
+    serve(good, signature: "#{[ key.sign(nil, good.sums) ].pack("m0")}\n")
+    Update::Check.run
+    Update.job.path.delete
+    apply_as_owner
+
+    assert_equal "succeeded", Update.job.read["status"]
   end
 
   test "switches a broken release back on its own, with the databases as they were" do

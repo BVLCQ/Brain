@@ -2,9 +2,9 @@
 # Release, which the installer (P8-02) and the update check (P8-05) download and verify by SHA-256.
 #
 # `script/release <version>` tags a green `main` on Forgejo, and the platform's host deployer mirrors the tag here. A
-# `v*` tag builds every platform, smokes each tarball with no compiler, computes the checksums and sizes, then
-# publishes. A dispatch stops before publishing, which proves the build without a release. A red run publishes
-# nothing and comes back as a Forgejo issue.
+# `v*` tag builds every platform, smokes each tarball with no compiler, computes the checksums and sizes, signs the
+# checksums (B-18), then publishes. A dispatch stops before publishing, which proves the build and the signing without
+# a release. A red run publishes nothing and comes back as a Forgejo issue.
 #
 # Ruby comes from mise's precompiled build, never setup-ruby: the tarball's compiled gems must match the Ruby the
 # installer puts on the user's machine (install-spike gotcha 1). mise itself is pinned, so a new mise release cannot
@@ -188,12 +188,70 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # The one job that may write. It runs only GitHub's own download action and `gh`: no checkout, no mise, nothing
-  # that could carry its token elsewhere.
+  # The one job that sees the signing key (B-18), and it cannot write. Its Ruby is an image pinned by digest, and its actions
+  # GitHub's own: mise-action would run in the same machine before the key arrives, and could wait for it. A tag with no key,
+  # or with one that is not the pair of the public half in its tree, stops here, before there is a draft.
+  sign:
+    name: sign
+    needs: assets
+    if: always() && !failure() && !cancelled()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      # ruby:4.0.10, the data gate's.
+      image: ruby:4.0.10@sha256:810d9fa40a86d5673ca5850f071805b4ca1c2a9838a603cbe07f43bc288c0f53
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the checksums
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-sums
+          path: .
+
+      - name: Sign the checksums
+        shell: bash
+        env:
+          SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SIGNING_KEY" ]; then
+            if [[ "$GITHUB_REF" != refs/tags/* && ! -f config/release_signing_key.pem ]]; then
+              echo "::notice::Signing is not on yet: the owner has not run script/release-key. A tag would stop here."
+              exit 0
+            fi
+            echo "::error::There is no RELEASE_SIGNING_KEY secret, so nothing is published. The owner runs script/release-key."
+            exit 1
+          fi
+          umask 077
+          key="$RUNNER_TEMP/release-signing-key.pem"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$SIGNING_KEY" > "$key"
+          unset SIGNING_KEY
+          BRAIN_RELEASE_SIGNING_KEY="$key" script/release sign dist
+
+      # A dispatch's signature is thrown away: anyone may download a public run's artifacts, and it would vouch for a
+      # package nobody released.
+      - name: Hand the signature to publish
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-signature
+          path: |
+            dist/SHA256SUMS.sig
+            config/release_signing_key.pem
+          if-no-files-found: error
+          retention-days: 14
+
+  # The one job that may write. It runs only GitHub's own download action, the runner's Ruby and `gh`: no checkout, no
+  # mise, no signing key, nothing that could carry its token elsewhere.
   publish:
     name: publish
-    needs: assets
-    if: always() && !failure() && !cancelled() && startsWith(github.ref, 'refs/tags/v')
+    needs: sign
+    if: always() && !failure() && !cancelled() && needs.sign.result == 'success' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -221,6 +279,21 @@ jobs:
           if [ "$rubies" != "1" ]; then echo "expected Intel's Ruby, found $rubies"; exit 1; fi
           (cd dist && shasum -a 256 -c SHA256SUMS)
 
+      - name: Download the signature
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-signature
+          path: .
+
+      - name: Verify the signature, as an installed Brain will
+        run: |
+          set -euo pipefail
+          ruby -ropenssl -e '
+            key = OpenSSL::PKey.read(File.read("config/release_signing_key.pem"))
+            signed = key.verify(nil, File.read("dist/SHA256SUMS.sig").strip.unpack1("m0"), File.binread("dist/SHA256SUMS"))
+            abort "::error::The signature is not of these checksums, so nothing is published." unless signed
+          '
+
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -233,7 +306,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: gh release upload "$TAG" dist/brain-*.tar.gz dist/ruby-*.tar.gz dist/SIZES.json dist/CHANGELOG.md dist/SHA256SUMS
+        run: gh release upload "$TAG" dist/brain-*.tar.gz dist/ruby-*.tar.gz dist/SIZES.json dist/CHANGELOG.md dist/SHA256SUMS dist/SHA256SUMS.sig
 
       - name: Publish the release
         env:

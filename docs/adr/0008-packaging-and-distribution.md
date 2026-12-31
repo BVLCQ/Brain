@@ -232,3 +232,19 @@ Decision 5 left two ways: Brain's own Ruby archive, or the container. The first 
 7. **The processor decides, not the shell.** On Apple Silicon a shell under Rosetta still installs `macos-arm64`, and an Intel mise found there (an old Homebrew's) is
    left alone. An Intel Mac older than macOS 14 is refused in plain words, since those programs would not load.
 8. **When GitHub's Intel runners end** is the owner's ([Q-147](../plan/QUESTIONS.md)). Until he answers, Intel is one of the four platforms, and a release waits for it.
+
+## Amendment (P8-12a, interpretation, 2026-12-30): how a release is signed, and how its key is made
+
+B-18 decides that GitHub Actions signs. The readings:
+
+1. **A job of its own.** `sign` holds the key and only reads the repository; `publish` writes and holds no key. `sign` takes its Ruby from an image pinned by digest,
+   not from mise-action, since an action that runs earlier in a job can change what its later steps run. The key is in one step's `env`, in a file only its user reads, and that
+   file goes when the step ends, whatever its end. *Fallback:* signing in `publish`.
+2. **The tree decides which key is right.** `script/release sign` refuses a key that is not the pair of `config/release_signing_key.pem` in the tag's own tree, or a tree without it, so no
+   release goes out that the next one could not follow.
+3. **A repository secret, not an environment's.** An environment could hold the key for tags alone, but it is one more thing for the owner to set up on GitHub, and no
+   workflow of the mirror runs for a pull request. *Fallback:* an environment `release`, limited to `v*` tags.
+4. **`security` gets the key through its own prompt.** `security add-generic-password -w <key>` would show it to every program of the Mac, and `-w` alone asks a person to type it.
+   `security -i` reads the whole command from a pipe (read in Apple's published source, `SecurityTool/macOS/security.c`: a line of up to 4,096 bytes, quotes understood, the
+   command's own exit code). The item trusts no program (`-T ""`), so macOS asks the owner at each read; by default whatever runs in his account could
+   read it through `security` with no question. *Fallback:* the default trust.

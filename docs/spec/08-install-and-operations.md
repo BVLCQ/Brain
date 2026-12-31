@@ -51,7 +51,7 @@ idempotent: running it again checks and repairs.
      4). Start it through `bin/rails`, never `vendor/bundle/bin/*`, whose binstubs hold the builder's paths.
    - `ruby-<pin>-macos-x86_64.tar.gz`, the Ruby an Intel Mac installs (`script/release-ruby`), with the licences of what is in it;
    - `SHA256SUMS`, in the format `shasum -a 256 -c` reads, for every other asset, `CHANGELOG.md` included (P8-05);
-   - `SHA256SUMS.sig`, which `release.yml` signs with `script/release sign` (B-18, §5);
+   - `SHA256SUMS.sig`, which `release.yml`'s `sign` job makes with `script/release sign` (B-18, §5);
    - `SIZES.json`, each tarball's compressed and unpacked size, also shown as a table in the release notes.
    The installer unpacks it under the app folder, `${XDG_DATA_HOME:-~/.local/share}/brain-app/` (on macOS
    `~/.local/share/brain-app/`), as `versions/brain-<version>-<platform>/`, and points `current` at it, so an update
@@ -667,14 +667,24 @@ them, the live job's steps, how the last update ended, and Novidades.
   `update_failed`; the owner's "Atualizar agora" is `update_started`, irreversible (going back would lose what he wrote
   after the update, so it is the owner's restore, not an undo).
 - **Signing happens in GitHub Actions** (B-18, 2026-12-17, decides B-17), and must be on before the first public
-  release (P8-12). The owner generates an Ed25519 key pair; the private half is a secret of `release.yml` on the
-  public mirror, which signs each release's `SHA256SUMS` with `script/release sign` and uploads `SHA256SUMS.sig`; the
-  public half ships as `config/release_signing_key.pem` (or a file named in `BRAIN_UPDATE_PUBLIC_KEY`, which refuses
+  release (P8-12). The owner makes an Ed25519 key pair with one command (below); the private half is a secret of
+  `release.yml` on the public mirror, which signs each release's `SHA256SUMS` with `script/release sign` and uploads
+  `SHA256SUMS.sig`; the public half ships as `config/release_signing_key.pem` (or a file named in `BRAIN_UPDATE_PUBLIC_KEY`, which refuses
   the update when it names a file that cannot be read). From then on a release with no valid signature is refused,
   and each release's key vouches for the next. Until the key ships, `SHA256SUMS` comes from the same release as the
   package: SHA-256 guards against a damaged download and TLS against a network attacker. Even signed, whoever takes
   over the GitHub account, the repository or a workflow can sign a release, a risk the owner accepted over signing
   on his Mac.
+  - The `sign` job alone sees the key, in one step, and cannot write; `publish` can write, and sees no key: it checks the signature
+    against the public half, as an installed Brain will, before it makes the draft. **A tag with no key, with one that is not Ed25519, or
+    with one that is not the pair of `config/release_signing_key.pem` in its own tree publishes nothing.** A dispatch proves the signing and throws
+    the signature away; while neither half of the key exists it says so and stays green.
+  - **`mise exec -- script/release-key`** makes the pair, once, in the owner's terminal. The private half goes through pipes to his Keychain and to
+    the secret, in that order, and the public half to the project last; it is never shown, written to a file or put on a command line. With a
+    key already in the project, the Keychain or the secret, it refuses. `continuar` finishes from the Keychain's copy what stopped half-way, or gives GitHub
+    back a lost secret. `trocar` makes another key, and refuses once there is a public release: installed Brains hold the old one.
+  - **The Keychain's copy matters** because GitHub never shows a secret again. Installed Brains accept only what the key they hold signs, so a new key
+    reaches them only in a release the old one signed. macOS asks for his password each time the copy is read.
 - **Limits.** The package download stops at 1 GB and the feed at 5 MB as the bytes arrive, not after.
 - **Migrations** must be reversible, or paired with the pre-update backup, which every update takes.
 - **Novidades** shows one sentence per version, for non-technical readers, from the changelog's summary line, with the

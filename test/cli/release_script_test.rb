@@ -203,7 +203,7 @@ class ReleaseScriptTest < ActiveSupport::TestCase
       db/schema.rb db/migrate/20261201000000_create_tasks.rb lib/brain/constants.rb public/assets/application-abc123.css
       public/404.html extensions/hindsight/lib/hindsight/engine.rb vendor/bundle/ruby/4.0.0/gems/puma-8.1.4/lib/puma.rb
       vendor/bundle/ruby/4.0.0/specifications/puma-8.1.4.gemspec .bundle/config Gemfile Gemfile.lock Rakefile config.ru
-      mise.toml .ruby-version LICENSE CHANGELOG.md
+      mise.toml .ruby-version LICENSE CHANGELOG.md config/release_signing_key.pem
     ]
     excluded = %w[
       test/models/task_test.rb docs/spec/08-install-and-operations.md .git/HEAD .gitignore app/assets/builds/.gitkeep
@@ -301,14 +301,16 @@ class ReleaseScriptTest < ActiveSupport::TestCase
       assert_raises(Release::Error, "signing a list that is not written") { Release.sign(dir, key_file) }
       Release.write_checksums(dir)
 
-      Release.sign(dir, key_file)
+      File.write(public_file = File.join(dir, "public.pem"), key.public_to_pem)
+
+      Release.sign(dir, key_file, public_file:)
 
       Brain::Updater::Package.signature!(File.binread(File.join(dir, "SHA256SUMS")), File.read(File.join(dir, "SHA256SUMS.sig")), key.public_to_pem)
-      assert_raises(Release::Error) { Release.sign(dir, nil) }
+      assert_raises(Release::Error) { Release.sign(dir, nil, public_file:) }
       File.write(key_file, "not a key")
-      assert_raises(Release::Error) { Release.sign(dir, key_file) }
+      assert_raises(Release::Error) { Release.sign(dir, key_file, public_file:) }
       File.write(key_file, OpenSSL::PKey.generate_key("ED25519").public_to_pem)
-      assert_raises(Release::Error) { Release.sign(dir, key_file) }
+      assert_raises(Release::Error) { Release.sign(dir, key_file, public_file:) }
     end
   end
 

@@ -11,7 +11,8 @@
 #   script/release links DIR                            refuse a compiled file in DIR that loads a library outside macOS's
 #                                                       own, or needs a newer macOS than MACOSX_DEPLOYMENT_TARGET
 #   script/release sign DIR                             SHA256SUMS.sig, the Ed25519 signature of DIR/SHA256SUMS (base64),
-#                                                       with the private key in the file BRAIN_RELEASE_SIGNING_KEY names
+#                                                       with the private key in the file BRAIN_RELEASE_SIGNING_KEY names,
+#                                                       which must be the pair of config/release_signing_key.pem
 #
 # Tagging refuses, in one line and before anything is pushed, a version that is not 3.MINOR.PATCH (ASCII digits), one
 # that differs from Brain::Constants::VERSION, a tag that already exists on Forgejo or GitHub, and a `main` that is not
@@ -49,6 +50,7 @@ module Release
   MIRROR_GIT = "https://github.com/#{MIRROR}.git".freeze
   GITHUB_API = "https://api.github.com"
   GITHUB_GATES = { "ci-macos.yml" => "CI macOS", "install.yml" => "Install" }.freeze
+  PUBLIC_KEY = "config/release_signing_key.pem"
   WAIT_TIMEOUT = 15 * 60
   WAIT_INTERVAL = 15
 
@@ -179,8 +181,9 @@ module Release
     end
 
     # The signature the app checks when it holds the matching public key (Update::Source, spec/08 §5): Ed25519 over the
-    # bytes of SHA256SUMS, written base64. The key is the owner's, kept off the repository and the workflows.
-    def sign(dir, key_file)
+    # bytes of SHA256SUMS, written base64. The key is the owner's (script/release-key), a secret of release.yml's signing step
+    # alone (B-18). One that is not the pair of the public half this tree ships would make a release every Brain refuses.
+    def sign(dir, key_file, public_file: File.join(ROOT, PUBLIC_KEY))
       raise Error, "sign needs BRAIN_RELEASE_SIGNING_KEY, the file with the Ed25519 private key." if key_file.to_s.empty? || !File.file?(key_file)
 
       sums = File.join(dir, "SHA256SUMS")
@@ -188,6 +191,8 @@ module Release
 
       key = OpenSSL::PKey.read(File.read(key_file))
       raise Error, "the signing key is not an Ed25519 key." unless key.oid == "ED25519"
+      raise Error, "#{PUBLIC_KEY} is not in this tree: the public half ships with the release." unless File.file?(public_file)
+      raise Error, "the signing key is not the pair of #{PUBLIC_KEY} in this tree." unless File.read(public_file).strip == key.public_to_pem.strip
 
       File.write(File.join(dir, "SHA256SUMS.sig"), "#{[ key.sign(nil, File.binread(sums)) ].pack("m0")}\n")
     rescue OpenSSL::PKey::PKeyError

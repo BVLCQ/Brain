@@ -1,0 +1,177 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# The key that signs Brain's releases (B-18, spec/08 §5, ADR-0008), made by the owner, once, in his own terminal.
+#
+#   mise exec -- script/release-key             make the pair, where there is none
+#   mise exec -- script/release-key continuar   finish, from the Keychain's copy, what stopped half-way or lost its secret
+#   mise exec -- script/release-key trocar      make another in its place, only before the first public release
+#
+# The private half is made in memory and goes only through a pipe: never on a command line, which every program of the machine
+# can read, never to a file and never to the screen. The order is what makes each stop safe. The Keychain is first, and is read
+# back, since GitHub never shows a secret again; then the secret; the public half is last, because an installed Brain asks for
+# signatures once it ships. release.yml publishes nothing while one of the two halves is missing or is not the other's pair.
+#
+# It reads in the Mac's own old Ruby too (no `it`, no endless method), to say in words that it needs the project's.
+
+require "json"
+require "open3"
+require "openssl"
+
+module ReleaseKey
+  class Stop < StandardError; end
+
+  REPO = "github.com/BVLCQ/Brain"
+  # The secret's name on GitHub.
+  SECRET = "RELEASE_SIGNING_KEY" # secret-scan: allow
+  ITEM = %w[-a BVLCQ/Brain -s brain-release-signing-key].freeze
+  PUBLIC_NAME = "config/release_signing_key.pem"
+  PUBLIC_FILE = File.expand_path("../#{PUBLIC_NAME}", __dir__)
+  COMMAND = "mise exec -- script/release-key"
+  RESUME = "Nada do que já foi feito se perde. Para seguir de onde parou: #{COMMAND} continuar"
+  NOT_FOUND = 44 # errSecItemNotFound, as `security` exits with it
+
+  class << self
+    def main(argv)
+      case argv
+      when [] then create
+      when %w[continuar] then resume
+      when %w[trocar] then replace
+      else raise Stop, "Não conheço «#{argv.join(' ')}». Use #{COMMAND}, e depois dele nada, continuar ou trocar."
+      end
+      0
+    rescue Stop => e
+      warn "✗ #{e.message}"
+      1
+    rescue Interrupt
+      warn "✗ Você parou no meio. #{RESUME}"
+      1
+    end
+
+    private
+      def create
+        in_keychain = kept?
+        places = [ ("no projeto (#{PUBLIC_NAME})" if File.exist?(PUBLIC_FILE)), ("nas Chaves deste Mac" if in_keychain), ("no GitHub (segredo #{SECRET})" if secret?) ].compact
+        if places.any?
+          raise Stop, [ "Já existe uma chave: #{places.join(', ')}. Não mexi em nada.",
+            ("Para terminar o que parou no meio, ou devolver o segredo ao GitHub: #{COMMAND} continuar" if in_keychain),
+            "Para criar outra no lugar, só antes da primeira versão pública: #{COMMAND} trocar" ].compact.join("\n  ")
+        end
+
+        store(generate)
+      end
+
+      # Before a release, no Brain anywhere holds the old key, so nothing is lost with it. After one, each installed Brain would
+      # refuse whatever the new key signs, and passing from one key to the other is work for the project, not for this command.
+      def replace
+        if released?
+          raise Stop, "Já há versão pública do Brain. Os Brains instalados só aceitam a chave de hoje, e recusariam tudo o que a nova assinasse. " \
+            "Não mexi em nada: peça ao agente a passagem de uma chave para a outra."
+        end
+
+        key = generate
+        if kept? && !security("delete-generic-password", *ITEM).last.success?
+          raise Stop, "O Mac não deixou tirar a chave antiga das Chaves. Não mexi em nada."
+        end
+        store(key)
+      end
+
+      def resume
+        raise Stop, "Não há cópia da chave nas Chaves deste Mac, então não há o que continuar." unless kept?
+
+        key = read_back
+        if released? && !(File.exist?(PUBLIC_FILE) && File.read(PUBLIC_FILE) == key.public_to_pem)
+          raise Stop, "Já há versão pública do Brain, e a chave das Chaves não é a de #{PUBLIC_NAME} nesta pasta. Não mexi em nada: chame o agente."
+        end
+
+        deliver(key)
+      end
+
+      def generate
+        OpenSSL::PKey.generate_key("ED25519")
+      rescue NoMethodError, OpenSSL::PKey::PKeyError
+        raise Stop, "Este Ruby não sabe fazer a chave. Rode com o do projeto: #{COMMAND}"
+      end
+
+      # `security -i` reads its command from the pipe, so the key is no argument of a program. `-T ""` trusts no program with the
+      # item, `security` included: without it, whatever runs in his account could read the key and he would not be asked.
+      def store(key)
+        puts "Criei a chave que assina as versões do Brain. Ela não aparece aqui."
+        security("-i", input: "add-generic-password #{ITEM.join(' ')} -T \"\" -w #{[ key.private_to_pem ].pack('m0')}\n")
+        raise Stop, "O Mac não guardou a chave nas Chaves, e ela não foi para lugar nenhum. Pode rodar de novo." unless kept?
+
+        raise Stop, "A cópia nas Chaves não é a chave que criei. Não a mandei ao GitHub: chame o agente." unless read_back.private_to_pem == key.private_to_pem
+
+        deliver(key)
+      end
+
+      def read_back
+        puts "O Mac vai pedir a senha deste computador, para eu conferir a cópia nas Chaves. Digite e clique em Permitir (não em Sempre Permitir)."
+        text, status = security("find-generic-password", *ITEM, "-w")
+        raise Stop, "O Mac não me deixou ler a cópia nas Chaves. #{RESUME}" unless status.success?
+
+        key = OpenSSL::PKey.read(text.strip.unpack1("m0"))
+        raise Stop, "O que está nas Chaves não é a chave das versões. Não mandei nada: chame o agente." unless key.oid == "ED25519"
+
+        key
+      rescue ArgumentError, OpenSSL::PKey::PKeyError
+        raise Stop, "O que está nas Chaves não é uma chave. Não mandei nada: chame o agente."
+      end
+
+      def deliver(key)
+        puts "1 de 3: a cópia está nas Chaves deste Mac, no item brain-release-signing-key."
+        unless gh("secret", "set", SECRET, "--repo", REPO, input: key.private_to_pem).last.success?
+          raise Stop, "O GitHub não aceitou o segredo. #{RESUME}"
+        end
+
+        puts "2 de 3: o GitHub tem a chave, no segredo #{SECRET}."
+        File.write(PUBLIC_FILE, key.public_to_pem)
+        puts "3 de 3: a metade pública, que todos podem ver, está em #{PUBLIC_NAME}."
+        puts "", "Pronto. Agora diga ao agente: «a chave das versões está criada». Ele leva esse arquivo para o projeto.",
+          "Não apague o item das Chaves. O GitHub não mostra um segredo de volta: sem essa cópia, a chave de hoje não pode apresentar",
+          "uma chave nova, e os Brains instalados recusariam as versões seguintes."
+      rescue SystemCallError
+        raise Stop, "Não consegui escrever #{PUBLIC_NAME}. #{RESUME}"
+      end
+
+      def kept?
+        status = security("find-generic-password", *ITEM).last
+        raise Stop, "Não consegui olhar as Chaves deste Mac. Não mexi em nada." unless status.success? || status.exitstatus == NOT_FOUND
+
+        status.success?
+      end
+
+      def secret?
+        list("secret", "list", "--json", "name").any? { |secret| secret["name"] == SECRET }
+      end
+
+      def released?
+        list("release", "list", "--exclude-drafts", "--limit", "1", "--json", "tagName").any?
+      end
+
+      def list(*arguments)
+        text, status = gh(*arguments, "--repo", REPO)
+        raise Stop, "O GitHub não respondeu. Veja se ele está conectado com: gh auth status. Não mexi em nada." unless status.success?
+
+        JSON.parse(text)
+      end
+
+      def gh(*arguments, **options)
+        run("gh", *arguments, **options)
+      end
+
+      def security(*arguments, **options)
+        run("security", *arguments, **options)
+      end
+
+      # What the program answers is never shown: nothing here can vouch that it does not repeat what it was given.
+      def run(program, *arguments, input: "")
+        text, _errors, status = Open3.capture3(program, *arguments, stdin_data: input)
+        [ text, status ]
+      rescue Errno::ENOENT
+        raise Stop, "Não achei o programa #{program} neste computador. Este passo é feito no Mac do dono, com o gh instalado."
+      end
+  end
+end
+
+exit ReleaseKey.main(ARGV) if $PROGRAM_NAME == __FILE__

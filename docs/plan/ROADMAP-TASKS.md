@@ -249,7 +249,8 @@ How to change it:
 | P8-09 | 8 | OWNER: user 2 acceptance | owner | — | P8-04k P8-04l P8-08 | A-06, L-03 |
 | P8-10 | 8 | Report | docs | — | P8-09 | — |
 | P8-11 | 8 | [Intel macOS release](checklists/P8-11.md) | code | — | P8-01 P8-02 | B-08 |
-| P8-12 | 8 | First release run ([checklist](checklists/P8-12.md)) | code | — | P8-01 | B-08, B-18 |
+| P8-12a | 8 | Signed releases: `release.yml` signs, and `script/release-key` makes the owner's key ([checklist](checklists/P8-12.md)) | code | — | P8-01 P8-05 | B-08, B-18 |
+| P8-12 | 8 | First release run ([checklist](checklists/P8-12.md)) | code | — | P8-01 P8-12a | B-08, B-18 |
 | P8-13 | 8 | The phone, part 1: the tables — `devices` (a phone, its pairing and when it was taken away) and `events.device_id` ([checklist](checklists/P8-13.md)) | migration | — | P8-03 P4-12 | N-14, C-06 |
 | P8-14 | 8 | The phone, part 2: the Core's door, closed — the second loopback port, which answers nothing, and the extension point `phone_way` ([checklist](checklists/P8-14.md); ADR-0035) | code | — | P8-13 | N-14, B-01, N-01, N-02 |
 | P8-14b | 8 | The phone, part 2b: the Core's door, open to his phone — the exact address, the list, pairing and the device's session ([checklist](checklists/P8-14.md); ADR-0035) | code | — | P8-14 | N-14, B-01, N-01, N-02 |
