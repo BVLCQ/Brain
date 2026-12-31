@@ -18,6 +18,8 @@ window.ARQUIVOS_TELAS = [
   "telas/limites.js",
   "telas/tarefas-quadros.js",
   "telas/cfg-menu.js",
+  "telas/memoria-servidor.js",
+  "telas/documentos-navegar.js",
   "telas/extensoes.js",
   "telas/configuracao.js"
 ];

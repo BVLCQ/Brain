@@ -116,6 +116,8 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 | `campos` (campos.js), pick B (P-22) | P10-02d |
 | `cfg-menu` (cfg-menu.js) — **waits for the owner's pick** | issue 441; its task is written once he picks |
 | `tarefas-quadros` (tarefas-quadros.js) — **waits for the owner's pick** | issue 442; its task is written once he picks |
+| `memoria-servidor` (memoria-servidor.js) — **waits for the owner's pick** | no issue yet; amends P-03; its task is written once he picks |
+| `documentos-navegar` (documentos-navegar.js) — **waits for the owner's pick** | no issue yet; its task is written once he picks |
 
 ## `celular`, Brain on his phone: the owner picked A
 
@@ -257,7 +259,62 @@ card that would leave nothing says "não combina" and does not press; its number
 
 **Not specs:** one task is late here, so that the red shows; the app's demo has none.
 
-**The frame of both** is `telas/_app.js`: the app as it is built (sidebar, top bar, 900 px), not the older `_shell.js`. The dashed bar at the foot has the
+## Waiting for a pick: `memoria-servidor`, a memory server that is not Brain's
+
+Asked by the owner on 2026-12-31: "Quero poder usar um servidor de memória fora do computador". It changes P-03, under which Brain talks only to the server it
+runs on this computer; the amendment is written in `decisions.md` with the pick, not here.
+
+| Version | Where the choice sits | How the two are compared | Best for | Costs |
+|---|---|---|---|---|
+| **A · Dois lugares, no topo** (recommended) | two cards at the top of Memória, as Modo's; the form opens under them | side by side, always on screen | seeing at all times where his texts are, with the way back one click away | the top of the page, every day, for a choice made once |
+| B · Uma linha, com janela | a line in the Servidor card; a dialog | not side by side: the dialog says what changes | leaving the page as it is today | it sits at the end of the page, hard to find |
+| C · Passo a passo | a link in the Servidor number; three steps in place | a table, in the first step | one thing at a time: compare, test, check | three steps even for a small change; the comparison is gone after the first |
+| D · Uma página própria | one line in Memória, and a page under it | the whole table, on the page | room for all of it together | one more click, and one more page to keep |
+
+**Why A.** Where his texts are is the most important fact of that page, and A is the only one that always shows it, beside what the other place would change.
+
+**In every version:**
+
+- The address is `https`; `http` only for this computer or a private network (`Outbound::Destination`'s rule), and then the page says that who is in the network can read what passes.
+- The key is written and never shown. Another address clears it. "Usar este servidor" turns on only after Testar passes for what is typed.
+- Before that press the page says what goes there (what `Memory::Corpus` sends, and each question), that who runs that server can read it and pass it on without Brain seeing, what Brain no
+  longer does for it, and that the memory is filled again there from Brain's records. The press is the consent (P-10).
+- The server on this computer stays as it is. Going back sends it what changed since, clears the other's key, and says that what already went there stays there.
+- When it does not answer, the records go on answering, what is new waits, and Brain offers no repair.
+
+**Keys:** `o` opens the choice, `t` tests, `g` or ⌘↵ uses it, `h` goes back, `i` and `v` walk C's steps, `Esc` gives up.
+
+**Open for the task, not settled by the pick:** the mode and the providers are drawn as the other server's, so Brain shows no cost and no list of who receives the text after it. What the server's API lets Brain read or set
+is to be proven first.
+
+**Scenes.** `#/memoria-servidor/<cena>`: `escolher`, `testado`, `recusada`, `sem-resposta`, `enchendo`, `fora`, `trocar`, `caiu`. The dashed "Protótipo:" bars stand for what the other server
+does; `limpo=1` hides them. Nothing done here is kept: reloading goes back to the scene.
+
+## Waiting for a pick: `documentos-navegar`, finding a document in Brain
+
+Asked by the owner on 2026-12-31: "Evita duplicidades, mas eu preciso de uma forma fácil de navegar pelos documentos (PELO BRAIN)". Today Todos os originais lists the newest 200, by kind.
+
+| Version | How he gets there | Best for | Costs | On a phone |
+|---|---|---|---|---|
+| **A · Pastas ao lado** (recommended) | a column of folders by date (year, month), kind, project and person; a search inside the open one | browsing as in the Finder, without knowing the name | a fifth of the width; crossing two folders only through the search | the folders are a page, and the list is the next |
+| B · Busca com filtros que somam | one field, and filters by kind, person, project and period; "ou" inside a filter, "e" between them | remembering something about the document, and crossing it | he needs something to look for; no folder in sight | the filters in two rows |
+| C · Colunas com prévia | the Finder's column view, the last column being the preview | leafing through many with the arrows alone | a wide screen, cut titles, no search | one column at a time |
+| D · Projeto ou pessoa primeiro | cards of projects or people, and the documents inside, by kind | thinking by subject | what has no project or person is one big pile; no way in by date | the same cards, one under the other |
+
+**Why A.** It answers his words: folders as he knows them, and one document in every folder it belongs to without a second copy. B's filters can be added to its search later.
+
+**In every version:** the place is in the address, and it is the same address in the four. A folder here is a view, never a folder on disk: the document's page says in how many places it appears, that it is one, and
+which file it is. Counts pass the total for that reason, and the page says so. Fifty rows at a time, with Mostrar mais.
+
+**Two dates.** The folders by date go by the day the document is about, as the list does today; on disk the file is in the month it arrived (P-05). They can differ, and the document's page shows the one on disk.
+
+**Keys:** `/` search, `l` clear, `m` more, `j` `k` or the arrows walk the rows, `↵` opens; in A's folders and C's columns `→` enters and `←` goes back (there they do not switch versions). B: `t`, `e`, `p`, `i` open the
+filters. D: `p` projects, `e` people. On a document: `p` Mostrar na pasta, `o` the reader.
+
+**Not specs:** the 640 originals, made in the browser from the bakery's cast and things. The search looks at title, file, code, people, projects and kind, not inside the text. A row opens a short dialog; in the app it
+opens the reader, which gains "Aparece em".
+
+**The frame of the four** (`cfg-menu`, `tarefas-quadros`, `memoria-servidor`, `documentos-navegar`) is `telas/_app.js`: the app as it is built (sidebar, top bar, 900 px), not the older `_shell.js`. The dashed bar at the foot has the
 versions by name and is the prototype's; `solo=1` hides it, and then the number keys go to the areas, as in the app.
 
 ## Pick log

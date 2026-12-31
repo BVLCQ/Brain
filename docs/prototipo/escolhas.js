@@ -87,6 +87,7 @@ window.ESCOLHAS = {
   "campos": "b",
   // Limites dos agentes (Q-37), em 2026-12-31.
   "cfg-limites": "a"
-  // Esperam a escolha do dono, pedidas em 2026-12-31: "cfg-menu" (issue 441) e "tarefas-quadros" (issue 442).
+  // Esperam a escolha do dono, pedidas em 2026-12-31: "cfg-menu" (issue 441) e "tarefas-quadros" (issue 442),
+  // "memoria-servidor" e "documentos-navegar".
   // Até lá, cada uma mostra a recomendada (A).
 };

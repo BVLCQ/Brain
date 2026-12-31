@@ -1,16 +1,16 @@
 // A moldura do app como ele está construído hoje (prefixo app): menu lateral, barra do celular, cabeçalho e rodapé, lidos de
 // app/views/layouts/shell/, lib/nav.rb e app/assets/tailwind/. A de _shell.js é o desenho de antes da construção; esta serve
-// às telas que mudam algo que o dono já usa (cfg-menu.js e tarefas-quadros.js). O corte é 900 px, como no app (E-21).
+// às telas que mudam algo que o dono já usa (cfg-menu.js, tarefas-quadros.js, memoria-servidor.js e documentos-navegar.js). O corte é 900 px, como no app (E-21).
 // Traz também a faixa "Só no protótipo" no pé, com as versões pelo nome, e as teclas: cada uma aperta um controle visível.
 (function () {
   "use strict";
-  var e = Proto.esc, TELAS = ["cfg-menu", "tarefas-quadros"];
+  var e = Proto.esc, TELAS = ["cfg-menu", "tarefas-quadros", "memoria-servidor", "documentos-navegar"];
 
   // Heroicons v2 outline 24, o conjunto do app (ui-style.md §9).
   var D = {
     "bars-3": "M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5",
     "chevron-left": "M15.75 19.5 8.25 12l7.5-7.5", "chevron-right": "m8.25 4.5 7.5 7.5-7.5 7.5",
-    check: "m4.5 12.75 6 6 9-13.5", "x-mark": "M6 18 18 6M6 6l12 12",
+    baixo: "m19.5 8.25-7.5 7.5-7.5-7.5", check: "m4.5 12.75 6 6 9-13.5", "x-mark": "M6 18 18 6M6 6l12 12",
     clock: "M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
     busca: "m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z",
     lua: "M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z",
@@ -125,14 +125,16 @@
   // Cada tecla aperta o controle visível que a declara (E-02). a–d, os números, as setas e o Espaço são do protótipo, que
   // troca e escolhe versões; com ?solo=1 os números voltam a ser das áreas, como no app.
   document.addEventListener("keydown", function (ev) {
-    var r = Proto.rota(); if (TELAS.indexOf(r.tela) < 0 || ev.defaultPrevented || ev.isComposing || ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey || document.querySelector("dialog[open]")) return;
+    var r = Proto.rota(); if (TELAS.indexOf(r.tela) < 0 || ev.defaultPrevented || ev.isComposing || ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    // Com uma janela aberta, só valem as teclas dela, se ela tiver (data-teclas); o Esc é do navegador.
+    var janela = document.querySelector("dialog[open]"); if (janela && (ev.key === "Escape" || !janela.hasAttribute("data-teclas"))) return;
     var campo = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName || "") && ev.target.type !== "checkbox", aberta = document.querySelector(".app-raiz[data-aberta]");
     if (ev.key === "Escape") {
-      if (campo && ev.target.value) { ev.preventDefault(); ev.target.value = ""; ev.target.dispatchEvent(new Event("input", { bubbles: true })); return; }
+      if (campo && ev.target.value && !/^(url|password)$/.test(ev.target.type)) { ev.preventDefault(); ev.target.value = ""; ev.target.dispatchEvent(new Event("input", { bubbles: true })); return; }
       if (campo) { ev.target.blur(); return; }
       if (aberta) { ev.preventDefault(); APP.gaveta(false); return; }
     } else if (campo || (!r.query.solo && /^[a-d0-9]$/i.test(ev.key)) || ev.key === "Enter" || ev.key === " " || ev.key === "Tab") return;
-    var alvo = visiveis("[aria-keyshortcuts]").find(function (x) { return x.getAttribute("aria-keyshortcuts") === ev.key; });
+    var alvo = visiveis("[aria-keyshortcuts]").find(function (x) { return x.getAttribute("aria-keyshortcuts") === ev.key && (!janela || janela.contains(x)); });
     if (alvo) { ev.preventDefault(); if (alvo.tagName === "INPUT") alvo.focus(); else alvo.click(); }
   });
   // Com o foco dentro da página, o Tab anda pelos controles, como no app, e não vai para "Minhas escolhas" (_escolher.js).
