@@ -1038,3 +1038,12 @@ runs the three probes before the push.
 343. **An interpolated value vouches for anything in a check of texts.** "%{name}" matches every sentence: ask for some letters of its own.
 344. **What a page no longer offers, its refusals may still ask for.** The step hid "Instalar", and Continuar went on saying "Instale". Press
      every control of a state after changing what it shows.
+345. **One key that signs two kinds of text.** The release key signs the list of checksums, which a job with a third party's action writes, and
+     the papers that pass trust on: whoever took that job over could have had a paper to a key of their own signed. A signer checks that what
+     it is given is the kind it signs, and each kind says what it is in its first line.
+346. **A walk that answers instead of raising.** With no papers it ends at the key held, with no error, and "it did not raise" was taken for "it
+     arrived". Compare where it arrived with where it should.
+347. **A list that a tool cuts short.** `gh release list` shows 30: many drafts push the public one off, and "was it released?" answers no. Say
+     `--limit`, and let the stand-in in the tests cut it as the tool does.
+348. **A numbered name taken for what it held last time.** After a key was lost the count began again, and the stolen key's item had the next
+     number. What a thing is comes from its content (the signed paper), not from its number.
