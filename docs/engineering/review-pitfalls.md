@@ -991,3 +991,18 @@ runs the three probes before the push.
      known number of times.
 318. **AltGr says it is Ctrl and Alt.** A guard that lets every key with Ctrl through lets through the signs many layouts write with AltGr. Ask
      `getModifierState("AltGraph")`.
+319. **Text that arrives as bytes is read as UTF-8 by the first regular expression, which raises.** `strip`, `tr`, `split`, `blank?` and
+     `unicode_normalize` all do. A form's fields are refused before Brain's code; MCP, a file and a header are not. Scrub first, or read
+     bytes (`.b`) and say so.
+320. **A pattern that waits for an end hides everything when the end never comes.** `ESC ]` with no BEL took the rest of a text. What is
+     removed for the reader's safety stops at the line, and a test puts words after it.
+321. **`match.begin` and `text[n]` count characters from the start in a text with accents.** In a loop the time grows with the square, and
+     an ASCII example never shows it. Split or scan, and time it with "é" in the text.
+322. **A number from a file has any size.** `"9" * 400` is an infinite Float whose `to_i` raises, and a code of nineteen digits leaves its
+     sequence with no next number. Bound it at the reader, not at the column.
+323. **Looking for something in a folded copy alone.** Folding made a harmless letter into a bracket and hid the tag around it. Look in the
+     text as it is and in the copy.
+324. **A property about safety judged by the code's own pattern.** "Nothing in the result matches `TAG`" is true of all that `TAG` misses, and
+     20,000 inputs said so. Judge by another parser or a plain reading written in the test, and see it fall on the code as it was.
+325. **An id that only looks like a code.** `p5511999998888` is a person, and moved the projects' numbering. Ask the record's kind before
+     reading its id as a code.
