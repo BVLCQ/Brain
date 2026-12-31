@@ -1,0 +1,73 @@
+{
+  "name": "P8-20-mobile",
+  "description": "Desinstalar asks about the memory server and the agents, says what stays before the press, and names on the last page what it could not take: an agent's config that does not parse, then, with Docker off, the memory server.",
+  "seed": "In the checkout, after bin/rails demo:reset, serve the head with `BRAIN_PHONE_PORT=<a free port> ruby test/evidence/P8-20-server.rb 3210`: the tests' fake Docker and a scratch home inside the server, so no container, agent or program of this computer is reached. The first press spends it: start it again before each capture.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/instancia/desinstalar"
+    },
+    {
+      "wait_for": "[data-uninstall-about=memory]"
+    },
+    {
+      "expect_text": "O servidor de memória do Brain (Hindsight)"
+    },
+    {
+      "expect_text": "Fica neste computador de qualquer jeito:"
+    },
+    {
+      "screenshot": "p8-20-mobile-pergunta"
+    },
+    {
+      "click": "[data-uninstall-gate] [data-command=uninstall]"
+    },
+    {
+      "wait_for": "[data-uninstall-started]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "Cursor, em ~/.cursor/mcp.json"
+    },
+    {
+      "expect_text": "Os textos que o servidor de memória leu ficam no Docker"
+    },
+    {
+      "screenshot": "p8-20-mobile-fim"
+    },
+    {
+      "goto": "/configuracoes/instancia/desinstalar"
+    },
+    {
+      "wait_for": "[data-uninstall-silent]"
+    },
+    {
+      "expect_text": "O Docker não respondeu agora."
+    },
+    {
+      "screenshot": "p8-20-mobile-docker-desligado"
+    },
+    {
+      "click": "[data-uninstall-gate] [data-command=uninstall]"
+    },
+    {
+      "wait_for": "[data-uninstall-left]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "pode continuar ligado"
+    },
+    {
+      "screenshot": "p8-20-mobile-ficou"
+    }
+  ]
+}

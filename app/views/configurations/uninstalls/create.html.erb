@@ -4,9 +4,20 @@
 
 <section class="card card-border bg-base-100" data-uninstall-started>
   <div class="card-body gap-2">
-    <p><%= t(".items", count: @uninstall.going.size, items: @uninstall.going.map { t("configurations.uninstalls.gate.items.#{it}") }.to_sentence) %></p>
+    <p><%= t(".items", count: @uninstall.gone.size, items: @uninstall.gone.map { t("configurations.uninstalls.gate.items.#{it}") }.to_sentence) %></p>
     <p><%= @uninstall.delete_data ? t(".data_deleted") : t(".data_kept", name: @uninstall.data_folder_name) %></p>
+    <% if @uninstall.memory_kept? %><p class="break-words" data-uninstall-memory-kept><%= t(".memory_kept", volumes: @uninstall.memory_volumes) %></p><% end %>
+    <% if @uninstall.left.any? %>
+      <div role="alert" class="alert alert-warning alert-soft text-sm" data-uninstall-left>
+        <div class="min-w-0">
+          <p class="font-medium"><%= t(".left") %></p>
+          <ul class="list-disc pl-5"><% @uninstall.left.each do |left| %><li class="break-words"><%= left %></li><% end %></ul>
+          <% if @uninstall.note %><p class="break-words" data-uninstall-note><%= t(".note", path: @uninstall.note) %></p><% end %>
+        </div>
+      </div>
+    <% end %>
     <% if @uninstall.addresses_left.any? %><p role="alert" class="alert alert-warning alert-soft text-sm" data-uninstall-address><%= t(".address_left", titles: @uninstall.addresses_left.to_sentence) %></p><% end %>
     <%= render "configurations/uninstalls/staying", uninstall: @uninstall %>
+    <%= render "configurations/uninstalls/always_staying", uninstall: @uninstall %>
   </div>
 </section>

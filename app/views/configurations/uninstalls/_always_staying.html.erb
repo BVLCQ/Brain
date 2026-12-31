@@ -1,0 +1,10 @@
+<%# What an uninstall never takes, because other programs may use it or it is not Brain's (Uninstall#always_staying): read before the press and after it. %>
+<div class="text-xs text-muted" data-uninstall-always>
+  <p><%= t("configurations.uninstalls.always.title") %></p>
+  <ul class="list-disc pl-5">
+    <% uninstall.always_staying.each do |what| %>
+      <li class="break-words" data-always="<%= what %>"><%= t(what, scope: "configurations.uninstalls.always", logs: uninstall.logs_folder, backups: uninstall.backups_folder) %></li>
+    <% end %>
+    <% if uninstall.agents_by_hand? %><li data-always="agents_by_hand"><%= t("configurations.uninstalls.always.agents_by_hand") %></li><% end %>
+  </ul>
+</div>

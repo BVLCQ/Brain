@@ -3,13 +3,21 @@
 # the page has answered, since it stops the Brain that serves the page. The ticket is the only way in: no CLI verb or
 # MCP tool starts an uninstall.
 #
+# Two things need Brain itself to leave, so they go first, while the page waits (P8-20): what it registered in his agents (Agents), whose proof
+# is in the database, and the memory server (MemoryServer), whose failure this page alone can say. A cut there leaves Brain in place, to
+# be asked again. What stayed never stops the rest: `left` says it on the last page, and in a note beside the installer's logs, since the
+# data folder that would say so may go.
+#
 # The data folder stays unless the owner ticked "Apagar também meus dados" and typed the folder's name. It is the
 # owner's alone, in person: an agent, even relaying him, never uninstalls Brain. Its event is irreversible (ADR-0003).
 class Uninstall
   include ActiveModel::Model
   include ActiveModel::Attributes
 
-  ITEMS = Brain::Launcher::Uninstaller::ITEMS
+  # What the detached uninstaller removes, then what this class does before it.
+  DETACHED = Brain::Launcher::Uninstaller::ITEMS
+  ITEMS = [ *DETACHED, "memory", "agents" ].freeze
+  NOTE = "o-que-ficou.txt"
   IRREVERSIBLE = "installing again brings back the service, icon, command and versions; deleted data come back only from a backup"
 
   # The environment the detached uninstaller needs: where Brain is, and how to reach the system's service manager.
@@ -43,7 +51,9 @@ class Uninstall
   attribute :delete_brain2, :boolean, default: false
 
   validate :service_readable, :nothing_switching
-  validate :something_chosen, :service_goes_with_versions_and_data, :folder_named, :brain2_not_kept_there, unless: :blocked?
+  validate :something_chosen, :service_goes_with_versions_and_data, :memory_goes_with_brain, :folder_named, :brain2_not_kept_there, unless: :blocked?
+
+  attr_reader :left, :note
 
   class << self
     # Its event's declaration, as Eventable's act_of answers for a model, so Event#undo refuses it with the reason.
@@ -65,19 +75,44 @@ class Uninstall
     Brain::Launcher::Uninstaller.blocked?(instance)
   end
 
-  # What another data folder's Brain has, or may be using, and why each stays (Brain::Launcher::Uninstaller.staying).
+  # What another data folder's Brain has, or may be using, and why each stays (Brain::Launcher::Uninstaller.staying, MemoryServer#standing).
   def staying
-    @staying ||= Brain::Launcher::Uninstaller.staying(instance)
+    @staying ||= detached_staying.merge({ "memory" => memory }.select { |_, standing| standing.in?(%i[ other unsure ]) })
   end
 
-  # What the page asks about. With the service staying, its box stops this Brain and leaves the service.
+  # What the page asks about, as it was before anything went. With the service staying, its box stops this Brain and leaves the service.
   def offered
-    ITEMS - (staying.keys - %w[ service ])
+    @offered ||= ITEMS - (staying.keys - %w[ service ]) - [ ("memory" if memory == :none), ("agents" if agents.names.empty?) ]
   end
 
   def going
-    items - staying.keys
+    (items & offered) - staying.keys
   end
+
+  # How the memory server stands (MemoryServer#standing). Nothing is asked of Docker where there is no Brain to uninstall.
+  def memory = @memory ||= self.class.available? ? memory_server.standing : :none
+
+  def memory_volumes = memory_server.volume_words
+  def memory_keeps_volumes? = memory_server.keeps_volumes?
+
+  # What the last page says that leaves: not the memory server where it stayed, nor the agents where each of them did.
+  def gone
+    going - [ ("memory" if left.any? { it.key.in?(%i[ server server_busy container ]) }),
+      ("agents" if (agent_names - left.reject { it.key == :skill_changed }.map { it.values[:agent] }).empty?) ]
+  end
+
+  # The container went, and its texts stay in Docker because he keeps his data.
+  def memory_kept? = gone.include?("memory") && !delete_data
+  def agent_names = agents.names
+  def agents_by_hand? = agents.by_hand?
+
+  # What stays whatever is ticked, by the page's words: other programs may use it, or it is not Brain's to take.
+  def always_staying
+    [ :tools, (:memory_tools unless memory == :none), :window, :logs, (:backups if Backup::Settings.current.folder) ].compact
+  end
+
+  def logs_folder = instance.logs_dir.to_s
+  def backups_folder = Backup::Settings.current.folder
 
   def versions_folder
     instance.app_dir.to_s
@@ -96,13 +131,23 @@ class Uninstall
     return false unless valid?
     raise Brain::Error::Validation.new(I18n.t("uninstalls.unavailable"), field: "base") unless self.class.available?
 
+    going = self.going
+    @left = []
+
     # The address his phones come by goes while Brain is still here to take it back: it stops with the service's box, whoever the service is.
     @address_left = items.include?("service") && !Phone::Way.turn_off
+    @left += agents.call if going.include?("agents")
+    @left += agents.forget_terminal if going.include?("command")
 
     Event.create! action: "uninstall_started", eventable_type: self.class.name, particulars: { items: going, delete_data:, kept: staying.keys.presence }.compact,
       prov: "declarado", source: "painel", occurred_on: Current.today, presence: Current.presence, actor_kind: Current.actor_kind,
       actor_name: Current.actor_name
-    Brain::Launcher::Uninstaller.write_ticket(instance, items: items & offered, confirmation: (confirmation if delete_data))
+    @left += memory_server.stop_decider if items.include?("service")
+    @left += memory_server.call(data: delete_data) { Memory::Document.take_over([]) } if going.include?("memory")
+    # With the data folder gone, only the note says that a server he was not asked about may have his texts.
+    @left << Left.new(:volumes_unsure, names: memory_volumes) if delete_data && staying.key?("memory")
+    write_note
+    Brain::Launcher::Uninstaller.write_ticket(instance, items: items & offered & DETACHED, confirmation: (confirmation if delete_data))
     spawner.call(command, env: ENV.to_h.slice(*ENVIRONMENT))
     true
   end
@@ -110,6 +155,26 @@ class Uninstall
   private
     def instance
       @instance ||= launcher.call
+    end
+
+    def detached_staying = @detached_staying ||= Brain::Launcher::Uninstaller.staying(instance)
+
+    # Whether another Brain may be on this computer: what keeps the versions.
+    def shared? = detached_staying.key?("versions")
+
+    def agents = @agents ||= Agents.new(shared: shared?)
+    def memory_server = @memory_server ||= MemoryServer.new(shared: shared?)
+
+    # What stayed, kept where the uninstall does not reach. Without it the last page still says so.
+    def write_note
+      return if left.empty?
+
+      path = instance.logs_dir.join(NOTE)
+      path.dirname.mkpath
+      File.write(path, [ I18n.t("uninstalls.note", at: I18n.l(Current.today, format: "%d/%m/%Y")), *left.map { "- #{it}" } ].join("\n") << "\n", perm: 0o600)
+      @note = path.to_s
+    rescue SystemCallError => error
+      Rails.error.report(error, handled: true)
     end
 
     def refuse_unless_owner
@@ -137,14 +202,24 @@ class Uninstall
     def nothing_switching
       errors.add(:base, I18n.t("uninstalls.errors.restoring")) if Backup::Restore.under_way?
       errors.add(:base, I18n.t("uninstalls.errors.switching")) if Brain2::Switch.at_work?
+      errors.add(:base, I18n.t("uninstalls.errors.memory_busy")) if items.include?("memory") && offered.include?("memory") && memory_server.busy?
     end
 
     def something_chosen
-      errors.add(:base, I18n.t("uninstalls.errors.nothing")) if (items & offered).empty? && !delete_data
+      if (items & offered & DETACHED).empty? && !delete_data && going.exclude?("memory")
+        errors.add(:base, I18n.t(going.any? ? "uninstalls.errors.only_agents" : "uninstalls.errors.nothing"))
+      end
     end
 
     def service_goes_with_versions_and_data
       errors.add(:base, I18n.t("uninstalls.errors.service_needed")) if ((items & offered).include?("versions") || delete_data) && items.exclude?("service")
+    end
+
+    # A Brain that goes on would put its server back; and what the server read is his data, which nothing would name once the folder goes.
+    def memory_goes_with_brain
+      if going.include?("memory") then errors.add(:base, I18n.t("uninstalls.errors.memory_needs_service")) if items.exclude?("service")
+      elsif delete_data && offered.include?("memory") then errors.add(:base, I18n.t("uninstalls.errors.memory_with_data"))
+      end
     end
 
     # What was of a Brain 2 that he switched from, its routines and its entry in an agent, is kept in the data folder alone (Brain2::Aside) while it is not
@@ -153,7 +228,12 @@ class Uninstall
       errors.add(:base, I18n.t("uninstalls.errors.brain2_kept")) if delete_data && !delete_brain2 && Brain2::Aside.current&.keeps?
     end
 
+    # The uninstaller judges the folder again; here it is asked before the memory goes for a removal that would refuse.
     def folder_named
-      errors.add(:base, I18n.t("uninstalls.errors.folder_name", name: data_folder_name)) if delete_data && !Brain::Launcher::Uninstaller.confirms?(confirmation, instance.data_dir)
+      if delete_data && !Brain::Launcher::Uninstaller.confirms?(confirmation, instance.data_dir)
+        errors.add(:base, I18n.t("uninstalls.errors.folder_name", name: data_folder_name))
+      elsif delete_data && !Brain::Launcher::Uninstaller.deletes?(instance)
+        errors.add(:base, I18n.t("uninstalls.errors.folder_not_brains"))
+      end
     end
 end

@@ -1,5 +1,6 @@
 require "test_helper"
 require_relative "../support/login_service"
+require_relative "../support/fake_docker"
 
 # Saúde (the owner's pick D of `cfg-saude`, B-07, spec/08 §6), its JSON face for `brain health --json` and
 # `brain_health`, its fixes, the support bundle and Desinstalar's gate on Instância (spec/08 §9).
@@ -220,7 +221,7 @@ class HealthPagesTest < ActionDispatch::IntegrationTest
 
     get settings_instance_uninstall_path
     assert_select "[data-uninstall-gate] h2", text: "Desinstalar o Brain"
-    assert_select "[data-uninstall-gate] input[type=checkbox][name='uninstall[items][]'][checked]", count: 4
+    assert_select "[data-uninstall-gate] input[type=checkbox][name='uninstall[items][]'][checked]", count: 5
     assert_select "[data-uninstall-gate] input[name='uninstall[delete_data]'][type=checkbox]:not([checked])"
     assert_select "[data-uninstall-gate] span", text: /digite o nome da pasta de dados: \S+/
     assert_select "nav[aria-label='Seções de Configurações'] a.menu-active", text: "Instância"
@@ -237,14 +238,14 @@ class HealthPagesTest < ActionDispatch::IntegrationTest
     service.write(LoginService.file("/outra", macos: instance.macos?))
 
     get settings_instance_uninstall_path
-    assert_equal %w[ service icon command ], css_select("[data-uninstall-gate] input[name='uninstall[items][]'][type=checkbox]").map { it["value"] }
+    assert_equal %w[ service icon command agents ], css_select("[data-uninstall-gate] input[name='uninstall[items][]'][type=checkbox]").map { it["value"] }
     assert_select "[data-uninstall-gate] label", text: "Desligar este Brain (o serviço de login fica)"
     assert_select "[data-uninstall-gate] [data-staying=service]", text: /é do Brain de outra pasta de dados/
     kept = "As versões do Brain guardadas nesta máquina: ficam, porque o Brain não tem certeza de que nenhum outro Brain deste computador usa estas. " \
       "Estão em #{instance.app_dir}. Se não houver outro, você pode apagar essa pasta à mão."
     assert_select "[data-uninstall-gate] [data-staying=versions]", text: kept
 
-    post settings_instance_uninstall_path, params: { uninstall: { items: Uninstall::ITEMS } }
+    post settings_instance_uninstall_path, params: { uninstall: { items: Uninstall::DETACHED } }
     assert_select "[data-uninstall-started]", text: /Saem: O ícone do app e O comando do Brain no terminal\./
     assert_select "[data-uninstall-started] [data-staying]", count: 2
     assert_select "[data-uninstall-started] [data-staying=versions]", text: kept
@@ -257,6 +258,49 @@ class HealthPagesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_select "[data-uninstall-blocked]", count: 1
     assert_select "[data-uninstall-started]", count: 0
+  ensure
+    Uninstall.spawner, Uninstall.availability, Uninstall.systemd = defaults
+  end
+
+  test "says of the memory server and the agents what goes, what stays and where, before the press and after it" do
+    defaults = [ Uninstall.spawner, Uninstall.availability, Uninstall.systemd ]
+    Uninstall.spawner, Uninstall.availability, Uninstall.systemd = ->(*, **) { }, -> { true }, -> { false }
+    Memory::Runtime.machine = machine = FakeRuntimeMachine.new(data_dir: @health_machine.data_dir)
+    docker = FakeDocker.new(machine)
+    Memory::Runtime::State.new(machine.data_dir).update(image: Memory::Runtime::Compose::PINNED_IMAGE)
+    docker.serve(machine.data_dir)
+    sign_in_as_owner
+
+    get settings_instance_uninstall_path
+    assert_select "[data-uninstall-gate] input[name='uninstall[items][]'][type=checkbox][checked]", count: 6
+    assert_select "[data-uninstall-about=memory]", text: /ficam no Docker, em brain3-memory_brain3-hindsight-data e brain3-memory_brain3-hindsight-auth.*Se você desmarcar, ele continua ligado/m
+    assert_select "[data-uninstall-about=agents]", text: /Claude Code: saem.*Se você desmarcar/m
+    assert_select "[data-uninstall-silent]", 0
+    assert_equal %w[ tools memory_tools window logs ], css_select("[data-uninstall-gate] [data-always]").map { it["data-always"] }
+    assert_no_broken_text
+
+    docker.off = true
+    get settings_instance_uninstall_path
+    assert_select "[data-uninstall-silent]", text: /O Docker não respondeu agora/
+    post settings_instance_uninstall_path, params: { uninstall: { items: Uninstall::ITEMS } }
+    assert_select "[data-uninstall-left] li", text: /O servidor de memória \(o contêiner brain3-hindsight, no Docker\) pode continuar ligado/
+    assert_select "[data-uninstall-note]", text: /o-que-ficou\.txt/
+    assert_select "[data-uninstall-memory-kept]", 0
+    assert_select "[data-uninstall-started] p", { text: /Saem:.*Hindsight/, count: 0 }, "what stayed is not said to leave"
+
+    docker.off = false
+    post settings_instance_uninstall_path, params: { uninstall: { items: Uninstall::ITEMS } }
+    assert_select "[data-uninstall-left]", 0
+    assert_select "[data-uninstall-memory-kept]", text: /ficam no Docker, em brain3-memory/
+    assert_no_broken_text
+
+    docker.serve("/outra")
+    get settings_instance_uninstall_path
+    assert_select "[data-staying=memory]", text: /é do Brain de outra pasta de dados.*brain3-memory/
+    docker.containers.clear
+    Memory::Runtime::State.new(machine.data_dir).update(image: nil)
+    get settings_instance_uninstall_path
+    assert_select "[data-staying=memory]", text: /não consegue saber de quem são/
   ensure
     Uninstall.spawner, Uninstall.availability, Uninstall.systemd = defaults
   end

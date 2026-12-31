@@ -16,6 +16,8 @@
 #   the memory provider that is on (MemoryProvider `check`), at the port the runtime picked. In full mode Hindsight
 #   checks the LLM's key itself as it starts, and a refused key leaves it unhealthy.
 #
+# What an uninstall takes away of it is Uninstall::MemoryServer's.
+#
 # What it reads of the machine and the commands it runs go through `machine` (Machine), which tests replace with a fake.
 class Memory::Runtime
   SERVICE = "hindsight"
@@ -376,8 +378,21 @@ class Memory::Runtime
     end
   end
 
+  # What Docker lists, a line each, about containers and volumes outside Compose's own commands: only asked, never changed.
+  def docker_lines(*command, timeout:)
+    listed = ask_docker(*command, timeout:)
+    raise Run::Failure, cause_of(listed, :runtime_stopped) unless listed.ok?
+
+    listed.out.lines.map(&:strip).reject(&:empty?)
+  end
+
+  # Asks Docker outside Compose's own commands, by name or id, and answers its Result.
+  def ask_docker(*command, timeout:)
+    run(docker_program, *command, timeout:, env: plain_compose.environment)
+  end
+
   # Docker may be pointed at another machine (a remote context): the owner's memory never runs there.
-  def local_docker!(compose)
+  def local_docker!(compose = plain_compose)
     unless compose.environment.key?("DOCKER_HOST")
       endpoint = run(docker_program, "context", "inspect", "--format", "{{.Endpoints.docker.Host}}", timeout: 20, env: compose.environment)
       raise Run::Failure, cause_of(endpoint, :remote_runtime) unless endpoint.ok?
@@ -530,18 +545,11 @@ class Memory::Runtime
       end
     end
 
+    def plain_compose = compose(port: profile.default_port, image: Compose::PINNED_IMAGE)
+
     def volumes_of(names)
-      first = compose(port: profile.default_port, image: Compose::PINNED_IMAGE).volume_names.first
+      first = plain_compose.volume_names.first
       names.include?(first) ? nil : Compose.volumes_in(names, project: profile.project).first || :other
-    end
-
-    # What Docker lists, a line each, about containers and volumes outside Compose's own commands: only asked, never changed.
-    def docker_lines(*command, timeout:)
-      env = compose(port: profile.default_port, image: Compose::PINNED_IMAGE).environment
-      listed = run(docker_program, *command, timeout:, env:)
-      raise Run::Failure, cause_of(listed, :runtime_stopped) unless listed.ok?
-
-      listed.out.lines.map(&:strip).reject(&:empty?)
     end
 
     # Creates or starts the container and waits for it to be healthy. One that cannot get well without the vectors it asks for is not

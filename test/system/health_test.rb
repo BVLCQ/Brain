@@ -54,11 +54,31 @@ class HealthTest < ApplicationSystemTestCase
 
     assert_current_path "/configuracoes/instancia/desinstalar"
     within "[data-uninstall-gate]" do
-      assert_selector "input[type=checkbox][name='uninstall[items][]']:checked", count: 4
+      assert_selector "input[type=checkbox][name='uninstall[items][]']:checked", count: 5
       assert_no_selector "input[name='uninstall[delete_data]']:checked"
       click_link "Cancelar"
     end
     assert_current_path "/configuracoes/instancia"
+  end
+
+  test "reads the last page in the browser once Desinstalar is pressed, with what stayed" do
+    defaults = [ Uninstall.spawner, Uninstall.availability, Uninstall.systemd, Uninstall.launcher ]
+    home = Pathname(Dir.mktmpdir("casa-da-padaria-"))
+    Uninstall.spawner, Uninstall.availability, Uninstall.systemd = ->(*, **) { }, -> { true }, -> { false }
+    Uninstall.launcher = -> { Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => home.join("dados").to_s }, home:) }
+    Memory::Runtime.machine = FakeRuntimeMachine.new(data_dir: home.join("dados").tap(&:mkpath))
+    connect_agent
+    File.write(File.join(@harness_machine.root, ".claude.json"), "{ cortado")
+    visit dev_session_path
+    visit settings_instance_uninstall_path
+
+    within("[data-uninstall-gate]") { click_button "Desinstalar" }
+
+    assert_selector "[data-uninstall-started]"
+    assert_selector "[data-uninstall-left] li", text: "Claude Code, em ~/.claude.json"
+  ensure
+    Uninstall.spawner, Uninstall.availability, Uninstall.systemd, Uninstall.launcher = defaults
+    FileUtils.rm_rf(home) if home
   end
 
   # A Claude Code connected before Conectar installed hooks (P5-06), as the fixtures' stands: Saúde words the drift in

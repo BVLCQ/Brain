@@ -866,9 +866,25 @@ text: what a picture or the video shows is not searched. The browser has no addr
 - **Uninstall** (Configurações › Instância):
   - removes the service, the icon, the CLI link, the app versions and the agent registrations, asking about each;
   - keeps the data directory, unless the owner ticks "apagar meus dados" and types the folder name.
-  - As built (P8-07), the gate lists the service, the icon, the command and the versions, all ticked to start. The
-    agent registrations come with the agents' own connect task (P4-08). Removing the versions or the data takes the
-    service too.
+  - As built (P8-07, P8-20), the gate lists the service, the icon, the command, the versions, the memory server and what Brain registered
+    in his agents, all ticked to start; the last two only where there is something of theirs. Removing the versions, the memory server or
+    the data takes the service too, and deleting the data takes the memory server.
+  - **The memory server** (`Uninstall::MemoryServer`): its container goes, by its id. The volumes, with the texts it read, stay while he keeps
+    his data, and go with "Apagar também meus dados". Every Brain of a computer uses one Compose project, so the name proves nothing: a container
+    is this Brain's when Compose's label names its data folder, and a volume when that container mounts it or the runtime's state file
+    names it. The volumes stay, and are named, wherever another Brain may be on the computer (what keeps the versions) or has a
+    container there. The page asks Docker as it opens, and says so when it does not answer. It waits for a job of the memory.
+  - **His agents** (`Uninstall::Agents`): Desconectar's own code, for each agent, the skill the terminal wrote included. The files have one path
+    for every Brain of a computer, so an agent whose token file has a token that is not this Brain's is left whole, and named. What he changed
+    by hand stays, and is named. Agents alone are Configurações › Agentes' to disconnect. With the command goes the terminal's
+    authorization (`~/.config/brain/cli.json`), when its token is this Brain's.
+  - The local decider, a program that outlives Brain, is stopped with the service.
+  - These run in the page's own request, before the ticket, since only Brain can prove what is its own, and only that page can say what
+    stayed: the agents first, the event, then the decider and the memory. A cut leaves Brain and his data in place, and a second press goes on
+    from what is there. Nothing that could not be removed stops the rest: the last page names it, with where it is and why, and so does
+    `o-que-ficou.txt`, written beside the installer's logs before anything of the data goes, with the volumes of a server he was not asked about when the data goes.
+  - What stays whatever is ticked is said before the press: mise and its Ruby, OrbStack or Docker with the downloaded image, LM Studio with
+    `bge-m3`, the installed window, the installer's logs, copies of the backup in a folder of his, and what he pasted himself in "Outro agente".
   - What another data folder's Brain has, or may be using, stays, and the page says what and why before the press (P8-04f): the
     service when its file names another folder (its box then stops this Brain alone); the icon and the command when `brain3`
     names another folder or cannot be read; and the versions in any of these cases, or when the app folder may serve a second

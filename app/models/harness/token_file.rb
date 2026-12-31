@@ -23,6 +23,9 @@ class Harness::TokenFile
     File.join(self.class.folder(@home), "#{@slug}.token")
   end
 
+  # The token in it, or nil when there is no file.
+  def token = @home.read(path)&.strip
+
   # Replaces whatever token the file held: each Conectar issues a new one. The `agents` folder is Brain's own, so it is
   # closed to 0700 however it was found.
   def write(token)

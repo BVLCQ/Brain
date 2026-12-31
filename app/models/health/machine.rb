@@ -191,13 +191,7 @@ class Health::Machine
   # The installer's last run, for the support bundle (spec/08 §2): beside its log, with no home path or environment. A
   # checkout has none of its own, so it never reads the installed Brain's.
   def install_status_file
-    if !installed?
-      nil
-    elsif launcher.macos?
-      launcher.home.join("Library/Logs/Brain/last-install.txt")
-    else
-      Pathname(ENV["XDG_STATE_HOME"].presence || launcher.home.join(".local/state")).join("brain/last-install.txt")
-    end
+    launcher.logs_dir.join("last-install.txt") if installed?
   end
 
   # The kernel tells WSL2: the service's environment does not carry the distribution's name.

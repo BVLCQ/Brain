@@ -1,4 +1,5 @@
-<%# Desinstalar's gate (spec/08 §9; the owner's prototype): each item is asked, all ticked to start; the data folder
+<%# Desinstalar's gate (spec/08 §9; the owner's prototype): each item is asked, all ticked to start, and one whose box he may leave
+    says what stays then; the data folder
     stays unless "Apagar também meus dados" is ticked and its name typed. The owner's alone (Uninstall). %>
 <section class="card card-border border-warning bg-base-100" aria-labelledby="uninstall-gate" data-uninstall-gate>
   <div class="card-body gap-3">
@@ -24,11 +25,25 @@
         <% uninstall.offered.each do |item| %>
           <label class="label text-sm text-base-content">
             <%= check_box_tag "uninstall[items][]", item, uninstall.items.include?(item), class: "checkbox checkbox-sm", id: "uninstall_item_#{item}" %>
-            <%= uninstall.staying[item] ? t(".stop") : t(".items.#{item}") %>
+            <span class="whitespace-normal"><%= uninstall.staying[item] ? t(".stop") : t(".items.#{item}") %></span>
           </label>
+          <% if item.in?(%w[ memory agents ]) %>
+            <div class="flex flex-col gap-1 pl-7 text-xs text-muted" data-uninstall-about="<%= item %>">
+              <% if item == "memory" %>
+                <p><%= t(".memory.goes") %></p>
+                <p class="break-words"><%= uninstall.memory_keeps_volumes? ? t(".memory.texts_kept", volumes: uninstall.memory_volumes) : t(".memory.texts", volumes: uninstall.memory_volumes) %></p>
+                <p><%= t(".memory.unticked") %></p>
+                <% if uninstall.memory == :silent %><p class="text-warning" data-uninstall-silent><%= t(".memory.silent") %></p><% end %>
+              <% else %>
+                <p><%= t(".agents.goes", names: uninstall.agent_names.to_sentence) %></p>
+                <p><%= t(".agents.unticked") %></p>
+              <% end %>
+            </div>
+          <% end %>
         <% end %>
 
         <%= render "configurations/uninstalls/staying", uninstall: %>
+        <%= render "configurations/uninstalls/always_staying", uninstall: %>
 
         <div class="flex flex-col gap-2 rounded-box border border-error p-3">
           <label class="label text-sm text-base-content">
@@ -48,7 +63,7 @@
         </div>
 
         <div class="flex gap-2">
-          <%= form.button t(".submit"), class: "btn btn-error btn-sm", data: { command: "uninstall" } %>
+          <%= form.button t(".submit"), class: "btn btn-error btn-sm", data: { command: "uninstall", turbo_submits_with: t(".submitting") } %>
           <%= link_to t(".cancel"), settings_instance_path, class: "btn btn-ghost btn-sm" %>
         </div>
       <% end %>

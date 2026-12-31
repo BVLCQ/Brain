@@ -261,6 +261,7 @@ How to change it:
 | P8-17b | 8 | The phone, part 5b: the address goes down when Brain stops and up when it starts, and "Abrir o Tailscale" ([checklist](checklists/P8-17.md)) | UI | Sim — celular A | P8-17 | N-14, N-10, L-07 |
 | P8-18 | 8 | The phone, part 6: what the phone sees, proven at real widths — pairing, the first page, a refusal, the computer off, access taken away, installing the window ([checklist](checklists/P8-18.md)) | UI | Sim — celular A | P8-16 P8-04g | N-14, E-21, Q-12, L-07 |
 | P8-19 | 8 | OWNER: his own phone, through his own Tailscale | owner | — | P8-17 P8-18 | N-14, A-06 |
+| P8-20 | 8 | Uninstall takes, or names, all that Brain left outside its folders: the memory server and what it registered in his agents ([checklist](checklists/P8-20.md)) | UI | Sim — cfg-instancia D | P8-07 | N-08, B-07, B-04, B-10, H-01 |
 | P9-01a | 9 | Import in the app: the folder read and never written, what is in it, and an import bound to what was seen ([checklist](checklists/P9-01.md)) | code | — | P1-20 | C-07, C-08, N-02 |
 | P9-01b | 9 | Import in the app: the ways in, the gate, the live job into a Brain with no records, the report ([checklist](checklists/P9-01.md)) | UI | Sim — imp-origem A, imp-relatorio D | P9-01a P8-04a | C-07, C-08, O-04 |
 | P9-01c | 9 | Import in the app: into a Brain that has records, and the import again, with the way back ([checklist](checklists/P9-01.md)) | UI | Sim — imp-origem A, imp-relatorio D | P9-01b P6-05c | C-07, C-08 |

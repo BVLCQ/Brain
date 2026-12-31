@@ -27,6 +27,9 @@ module Brain
     # The data folder stays, unless the owner also asked to delete it and typed its name (`confirms?`). Removing the
     # versions or the data takes the service too: a service left behind would start a Brain with nothing to run.
     #
+    # What only Brain itself can take away goes before this runs, by the page's own request (Uninstall): what it registered in the
+    # agents, and the memory server.
+    #
     # It starts only from the ticket Instância's page writes for the owner (Uninstall): there is no CLI verb or MCP tool
     # for it, so no agent starts one. Plain Ruby, no Rails: this file runs as its own program after the page answered,
     # detached from the Brain it stops.
@@ -65,6 +68,22 @@ module Brain
       def self.staying(instance)
         service, command = [ instance.login_service, instance.command_owner ].map { it if %i[ other unreadable ].include?(it) }
         { "service" => service, "icon" => command, "command" => command, "versions" => service || command || (:other if instance.app_shared?) }.compact
+      end
+
+      # Whether the data folder is one Brain deletes: it has a Brain's data, and is no folder of his own.
+      def self.deletes?(instance) = deletable?(instance.data_dir, instance) && brain_data?(instance.data_dir)
+
+      # Never the root, the home folder, a folder above it, or one right under the root.
+      def self.deletable?(dir, instance)
+        dir = Pathname(dir).expand_path
+        home = instance.home.expand_path
+        !dir.root? && dir != home && !home.to_s.start_with?("#{dir}/") && dir.each_filename.count >= 2
+      end
+
+      # A data folder holds the instance's own key and credentials (ADR-0004, Brain::InstanceCredentials): a BRAIN_DATA_DIR
+      # that names some other folder, ~/Documents for one, has neither, and is never removed.
+      def self.brain_data?(dir)
+        %w[ master.key credentials.yml.enc ].all? { Pathname(dir).join(it).file? }
       end
 
       def self.blocked?(instance) = instance.login_service == :unreadable
@@ -119,9 +138,9 @@ module Brain
         raise Error, "nada a remover" if items.empty? && !delete_data
         raise Error, "remover as versões ou apagar os dados também remove o serviço" if (items.include?("versions") || delete_data) && !items.include?("service")
         raise Error, "o nome digitado não é o da pasta de dados" if delete_data && !self.class.confirms?(confirmation, @instance.data_dir)
-        raise Error, "a pasta de dados não é uma que o Brain apague" if delete_data && !deletable?(@instance.data_dir)
-        raise Error, "a pasta de dados não tem o master.key e as credenciais do Brain: não é uma que ele apague" if delete_data && !brain_data?(@instance.data_dir)
-        raise Error, "a pasta das versões não é uma que o Brain apague" if items.include?("versions") && !deletable?(@instance.app_dir)
+        raise Error, "a pasta de dados não é uma que o Brain apague" if delete_data && !self.class.deletable?(@instance.data_dir, @instance)
+        raise Error, "a pasta de dados não tem o master.key e as credenciais do Brain: não é uma que ele apague" if delete_data && !self.class.brain_data?(@instance.data_dir)
+        raise Error, "a pasta das versões não é uma que o Brain apague" if items.include?("versions") && !self.class.deletable?(@instance.app_dir, @instance)
       end
 
       private
@@ -181,19 +200,6 @@ module Brain
 
           FileUtils.rm_rf(app)
           true
-        end
-
-        # A data folder holds the instance's own key and credentials (ADR-0004, Brain::InstanceCredentials): a BRAIN_DATA_DIR
-        # that names some other folder, ~/Documents for one, has neither, and is never removed.
-        def brain_data?(dir)
-          %w[ master.key credentials.yml.enc ].all? { Pathname(dir).join(it).file? }
-        end
-
-        # Never the root, the home folder, a folder above it, or one right under the root.
-        def deletable?(dir)
-          dir = Pathname(dir).expand_path
-          home = @instance.home.expand_path
-          !dir.root? && dir != home && !home.to_s.start_with?("#{dir}/") && dir.each_filename.count >= 2
         end
     end
   end

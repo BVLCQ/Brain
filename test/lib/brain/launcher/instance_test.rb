@@ -17,6 +17,12 @@ class Brain::Launcher::InstanceTest < ActiveSupport::TestCase
     assert_equal :wsl, instance(kernel_release: "6.6.87-microsoft-standard-WSL2").os
   end
 
+  test "keeps the installer's logs where the installer writes them, outside the data and the app" do
+    assert_equal @home.join("Library/Logs/Brain"), instance(host_os: "darwin24").logs_dir
+    assert_equal @home.join(".local/state/brain"), instance.logs_dir
+    assert_equal @home.join("estado/brain"), instance(env: { "XDG_STATE_HOME" => @home.join("estado").to_s, "WSL_DISTRO_NAME" => "Ubuntu" }).logs_dir
+  end
+
   test "looks for its icon in the system's apps too, only for who has this home, and a folder and a link to it are one" do
     assert_equal [ @home.join("Applications"), @home.join("System/Applications") ], instance(host_os: "darwin24").app_folders
     his = Brain::Launcher::Instance.new(env: {}, home: Etc.getpwuid.dir, host_os: "darwin24", kernel_release: "")

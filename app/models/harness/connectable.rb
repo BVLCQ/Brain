@@ -224,6 +224,34 @@ module Harness::Connectable
     raise Harness::Refused.new(:config_folder_missing, path: folder) if folder.present? && !File.directory?(folder)
   end
 
+  # Desinstalar (Uninstall::Agents, P8-20): whether Brain may have left something in this agent's home, a skill that
+  # `brain skill install` wrote with no connection included.
+  def anything_installed? = to_disconnect? || skill_folders.any?
+
+  # Whether the token in this agent's file is another Brain's. The file, and so the entries that name it, have one path for every
+  # Brain of this computer: the last to connect the agent has them.
+  def taken_by_another?
+    token = token_file.token
+    token.present? && !(persisted? && access_tokens.exists?(token_digest: AccessToken.digest(token)))
+  end
+
+  # The folders where a skill of Brain's still is, changed by hand or not.
+  def skill_folders
+    Brain::ServerName::NAMES.select { skill(name: it).installed? }.map { File.join(agent.skills_root(home:, config_dir:), it) }
+  rescue Brain::Cli::Failure
+    []
+  end
+
+  # Desconectar, or only the skill of an agent that is not connected. An open agent writes its own config, so it is tried again.
+  # Answers the refusals by part, as Desconectar does.
+  def leave_home(tries: 3)
+    return { skill: refusal_of { remove_part(:skill) } }.compact unless to_disconnect?
+
+    refusals = disconnect
+    refusals = disconnect while refusals.values.any? { it.reason == :changed_meanwhile } && (tries -= 1).positive?
+    refusals
+  end
+
   # Conectar's steps (Harness::Kinds). Each, run again, finds its own work done or does it again harmlessly.
 
   # A new token, in its file, before the old ones are revoked: an agent in the middle of a call keeps working until it
@@ -322,6 +350,9 @@ module Harness::Connectable
     def traces?
       persisted? && (connected? || access_tokens.active.exists? || runs.reject(&:finished?).any?)
     end
+
+    # What he allowed the agent may be all that a Desconectar left.
+    def to_disconnect? = traces? || (persisted? && rules_file.held.any?)
 
     # What Desconectar and a moved config folder take away, each part finding nothing to do when it is already gone. A
     # server of Brain's name that is not this harness's stays where it is (Registration#unregister). `strict` stops at the first

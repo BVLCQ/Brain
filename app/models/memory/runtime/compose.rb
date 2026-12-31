@@ -43,6 +43,11 @@ class Memory::Runtime::Compose
     names.filter_map { it[/\A#{Regexp.escape(project)}-data-(\d{14})\z/, 1] }
   end
 
+  # A pair as Docker names it, the database's first: the project's first volumes, or those of a moment.
+  def self.volume_names(project, volumes = nil)
+    volumes ? %w[ data auth ].map { "#{project}-#{it}-#{volumes}" } : FIRST_VOLUMES.map { "#{project}_#{it}" }
+  end
+
   def initialize(project:, directory:, files:, port:, image: PINNED_IMAGE, volumes: nil, env_file: nil, home:, path:)
     raise ArgumentError, "not a Compose project name: #{project.inspect}" unless Memory::Runtime::Lock::PROJECT.match?(project.to_s)
     raise ArgumentError, "Hindsight's image is pinned by digest, not #{image.inspect}" unless IMAGE.match?(image.to_s)
@@ -59,10 +64,7 @@ class Memory::Runtime::Compose
       *@files.flat_map { [ "-f", it.to_s ] }, *command ]
   end
 
-  # As Docker names them, the database's first.
-  def volume_names
-    volumes ? %w[ data auth ].map { "#{project}-#{it}-#{volumes}" } : FIRST_VOLUMES.map { "#{project}_#{it}" }
-  end
+  def volume_names = self.class.volume_names(project, volumes)
 
   def environment
     {

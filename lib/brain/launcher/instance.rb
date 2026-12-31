@@ -154,6 +154,9 @@ module Brain
         [ home.join("Desktop") ]
       end
 
+      # Where script/install writes its logs, outside the data and the app: they outlive both.
+      def logs_dir = macos? ? home.join("Library/Logs/Brain") : Pathname(present(env["XDG_STATE_HOME"]) || home.join(".local/state")).join("brain")
+
       def log_file = data_dir.join("log/brain.log")
 
       # What the icon runs: the wrapper the installer writes, which starts bin/brain with the service's Ruby.

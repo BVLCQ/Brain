@@ -12,7 +12,7 @@ class Configurations::UninstallsController < Configurations::BaseController
     @uninstall = Uninstall.new(uninstall_params)
 
     if @uninstall.save
-      render :create
+      render :create, status: :created # Turbo draws nothing of a form's plain 200, and this page is the last he reads of Brain.
     else
       render "configurations/instance/show", status: :unprocessable_entity
     end
