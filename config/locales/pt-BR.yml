@@ -2628,7 +2628,7 @@ pt-BR:
   cockpit:
     numbers:
       mine_open: "Minhas abertas"
-      mine_overdue: "Minhas atrasadas"
+      mine_overdue: "Minhas tarefas atrasadas"
       waiting_open: "Me devem"
   timeline:
     # What a program is served, as Brain 2 said it: the page's own words are timelines.show.badges.

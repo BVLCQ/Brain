@@ -17,7 +17,7 @@
       "goto": "/"
     },
     {
-      "expect_text": "Minhas atrasadas"
+      "expect_text": "Minhas tarefas atrasadas"
     },
     {
       "screenshot": "inicio"

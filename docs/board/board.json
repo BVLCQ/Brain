@@ -349,7 +349,7 @@
         "Three numbers only here; the full strip lives on Tarefas (E-20), and each number opens Tarefas on its filter.",
         "Brief is agent text (M-06, U13): escaped, only #/## sections, lists, code spans and ID tags; a code is a tag only when it names a record Brain holds, with that record's title and status; a line with a code span left open shows as written; terminal escapes and control characters are removed.",
         "Seu dia opens 3 sections; the rest behind Mostrar tudo.",
-        "Minhas abertas counts the owner's open tasks, parked ones included; Minhas atrasadas leaves the parked out; Me devem counts the open tasks on the waiting list, whoever owns them (Brain 2's counts).",
+        "Minhas abertas counts the owner's open tasks, parked ones included; Minhas tarefas atrasadas leaves the parked out, and counts no deliverable; Me devem counts the open tasks on the waiting list, whoever owns them (Brain 2's counts).",
         "Hoje e próximos 7 dias: the owner's open tasks and the pending deliverables due by the seventh day, the late included, by date then code (Brain 2's agenda).",
         "Conquistas recentes: the 7 newest wins and deliverables done in the last 30 days; a deliverable a win names shows once, as the win.",
         "Each goal tile: computed progress, health with its reason, and the deliverable late the longest, or else the next one due.",
@@ -397,7 +397,7 @@
           "kind": "cards",
           "items": [
             "Minhas abertas 6",
-            "Minhas atrasadas 1",
+            "Minhas tarefas atrasadas 1",
             "Me devem 3"
           ]
         },

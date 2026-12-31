@@ -6,7 +6,7 @@ class CockpitTest < ActiveSupport::TestCase
 
   test "shows three numbers: the owner's open tasks, the late ones and what others owe" do
     assert_equal({ mine_open: 3, mine_overdue: 1, waiting_open: 1 }, Cockpit.new.numbers)
-    assert_equal [ "Minhas abertas", "Minhas atrasadas", "Me devem" ], Cockpit::NUMBERS.map { Cockpit.new.number_label(it) }
+    assert_equal [ "Minhas abertas", "Minhas tarefas atrasadas", "Me devem" ], Cockpit::NUMBERS.map { Cockpit.new.number_label(it) }
   end
 
   # Q-35, B: a number is what it opens, whatever is put off.

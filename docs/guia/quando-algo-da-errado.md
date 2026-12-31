@@ -33,7 +33,8 @@ Abra **“Configurações”** › **“Saúde”**. Cada problema aparece com a
 
 ## Os números parecem errados
 
-- Em **“Início”**, **“Minhas atrasadas”** conta só as suas tarefas. O que outra pessoa deve a você está em **“Me devem”**.
+- Em **“Início”**, **“Minhas tarefas atrasadas”** conta só as suas tarefas. Um entregável que venceu aparece em
+  **“Hoje e próximos 7 dias”**, sem entrar nesse número, e o que outra pessoa deve a você está em **“Me devem”**.
 - O progresso de um objetivo é calculado pelo que está marcado como feito. Se parece baixo, veja se falta marcar algum
   entregável.
 - Uma informação estranha tem origem. Abra o registro, veja a proveniência e leia o documento de onde ela saiu.
