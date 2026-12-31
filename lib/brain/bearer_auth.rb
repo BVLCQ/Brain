@@ -51,10 +51,9 @@ module Brain
           claims: { "presence" => credential.presence })
       end
 
+      # The header is read as bytes: what a caller sends may be no text at all.
       def extract_bearer(authorization_header)
-        return nil if authorization_header.blank?
-
-        scheme, token = authorization_header.to_s.split(" ", 2)
+        scheme, token = authorization_header.to_s.b.split(" ", 2)
         return nil unless scheme&.casecmp?("Bearer") && token.present?
 
         token.strip

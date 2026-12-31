@@ -63,4 +63,11 @@ class Brain::Cli::TerminalTest < ActiveSupport::TestCase
     assert_includes printed, "\\u0085"
     assert_includes printed, "\\u200e"
   end
+
+  test "loses to an escape no more than its line, whether or not it ends" do
+    [ "\e]0;título", "\ePq", "\eX", "\e^", "\e_" ].each do |escape|
+      assert_equal "Antes\nO forno", Terminal.clean("Antes#{escape}\nO forno"), escape.dump
+    end
+    assert_equal "Antes\nb e depois", Terminal.clean("Antes\e]0;a\nb\a e depois")
+  end
 end

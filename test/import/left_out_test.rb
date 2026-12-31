@@ -246,4 +246,16 @@ class Brain2Import::LeftOutTest < ActiveSupport::TestCase
     assert_equal [ before.ino, before.size ], [ file.stat.ino, file.stat.size ]
     assert_not_equal seen, look(folder)["fingerprint"]
   end
+
+  test "refuses before his yes an event written as Brain 2 writes none, by its record and what of it is not" do
+    [ [ event(2, "process.added", id: "PROC-0001", data: "segredo-demo"), "PROC-0001", "dados" ], [ event(2, "opportunity.scored", id: "OPP-0001", data: [ 1 ]), "OPP-0001", "dados" ],
+      [ event(2, "doc.linked", id: "PROC-0001", data: { "target" => 7, "ref" => "https://example.com" }), "PROC-0001", "registro ligado" ],
+      [ event(2, "doc.linked", id: "PROC-0001", data: { "target" => "PROC-0001", "ref" => { "a" => 1 } }), "PROC-0001", "endereço do documento" ],
+      [ event(2, "message.drafted", id: "MSG-#{"9" * 30}", data: {}), "MSG-#{"9" * 30}", "código" ] ].each do |line, record, field|
+      error = assert_raises(Brain::Extensions::Refused, record) { look(instance([ owner_added, line ])) }
+      assert_equal [ :import_value_unknown, true, false ], [ error.reason, error.message.include?("“#{record}”, o campo “#{field}”"), error.message.include?("segredo-demo") ]
+    end
+    assert_equal :import_event_unnamed, assert_raises(Brain::Extensions::Refused) { look(instance([ owner_added, { "seq" => 2, "type" => [ 1 ] } ])) }.reason
+    assert_equal :import_value_unknown, assert_raises(Brain::Extensions::Refused) { look(instance([ owner_added ], goals: "## GOAL-#{"9" * 30} — Forno\n")) }.reason
+  end
 end

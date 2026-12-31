@@ -123,4 +123,8 @@ class AgentText::CleaningTest < ActiveSupport::TestCase
     assert_equal "caf\uFFFDé", Cleaning.framed("caf\xFFé".dup.force_encoding(Encoding::BINARY))
     assert_equal "TASK-0908", Cleaning.framed(:"TASK-0908")
   end
+
+  test "takes out a tag with a bracket's look-alike inside it" do
+    assert_equal "a faz b", Cleaning.framed("a <system ＜> faz </system ＜> b")
+  end
 end

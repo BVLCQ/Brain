@@ -365,6 +365,9 @@ and the usage fold do:
   fresh token per run, with presence `unattended`.
 - Agent-written text (briefs, summaries, notes, question threads) is untrusted. It is always escaped and never
   rendered as HTML. Entity titles and statuses come from the data.
+- What Brain reads and did not write (agents' text, dates and durations typed, a Brain 2 folder, file names, package files, headers)
+  ends in a reading or a refusal in words, in a time that grows with its length alone, whatever its bytes are. Generated input holds
+  it (`test/**/*_generated_test.rb`, [testing.md](../engineering/testing.md) §2).
 - **The log has none of his words.** At production's level it keeps the codes, the dates, the numbers and the closed
   choices, which is what it is read for. A command's param is a text, and filtered, unless its declaration says otherwise:
   another type, an `enum:`, or `code: true` for a record's code, a digest or an hour; and even then only what is shaped as

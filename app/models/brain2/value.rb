@@ -6,6 +6,8 @@ module Brain2::Value
   DATE = /\A\d{4}(-?)\d{2}\1\d{2}\z/
   DURATION = /\A(?:(\d+)d)?(?:(\d+)h)?(?:(\d+)(?:m|min)?)?\z/
   WORKDAY = 480
+  # More than anybody counts, and well within what a column holds.
+  MOST = 1_000_000_000_000
 
   # util.parse_date: the first ten characters.
   def date(value)
@@ -39,7 +41,7 @@ module Brain2::Value
     else
       total = whole(value)
     end
-    total if total&.positive?
+    total if total&.between?(1, MOST)
   end
 
   def whole(value)
@@ -50,11 +52,8 @@ module Brain2::Value
   def percent(value) = whole(value)&.then { it if it.between?(0, 100) }
 
   def number(value)
-    case value
-    when Integer then value
-    when Float then value if value.finite?
-    when String then value.to_f if value.match?(/\A\s*-?\d+(?:\.\d+)?\s*\z/)
-    end
+    value = value.to_f if value.is_a?(String) && value.match?(/\A\s*-?\d+(?:\.\d+)?\s*\z/)
+    value if value.is_a?(Numeric) && value.abs <= MOST
   end
 
   # What Python takes for true.

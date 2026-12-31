@@ -127,6 +127,21 @@ class AgentTextTest < ActiveSupport::TestCase
     assert_equal "TASK-0902 e TASK-9999", texts.third.sections.sole.blocks.sole.lines.sole.map { it.try(:code) || it.text }.join
   end
 
+  test "loses to an escape no more than its line, whether or not it ends" do
+    [ "\e]0;título some", "\e]", "\e]0;" ].each do |escape|
+      assert_equal "Antes O forno", AgentText.new("Antes#{escape}\n\nO forno").line, escape.dump
+      assert_equal "Antes O forno e depois", AgentText.new("Antes#{escape}\u2028O forno\a e depois").line, escape.dump
+    end
+    assert_equal "Antes e depois", AgentText.new("Antes\e]0;a\a e\e]b\e\\ depois").line
+  end
+
+  test "reads a long text of many codes in a moment, with accents or not" do
+    started = Process.clock_gettime(Process::CLOCK_THREAD_CPUTIME_ID)
+    AgentText.new("é TASK-0901 " * 15_000).sections
+
+    assert_operator Process.clock_gettime(Process::CLOCK_THREAD_CPUTIME_ID) - started, :<, 1.5
+  end
+
   private
     def list_of(section)
       list = section.blocks.grep(AgentText::List).sole

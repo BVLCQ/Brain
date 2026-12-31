@@ -13,11 +13,11 @@ module Brain
     module Terminal
       # Whole sequences first, so none leaves its tail behind: CSI (`ESC [`), OSC (`ESC ]`, ended by BEL or ST), the
       # string controls DCS, SOS, PM and APC (`ESC P`, `ESC X`, `ESC ^`, `ESC _`, ended by ST), and the two-character ESC
-      # sequences (with their intermediate bytes, as `ESC ( B`).
+      # sequences (with their intermediate bytes, as `ESC ( B`). None takes more than its own line.
       SEQUENCES = /
         \e\[[\x30-\x3F]*[\x20-\x2F]*[\x40-\x7E]? |
-        \e\][^\a\e]*(?:\a|\e\\|\z) |
-        \e[PX^_][^\e]*(?:\e\\|\z) |
+        \e\][^\a\e\n\r\v\f\u0085\u2028\u2029]*(?:\a|\e\\)? |
+        \e[PX^_][^\e\n\r\v\f\u0085\u2028\u2029]*(?:\e\\)? |
         \e[\x20-\x2F]*[\x30-\x7E]
       /x
 

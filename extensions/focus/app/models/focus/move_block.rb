@@ -48,7 +48,7 @@ module Focus
 
           hours = Hours.new(shifts: [], days: [ date ], zone:)
           [ hours.at(date, from), hours.at(date, to.match?(/\A0?0:00\z/) ? "24:00" : to) ]
-        rescue Date::Error
+        rescue ArgumentError # Date::Error, and a text too long to be a date
           raise plan.class.refusal(:rearranged, :other_days, field: :day, **plan.span)
         end
     end

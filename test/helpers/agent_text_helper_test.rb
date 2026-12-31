@@ -63,6 +63,14 @@ class AgentTextHelperTest < ActionView::TestCase
     assert_equal [ "Hoje" ], parse(agent_text(AgentText.new("## Hoje\n- a"), heading: :h4)).css("h4").map(&:text)
   end
 
+  test "shows what a record's title hides, in its name too" do
+    tasks(:forno).update_columns(title: "Forno\u0085\u202Enovo")
+    link = parse(agent_text(AgentText.new("Ver TASK-0901."))).at_css("a")
+
+    assert_no_match(/[\u0085\u202E]/, link.to_html)
+    assert_match(/Forno.*novo/, link["title"])
+  end
+
   private
     def parse(html)
       Nokogiri::HTML5.fragment(html)

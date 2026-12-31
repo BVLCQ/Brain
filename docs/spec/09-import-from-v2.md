@@ -27,7 +27,8 @@ again before it writes and before it commits.
   not taken into its history does not come. They are told apart by `FRESH/.render-state.json` and the ledger, and the gate names them and
   says to open Brain 2 first; where they cannot be told apart, it says so.
 - **Refused, in words:** a folder that is not a Brain 2 or has no history, a line that does not read (with its number), an event that
-  makes a record and does not say which, a part that
+  makes a record and does not say which, one written as Brain 2 writes none (its data are no object, a linked document has no address, a
+  code has ten digits or more, after which no other could be numbered; `Ledger#refuse_unfit`), a part that
   leads outside, cannot be read, is no file or has invalid text (named, never quoted), no room on the disk, and, in a Brain that was not installed on this computer, one that already has a record of any kind (never a mix, C-08;
   an installed one replaces, below). A newer Brain 2 is said, and what this Brain does not know is kept as history.
 - **One at a time,** and never beside a backup, a restore, an update, a send to Drive or an Auto-sync round, both ways round.
@@ -106,7 +107,8 @@ commit; the inventory is [`reference/v2/v2-inventory/01-ledger-core.md`](../refe
 - **A value that does not read is never another value** (`Brain2::Value`). It reads by Brain 2's own rules (`2h` is 120 minutes,
   `util.parse_duration`), or the field stays blank and the report names the record and the field. Where a column needs a value: a date is
   the day Brain 2 recorded the event (`ts`), or the day of the import when that does not read either; an area with no name has its slug; a
-  plan change with no reason has its own text; a progress that is no number from 0 to 100 is not declared at all.
+  plan change with no reason has its own text; a progress that is no number from 0 to 100 is not declared at all. A number past a
+  million million is none, nor is a weight of ten digits.
 - **What was written beside a field is read on a page.** The note of an `action.*` event is a `TaskNote`, with its author (`by`), its day (the
   time of the import when that does not read, never one to come) and its place among the others, and the task's page says both; its provenance stays with its event. A task's timeline and an opportunity's history show what each `v2_*` event
   says in words (note, reason, how it closed, why it has no date), and a change of the plan its evidence. What has no page is named: why

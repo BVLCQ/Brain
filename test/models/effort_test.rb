@@ -42,4 +42,15 @@ class EffortTest < ActiveSupport::TestCase
       assert_equal "duração inválida: '#{value}' (ex.: 90m, 2h, 1h30, 1d)", error.message
     end
   end
+
+  test "reads back what Brain writes, minutes alone included" do
+    assert_equal [ 41, 41, 45 ], [ "41 min", "41min", "45 MIN" ].map { Effort.parse(it) }
+    [ 1, 41, 60, 95, 480, 575 ].each { assert_equal it, Effort.parse(Effort.format(it)) }
+  end
+
+  test "refuses in words bytes that are no text" do
+    error = assert_raises(Brain::Error::Validation) { Effort.parse("90\x80") }
+
+    assert_equal "duração inválida: '90\uFFFD' (ex.: 90m, 2h, 1h30, 1d)", error.message
+  end
 end

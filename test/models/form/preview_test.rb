@@ -52,6 +52,12 @@ class Form::PreviewTest < ActiveSupport::TestCase
     [ "\u202e", "📅", "\u200b" ].each { |text| assert_predicate Form::Preview.read("effort", text), :error?, text.inspect }
   end
 
+  test "answers bytes that are no text with a refusal a page can carry" do
+    answer = Form::Preview.read("due", "ho\x80je")
+
+    assert_equal [ "error", "ho\uFFFDje", true ], [ answer.status, answer.text, answer.label.valid_encoding? ]
+  end
+
   test "reads a text with U+0085, U+2028 and U+2029 around it as the text without them" do
     [ "\u0085", "\u2028", "\u2029" ].each do |space|
       assert_equal "ter 15/12 · amanhã", Form::Preview.read("due", "#{space}amanhã#{space}").label

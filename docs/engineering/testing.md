@@ -67,6 +67,18 @@ review approves).
 The test helpers give each presence a one-liner: `as_owner`, `as_agent`, `as_agent(relay: true, quote: "ok")`,
 `as_unattended`. Each sets the request's authentication the way production does, never by stubbing `Current`.
 
+**Generated input** (P10-01b, `test/support/generated.rb`). Where Brain reads text it did not write, a `*_generated_test.rb` says what must hold of
+**any** input and tries many: what is typed (`typed_text`), agents' text on a page (`agent_text`) and in the terminal (`terminal`), a Brain 2 folder
+(`import/folder`), and the smaller doors (`outside_text`).
+
+- The inputs come from the run's own `--seed`. One that falls is made smaller, and the message says what makes it again:
+  `GENERATED_SEED=… GENERATED_RUNS=1 bin/rails test <file>`. A red one is a finding, never a flake to run again: the same seed makes the same input.
+- The suite tries few (a few seconds in all). After changing one of those readers, run a campaign by hand: `GENERATED_RUNS=20000 bin/rails test <file>`
+  (the folder: 500).
+- What falls is fixed at its cause, and its smallest input stays as a plain example in the reader's own test.
+- Say what holds, not what the code does: reads or refuses in words, the same in any case or accent form, what Brain writes it reads back, nothing hidden
+  comes out, what follows is still there, the source is as it was. A property that lets every refusal pass needs a test that the plain input is taken.
+
 ## 3. Porting Brain 2's tests
 
 Brain 2 has 134 test files and 1,767 test methods

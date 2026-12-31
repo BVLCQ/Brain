@@ -49,6 +49,6 @@ module DueDate
     end
 
     def unreadable(text)
-      Brain::Error::Validation.new(I18n.t("due_dates.unreadable", value: text), field: "due_on")
+      Brain::Error::Validation.new(I18n.t("due_dates.unreadable", value: text.to_s.scrub), field: "due_on")
     end
 end

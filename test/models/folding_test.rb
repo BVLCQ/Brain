@@ -18,4 +18,9 @@ class FoldingTest < ActiveSupport::TestCase
     assert_equal "", Folding.fold(nil)
     assert_equal "", Folding.fold(" \u2028 ")
   end
+
+  test "folds bytes that are no text" do
+    assert_equal "pao \uFFFD", Folding.fold("Pão \x80")
+    assert_equal "pao \uFFFD", Folding.words("Pão \x80")
+  end
 end

@@ -67,6 +67,9 @@ module Brain2Import
     # The types whose record is made or found by the event's own `id`.
     NAMED = TYPES.reject { |type, to| to == "history" || type == "plan.changed" || type.start_with?("doc.") }.keys.to_set.freeze
 
+    # A code with a number nobody reached: the next one of its kind comes after it, and would have none.
+    ENDLESS = /\d{10}/
+
     attr_reader :records
 
     def self.read(path)
@@ -101,11 +104,17 @@ module Brain2Import
       [ *only_in_history, *approvals_of_promotions, *unknown_types.map { { "record" => it, "rule" => "event_type_unknown" } }, *unknown_fields ]
     end
 
-    # An event that makes or changes a record and does not say which, or that does not say what it is, stops the import before he is asked.
-    def refuse_unnamed
-      record = records.find { it["type"].blank? || (NAMED.include?(it["type"]) && it["id"].blank?) } or return
-
-      raise Brain::Extensions::Refused.new(:import_event_unnamed, field: "ledger", seq: (record["seq"] || "?").to_s, type: record["type"].presence || I18n.t("brain2_import.no_type"))
+    # An event that makes or changes a record and does not say which, or that does not say what it is, stops the import before he is asked. So
+    # does one written as Brain 2 writes none, by its record and what of it is not: no record is made of that.
+    def refuse_unfit
+      records.each do |record|
+        if !record["type"].is_a?(String) || record["type"].blank? || (NAMED.include?(record["type"]) && record["id"].blank?)
+          type = record["type"].presence_in(TYPES.keys) || I18n.t("brain2_import.no_type")
+          raise Brain::Extensions::Refused.new(:import_event_unnamed, field: "ledger", seq: (record["seq"] || "?").to_s, type:)
+        elsif (field = unfit(record))
+          raise Brain::Extensions::Refused.new(:import_value_unknown, field: "ledger", record: name_of(record).truncate(60), name: I18n.t(field, scope: "brain2_import.fields"))
+        end
+      end
     end
 
     # A person's name as the history leaves it, or nil when it never added them.
@@ -125,6 +134,15 @@ module Brain2Import
     end
 
     private
+      def unfit(record)
+        type, id, data = record.values_at("type", "id", "data")
+
+        if Brain::Extensions.code(id.to_s).to_s.match?(ENDLESS) then :id
+        elsif (NAMED.include?(type) || type == "plan.changed" || type.start_with?("doc.")) && !(data.nil? || data.is_a?(Hash)) then :data
+        elsif type == "doc.linked" then %w[ target ref ].find { !data.to_h[it].is_a?(String) || data[it].blank? }
+        end
+      end
+
       def only_in_history
         kept = records.select { TYPES[it["type"].to_s] == "history" }
         [ *kept.map { { "record" => name_of(it), "rule" => HISTORY.fetch(it["type"].split(".").first) } },

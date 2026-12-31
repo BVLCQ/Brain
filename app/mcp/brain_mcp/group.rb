@@ -73,6 +73,13 @@ module BrainMcp
         end
     end
 
+    # A call whose text is no UTF-8 is refused in words: the JSON it came in reads, and nothing after it does.
+    def self.refuse_unreadable(arguments)
+      JSON.generate(arguments)
+    rescue JSON::GeneratorError
+      raise Brain::Error::Usage.new(I18n.t("brain.errors.json_malformed"))
+    end
+
     attr_reader :name, :actions
 
     def initialize(name, entries)
@@ -144,6 +151,7 @@ module BrainMcp
       # The arguments the gem hands in (symbol keys, all the way down): `action`, `params` and, for a relay, `quote`. The
       # params are judged by the command itself, so here only their shape is.
       def parse(arguments)
+        self.class.refuse_unreadable(arguments)
         extra = arguments.keys.map(&:to_s) - %w[ action params quote ]
         raise Brain::Error::Usage.new(I18n.t("brain.errors.param_unknown", field: extra.first), field: extra.first) if extra.any?
 

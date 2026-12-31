@@ -47,10 +47,28 @@ class Brain2Import::TomlTest < ActiveSupport::TestCase
     assert_equal [ [ 1 ] ] * 100, Brain2Import::Toml.parse("a = [#{"[1]," * 100}]")["a"]
   end
 
+  test "reads a long file with accents in a moment" do
+    started = Process.clock_gettime(Process::CLOCK_THREAD_CPUTIME_ID)
+    read = Brain2Import::Toml.parse((1..4_000).map { "k#{it} = \"pão de queijo da manhã\"\n" }.join)
+
+    assert_equal [ 4_000, "pão de queijo da manhã" ], [ read.size, read["k4000"] ]
+    assert_operator Process.clock_gettime(Process::CLOCK_THREAD_CPUTIME_ID) - started, :<, 1.5
+  end
+
   test "refuses what it does not read, naming the line" do
     [ "a = \"\"\"\nvárias\nlinhas\"\"\"", "a = 1979-05-27", "a = 1\na = 2", "[a\nb = 1", "a = \"aberta" ].each do |text|
       assert_raises(Brain2Import::Toml::Unreadable, text) { Brain2Import::Toml.parse(text) }
     end
     assert_match "line 2", assert_raises(Brain2Import::Toml::Unreadable) { Brain2Import::Toml.parse("a = 1\nb = ?") }.message
+  end
+
+  test "refuses a character that is none, and a number past all counting, and reads accents whole" do
+    [ "a = \"\\uD800\"", "a = \"\\UFFFFFFFF\"", "a = 1e999" ].each do |text|
+      assert_raises(Brain2Import::Toml::Unreadable, text) { Brain2Import::Toml.parse(text) }
+    end
+    read = Brain2Import::Toml.parse("nome = \"Pão \\u00e9 \\U0001F35E\"\n'maçã' = 'ç'")
+
+    assert_equal({ "nome" => "Pão é 🍞", "maçã" => "ç" }, read)
+    assert read.flatten.all? { it.encoding == Encoding::UTF_8 }
   end
 end

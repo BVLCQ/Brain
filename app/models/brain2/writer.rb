@@ -128,7 +128,7 @@ class Brain2::Writer
 
     # What a record cites, found; one Brain 2 does not have either is named and left out.
     def cited(record, values)
-      Array.wrap(values).compact_blank.uniq.filter_map { |value| yield(value) || adjust("#{record} → #{value}", "refs_unknown") }
+      Array.wrap(values).compact_blank.uniq.filter_map { |value| (yield(value) if value.is_a?(String)) || adjust("#{record} → #{value}", "refs_unknown") }
     end
 
     # The owner (config [owner].id) is a person even when the ledger never added him.
@@ -287,7 +287,7 @@ class Brain2::Writer
     end
 
     def write_tasks
-      @fold.actions.values.sort_by { Codes.split(it["id"]).last }.each { @tasks[it["id"]] = write_task(it) }
+      @fold.actions.values.sort_by { Codes.split(it["id"])&.last.to_i }.each { @tasks[it["id"]] = write_task(it) }
       @fold.actions.each_value { link_task(@tasks.fetch(it["id"]), it) }
     end
 
@@ -339,7 +339,7 @@ class Brain2::Writer
     end
 
     def write_decisions
-      decisions = @fold.decisions.values.sort_by { Codes.split(it["id"]).last }.to_h do |decision|
+      decisions = @fold.decisions.values.sort_by { Codes.split(it["id"])&.last.to_i }.to_h do |decision|
         record = Decision.create!(code: decision["id"], title: decision["title"], decided_on: decision["date"] || Current.today,
           context: decision["context"].presence, rationale: decision["rationale"].presence, project: cited(decision["id"], decision["project"]) { plan_project(it) }.first,
           prov: decision["prov"].presence, source: source_of(decision["source"]))

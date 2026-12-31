@@ -8,6 +8,11 @@ pt-BR:
         - "O Brain mostra o que encontrou antes de trazer, e no fim conta o que chegou. O Brain 2 fica intacto."
     event: "evento %{seq}"
     no_type: "sem tipo"
+    fields:
+      id: "código"
+      data: "dados"
+      target: "registro ligado"
+      ref: "endereço do documento"
     parts:
       vault: "a pasta de dados dele (vault)"
       ledger: "o histórico (livro-razão)"

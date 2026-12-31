@@ -662,6 +662,16 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
     assert_equal "Pão\u2028de\u2029queijo\u0085\e[31mvermelho\v a nota", problem, "a decoder reads the same text back"
   end
 
+  test "refuses in words a call whose text is no UTF-8, and a date of two hundred digits" do
+    [ [ "brain_search", { query: "XX" } ], [ "brain_actions", { owner: "XX" } ], [ "brain_tasks", { action: "show", params: { id: "XX" } } ] ].each do |tool, arguments|
+      post "/mcp", params: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: tool, arguments: } }.to_json.sub("XX", "\xFF"), headers: mcp_headers(mcp_token(:read))
+      result = response.parsed_body.fetch("result")
+
+      assert_equal [ true, "usage", I18n.t("brain.errors.json_malformed") ], [ result["isError"], *JSON.parse(result.dig("content", 0, "text"))["error"].values_at("code", "message") ], tool
+    end
+    assert_usage({ since: "1" * 200 }, "brain_decisions", "param_date", "since")
+  end
+
   test "refuses the portfolio's tools' unknown, missing and mistyped params as usage" do
     acting_as(:owner) { extensions(:opportunities).turn_on; extensions(:processes).turn_on }
 

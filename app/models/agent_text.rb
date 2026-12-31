@@ -22,9 +22,9 @@ class AgentText
   # Sections shown open before "Mostrar tudo" (spec/04 §4).
   OPEN_SECTIONS = 3
 
-  # Terminal escapes (CSI, OSC, and any other ESC sequence), C0 and C1 controls but the line breaks, DEL, and the bidi
-  # overrides that can make text read in another order than it is stored.
-  ESCAPES = /\e\[[0-?]*[ -\/]*[@-~]|\e\][^\a\e]*(?:\a|\e\\)?|\e[@-_]?/
+  # Terminal escapes (CSI, OSC, which never takes more than its own line, and any other ESC sequence), C0 and C1 controls but the line
+  # breaks, DEL, and the bidi overrides that can make text read in another order than it is stored.
+  ESCAPES = /\e\[[0-?]*[ -\/]*[@-~]|\e\][^\a\e\n\r\u000b\u000c\u0085\u2028\u2029]*(?:\a|\e\\)?|\e[@-_]?/
   CONTROLS = /[\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f\u202a-\u202e\u2066-\u2069]/
   # Every line break Unicode has: U+0085, U+2028 and the form and line feeds end a line; U+2029 ends a paragraph.
   LINE_BREAKS = /\r\n?|[\u000b\u000c\u0085\u2028]/
@@ -149,18 +149,14 @@ class AgentText
       end
     end
 
+    # Every other piece of the split is a code.
     def words(text)
-      pieces = []
-      last = 0
-
-      text.to_enum(:scan, code_pattern).each do
-        match = Regexp.last_match
-        pieces << Text.new(text: text[last...match.begin(0)]) if match.begin(0) > last
-        pieces << ref(match[0])
-        last = match.end(0)
+      @between_codes ||= /(#{code_pattern})/
+      text.split(@between_codes).each_with_index.filter_map do |piece, index|
+        if index.odd? then ref(piece)
+        elsif !piece.empty? then Text.new(text: piece)
+        end
       end
-      pieces << Text.new(text: text[last..]) if last < text.size
-      pieces
     end
 
     # The current forms of the codes whose records have a page (Nav::RECORD_AREAS), as whole words.

@@ -15,7 +15,7 @@ module Brain2Import
       @folder = Folder.new(root)
       entries = folder.entries
       @fingerprint = folder.fingerprint(entries)
-      @ledger = folder.part(:ledger).then { it ? Ledger.read(it) : Ledger.new("") }.tap(&:refuse_unnamed)
+      @ledger = folder.part(:ledger).then { it ? Ledger.read(it) : Ledger.new("") }.tap(&:refuse_unfit)
       @goals = GoalsFile.new(folder.text(:plan))
       @settings = Settings.read(brain: folder.text(:brain), watch: folder.text(:watch))
       @profile = folder.profile

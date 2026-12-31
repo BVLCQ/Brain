@@ -25,8 +25,9 @@ module Brain2Import
       new(text).parse
     end
 
+    # Read as bytes, which are found by their place at once: with accents, a character is counted from the start each time.
     def initialize(text)
-      @text = text.to_s
+      @text = text.to_s.b
       @pos = 0
       @root = {}
       @table = @root
@@ -103,7 +104,7 @@ module Brain2Import
           literal_string
         elsif (match = BARE_KEY.match(rest))
           @pos += match[0].size
-          match[0]
+          match[0].force_encoding(Encoding::UTF_8)
         else
           unreadable("key expected")
         end
@@ -126,7 +127,8 @@ module Brain2Import
         elsif (match = NUMBER.match(rest))
           @pos += match[0].size
           number = match[0].delete("_")
-          number.match?(/[.eE]/) ? Float(number) : Integer(number, 10)
+          number = number.match?(/[.eE]/) ? Float(number) : Integer(number, 10)
+          number.finite? ? number : unreadable("number too large")
         else
           unreadable("value expected")
         end
@@ -134,12 +136,12 @@ module Brain2Import
 
       def basic_string
         @pos += 1
-        out = +""
+        out = "".b
         loop do
           char = @text[@pos] || unreadable("unterminated string")
           @pos += 1
           case char
-          when "\"" then return out
+          when "\"" then return out.force_encoding(Encoding::UTF_8)
           when "\\" then out << escape
           when "\n" then unreadable("line break in a string")
           else out << char
@@ -157,7 +159,9 @@ module Brain2Import
           hex = @text[@pos, size].to_s
           unreadable("bad unicode escape") unless hex.match?(/\A\h{#{size}}\z/)
           @pos += size
-          [ hex.to_i(16) ].pack("U")
+          point = hex.to_i(16)
+          unreadable("no such character") if point > 0x10FFFF || point.between?(0xD800, 0xDFFF)
+          [ point ].pack("U").b
         else
           unreadable("bad escape")
         end
@@ -169,7 +173,7 @@ module Brain2Import
         @text[@pos...stop].tap do |string|
           unreadable("line break in a string") if string.include?("\n")
           @pos = stop + 1
-        end
+        end.force_encoding(Encoding::UTF_8)
       end
 
       def array

@@ -123,4 +123,12 @@ class DueDateTest < ActiveSupport::TestCase
       assert_equal TODAY, DueDate.parse("hoje")
     end
   end
+
+  test "refuses in words bytes that are no text" do
+    [ "\x80", "hoje\xFF", "\xED\xA0\x80" ].each do |value|
+      error = assert_raises(Brain::Error::Validation, value.dump) { DueDate.parse(value, today: TODAY) }
+
+      assert_predicate error.message, :valid_encoding?
+    end
+  end
 end

@@ -16,6 +16,7 @@ module Brain2Import
     H2 = /\A##\s+/
     STATUS_ALIASES = { "fechado" => "finalizado", "fechada" => "finalizado", "ativa" => "ativo", "congelada" => "congelado" }.freeze
     DATE = /\A\d{4}-\d{2}-\d{2}\z/
+    WEIGHT = /\A-?\d{1,9}\z/
 
     # What Brain reads of each, in Brain 2's words folded.
     GOAL_META = [ "status", "horizonte", "por que", "porque" ].freeze
@@ -112,7 +113,7 @@ module Brain2Import
         segments.reject do |key, value|
           case key
           when "prazo", "feito" then value == "?" || date(value)
-          when "peso" then value.match?(/\A-?\d+\z/)
+          when "peso" then value.match?(WEIGHT)
           when "estado" then STATES.include?(fold(value))
           end
         end.keys
@@ -165,7 +166,7 @@ module Brain2Import
       end
 
       def weight(value)
-        value.to_s.strip.match?(/\A-?\d+\z/) ? [ value.to_i, 1 ].max : 1
+        value.to_s.strip.match?(WEIGHT) ? [ value.to_i, 1 ].max : 1
       end
 
       # planning._lines: only "\n" ends a line; the trailing empty one goes.
@@ -200,6 +201,8 @@ module Brain2Import
 
       def code(value)
         value = value.to_s.strip
+        raise Brain::Extensions::Refused.new(:import_value_unknown, field: "plan", record: value.first(40), name: I18n.t("brain2_import.fields.id")) if value.match?(Ledger::ENDLESS)
+
         if (match = /\AG(\d+)\z/i.match(value))
           "GOAL-#{match[1].to_i}"
         elsif (match = /\AP(\d+)(?:\.(\d+))?\z/i.match(value))

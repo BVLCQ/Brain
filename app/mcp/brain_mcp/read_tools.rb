@@ -148,6 +148,7 @@ module BrainMcp
           raise Brain::Error::Usage.new(I18n.t("brain.errors.params_object"), field: "arguments")
         end
 
+        Group.refuse_unreadable(arguments)
         arguments = arguments.deep_stringify_keys
         if (extra = arguments.keys - definition.params.keys).any?
           raise Brain::Error::Usage.new(I18n.t("brain.errors.param_unknown", field: extra.first), field: extra.first)
@@ -191,7 +192,7 @@ module BrainMcp
       def code_date(value)
         Date.iso8601(value)
         true
-      rescue Date::Error
+      rescue ArgumentError # Date::Error, and a text too long to be a date
         false
       end
 

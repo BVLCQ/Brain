@@ -1,11 +1,11 @@
 # An effort as people type it (Brain 2's util.parse_duration), in minutes: "90m", "2h", "1h30", "1h30m", "1d" (a working
-# day of 480 minutes) or "45". A number is already minutes. The text is read as names are (Folding: any space, U+0085,
+# day of 480 minutes), "45", or "45 min", as the cards write it. A number is already minutes. The text is read as names are (Folding: any space, U+0085,
 # U+2028 and U+2029 included, is trimmed), and a duration longer than a working year is refused, so no number the
 # database cannot keep comes through (E-15).
 module Effort
   MINUTES_PER_DAY = 480
   MAX_MINUTES = 365 * MINUTES_PER_DAY
-  FORM = /\A(?:(?<days>[0-9]+)d|(?<hours>[0-9]+)h(?:(?<and_minutes>[0-9]+)m?)?|(?<minutes>[0-9]+)m?)\z/
+  FORM = /\A(?:(?<days>[0-9]+)d|(?<hours>[0-9]+)h(?:(?<and_minutes>[0-9]+)m?)?|(?<minutes>[0-9]+)(?:m| ?min)?)\z/
 
   extend self
 
@@ -40,6 +40,6 @@ module Effort
     end
 
     def unreadable(value)
-      Brain::Error::Validation.new(I18n.t("effort.unreadable", value:), field: "effort")
+      Brain::Error::Validation.new(I18n.t("effort.unreadable", value: value.to_s.scrub), field: "effort")
     end
 end

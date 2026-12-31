@@ -62,7 +62,8 @@ module AgentText::Cleaning
       text = line(value)
 
       PASSES.times do
-        cleaned = without(text, structure_pattern)
+        # As it is written first: a bracket's look-alike inside a tag ends it in the folded copy alone.
+        cleaned = without(text.gsub(TAG, " "), structure_pattern)
         return text.gsub(OPEN_TAG, "< ") if cleaned == text
         text = line(cleaned)
       end

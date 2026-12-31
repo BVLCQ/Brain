@@ -267,7 +267,7 @@ A code the CLI does not know (a newer Brain's) exits 1.
   sets the LLM slot's key that way (P3-13). A command with more than one secret (`memory mode-set`) takes each on a line that starts
   with its name, `secret=…` or `embeddings_secret=…`, in any order. A line with no name, a name given twice or an empty one is refused before
   anything is sent, and the refusal never says the line (P5-12). The command's text says the names.
-- Before printing untrusted text (briefs, notes, logs, file snippets) in `--md` or terminal views, the CLI strips ANSI/ESC control sequences while keeping tabs, newlines and UTF-8 text: whole CSI, OSC, DCS, SOS, PM and APC sequences and two-character escapes, a lone ESC, C0 controls but tab and newline (carriage return included), DEL, C1 controls (U+0085 among them), U+2028, U+2029 and the bidirectional marks, embeddings, overrides and isolates (U+061C, U+200E, U+200F, U+202A–U+202E, U+2066–U+2069), and every other character a reader cannot see (`Brain::Invisible`, #80). A field's value is folded onto its line in `--md`, so no text can pass for a line of its own.
+- Before printing untrusted text (briefs, notes, logs, file snippets) in `--md` or terminal views, the CLI strips ANSI/ESC control sequences while keeping tabs, newlines and UTF-8 text: whole CSI, OSC, DCS, SOS, PM and APC sequences and two-character escapes, a lone ESC, C0 controls but tab and newline (carriage return included), DEL, C1 controls (U+0085 among them), U+2028, U+2029 and the bidirectional marks, embeddings, overrides and isolates (U+061C, U+200E, U+200F, U+202A–U+202E, U+2066–U+2069), and every other character a reader cannot see (`Brain::Invisible`, #80). A sequence takes no more than its own line, so one that never ends hides nothing that comes after it. A field's value is folded onto its line in `--md`, so no text can pass for a line of its own.
 
 ## 5. MCP
 
@@ -303,7 +303,7 @@ A code the CLI does not know (a newer Brain's) exits 1.
   - **The answer** is the command layer's envelope as the tool's text: JSON with every control character escaped
     (`Brain::SafeJson`: C0, DEL, C1, U+2028, U+2029, and every other character a reader cannot see), so agent text never
     drives a terminal and hides nothing from whoever reads the answer; a parser reads the same data. A refusal is a tool error
-    (`isError`).
+    (`isError`). A call with text that is not UTF-8 is refused as `usage`, in the words of a body that is no JSON.
 
 | Tool | Actions (examples) |
 |---|---|

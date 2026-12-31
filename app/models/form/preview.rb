@@ -20,7 +20,7 @@ class Form::Preview
 
   def initialize(kind, text, today: Current.today)
     @kind = kind.to_s
-    @text = text.to_s
+    @text = text.to_s.scrub
     @today = today
   end
 

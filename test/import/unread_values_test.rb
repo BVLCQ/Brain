@@ -85,6 +85,21 @@ class Brain2Import::UnreadValuesTest < ActiveSupport::TestCase
     end
   end
 
+  test "names a number past all counting, and a citation that is no text" do
+    result = bring(instance([ owner_added, task(1, effort_min: 10**30, deliverable: { "a" => [ 1 ] }), task(2, effort_min: "9" * 400), event(4, "progress.declared", id: "PROJ-1", data: { "pct" => "9" * 400 }) ],
+      goals: GOALS.sub("peso: 2", "peso: #{"9" * 30}")))
+
+    assert_equal [ nil, nil ], Task.order(:code).pluck(:effort_minutes)
+    assert_equal [ [ "TASK-0001: esforço", "TASK-0002: esforço" ], [ "PROJ-1" ] ], named(result, "value_unread", "progress_unread")
+    assert_equal 1, named(result, "refs_unknown").sole.size
+  end
+
+  test "refuses in words a decision whose code is none" do
+    invalid = assert_raises(ActiveRecord::RecordInvalid) { bring(instance([ owner_added, event(2, "decision.made", id: "forno", data: { "title" => "Forno a gás", "decided_by" => [ "voce" ] }) ])) }
+
+    assert_equal [ "forno", [ :code ] ], [ invalid.record.code, invalid.record.errors.attribute_names ]
+  end
+
   private
     def task(number, **data)
       event(number + 1, "action.opened", id: "TASK-000#{number}", data: { "title" => "Assar #{number}", "owner" => "voce", **data.transform_keys(&:to_s) })
