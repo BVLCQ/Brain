@@ -928,3 +928,9 @@ runs the three probes before the push.
      statement on its own is a flush: 400 rows took 9 s on a Mac that flushes for good, with the server hardly moving, and 0.08 s in one transaction.
 284. **What a page read once is what it goes on judging.** `state` was read before a job's file came, `unsettled?` read the file again, and the page then
      asked `nil` for a date.
+285. **A measured time has a floor, and no ceiling.** `in 5\d{3} ms` was red in the CI at exactly 6000 ms, for a request held 5.5 s on purpose. Ask only
+     that it took as long as it was held for.
+286. **An interpolated locale value vouches for anything.** `%{value} GB`, made a pattern, matches almost any text, so a check of quoted words passes on an
+     invented one. A pattern counts only with several letters of its own.
+287. **A picture in a new folder stops at the data gate.** `script/data-gate` takes images in the folders it names and no others: settle the folder
+     before making the pictures.

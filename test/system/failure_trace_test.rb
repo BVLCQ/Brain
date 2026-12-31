@@ -75,7 +75,8 @@ class FailureTraceTest < ActiveSupport::TestCase
       end
     RUBY
 
-    assert_match(/server  POST \/tarefas 204, in 5\d{3} ms/, out)
+    # The 5,5 s it was held for, and whatever a busy machine adds to them.
+    assert_operator out[/server  POST \/tarefas 204, in (\d+) ms/, 1].to_i, :>=, 5_500, out
     assert_match(/POST \/tarefas had no answer after 4 s, and the process stood here:\nthe request's thread, sleep:\n  .*child_test\.rb:\d+:in 'Thread::Queue#pop'/, out)
     assert_match(/^thread holder, sleep:$/, out)
     assert_no_match(/ActionCable-server-worker/, out)
