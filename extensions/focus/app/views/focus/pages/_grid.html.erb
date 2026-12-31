@@ -26,7 +26,7 @@
         <% end %>
         <% grid.blocks.each do |item| %>
           <% block, task = item.subject, page.task(item.subject.task) %>
-          <%= link_to "?bloco=#{block.number}", id: "focus-block-#{block.number}", tabindex: -1, draggable: false, aria: { current: ("true" if block == selected) },
+          <%= link_to "?bloco=#{block.number}", id: "focus-block-#{block.number}", tabindex: (block == selected ? 0 : -1), draggable: false, aria: { current: ("true" if block == selected) },
             class: class_names("b-week-block rounded-field bg-primary px-1 text-2xs text-primary-content", "ring-2 ring-base-content ring-offset-1": block == selected),
             style: "grid-row: #{item.top} / #{item.bottom}; grid-column: #{item.column}",
             data: { turbo_action: "replace", focus_block: block.number, day: item.column - 2, from: item.from, to: item.to, week_grid_target: "block",

@@ -5,11 +5,12 @@ class Configurations::ProfilesController < Configurations::BaseController
 
   TABS = %w[ voce areas ].freeze
 
-  # The profile's fields, as the command declares them: the one place they are listed, for the dialog and for an agent.
+  # The profile's fields, as the command declares them: the one place they are listed, for the dialog and for an agent. They are about
+  # him, so the browser is told which of his own it may fill in (WCAG 1.3.5).
   FIELDS = {
-    name: { type: :string, max: 200 },
-    role: { type: :string, max: 200 },
-    email: { type: :string, max: 320 },
+    name: { type: :string, max: 200, autocomplete: "name" },
+    role: { type: :string, max: 200, autocomplete: "organization-title" },
+    email: { type: :string, max: 320, autocomplete: "email" },
     about: { type: :string, max: 10_000, input: :textarea }
   }.freeze
 

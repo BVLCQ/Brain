@@ -1,8 +1,10 @@
 # The demo's card on Boas-vindas, its band, and its tabs' names (P-17, P8-04l).
 module DemoHelper
-  # The tab's name. The demo's says so first: beside his own Brain's tab, both would read "Início".
+  # The tab's name. The demo's says so first: beside his own Brain's tab, both would read "Início". What is open over the page comes before
+  # the page's own name, since a screen reader says the title first and the form has the focus (WCAG 2.4.2).
   def page_title
-    title = content_for(:title) || t("app_name", default: "Brain")
+    over = (@gate || @form)&.title || content_for(:dialog_title)
+    title = [ over, content_for(:title) || t("app_name", default: "Brain") ].compact_blank.join(" · ")
     Demo.inside? ? t("demo.page_title", title:) : title
   end
 

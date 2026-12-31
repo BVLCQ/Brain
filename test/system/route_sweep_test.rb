@@ -34,6 +34,66 @@ module RouteSweep
       .map((empty) => empty.textContent.trim().slice(0, 120))
   JS
 
+  # A control that the keys can be on without it showing (WCAG 2.4.7, and 1.4.11's 3:1): each is focused in turn, and the outline it or its
+  # field draws is compared with what is behind it. A text field may go without, since its caret shows. A combobox would open its list.
+  # And the example an empty field shows, which axe does not read, at the 4.5:1 of any text (1.4.3).
+  FAINT = <<~'JS'
+    (() => {
+      const pen = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true })
+      const rgba = (colour) => {
+        pen.clearRect(0, 0, 1, 1)
+        pen.fillStyle = colour
+        pen.fillRect(0, 0, 1, 1)
+        const [ r, g, b, a ] = pen.getImageData(0, 0, 1, 1).data
+        return [ r, g, b, a / 255 ]
+      }
+      const over = (top, under) => [ 0, 1, 2 ].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1)
+      const light = (colour) => {
+        const [ r, g, b ] = colour.map((it) => (it /= 255) <= 0.04045 ? it / 12.92 : ((it + 0.055) / 1.055) ** 2.4)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      const contrast = (one, other) => {
+        const [ high, low ] = [ light(one), light(other) ].sort((a, b) => b - a)
+        return (high + 0.05) / (low + 0.05)
+      }
+      const behind = (element) => {
+        const fills = []
+        for (let it = element; it && fills.at(-1)?.[3] !== 1; it = it.parentElement) fills.push(rgba(getComputedStyle(it).backgroundColor))
+        return fills.reverse().reduce((under, top) => over(top, under), [ 255, 255, 255, 1 ])
+      }
+      const outline = (element) => {
+        const { outlineStyle, outlineWidth, outlineColor, outlineOffset } = getComputedStyle(element)
+        if (outlineStyle === "none" || parseFloat(outlineWidth) < 1) return 1
+        const ground = behind(parseFloat(outlineOffset) < 0 ? element : element.parentElement)
+        return contrast(over(rgba(outlineColor), ground), ground)
+      }
+
+      // An outline that is still changing has the colour it started from.
+      const still = new CSSStyleSheet()
+      still.replaceSync("* { transition: none !important }")
+      document.adoptedStyleSheets.push(still)
+
+      const scope = document.querySelector("dialog[open]") ?? (location.pathname === "/" ? document.body : document.querySelector("main"))
+      const controls = [ ...scope.querySelectorAll("a[href], button, summary, select, input:is([type=checkbox], [type=radio], [type=file], [type=submit]), [tabindex='0']") ]
+      const faint = [ ...new Set(controls.filter((it) => it.checkVisibility({ visibilityProperty: true }) && !it.disabled && !it.matches("[role=combobox]")).flatMap((it) => {
+        it.focus({ preventScroll: true, focusVisible: true })
+        if (document.activeElement !== it) return []
+        if (!it.matches(":focus-visible")) return [ `no focus to measure: ${it.outerHTML.slice(0, 120)}` ]
+
+        const best = Math.max(outline(it), ...[ it.closest(".collapse"), it.closest(".input") ].filter(Boolean).map(outline))
+        return best < 3 ? [ `focus ${best.toFixed(2)}:1 ${it.outerHTML.replace(/\s+/g, " ").slice(0, 120)}` ] : []
+      })) ]
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((it) => it !== still)
+
+      const examples = [ ...scope.querySelectorAll("input[placeholder], textarea[placeholder]") ].filter((it) => it.placeholder && it.checkVisibility({ visibilityProperty: true }) && !it.disabled).flatMap((it) => {
+        const { color, opacity } = getComputedStyle(it, "::placeholder"), ground = behind(it), [ r, g, b, a ] = rgba(color)
+        const ratio = contrast(over([ r, g, b, a * opacity ], ground), ground)
+        return ratio < 4.5 ? [ `example ${ratio.toFixed(2)}:1 ${it.placeholder.slice(0, 60)}` ] : []
+      })
+      return [ ...faint, ...examples ]
+    })()
+  JS
+
   # A chip (a badge or a code) a person can see that says nothing, in its text or its name.
   EMPTY_CHIPS = <<~JS
     [...document.querySelectorAll(".badge, .b-code")].filter((chip) => chip.checkVisibility() &&
@@ -61,6 +121,12 @@ module RouteSweep
   end
 
   private
+    # The pages, and what only some records bring: a long form over its page, and a proposal with a field to answer in.
+    def demo_pages
+      proposal = acting_as(:agent) { Proposal.propose(kind: "fechar-acao", target: "TASK-0904", summary: "Feito", prov: "observado", source: "SRC-0001") }
+      RoutePages.all + [ new_task_path, reviews_path(item: proposal.code) ]
+    end
+
     def assert_pages_finished(pages, scheme)
       emulate_color_scheme(scheme)
       visit root_path
@@ -83,6 +149,7 @@ module RouteSweep
         *empty_chips.map { "an empty chip: #{it}" },
         *page.evaluate_script(SKIPPED_HEADINGS).map { "a heading out of order: #{it}" },
         *axe_violations,
+        *page.evaluate_script(FAINT).map { "too faint: #{it}" },
         *console_errors.map { "console: #{it}" },
         *mute_empty_states.map { "an empty state that teaches no next step: #{it}" } ].compact
     end
@@ -111,7 +178,7 @@ class RouteSweepTest < ApplicationSystemTestCase
 
   %w[ light dark ].each do |scheme|
     test "renders every page of the demo finished in the #{scheme} theme" do
-      pages = RoutePages.all
+      pages = demo_pages
       assert_operator pages.size, :>=, 40, "the sweep found too few pages to be the whole app"
 
       assert_pages_finished pages, scheme
@@ -125,8 +192,13 @@ class RouteSweepTest < ApplicationSystemTestCase
 
     page.execute_script(<<~JS)
       document.querySelector("main").insertAdjacentHTML("beforeend",
+        '<button style="outline: none">Sem contorno</button><button style="outline-color: Canvas">Branco no branco</button>' +
+        '<label>Campo <input placeholder="Quase nada" class="input"></label>' +
         '<h1>Outro</h1><h4>Pulo</h4><p>há NaNd</p><span class="badge"></span><p data-empty>Nada aqui. <span data-next-step> </span></p><img src="data:,">')
       document.querySelector("main").setAttribute("aria-label", "undefined")
+      const pale = new CSSStyleSheet()
+      pale.replaceSync("::placeholder { opacity: 0.5 !important }")
+      document.adoptedStyleSheets.push(pale)
       console.error("a probe's error")
     JS
 
@@ -135,6 +207,8 @@ class RouteSweepTest < ApplicationSystemTestCase
     assert_equal 1, empty_chips.size
     assert_equal [ "Nada aqui." ], mute_empty_states
     assert_equal [ "H4 after h1: Pulo" ], page.evaluate_script(SKIPPED_HEADINGS)
+    assert_equal [ "Sem contorno", "Branco no branco" ], page.evaluate_script(FAINT).grep(/\Afocus/).map { it[/>(.+?)</, 1] }
+    assert_includes page.evaluate_script(FAINT).grep(/\Aexample/).map { it[/:1 (.+)/, 1] }, "Quase nada"
     assert axe_violations.any? { it.start_with?("image-alt ") }, "axe-core finds the image with no alt"
     assert_match "a probe's error", console_errors.join
     assert_empty console_errors, "the log is read once"
@@ -172,6 +246,24 @@ class RouteSweepMobileTest < MobileSystemTestCase
   include RouteSweep
 
   test "renders every page of the demo finished on a phone" do
-    assert_pages_finished RoutePages.all, :light
+    assert_pages_finished demo_pages, :light
   end
+
+  private
+    # A computer's window at 400% is 320 px wide (WCAG 1.4.10): only a board or a table scrolls sideways, in its own strip.
+    def findings_on(path)
+      super.tap do |found|
+        width = at_320_px { page.evaluate_script("document.documentElement.scrollWidth") }
+        found << "#{width} px wide on a screen of 320" if width > 320
+      end
+    end
+
+    # Not `at_phone_widths`, which asks the page for the width first: one that is too wide widens its own window.
+    def at_320_px
+      screen = ->(width, height) { page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width:, height:, deviceScaleFactor: 1, mobile: true) }
+      screen.call(320, 640)
+      yield
+    ensure
+      screen.call(*self.class::MOBILE)
+    end
 end

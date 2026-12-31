@@ -235,7 +235,8 @@ no native shell, and there is nothing to package per platform.
 - The service worker caches nothing of the owner's. It keeps only the offline page, "O Brain está parado" (`/parado`),
   and the stylesheets that page links, and shows it only when a page cannot reach the service at all: every answer the
   service gives, a 401 included, passes through. The page says how to start Brain (**The window starts Brain**, below) and asks
-  for the page again every five seconds, so the window comes back by itself once Brain is up. Each release names a
+  for Brain every five seconds, so the window comes back by itself once Brain is up. Until then nothing on it moves: it reloads by the clock only where scripts are off
+  (WCAG 2.2.1). Each release names a
   new cache and drops the old one, and so does a computer that gains or loses the window's address.
 - The manifest, the service worker and `/parado` answer without a session. A browser fetches the manifest without
   cookies, the worker fetches the offline page the same way, and an installed window with its own cookie store has no
@@ -265,8 +266,8 @@ no native shell, and there is nothing to package per platform.
 
 **The window starts Brain (B-19, P8-03b).** "O Brain está parado" has one control, **"Ligar o Brain"**: a plain link to an address
 that this computer's system hands to a program of Brain's (`Brain::Launcher::StartLink`; the readings are in
-[ADR-0008](../adr/0008-packaging-and-distribution.md)'s P8-03b Amendment). The page is served with nothing behind it and the worker keeps no script,
-so a link is all it can have. It takes the focus, so Enter presses it.
+[ADR-0008](../adr/0008-packaging-and-distribution.md)'s P8-03b Amendment). The page is served with nothing behind it and the worker keeps no script but the
+few lines in the page that ask for Brain, so its control is a link. It takes the focus, so Enter presses it.
 
 - **The address** is `brain-` and 12 letters made from the data folder's place (and, under WSL2, the distribution's name): two data
   folders have two, and each window starts its own Brain.
@@ -292,8 +293,8 @@ so a link is all it can have. It takes the focus, so Enter presses it.
   opens with Brain up.
 - **After the press** the browser may ask whether to open another program. The words under the control say so, that Brain takes some
   seconds, that during an update or a restore he only waits, and that the installer's icon is the way out if a minute goes by.
-  The link opens in a frame nobody sees: in the page itself the press would end the five-second refresh, and he would stay on
-  "parado" with Brain up.
+  The link opens in a frame nobody sees: a browser that does not know the address would leave the page for its own error, and he would stay
+  there with Brain up.
 
 ## 4. The setup wizard (B-13)
 

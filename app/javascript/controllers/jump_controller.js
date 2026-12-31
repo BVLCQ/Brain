@@ -4,7 +4,7 @@ import { shellMenuOverlays } from "helpers/keyboard_helpers"
 // The jump menu (⌘K, E-04; the owner's pick B of `jump`): one ranked list of screens and records. Typing asks the
 // server again (a GET into the results frame), as Fizzy's bar does; ↑↓ and ↵ come from the navigable list around it.
 export default class extends Controller {
-  static targets = [ "dialog", "input", "form" ]
+  static targets = [ "dialog", "input", "form", "status" ]
 
   open() {
     this.#closeOverlayingMenu()
@@ -25,6 +25,11 @@ export default class extends Controller {
   search() {
     clearTimeout(this.searchTimeout)
     this.searchTimeout = setTimeout(() => this.formTarget.requestSubmit(), 150)
+  }
+
+  // That nothing was found, for who does not see the list.
+  say({ target }) {
+    this.statusTarget.textContent = target.querySelector("[data-jump-nothing]")?.textContent ?? ""
   }
 
   disconnect() {

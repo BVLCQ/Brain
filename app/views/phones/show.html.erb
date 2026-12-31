@@ -9,11 +9,11 @@
   <p class="quiet"><%= t(".wait") %></p>
 <% else %>
   <h1><%= t(".title") %></h1>
-  <% if @problem %><p role="alert"><%= t(".#{@problem}") %></p><% end %>
+  <% if @problem %><p id="problem" role="alert"><%= t(".#{@problem}") %></p><% end %>
   <p id="how"><%= t(".how") %></p>
   <%= form_with url: phone_path, authenticity_token: false do |form| %>
     <%= form.label :code, t(".code") %>
-    <%= form.text_field :code, required: true, maxlength: 12, autocomplete: "off", autocapitalize: "characters", spellcheck: false, aria: { describedby: "how" } %>
+    <%= form.text_field :code, required: true, maxlength: 12, autocomplete: "off", autocapitalize: "characters", spellcheck: false, aria: { describedby: @problem ? "problem how" : "how", invalid: (true if @problem) } %>
     <%= form.button t(".send"), type: :submit %>
   <% end %>
 <% end %>

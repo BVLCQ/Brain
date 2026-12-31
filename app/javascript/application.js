@@ -1,11 +1,13 @@
 // Configure your import map in config/importmap.rb. Read more: https://github.com/rails/importmap-rails
 import "@hotwired/turbo-rails"
 import "controllers"
+import { keepHisPlace } from "helpers/focus_helpers"
 import { watchInstallation } from "helpers/install_prompt"
 import { keepFocusWhereHeMoves, keepSubmissionsFromRefreshes, sayWhenHeTravels } from "helpers/turbo_helpers"
 
 keepSubmissionsFromRefreshes()
 keepFocusWhereHeMoves()
+keepHisPlace()
 sayWhenHeTravels()
 watchInstallation()
 

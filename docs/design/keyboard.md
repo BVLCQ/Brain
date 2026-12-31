@@ -299,7 +299,7 @@ control (P-01), over this table and over `E-forms-map`. A page may not reuse a g
   exceptions are Esc and ⌘↵, which have meaning in forms.
 - **A form's dialog** (`forms/_dialog`) is the extensions' dialog with fields: Esc presses its visible Cancelar and
   ⌘↵ (Ctrl+↵) its submit button, from a field too. It opens with the focus on its first field that is not a combobox
-  (whose list would open with it). A ↵ pressed again, or still held, from the control that opened it sends nothing: in a field, ↵
+  (whose list would open with it), or on the first that is wrong when a save comes back refused. Cancelled, it gives the focus back to the control that opened it. A ↵ pressed again, or still held, from the control that opened it sends nothing: in a field, ↵
   submits only after another key, a press or some text (dictated, pasted) in the dialog, while ⌘↵ and the button always do. A gate opens with the focus off its
   approving button. A combobox in it keeps its own keys while its box has the focus
   (the second exception to "ignore typing", with Esc and ⌘↵): **↓ ↑** move through the options and open the list,

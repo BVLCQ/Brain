@@ -7,7 +7,7 @@
     <div class="card-body gap-2">
       <h2 id="setup-standing" class="text-lg font-semibold"><%= t("setup.trees.standing.title") %></h2>
       <p class="text-sm text-muted"><%= t("setup.trees.standing.text") %></p>
-      <ul class="flex max-h-96 flex-col gap-2 overflow-auto text-sm" tabindex="0" aria-labelledby="setup-standing">
+      <ul data-outline-inside class="flex max-h-96 flex-col gap-2 overflow-auto text-sm" tabindex="0" aria-labelledby="setup-standing">
         <% @goals.each do |goal| %>
           <li class="wrap-anywhere">
             <%= link_to goal.code, goal_path(goal), class: "b-code" %> <%= theirs(goal.title) %>

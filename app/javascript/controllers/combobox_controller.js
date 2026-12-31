@@ -70,6 +70,7 @@ export default class extends Controller {
   remove(event) {
     event.currentTarget.closest("[data-combobox-target=chip]").remove()
     this.#changed()
+    this.inputTarget.focus()
   }
 
   leave(event) {

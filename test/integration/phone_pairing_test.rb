@@ -77,6 +77,8 @@ class PhonePairingTest < ActionDispatch::IntegrationTest
     none = door("POST", "/celular", params: { code: "ZZZZZZZZ" })
 
     assert_equal 422, wrong.status
+    assert_match(/<p id="problem" role="alert">/, wrong.body)
+    assert_match(/<input[^>]*aria-describedby="problem how"[^>]*aria-invalid="true"|<input[^>]*aria-invalid="true"[^>]*aria-describedby="problem how"/, wrong.body)
     assert_nil wrong["set-cookie"]
     assert_equal(*[ wrong, none ].map { it.body.gsub(/nonce="[^"]+"/, "") })
     assert_equal 422, door("POST", "/celular", params: { code: { a: "1" } }).status

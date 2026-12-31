@@ -45,7 +45,7 @@
     <%= number_field_tag field.param(form.scope), field.value, id:, step: "0.01", placeholder: field.placeholder, class: "input w-full", required: field.required,
       data: { form_field: field.name }, aria: { describedby: described, invalid: field.error.present? || nil } %>
   <% else %>
-    <%= text_field_tag field.param(form.scope), field.value, id:, maxlength: field.max, placeholder: field.placeholder, autocomplete: "off",
+    <%= text_field_tag field.param(form.scope), field.value, id:, maxlength: field.max, placeholder: field.placeholder, autocomplete: field.autocomplete || "off",
       class: "input w-full", required: field.required, data: { form_field: field.name }, aria: { describedby: described, invalid: field.error.present? || nil } %>
   <% end %>
 

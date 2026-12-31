@@ -27,7 +27,7 @@
                     <%= render "opportunities/pages/code", code: opportunity.code %>
                     <span class="truncate text-xs text-muted"><%= board.area_names[opportunity.area_slug] %></span>
                   </div>
-                  <%= link_to opportunity.title, "/portfolio/#{opportunity.code}", class: "link link-hover font-medium" %>
+                  <%= link_to opportunity.title, "/portfolio/#{opportunity.code}", id: "card-#{opportunity.code}", class: "link link-hover font-medium" %>
                   <div class="flex flex-wrap items-center gap-1">
                     <%= render "opportunities/pages/ice_badge", opportunity: %>
                     <% if board.processes_on? && opportunity.process_code %>
@@ -40,9 +40,9 @@
                       the update form, each over this page. One per card, so no key of their own (keyboard.md §3). %>
                   <div class="card-actions justify-end">
                     <%= link_to t("opportunities.board.actions.move"), extension_command_form_path("opportunities/status", code: opportunity.code),
-                      class: "btn btn-ghost btn-xs", data: { command: "opportunity-card-move" } %>
+                      class: "btn btn-ghost btn-xs", aria: { describedby: "card-#{opportunity.code}" }, data: { command: "opportunity-card-move" } %>
                     <%= link_to t("opportunities.board.actions.edit"), extension_command_form_path("opportunities/update", code: opportunity.code),
-                      class: "btn btn-ghost btn-xs", data: { command: "opportunity-card-edit" } %>
+                      class: "btn btn-ghost btn-xs", aria: { describedby: "card-#{opportunity.code}" }, data: { command: "opportunity-card-edit" } %>
                   </div>
                 </div>
               </article>

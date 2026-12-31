@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { startingField } from "helpers/focus_helpers"
 import { keyboardOff } from "helpers/keyboard_helpers"
 
 // A dialog the server opens over its page (Configurações › Extensões: what turning an extension on or off does). It is
@@ -8,7 +9,7 @@ import { keyboardOff } from "helpers/keyboard_helpers"
 // page, so a visit back opens it again from the server's answer. A form's opens on its first field, and never on a combobox,
 // whose list would open with it. Left alone, the browser picks the ✕, where ↵ throws the form away. The ↵ that opened it, held or
 // pressed again, sends nothing: in a field it counts once he has done anything else there. A gate opens on no field, and never
-// on the button that approves.
+// on the button that approves. One that comes back refused opens on what is wrong.
 export default class extends Controller {
   static targets = [ "dismiss", "submit" ]
 
@@ -16,7 +17,7 @@ export default class extends Controller {
     if (this.element.open) return
 
     this.element.showModal()
-    if (!keyboardOff()) this.#startingField?.focus()
+    if (!keyboardOff()) startingField(this.element)?.focus()
   }
 
   cancel(event) {
@@ -39,11 +40,5 @@ export default class extends Controller {
 
   close() {
     this.element.close()
-  }
-
-  // Private
-
-  get #startingField() {
-    return [ ...this.element.querySelectorAll("[data-form-field]:not([type=hidden], [role=combobox])") ].find((field) => field.checkVisibility())
   }
 }

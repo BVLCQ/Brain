@@ -166,6 +166,11 @@
     @apply text-muted;
   }
 
+  /* The words of a checkbox take another line where the screen is narrow (WCAG 1.4.10): daisyUI keeps them on one. */
+  :where(.label) {
+    white-space: normal;
+  }
+
   /* A ghost button on a filled alert (a red toast's Fechar) takes the alert's own text colour, over which daisyUI writes the
      page's: that read 2.6:1 on red in light and 2.3:1 in dark. */
   :where(.alert-error:not(.alert-soft, .alert-outline, .alert-dash)) :where(.btn-ghost) {
@@ -174,6 +179,34 @@
 
   :where(.alert-error:not(.alert-soft, .alert-outline, .alert-dash)) :where(.btn-ghost:hover, .btn-ghost:active) {
     --btn-bg: color-mix(in oklab, var(--color-error-content) 18%, transparent);
+  }
+
+  /* What the keys are on (WCAG 2.4.7 and 1.4.11; ui-style.md §8): one outline, in the primary colour, over daisyUI's own, which a plain
+     button drew in the colour of its fill (white on white), a menu's item not at all and a card transparent. Over a filled band or
+     toast it is their text's colour. A field keeps daisyUI's outline or its caret, a collapse draws its own round the whole, and what j and k
+     walk (tabindex -1) shows its selection. */
+  :is(a, button, summary, .btn, .checkbox, .radio, .toggle):focus-visible:not([tabindex="-1"], .collapse-title) {
+    outline: 2px solid var(--focus-outline, var(--color-primary));
+    outline-offset: 2px;
+  }
+
+  /* Inside its own edge where the box around it would cut it. Never on a button, whose fill may be the outline's own colour. */
+  :is(.menu, .tabs, .steps, .breadcrumbs, [data-outline-inside]) :is(a, button, summary):focus-visible:not(.btn, .collapse-title) {
+    outline-offset: -2px;
+  }
+
+  :where(.alert-error:not(.alert-soft, .alert-outline, .alert-dash)) {
+    --focus-outline: var(--color-error-content);
+  }
+
+  [data-demo-band] {
+    --focus-outline: var(--color-warning-content);
+  }
+
+  /* The example an empty field shows is text too: daisyUI's half of the text's colour read 3.3:1 on white. */
+  :is(input, textarea):enabled::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
   }
 
   /* A closed popover stays hidden even when its component or a utility sets a display (toasts), as the browser's own

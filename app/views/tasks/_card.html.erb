@@ -34,7 +34,7 @@
         <% if left %>
           <%= button_to task_move_path(card.id), params: { task: { column: left } }, class: "btn btn-ghost btn-xs btn-square",
             title: t("tasks.card.move", column: t(left, scope: "tasks.board.columns")), form: { class: "contents" },
-            aria: { label: t("tasks.card.move", column: t(left, scope: "tasks.board.columns")) },
+            aria: { label: t("tasks.card.move", column: t(left, scope: "tasks.board.columns")), describedby: "card-#{card.id}" },
             data: { command: "card-move", card_move: left, **row_hotkey_data("[") } do %>
             <%= icon("chevron-left", class: "size-4") %>
           <% end %>
@@ -47,7 +47,7 @@
         <% if right %>
           <%= button_to task_move_path(card.id), params: { task: { column: right } }, class: "btn btn-ghost btn-xs btn-square",
             title: t("tasks.card.move", column: t(right, scope: "tasks.board.columns")), form: { class: "contents" },
-            aria: { label: t("tasks.card.move", column: t(right, scope: "tasks.board.columns")) },
+            aria: { label: t("tasks.card.move", column: t(right, scope: "tasks.board.columns")), describedby: "card-#{card.id}" },
             data: { command: "card-move", card_move: right, **row_hotkey_data("]") } do %>
             <%= icon("chevron-right", class: "size-4") %>
           <% end %>

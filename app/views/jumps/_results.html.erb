@@ -20,7 +20,7 @@
 <% end %></ul>
 
 <% if !failed && results.none? { it.kind != :ask } %>
-  <p class="px-4 py-6 text-sm text-muted"><%= t(".nothing", query:) %></p>
+  <p class="px-4 py-6 text-sm text-muted" data-jump-nothing><%= t(".nothing", query:) %></p>
 <% end %>
 
 <% if doubt %>

@@ -19,7 +19,7 @@ end %>
         <p class="text-sm"><%= t("setup.plan_drafts.from", code: draft.original) %> <%= t("setup.plan_drafts.not_yours_yet") %></p>
         <% %w[ reworded denied ].select { draft.marked(it).any? }.each do |mark| %><p class="text-sm" data-rewording="<%= mark %>"><%= t("setup.plan_drafts.rewording.#{mark}") %></p><% end %>
         <p class="text-sm text-muted"><%= t("setup.plan_drafts.left_blank") %></p>
-        <ul class="flex max-h-96 flex-col gap-3 overflow-auto text-sm" tabindex="0" aria-labelledby="setup-plan-draft-title">
+        <ul data-outline-inside class="flex max-h-96 flex-col gap-3 overflow-auto text-sm" tabindex="0" aria-labelledby="setup-plan-draft-title">
           <%= render partial: "setup/steps/plan_draft_line", collection: draft.goals, as: :line, locals: { level: :goals } %>
         </ul>
         <div class="flex flex-wrap gap-2">

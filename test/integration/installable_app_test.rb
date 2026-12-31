@@ -66,7 +66,7 @@ class InstallableAppTest < ActionDispatch::IntegrationTest
     assert_select "title", "O Brain está parado"
     assert_select "h1", "O Brain está parado"
     assert_select "p", /Abra o Brain pelo ícone do app para ligá-lo de novo/
-    assert_select "meta[http-equiv=refresh][content='5']"
+    assert_asks_for_brain_by_itself
     assert_select "link[rel=stylesheet]"
     assert_select "nav", count: 0
     assert_select "aside", count: 0
@@ -83,7 +83,7 @@ class InstallableAppTest < ActionDispatch::IntegrationTest
     assert_match(/frame-src brain-abcdefghijkl:(;|\z)/, response.headers["Content-Security-Policy"])
     assert_select "p", /O navegador pode perguntar se deve abrir outro programa/
     assert_select "p", /abra o Brain pelo ícone que veio com a instalação/
-    assert_select "meta[http-equiv=refresh][content='5']"
+    assert_asks_for_brain_by_itself
     assert_select "main script, main button, main form", count: 0
 
     get pwa_service_worker_path(format: :js)
@@ -125,4 +125,12 @@ class InstallableAppTest < ActionDispatch::IntegrationTest
 
     assert_includes script, %(navigator.serviceWorker.register("#{pwa_service_worker_path(format: :js)}", { scope: "/" }))
   end
+
+  private
+    # A page that reloads itself on a clock takes the focus and the reader's place with it (WCAG 2.2.1): it asks, and moves once Brain answers.
+    def assert_asks_for_brain_by_itself
+      assert_select "head > meta[http-equiv=refresh]", count: 0
+      assert_match %r{<noscript><meta http-equiv="refresh" content="5"></noscript>}, response.body
+      assert_match(/script nonce="[^"]+"[^>]*>.*fetch\("#{Regexp.escape(offline_path)}".*if \(answer\?\.ok\) location\.replace/m, response.body)
+    end
 end

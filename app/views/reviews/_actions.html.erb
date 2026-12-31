@@ -94,9 +94,9 @@
           <%= render "reviews/merge_plan", label: nil, lines: plan.consequences %>
         <% end %>
         <% if record.kind.in?(%w[ fechar-acao reestimar ]) %>
-          <%= form_with url: accept_path, method: :post, class: "flex flex-wrap items-end gap-2", data: { review_accept: item.code } do %>
+          <%= form_with url: accept_path, method: :post, class: "flex min-w-0 flex-wrap items-end gap-2", data: { review_accept: item.code } do %>
             <% if record.kind == "fechar-acao" %>
-              <label class="flex flex-col gap-1 text-sm">
+              <label class="flex max-w-full flex-col gap-1 text-sm">
                 <span class="text-muted"><%= t("reviews.actions.how") %></span>
                 <%= text_field_tag "how", nil, placeholder: record.summary, maxlength: 2_000, autocomplete: "off", class: "input input-sm w-72 max-w-full", id: "review-how" %>
               </label>
