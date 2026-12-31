@@ -1031,3 +1031,10 @@ runs the three probes before the push.
 339. **A number that every page shows is paid by every page.** Look at the layout's queries first.
 340. **An answer kept in the process makes query counts depend on the order of the tests.** A memo on a class outlives the test's
      transaction. Clear it where the count starts, and run the counting tests once warm and once cold before the PR.
+341. **An entry that every installation writes the same way does not say whose it is.** Every Brain 3 names the same token file in an agent's
+     configuration. Before one is renamed or removed, ask the mark this Brain left, not the entry.
+342. **A longer label measured only at the sizes of the evidence.** At 1440 and 390 px it was fine, and at 1280 and 1024 it pushed the next
+     number out of sight. A changed label in a narrow column is measured at the widths between, with wide letters too.
+343. **An interpolated value vouches for anything in a check of texts.** "%{name}" matches every sentence: ask for some letters of its own.
+344. **What a page no longer offers, its refusals may still ask for.** The step hid "Instalar", and Continuar went on saying "Instale". Press
+     every control of a state after changing what it shows.
