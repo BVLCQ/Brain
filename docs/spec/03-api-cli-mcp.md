@@ -387,13 +387,17 @@ class alone, as every command's is (`config/initializers/refusals_out_of_the_log
     statement, a word inside a string literal included. A statement naming a secret-bearing table is refused as
     `usage` (ADR-0004 item 3: a secret is never read back through any face): `credentials` (the owner's secrets,
     encrypted at rest — the values never leave, not even as ciphertext), `access_tokens` (the token digests) and
-    `devices` (the digests of a phone's code and session, P8-13). The
+    `devices` (the digests of a phone's code and session, P8-13).
+    SQLite itself refuses the read, through the connection's authorizer (`Brain2::Index::Wall`, P4-15), so no spelling of a
+    name, alias, view, join or subquery reaches one. It lets through a list, and what is not on it is shut in the same words:
+    Brain's own tables, the index views, the search's tables, `sqlite_master`, `json_each` and `json_tree`. So a table that a
+    later migration makes is shut until it is put on the list (a test asks for it), and SQLite's own ways to the file
+    (`sqlite_dbpage`, `dbstat`, a pragma read as a table, `load_extension`) are shut too. Before that, so that a plain mention
+    is refused with no statement run, the
     name is judged on the statement with each string literal a placeholder and the comments gone, so a `--` inside a
     literal cannot hide the reference after it, quoting (`"credentials"`, `` `credentials` ``, `[credentials]`),
     `main.`-qualifying or comment-splitting (`cred/**/entials`) refuses, and a literal or comment naming the table is
-    data, not a read. The rest of the reach is the reading taken: a statement may name Brain's own tables and the
-    Solid Queue internals — ledger and machinery rows, no secrets among them; the checklist P4-04 keeps the
-    inventory. An entity or person nothing answers to is Brain 2's success dict; the fiches' day is
+    data, not a read. An entity or person nothing answers to is Brain 2's success dict; the fiches' day is
     the machine's, bound, where Brain 2 froze its index's day at update.
   - A refusal is F-06's: `not_found` for a record that is not there (Brain 2's words), `ambiguous` with the candidates
     for a name several people answer to, `usage` for an unknown, missing or mistyped param, judged as the command layer

@@ -113,6 +113,10 @@ The first finding below was mended in the middle, and the server started again. 
 | 10 | `15/01`, on 31 December, was kept as last January, without a word | A day with no year is this year's, as in Brain 2 | **Words only**: the reader is P4-17's (§7) |
 | 11 | "O Brain avisa de uma parecida", of an opportunity | It does not | The prompts say to read them first; a warning is P4-19's (§7) |
 
+**Found by the review, not by the run.** The refusal of row 9 read the text of the statement, and since 22 December a table of secrets answered when its name was
+written in single quotes, or after an alias such as `"'"`. What came back was encrypted or a digest, never a key in clear. SQLite itself refuses now, and
+everything else that is not a table of Brain's records with it ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)). The run had not tried it.
+
 Also seen: a decision made in yesterday's meeting is dated today (P4-18); a task said in other words ("Cotar a exaustão com três empresas", beside "Pedir três orçamentos de exaustão") is not
 taken for a lookalike, which is what comparing words can do; and some refusals start with an inside name (`task_dropped:`, `question_asked:`).
 

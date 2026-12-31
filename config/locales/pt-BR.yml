@@ -4664,7 +4664,7 @@ pt-BR:
       query:
         event_only: "entidade sem tabela própria — último evento"
         sql_refused: "Uma instrução SELECT (ou WITH) apenas, sem ; extra — a leitura é somente-leitura."
-        sql_secret: "Esta tabela guarda segredos (chaves, tokens, celulares) e não se lê por aqui, por nenhuma consulta."
+        sql_secret: "Por aqui se leem só os registros do Brain. As tabelas que guardam segredos (chaves, tokens, celulares) e o interior do banco não se leem, por nenhuma consulta."
         sql_heavy: "Tempo ou memória esgotados: a consulta passou do limite (a leitura é somente-leitura)."
         sql_failed: "A consulta não rodou: %{message}"
         value_cut: "valor maior que 8 MB cortado"

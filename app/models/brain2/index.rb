@@ -44,7 +44,8 @@ module Brain2
     FORBIDDEN = /\b(insert|update|delete|drop|attach|detach|pragma|create|alter|vacuum|reindex)\b/i
 
     # The tables whose rows carry a secret (ADR-0004 item 3: a secret is never read back through any face — a
-    # credential's encrypted value, an access token's digest, a phone's): a statement naming one is refused before it runs.
+    # credential's encrypted value, an access token's digest, those of a phone's code and session). Brain2::Index::Wall is what
+    # keeps them shut, whatever the spelling; a statement that names one plainly is told so before SQLite sees it.
     SECRET_TABLES = %w[ credentials access_tokens devices ].freeze
 
     class << self
@@ -136,9 +137,9 @@ module Brain2
       # Brain 2 read it), and so does a second one after the trailing semicolons — Brain 2 read `SELECT` only; here a leading `WITH` reads like any other SELECT (the task's reading), its main verb judged
       # where sqlite's grammar puts the query: the word after the CTE bodies' closing paren, so `WITH c AS (SELECT 1)
       # REPLACE INTO actions` is refused and not a parse error. A statement naming a secret-bearing table is refused
-      # too, in words of its own (ADR-0004 item 3), the verb and the name judged on the cleaned copy noise_free makes. The
-      # wrapper keeps the statement on lines of its own, so a trailing comment in it cannot swallow the wrapping `)` and
-      # the LIMIT.
+      # too, in words of its own (ADR-0004 item 3), the verb and the name judged on the cleaned copy noise_free makes; what
+      # that reading misses, SQLite refuses in select_rows, in the same words. The wrapper keeps the statement on lines of its
+      # own, so a trailing comment in it cannot swallow the wrapping `)` and the LIMIT.
       def query_sql(stmt)
         stmt = stmt.strip.rstrip(";")
         raise Brain::Error::Usage.new(I18n.t("mcp.read_tools.query.sql_refused"), field: "sql") if stmt.include?(";") || stmt.match?(FORBIDDEN)
@@ -151,13 +152,15 @@ module Brain2
       private
         # The statement's rows: Brain 2's heap limit, his word-matched errors, and a fetch loop that stops the moment
         # the answer's bytes pass the total cap and trims a value past the 8 MB cap — replaced by a marker, the row
-        # marked, never silently.
+        # marked, never silently. What it may read is the wall's to say, on this connection alone, which nobody else has.
         def select_rows(wrapped)
           with_connection do |db|
+            wall = Wall.new
             previous_heap = db.get_first_value("PRAGMA soft_heap_limit")
             db.execute("PRAGMA soft_heap_limit=#{HEAP_LIMIT}")
             total = 0
             rows = []
+            db.authorizer = wall
             db.execute(wrapped) do |row|
               total += row.sum { |_, value| value.is_a?(String) ? value.bytesize : 0 }
               raise TotalExceeded if total > TOTAL_LIMIT
@@ -168,6 +171,8 @@ module Brain2
           rescue TotalExceeded
             raise Brain::Error::Usage.new(I18n.t("mcp.read_tools.query.sql_heavy"), field: "sql")
           rescue SQLite3::Exception => error
+            raise Brain::Error::Usage.new(I18n.t("mcp.read_tools.query.sql_secret"), field: "sql") if wall.refused?
+
             # Brain 2's _sql_too_heavy: the words its own messages had, telling a statement past its limits from one
             # that merely cannot run. SQLite's words are `to_s`; the gem's `message` appends the statement itself.
             low = error.to_s.downcase
@@ -176,6 +181,7 @@ module Brain2
           ensure
             unless previous_heap.nil?
               begin
+                db.authorizer = nil
                 db.execute("PRAGMA soft_heap_limit=#{previous_heap}")
               rescue SQLite3::Exception
                 nil
@@ -195,10 +201,11 @@ module Brain2
           rows
         end
 
-        # A statement naming a table that carries a secret (ADR-0004 item 3: a secret is never read back through any
-        # face): judged on the cleaned copy noise_free makes, so `main."credentials"`, `` `credentials` ``,
-        # `CREDENTIALS` or `cred/**/entials` are the same refusal, while a word inside a string literal or a comment
-        # names nothing (`SELECT 'credentials'` and `SELECT 1 -- credentials` read on).
+        # A statement naming a table that carries a secret, so the caller hears it in words. No guard by itself: SQLite reads
+        # names this does not ('credentials' in single quotes is a table where one goes), and the wall holds those.
+        # Judged on the cleaned copy noise_free makes, so `main."credentials"`, `` `credentials` ``, `CREDENTIALS` or
+        # `cred/**/entials` are the same refusal, while a word inside a string literal or a comment names nothing (`SELECT
+        # 'credentials'` and `SELECT 1 -- credentials` read on).
         def names_a_secret_table?(stmt)
           cleaned = noise_free(stmt)
           SECRET_TABLES.any? { cleaned.match?(/\b#{it}\b/i) }

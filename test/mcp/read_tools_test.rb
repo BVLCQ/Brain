@@ -424,6 +424,13 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
 
     assert_equal I18n.t("mcp.read_tools.query.sql_secret"), mcp_call("brain_query", { sql: "SELECT key, value FROM credentials" }, token: mcp_token(:read)).first.dig("error", "message")
 
+    # P4-15: spelled so that no reading of the text sees the table, and the file's raw pages.
+    [ "SELECT key, value FROM 'credentials'", %(SELECT 1 AS "'", token_digest FROM access_tokens), "SELECT data FROM sqlite_dbpage" ].each do |stmt|
+      body, error = mcp_call("brain_query", { sql: stmt }, token: mcp_token(:read))
+      assert error, stmt
+      assert_equal I18n.t("mcp.read_tools.query.sql_secret"), body.dig("error", "message"), stmt
+    end
+
     body, error = mcp_call("brain_query", { sql: "select 1" }, token: mcp_token(:read))
     assert_not error, "a lowercase select reads"
     assert_equal [ { "1" => 1 } ], body

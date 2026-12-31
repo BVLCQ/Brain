@@ -19,6 +19,7 @@ macOS, Linux and WSL2, with no OS keychain.
 3. A secret is written through its settings screen, the CLI or MCP. It is **never read back** through any face.
    Screens show only "definida" or "ausente" and offer replace or delete. Logs filter it
    (`filter_parameters`), and jobs pass a credential id, never the value.
+   *Amended by P4-15 (2026-12-31): for the one face that takes SQL, `brain_query`, the database itself refuses (below).*
 4. The Hindsight container needs some keys as environment variables. Brain writes **only the exact `HINDSIGHT_API_*`
    slot variables** to a 0600 env file in the data directory just before it starts or recreates the container, and
    deletes that file once the container is up. Unrelated credentials (GitHub, team hub, etc.) are never mounted or
@@ -57,3 +58,17 @@ The owner can overrule each of these.
    provider's own name, wire and hosts, and only yes or no leaves it. Where they differ, where a line of them does not read, or where a name that
    providers share comes with no address, the key does not come and the gate says so. A file with none of those lines leaves the word to `brain.toml`,
    and the gate says so before his yes.
+
+## Amendment (2026-12-31, P4-15): the database itself refuses to read a secret
+
+`brain_query` takes a caller's SQL, and item 3 was held there by reading the text of the statement. That reading missed names in single
+quotes (`FROM 'credentials'`), names after a quoted alias such as `"'"`, and `sqlite_dbpage`, which gives the raw pages of the file. What
+could come back was a value encrypted at rest or a digest, never a key in clear, and item 3 forbids those too.
+
+1. **SQLite judges what a statement reads**, through the authorizer of the connection that `brain_query` opens and closes for it
+   (`Brain2::Index::Wall`). It is given the names SQLite resolved, so the spelling does not matter. The reading of the text stays in front,
+   only to refuse a plain mention without running it.
+2. **What may be read is a list, and not what may not.** A table that is on neither list is shut, and a test fails until it is put in one. A column
+   whose name sounds like a secret, on a table that may be read, needs its reason written in that test.
+3. **Shut are** `credentials`, `access_tokens` and `devices`, and every way SQLite has round a table: its raw pages, its statistics, the pragmas read
+   as tables, and loading a library.
