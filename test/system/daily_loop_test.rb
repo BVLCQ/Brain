@@ -47,6 +47,7 @@ class DailyLoopTest < ApplicationSystemTestCase
 
     press "r"
     assert_selector "dialog#gate-dialog[open]"
+    until_read
     until_answered { press "a" }
     assert_equal "outra pessoa", questions(:empreiteiro).reload.answer
   end
