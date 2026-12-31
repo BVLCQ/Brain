@@ -146,6 +146,16 @@ class Harness::DriftingTest < ActiveSupport::TestCase
     assert_equal %i[ cli_missing skill_missing ], read(harness)
   end
 
+  test "says a config that does not read as that, in an agent connected before marks, whose file is what tells whose it is" do
+    harness = connect("cursor")
+    File.delete(File.join(@home, ".config/brain/agents/cursor.brain"))
+    assert_equal [], read(harness), "it knows the token, and the entry names its port"
+
+    File.write(File.join(@home, ".cursor/mcp.json"), "{ esquecido")
+    assert_raises(Harness::Refused) { harness.taken_by_another? }
+    assert_equal [ :server_unreadable ], read(harness)
+  end
+
   test "reads a skill folder that leads out of the home as unreadable, never following it" do
     harness = connect("hermes")
     outside = File.realpath(Dir.mktmpdir("brain-drift-outside"))
