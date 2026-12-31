@@ -934,3 +934,32 @@ runs the three probes before the push.
      invented one. A pattern counts only with several letters of its own.
 287. **A picture in a new folder stops at the data gate.** `script/data-gate` takes images in the folders it names and no others: settle the folder
      before making the pictures.
+288. **A count kept in the process is shared by every test of it.** One test's calls had the next refused. What a test process keeps between
+     requests is cleared in the global `setup`.
+289. **A guard in a controller comes too late for a body's size.** Rails parses JSON before the first callback, and Puma writes a body to the disk
+     before Rails is called. A limit on size goes in the middleware or the server, with a probe that brings no token.
+290. **"The lock is free" is not "it was cut".** A row read before the lock is asked about may be old: ask the lock, then read the row again, past
+     the query cache.
+291. **A cap in bytes over limits in characters.** A guard refused at 4 MiB what two commands declare: 5,000,000 characters are 10 MB of "ç". Work
+     the cap out from what is declared, at 12 bytes a character, and send the longest text through each door.
+292. **A fake breaks where the real thing breaks.** The broken provider raised from `respond_to?`, and a missing library is met inside the call.
+     Break it at the call, once for each way a real one does; one that is "off" still answers what the real one answers when off.
+293. **`rescue StandardError` misses a missing library.** `LoadError` and `NotImplementedError` are `ScriptError`. At the door to code that is not
+     Brain's, rescue both, report, and raise the one error the contract names.
+294. **A stand-in that ignores its arguments proves none of them.** A fake `gh` took a key for any repository, and a fake `docker` lost `--all` and
+     `--no-trunc` with every test green. It refuses what it does not know, and every target but the real one.
+295. **A stand-in shows what somebody imagined, never what is there.** The mirror kept a draft with an old pull request's evidence, which the
+     signing command would have taken for a release. Before a one-time command goes to the owner, read the real place it will ask.
+296. **An artifact unpacked over a checkout replaces the code the next step runs.** Download into a folder of its own, one the repository lacks.
+297. **"Was it released?" asked of finished releases alone.** A publish that stopped half-way leaves a draft and a tag. Ask for each trace of a
+     half-done run, and let the refusal say how to clear it.
+298. **A file whose arrival changes a rule.** Tests served unsigned releases and passed while the tree had no public key. Run the suite with the
+     file and without it.
+299. **Strict base64 and a final newline.** `unpack1("m0")` raises on it. Run a workflow's own `run` text in a test: reading the YAML shows nothing.
+300. **A form's HTML answer is a redirect, a 201 or a 4xx/5xx.** Turbo draws nothing of a plain 200, and only a browser test sees it.
+301. **"Stays as it is" said of a whole list.** Check the sentence against each item of it, and words written for a screen with a Brain behind it
+     ("tente de novo") where there is none.
+302. **A last page cannot be live.** A refresh, a reload or the way back asks a server that has moved on.
+303. **What refuses later is asked first.** When a second program judges the same request, one method judges for both, before the first step that
+     has no way back.
+304. **A browser asks for some files with no cookie**, the app's manifest at each page: what counts or refuses strangers leaves them out.
