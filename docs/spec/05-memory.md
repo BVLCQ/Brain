@@ -626,9 +626,12 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
 
 ## 7. The Memória screen
 
-- **With the extension that gives the memory broken** (its class does not load, or fails at the first question; `Memory::Provider.broken?`),
-  the page opens all the same: it says so and leads to Extensões, keeps Modo and Provedores, and draws nothing that would ask the
-  extension. The reads it leaves out answer `validation` in the same words (P10-01a).
+- **With the extension that gives the memory broken** no page of Brain fails (P10-01a):
+  - its class does not load (`Memory::Provider.broken?`): Memória says so and leads to Extensões, keeps Modo and Provedores, and draws nothing
+    that would ask the extension. The reads it leaves out answer `validation` in the same words;
+  - it loads and fails when it is called (a library or a method it lacks, an error the contract does not say, an answer that is not one): the
+    error is in the log, and the call counts as a server that does not answer (`Memory::Provider::Broken`, an `Unavailable`). Memória opens
+    whole, and the Servidor card says that it is the extension that failed.
 - **Modo** shows none, embed or full, each with what it costs and what it sends, and where it goes. Choosing a cloud
   provider is the consent: there is no consent field and no typed "ok" (P-10).
 - **Provedores** lists one row per slot: provider, model per operation, where it runs (this computer, another of his network, or

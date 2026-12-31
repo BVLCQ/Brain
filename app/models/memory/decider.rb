@@ -81,6 +81,8 @@ class Memory::Decider
       return MemoryProvider::Price.local if slot.local && slot.model == model
 
       provider_class.respond_to?(:price) ? provider_class.price(model) : nil
+    rescue MemoryProvider::Unavailable
+      nil
     end
 
     def hosted?

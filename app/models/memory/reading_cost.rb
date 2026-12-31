@@ -44,6 +44,8 @@ class Memory::ReadingCost
       if @setup.vendor("llm") && !@setup.leaves_machine?("llm") then Brain::Extensions::MemoryProvider::Price.local
       elsif @provider.respond_to?(:price) then @provider.price(model)
       end
+    rescue Brain::Extensions::MemoryProvider::Unavailable
+      nil
     end
 
     def total(*costs) = (costs.sum if costs.all?)

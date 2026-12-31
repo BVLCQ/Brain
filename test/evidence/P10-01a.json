@@ -6,7 +6,7 @@
   "themes": [
     "light"
   ],
-  "seed": "An installed extension whose provider breaks, on the demo: the server is started from a rackup file outside the repository that loads the app, calls acting_as(owner) Extension.turn_on(\"hindsight\") and MemorySetup.current.update!(mode: \"embed\"), and makes Hindsight::Provider.respond_to? raise.",
+  "seed": "An installed extension whose class is not there, on the demo: the server is started from a rackup file outside the repository that loads the app, turns \"hindsight\" on as the owner, saves the memory's mode as \"embed\", and has Memory.provider answer an entry whose provider is \"Soro::Sumiu\".",
   "steps": [
     {
       "goto": "/dev/session"

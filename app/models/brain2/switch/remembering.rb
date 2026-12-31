@@ -78,6 +78,7 @@ class Brain2::Switch::Remembering
     def look
       if Memory.mode == "none" then :off
       elsif Memory.provider.nil? then :unprovided
+      elsif Memory::Provider.broken?(Memory.provider) then :unseen
       elsif Run.at_work(Memory::Runtime::Kinds::REMAKES) then :rebuilding
       elsif Memory.untold? then :untold
       elsif reading.wanted != reading.current then :waits

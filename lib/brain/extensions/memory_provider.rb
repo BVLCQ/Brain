@@ -72,7 +72,8 @@ module Brain
     # - `refresh_mental_model(id)` asks the server to write the model's page again, which spends the owner's LLM key.
     #
     # A provider whose server does not answer raises Unavailable, and Memory::Sync stops and tries again later; any other
-    # error fails only the documents at hand, which wait longer after each try.
+    # error fails only the documents at hand, which wait longer after each try. Everywhere else any other error, and an answer that is
+    # not what is said here, counts as a server that does not answer (Memory::Provider::Broken).
     #
     # The Core calls each through Memory::Provider, which says which are questions, answered with every write to Brain's database refused, and
     # which are acts. A call added here is named there.

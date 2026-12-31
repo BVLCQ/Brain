@@ -67,8 +67,9 @@ class Memory::Overview
       begin
         Memory::Runtime.new.check("health")
         Server.new(:up, I18n.t("configurations.memory.server.up"), I18n.t("configurations.memory.server.up_note"))
-      rescue Run::Failure
-        Server.new(:down, I18n.t("configurations.memory.server.down"), I18n.t("configurations.memory.server.down_note"))
+      rescue Run::Failure => error
+        Server.new(:down, I18n.t("configurations.memory.server.down"),
+          error.cause.is_a?(Memory::Provider::Broken) ? error.message : I18n.t("configurations.memory.server.down_note"))
       end
     end
   end

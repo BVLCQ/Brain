@@ -537,6 +537,8 @@ pt-BR:
         processed_since: "O agente já processou %{code}. Nada mudou: em Atividade, desfaça primeiro “processou %{code}”, e depois isto."
         failed: "Não deu para desfazer isto: o registro não aceitou voltar como era. Nada mudou."
   memory:
+    provider:
+      broken: "a extensão da memória (%{extension}) falhou ao responder. O erro está no registro do Brain; veja em Extensões se há outra versão dela"
     documents:
       decided_by: "Decidido por: %{names}"
     decider:

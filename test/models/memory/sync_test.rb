@@ -174,6 +174,23 @@ class Memory::SyncTest < ActiveSupport::TestCase
     end
   end
 
+  test "goes on to the other documents when the extension breaks on some, and stops in words when it lacks a library" do
+    parcial = Class.new do
+      def self.store(_documents, bank:) = bank == "memory" ? nil.fatiar : {}
+      def self.forget(*, **) = require("soro/que_nao_veio")
+    end
+
+    stub_const(self.class, :Parcial, parcial, exists: false) do
+      provider = Data.define(:extension, :attributes).new(extension: "soro", attributes: { provider: "#{self.class}::Parcial" })
+      assert_equal Memory::Corpus.new.documents.count { it.bank == "knowledge" }, Memory::Sync.new(provider:).run.sent
+      assert_match "fatiar", Memory::Document.find_by!(document_id: "DEC-0901").last_error
+
+      removed = Memory::Document.create!(bank: "memory", document_id: "SRC-9999", signature: "antiga", state: "stored", stored_at: 1.hour.ago)
+      assert_equal 0, Memory::Sync.new(provider:).run.sent
+      assert_equal I18n.t("memory.provider.broken", extension: "soro"), removed.reload.last_error
+    end
+  end
+
   test "sends a document after a failure that answered, without stopping the other bank" do
     stub_request(:post, MEMORY).to_return(status: 500, body: { detail: "pg0 indisponível" }.to_json)
 

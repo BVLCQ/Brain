@@ -1,23 +1,21 @@
 require "test_helper"
 require "support/switching"
+require "support/broken_providers"
+require "support/route_pages"
 
-# The extension that gives the memory may be anybody's, and its class may not be there (`Soro::Sumiu`) or lack a library that
-# it asks for only when it is called: Memória, which says so and leads out of it, must open all the same (P10-01a).
+# The extension that gives the memory may be anybody's: its class may not be there, lack a library it asks for only when it is called, or answer
+# something else. No page of Brain fails for it, and Memória, which says so and leads out of it, least of all (P10-01a).
 class BrokenMemoryProviderTest < ActionDispatch::IntegrationTest
-  module ::Soro
-    class Emperrado
-      def self.respond_to?(name, all = false) = Memory::Provider::QUESTIONS.include?(name.to_sym) ? raise(LoadError, "cannot load such file -- soro") : super
-    end
-  end
+  include BrokenProviders, McpCalls
 
   READS = %i[ settings_memory_status_path settings_memory_banks_path settings_memory_server_path settings_memory_cost_path
     settings_memory_rebuild_path settings_memory_recall_test_path ].freeze
 
   setup { get dev_session_path }
 
-  %w[ Soro::Sumiu Soro::Emperrado ].product(%w[ embed full ]).each do |provider, mode|
-    test "opens Memória and says the extension does not work, with the way to Extensões: #{provider} in #{mode}" do
-      with_provider(provider, mode:) do
+  %w[ embed full ].each do |mode|
+    test "opens Memória and says the extension is not here, with the way to Extensões, in #{mode}" do
+      with_provider("Soro::Sumiu", mode:) do
         get settings_memory_path
 
         assert_response :success
@@ -33,6 +31,61 @@ class BrokenMemoryProviderTest < ActionDispatch::IntegrationTest
         get root_path
         assert_response :success
       end
+    end
+  end
+
+  LOADED.each do |provider|
+    test "opens Memória and each of its reads over an extension that fails when it is called: #{provider}" do
+      with_provider(provider) do
+        get settings_memory_path
+        assert_response :success
+        assert_select "[data-memory-broken]", 0
+
+        READS.each do |path|
+          get public_send(path)
+          assert_response :success, path
+          get public_send(path, format: :json)
+          assert_response :success, path
+        end
+
+        get settings_memory_server_path(format: :json)
+        assert_equal [ provider == "Soro::Torto" ? "up" : "down", nil ], response.parsed_body["data"].values_at("state", "version")
+        get settings_memory_banks_path(format: :json)
+        assert_empty response.parsed_body.dig("data", "facts")
+      end
+    end
+
+    test "answers a question, a dossier and the hook from the records alone over it: #{provider}" do
+      with_provider(provider) do
+        get memory_recall_path(format: :json), params: { question: "quanto tempo leva a fermentação natural da massa?" }
+        assert_response :success
+        assert_equal provider.in?(%w[ Soro::Mudo Soro::Torto ]) ? "empty" : "unavailable", response.parsed_body.dig("data", "legs", "memory")
+
+        get memory_dossier_path(format: :json), params: { ref: "marina-demo" }
+        assert_response :success
+        post conversations_path, params: { question: "o que está atrasado?" }
+        assert_response :redirect
+        post recall_hook_path, params: { prompt: "o que está atrasado?" }.to_json, headers: mcp_headers(mcp_token(:read))
+        assert_response :success
+      end
+    end
+  end
+
+  test "opens every page of Brain over an extension that fails when it is called" do
+    with_provider("Soro::Emperrado") do
+      RoutePages.all.each do |path|
+        get path
+        assert_operator response.status, :<, 500, path
+      end
+    end
+  end
+
+  test "says on the server's card that it is the extension that fails, and reports its own error" do
+    with_provider("Soro::Errado") do
+      reports = capture_error_reports(NoMethodError) { get settings_memory_server_path }
+      assert_select "*", text: /#{Regexp.escape I18n.t("memory.provider.broken", extension: "soro")}/
+      assert_equal [ [ true, { extension: "soro", call: :check } ] ], reports.map { [ it.handled, it.context.slice(:extension, :call) ] }.uniq
+      assert_match "fatiar", reports.first.error.message
     end
   end
 
@@ -70,13 +123,4 @@ class BrokenMemoryProviderTest < ActionDispatch::IntegrationTest
       assert_select "turbo-frame#memory_servidor[src]"
     end
   end
-
-  private
-    def with_provider(name, mode:)
-      official = Switching.instance_method(:use_memory_of).bind_call(self, name)
-      MemorySetup.current.update!(mode:)
-      yield
-    ensure
-      Brain::Extensions.registry = official
-    end
 end
