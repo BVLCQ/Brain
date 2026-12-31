@@ -1006,3 +1006,14 @@ runs the three probes before the push.
      20,000 inputs said so. Judge by another parser or a plain reading written in the test, and see it fall on the code as it was.
 325. **An id that only looks like a code.** `p5511999998888` is a person, and moved the projects' numbering. Ask the record's kind before
      reading its id as a code.
+326. **A page's key acts on the selection, and the focus may be on another item.** A box ticked with the mouse, a Tab, a click: the key then
+     judged a pair he was not at. A control of one item, or beside a list, names its item (`hotkey_about`), and is quiet when the key
+     comes from inside another one. Making a field "not typing" wakes all of them.
+327. **A list that takes Space or ↵ for its item takes them from the buttons inside the item too.**
+328. **A control that unfolds a box to write in gives it the focus.** Until then what he types are the page's keys: the first letter of an
+     answer chose another one.
+329. **What a controller rewrites in `connect` is undone by a morph that keeps the element.** Write it again on `turbo:morph-element`.
+330. **Stimulus has no default event for `<summary>`.** An action without `click->` never runs there, and nothing says so.
+331. **The page a Desfazer goes back to may be the page of the record it took away.**
+332. **A system test that changes the page right after a visit may change Turbo's preview**, which the answer replaces. Wait with
+     `assert_page_settled` first.
