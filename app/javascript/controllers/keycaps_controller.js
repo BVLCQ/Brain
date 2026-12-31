@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { keyboardOff, keyLabel, openModal, isTyping } from "helpers/keyboard_helpers"
+import { acts, keyboardOff, keyLabel, openModal, isTyping } from "helpers/keyboard_helpers"
 
 // Holding Shift shows each control's key (keyboard.md §2, E-03): a keycap at the control's corner, drawn in a layer
 // over the page (b-keycap, position fixed), so no control moves. Releasing Shift, or the window losing focus, hides
@@ -25,10 +25,10 @@ export default class extends Controller {
     }
   }
 
-  // The visible controls with a key; with a dialog open, only the dialog's own.
+  // The visible controls with a key that acts; with a dialog open, only the dialog's own.
   get #controls() {
     const scope = openModal() || document
-    return [ ...scope.querySelectorAll("[aria-keyshortcuts]") ].filter((control) => control.checkVisibility())
+    return [ ...scope.querySelectorAll("[aria-keyshortcuts]") ].filter((control) => acts(control.getAttribute("aria-keyshortcuts")) && control.checkVisibility())
   }
 
   #keycapFor(control) {

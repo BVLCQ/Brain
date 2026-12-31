@@ -2,7 +2,7 @@
 import "@hotwired/turbo-rails"
 import "controllers"
 import { keepHisPlace } from "helpers/focus_helpers"
-import { pressOnceWhileHeld } from "helpers/keyboard_helpers"
+import { pressOnceWhileHeld, silenceLetterKeys } from "helpers/keyboard_helpers"
 import { watchInstallation } from "helpers/install_prompt"
 import { keepFocusWhereHeMoves, keepSubmissionsFromRefreshes, sayWhenHeTravels } from "helpers/turbo_helpers"
 
@@ -10,6 +10,7 @@ keepSubmissionsFromRefreshes()
 keepFocusWhereHeMoves()
 keepHisPlace()
 pressOnceWhileHeld()
+silenceLetterKeys()
 sayWhenHeTravels()
 watchInstallation()
 

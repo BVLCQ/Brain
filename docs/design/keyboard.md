@@ -61,6 +61,19 @@ Consequences:
 - **Tooltips and menus** show the key next to the label (`Concluir  D`).
 - On first use, Início shows one dismissible hint: "Segure Shift para ver os atalhos."
 
+### The keys of one letter, off (WCAG 2.1.4, P10-02c)
+
+Configurações › Atalhos has one switch, "Teclas de uma letra", on as Brain comes. It is the owner's, kept by Brain for every browser (`Preference#letter_keys?`,
+`settings.letter_keys_set`). Off:
+
+- **A key that writes one character does nothing**: a letter, a digit, `?`, `` ` ``, `[`, any other sign, with Shift, Alt or AltGr or without. Tab, ↵, Esc, the arrows,
+  Space and everything with ⌘ or Ctrl go on, and so does what he types in a field.
+- **There is one door**: `silenceLetterKeys` (`keyboard_helpers.js`) stops the key at the window, before any script of the page, an extension's too. A controller needs no guard of its own.
+- **Nothing says a key that does nothing.** `hotkey_options` and `row_hotkey_data` write no binding and no `aria-keyshortcuts`, so Shift, the sidebar's numbers and the cheat sheet have
+  none. A `kbd` written by hand asks `key_acts?(key)`. Atalhos and Aparência › Teclas still list the numbers, which are kept, and say that they do not act.
+- **Every act stays in reach.** A control that has a letter is one Tab reaches (`LetterKeysTest`). A confirm gate's Aceitar takes ⌘↵ in place of `a`.
+- It holds at once: the page's `<body>` says it (`data-letter-keys`), so a page already open obeys after its refresh, and so does a dialog open over it.
+
 ## 3. Keys
 
 ### Global
@@ -251,7 +264,7 @@ Fontes (P3-13) has `n` (Nova fonte), and Portas has `l` (Ligar a porta, which op
 `a`) or `d` (Desligar a porta) for the door it shows; on Exportações (P6-08), `t` (Trocar, of the folder typed) and `b` (Usar a pasta
 do Brain, while it is another). Perfil (P3-13) has `e` (Editar, on Você), `a` and `x` (Aplicar and Descartar the change an agent proposed, while one
 waits; the same letters as Revisão's aceitar and rejeitar) and `n` (Nova área, on Áreas). Atalhos gives no key to its own
-lines: one Salvar per page, and a number key there would collide with the keys it sets.
+lines: one Salvar per page, and a number key there would collide with the keys it sets; nor to its switch of the letters, which a letter could not turn on again.
 
 Configuração, the setup wizard (P8-04a), is outside the shell and has no global key but `?`. Every step has ⌘↵ (Continuar),
 `v` (Voltar, from the second step on) and `q` (Sair e continuar depois). Boas-vindas has `a`, `b`… (Escolher, on the cards in

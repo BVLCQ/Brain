@@ -11,7 +11,7 @@
   </head>
 
   <%# The keys (keyboard.md): Shift shows each control's key, ⌘K opens the jump menu and ? the keys of this page. %>
-  <body class="bg-base-200 text-base text-base-content" data-controller="shell-menu activity jump cheatsheet keycaps live" data-live-seen-value="<%= @shell&.seen %>"
+  <body class="bg-base-200 text-base text-base-content" data-controller="shell-menu activity jump cheatsheet keycaps live" data-live-seen-value="<%= @shell&.seen %>" <%= letter_keys_mark %>
     data-action="keydown.esc@document->activity#closeOnEscape keydown.esc@document->shell-menu#closeOnEscape
       keydown@document->keycaps#show keyup@document->keycaps#hide blur@window->keycaps#hide
       turbo:before-morph-element@document->live#keep turbo:before-morph-attribute@document->live#keepOpen

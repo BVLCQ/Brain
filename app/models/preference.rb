@@ -11,6 +11,9 @@ class Preference < ApplicationRecord
   # The word the owner types to turn developer mode on (N-06), as an approval's literal answer is typed (D-06).
   TYPED_CONSENT = "ok"
 
+  # Where `export_defaults`, the bag of what is his and has no column, says that the keys of one letter are off. On, it says nothing.
+  LETTER_KEYS = "letter_keys"
+
   # Turning developer mode on suspends the hard rules for native extensions, so it is the owner's alone, in person or
   # relayed with his typed "ok". Turning it off gives the guarantees back, and anyone present may; no undo turns it on
   # again for him, so that has no inverse (ADR-0003).
@@ -20,6 +23,9 @@ class Preference < ApplicationRecord
   # Which page opens with which number is the owner's own arrangement (O-09): he changes it in person, or an agent
   # relays his words; its inverse puts the keys back as they were.
   acts :number_keys_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { arrange_number_keys(event.particulars["before"], prov:, source:) }
+
+  # Whether a key of one character acts by itself (WCAG 2.1.4, P10-02c) is the owner's as well, and its undo is the switch as it was.
+  acts :letter_keys_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { set_letter_keys(event.particulars.fetch("before"), prov:, source:) }
 
   # The theme is the owner's look of his own Brain: in person or relayed, and back to the one before on undo.
   acts :theme_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { set_theme(event.particulars["before"], prov:, source:) }
@@ -111,6 +117,29 @@ class Preference < ApplicationRecord
   def reset_number_key(page, prov: nil, source: nil)
     require_owner_gate(:number_keys_changed, :number_keys_owner_only)
     arrange_number_keys(number_keys.except(refuse_unknown_page(page)), prov:, source:)
+  end
+
+  # Whether letters, digits and signs act by themselves, as Brain comes. Off, only Tab, Enter, Esc, the arrows, Space and what goes
+  # with ⌘ or Ctrl do (helpers/keyboard_helpers.js), and no control says a key that does nothing (HotkeysHelper).
+  def letter_keys?
+    !export_defaults.is_a?(Hash) || export_defaults[LETTER_KEYS] != false
+  end
+
+  # Atalhos' switch. A change that changes nothing records nothing; the activity says which way it went (activities.variants,
+  # preference_letter_keys_changed after).
+  def set_letter_keys(on, prov: nil, source: nil)
+    require_owner_gate(:letter_keys_changed, :letter_keys_owner_only)
+
+    transaction do
+      before = letter_keys?
+      if on != before
+        save! if new_record?
+        update!(export_defaults: on ? export_defaults.except(LETTER_KEYS) : export_defaults.merge(LETTER_KEYS => false))
+        track_event :letter_keys_changed, prov:, source:, particulars: { before:, after: on }
+      end
+    end
+
+    self
   end
 
   # Every page's key the owner set, at once: what a change and its undo write. A change that changes nothing records
@@ -292,7 +321,7 @@ class Preference < ApplicationRecord
 
     def export_defaults_are_a_hash
       errors.add(:export_defaults, :invalid) unless export_defaults.is_a?(Hash) && Backup::Settings.valid?(export_defaults[Backup::Settings::KEY]) &&
-        Export::Defaults.valid?(export_defaults[Export::Defaults::KEY])
+        Export::Defaults.valid?(export_defaults[Export::Defaults::KEY]) && export_defaults[LETTER_KEYS].in?([ nil, false ])
     end
 
     def auto_sync_are_settings

@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { keyLabel, controlLabel } from "helpers/keyboard_helpers"
+import { acts, keyLabel, controlLabel } from "helpers/keyboard_helpers"
 
 // `?` opens the keys of this page (keyboard.md §2, E-03; the owner's pick A of `atalhos`): a dialog over the page,
 // the global keys in one column and this page's in the other. It reads the visible controls' aria-keyshortcuts each
@@ -26,7 +26,7 @@ export default class extends Controller {
   // The sidebar's first (the areas, then Ir para…), then the page's, each in the order they sit on the page.
   get #controls() {
     const controls = [ ...document.querySelectorAll("[aria-keyshortcuts]") ]
-      .filter((control) => !control.closest("dialog") && control.checkVisibility())
+      .filter((control) => !control.closest("dialog") && acts(control.getAttribute("aria-keyshortcuts")) && control.checkVisibility())
 
     return controls.sort((a, b) => !!b.closest("aside") - !!a.closest("aside"))
   }

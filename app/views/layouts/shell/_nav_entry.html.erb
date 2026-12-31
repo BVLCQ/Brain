@@ -1,11 +1,12 @@
 <% current = shell.current?(entry) %>
+<% number = entry.number if shell.letter_keys? %>
 <li>
-  <%# The number is the entry's key (E-05), from lib/nav.rb; an entry with none is a plain link. %>
-  <%= hotkey_link_to entry.path, key: entry.number, class: class_names("font-medium", "menu-active": current),
+  <%# The number is the entry's key (E-05), from lib/nav.rb; an entry with none, or any while the keys of one letter are off, is a plain link. %>
+  <%= hotkey_link_to entry.path, key: number, class: class_names("font-medium", "menu-active": current),
     aria: { current: ("page" if current) } do %>
     <%# The number key is a label of the key, so it goes where the keys go: off below 900 px (E-21). %>
-    <%= tag.span entry.number, class: class_names("w-3 font-mono text-2xs max-shell:hidden", "text-muted": !current),
-      data: { nav_number: entry.number.present? || nil } %>
+    <%= tag.span number, class: class_names("w-3 font-mono text-2xs max-shell:hidden", "text-muted": !current),
+      data: { nav_number: number.present? || nil } %>
     <%# An extension names its own area, and a word with no space must not push the links under the page. %>
     <span class="min-w-0 flex-1 wrap-anywhere" data-hotkey-label><%= t(entry.label) %></span>
     <% if (count = shell.badge(entry)) %>

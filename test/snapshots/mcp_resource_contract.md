@@ -962,6 +962,14 @@ Liga uma extensão, com as que ela precisa, como o botão dela em Extensões. N�
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: não pode
 - Parâmetros: `extension_name` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
+### `brain_settings.letter_keys_set`
+
+Liga ou desliga (enabled) as teclas de uma letra: letras, números e sinais que agem sozinhos, sem ⌘ nem Ctrl, em toda página e nas extensões. Desligadas, os números das páginas ficam guardados.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
+- Parâmetros: `enabled` (sim ou não, obrigatório)
+
 ### `brain_settings.native_off`
 
 Desliga uma extensão nativa: as telas e os comandos dela saem na hora, e os dados ficam. O código sai da memória quando o Brain reinicia, o que espera terminar o que estiver rodando. Qualquer presença pode desligar; ligar de novo é só do dono, na tela.

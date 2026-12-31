@@ -107,6 +107,7 @@ class Backup::Restore::ImportPlan < Backup::Restore::Plan
     def left_behind
       set = @live.preferences
       left = { keys: @live.records("credentials", only: ONLY["credentials"]).any?, theme: set["theme"] != "auto", number_keys: set["number_keys"].any?,
+        letter_keys: set.dig("export_defaults", Preference::LETTER_KEYS) == false,
         exports_folder: set.dig("export_defaults", Export::Defaults::KEY, "folder").present?, **auto_sync, doors: destinations.any? }
       names = [ *parts(:left, *left.select { |_, there| there }.keys), *Backup::Restore::Openings.lines(@openings.only_here) ]
       tell(:not_carried, what: sentence(names)) if names.any?

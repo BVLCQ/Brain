@@ -133,3 +133,7 @@ pessoa. Nesse caso, a linha diz por quê.
 
 Segure Shift, e cada botão mostra a sua tecla. O ponto de interrogação abre a lista de atalhos da página. Nada disso é
 obrigatório: tudo funciona pelo mouse.
+
+Você dita para o computador, ou aperta teclas sem querer? Em **“Configurações”**, abra **“Atalhos”** e desligue
+**“Teclas de uma letra”**. Letras, números e sinais sozinhos param de agir em todas as páginas, em qualquer navegador.
+Tab, Enter, Esc, espaço, as setas e as teclas com ⌘ ou Ctrl continuam, e todo botão segue ao alcance do Tab.

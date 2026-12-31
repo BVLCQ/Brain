@@ -1,4 +1,4 @@
-<%# Atalhos (O-09): every page's number key, in Aparência › Teclas' style (the owner's pick C of `cfg-aparencia`): the
+<%# Atalhos (O-09): the switch of the keys of one letter (P10-02c), then every page's number key, in Aparência › Teclas' style (the owner's pick C of `cfg-aparencia`): the
     keyboard's row of numbers with the page each one opens, then one line per page with its key now, Brain's default, a
     choice of key with Salvar, and Voltar ao padrão once the owner set it. A key he set for an extension's page stays while
     the extension is off, listed under the table, so it never moves. %>
@@ -9,6 +9,14 @@
 <section class="card border border-base-300 bg-base-100" aria-labelledby="number-keys-board">
   <div class="card-body gap-3">
     <h2 id="number-keys-board" class="text-lg font-semibold"><%= t(".board") %></h2>
+    <div class="flex flex-col gap-1" data-letter-keys-switch="<%= letter_keys? ? "on" : "off" %>">
+      <div class="flex items-center gap-2">
+        <%= button_to settings_letter_keys_path, method: :patch, params: { enabled: (!letter_keys?).to_s }, class: "toggle toggle-sm shrink-0", form: { class: "contents" },
+          role: "switch", aria: { checked: letter_keys?, label: t(".letters.label"), describedby: "letter-keys-note" }, data: { command: "letter-keys" } do %><% end %>
+        <span class="text-sm text-base-content" aria-hidden="true"><%= t(".letters.label") %></span>
+      </div>
+      <p id="letter-keys-note" class="text-xs text-muted"><%= letter_keys? ? t(".letters.when_on") : t(".letters.when_off") %></p>
+    </div>
     <div class="grid grid-cols-5 gap-2 sm:grid-cols-10" data-keyboard>
       <% Nav::KEY_ORDER.each do |key| %>
         <div class="flex flex-col items-center gap-1" data-key="<%= key %>">

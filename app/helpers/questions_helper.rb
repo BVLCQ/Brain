@@ -5,8 +5,10 @@ module QuestionsHelper
   # u Desfazer a resposta) nor the lists' (j, k).
   OPTION_KEYS = %w[ a b c d e f g h ].freeze
 
-  # The letter an answer shows: A, B, C… and, past Z, its number.
+  # The letter an answer shows: A, B, C… and, past Z, its number. None while the keys of one letter are off.
   def question_option_letter(index)
+    return unless letter_keys?
+
     index < 26 ? ("A".ord + index).chr : (index + 1).to_s
   end
 

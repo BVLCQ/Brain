@@ -49,6 +49,7 @@
       <p class="text-xs text-muted"><%= t(".extensions_note") %></p>
     <% when "teclas" %>
       <% numbered = @entries.select(&:number).index_by(&:number) %>
+      <% unless letter_keys? %><p class="text-sm" data-letter-keys-off><%= t(".letters_off") %></p><% end %>
       <div class="grid grid-cols-5 gap-2 sm:grid-cols-10" data-keyboard>
         <% %w[ 1 2 3 4 5 6 7 8 9 0 ].each do |key| %>
           <div class="flex flex-col items-center gap-1">

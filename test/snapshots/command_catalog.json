@@ -5479,6 +5479,41 @@
       "ui": true
     },
     {
+      "name": "settings.letter_keys_set",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/configuracoes/atalhos/letras/chave",
+      "summary": "Liga ou desliga (enabled) as teclas de uma letra: letras, números e sinais que agem sozinhos, sem ⌘ nem Ctrl, em toda página e nas extensões. Desligadas, os números das páginas ficam guardados.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "gate_required",
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "enabled": false
+      },
+      "ui": true
+    },
+    {
       "name": "settings.native_off",
       "owner": "core",
       "method": "DELETE",

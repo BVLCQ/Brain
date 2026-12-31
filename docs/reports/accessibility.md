@@ -1,13 +1,12 @@
 # Accessibility report — WCAG 2.2, levels A and AA
 
-Date: 2026-12-30 · Tasks: P10-02a (the pages), P10-02b (the day, still to come) · Checklist: [P10-02](../plan/checklists/P10-02.md) ·
+Date: 2026-12-30 · Tasks: P10-02a (the pages), P10-02c (the keys of one letter), P10-02b (the day, still to come) · Checklist: [P10-02](../plan/checklists/P10-02.md) ·
 Rulings: E-01, E-19
 
 ## 1. Verdict
 
-**Brain does not meet WCAG 2.2 AA yet: two criteria are open, and the others that apply pass, as far as Chromium, axe and reading can tell.** The edge of a field is
-too light (1.4.11): darkening it changes the look of every form, so it is the owner's to say ([Q-149](../plan/QUESTIONS.md)). And the keys of one letter cannot be turned
-off (2.1.4, level A), which takes a switch in Atalhos: row P10-02c. Nobody who uses a screen reader took part, and
+**Brain does not meet WCAG 2.2 AA yet: one criterion is open, and the others that apply pass, as far as Chromium, axe and reading can tell.** The edge of a field is
+too light (1.4.11): darkening it changes the look of every form, so it is the owner's to say ([Q-149](../plan/QUESTIONS.md)). Nobody who uses a screen reader took part, and
 neither did Safari or Firefox; what only they can settle says "not proven".
 
 The suite already ran axe on every page and found nothing. What was wrong is what axe does not look at: where the keys are, and where they go.
@@ -22,7 +21,7 @@ The suite already ran axe on every page and found nothing. What was wrong is wha
 | Medium | "O Brain está parado" reloaded itself every five seconds, under who was reading it | 2.2.1 | fixed: it asks, and moves only when Brain answers |
 | Medium | The example in an empty field read 3.3:1 in the light theme | 1.4.3 | fixed: `--color-muted` |
 | Medium | The edge of fields, checkboxes and round buttons is 1.5:1 in light and 1.8:1 in dark | 1.4.11 | **open**: Q-149 |
-| Medium | A page's keys of one letter (n, e, d) act outside a field and have no switch; who dictates to the computer sets them off with a word | 2.1.4 | **open**: P10-02c |
+| Medium | A page's keys of one letter (n, e, d) act outside a field and have no switch; who dictates to the computer sets them off with a word | 2.1.4 | fixed: a switch in Atalhos (P10-02c) |
 | Low | The page of a form had the title of the page under it | 2.4.2 | fixed: the dialog's title comes first |
 | Low | At 320 px Revisão and the uninstall page scrolled sideways | 1.4.10 | fixed |
 | Low | "Mover" and "Editar" on a card did not say of what | 2.4.4 | fixed: the card's title describes them |
@@ -61,7 +60,7 @@ The suite already ran axe on every page and found nothing. What was wrong is wha
 | 1.4.12 Text spacing | pass | only titles cut with "…" get cut sooner, and each is whole on its own page |
 | 1.4.13 Content on hover or focus | pass | only the browser's own `title` |
 | 2.1.1 Keyboard, 2.1.2 No trap | pass | the walk; `keyboard_test`; the whole day is P10-02b |
-| 2.1.4 Character key shortcuts | **does not pass** | the number keys can be changed in Atalhos, the letters of a page cannot be turned off; they are quiet while he types. P10-02c |
+| 2.1.4 Character key shortcuts | fixed (P10-02c) | "Teclas de uma letra", in Atalhos, turns off every key of one character, the extensions' too; what each pressed is still a control that Tab reaches (`letter_keys_test`, in integration and in the browser). They are quiet while he types |
 | 2.2.1 Timing adjustable | fixed here | `/parado` |
 | 2.2.2 Pause, stop, hide | pass | what moves is a job at work; reduced motion stops the rest |
 | 2.3.1 Three flashes | pass | nothing flashes |

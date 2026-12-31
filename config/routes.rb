@@ -204,6 +204,8 @@ Rails.application.routes.draw do
     end
     # Atalhos (O-09, P3-13): every page's number key, which the owner sets, clears or gives back to Brain's default.
     resources :number_keys, only: %i[ index update destroy ], path: "atalhos", param: :page, constraints: { page: /[a-z0-9_-]{1,60}/ }
+    # Whether a key of one character acts by itself (P10-02c), on the same page.
+    resource :letter_keys, only: :update, path: "atalhos/letras/chave"
     resource :instance, only: :show, path: "instancia", controller: "instance" do
       # Desinstalar (spec/08 §9): the gate on Instância's page, and the uninstall it starts.
       resource :uninstall, only: %i[ show create ], path: "desinstalar", controller: "uninstalls"

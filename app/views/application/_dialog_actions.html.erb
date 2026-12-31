@@ -7,9 +7,12 @@
     <%= t("dialogs.cancel") %> <kbd class="kbd kbd-xs text-2xs max-shell:hidden"><%= t("dialogs.esc") %></kbd>
   <% end %>
   <% if local_assigns[:submit] %>
+    <%# With the keys of one letter off, a gate's `a` gives way to ⌘↵, which every dialog takes. One already open loses its cap. %>
+    <% key, key_label = local_assigns.values_at(:key, :key_label) %>
+    <% key = key_label = nil if key && !key_acts?(key) %>
     <%= tag.button type: "submit", class: "btn btn-primary",
-      **hotkey_options(local_assigns[:key] || "mod+enter", data: { command:, dialog_target: "submit", **local_assigns.fetch(:data, {}) }) do %>
-      <%= submit %> <kbd class="kbd kbd-xs text-2xs max-shell:hidden"><%= local_assigns[:key_label] || t("dialogs.submit_key") %></kbd>
+      **hotkey_options(key || "mod+enter", data: { command:, dialog_target: "submit", **local_assigns.fetch(:data, {}) }) do %>
+      <%= submit %> <kbd class="<%= class_names("kbd kbd-xs text-2xs max-shell:hidden", "in-data-[letter-keys=off]:hidden": key) %>"><%= key_label || t("dialogs.submit_key") %></kbd>
     <% end %>
   <% end %>
 </div>

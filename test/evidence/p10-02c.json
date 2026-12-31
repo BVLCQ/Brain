@@ -1,0 +1,71 @@
+{
+  "name": "p10-02c",
+  "description": "The switch of the keys of one letter, in Atalhos: on, with the keys that Shift shows; off, with what is left of them; and Tarefas with them off, whose sidebar has no number and whose sheet says why.",
+  "seed": "bin/rails demo:reset",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/atalhos"
+    },
+    {
+      "wait_for": "[data-command=letter-keys][aria-checked=true]"
+    },
+    {
+      "hold": "Shift",
+      "screenshot": "atalhos-ligadas"
+    },
+    {
+      "click": "role=switch[name='Teclas de uma letra']"
+    },
+    {
+      "expect_text": "Teclas de uma letra desligadas."
+    },
+    {
+      "hold": "Shift",
+      "screenshot": "atalhos-desligadas"
+    },
+    {
+      "goto": "/tarefas"
+    },
+    {
+      "press": "n"
+    },
+    {
+      "press": "3"
+    },
+    {
+      "expect_url": "/tarefas"
+    },
+    {
+      "hold": "Shift",
+      "screenshot": "tarefas-desligadas"
+    },
+    {
+      "click": "role=button[name='Atalhos desta página']"
+    },
+    {
+      "expect_text": "As teclas de uma letra estão desligadas."
+    },
+    {
+      "screenshot": "lista-de-atalhos"
+    },
+    {
+      "goto": "/configuracoes/atalhos"
+    },
+    {
+      "click": "role=switch[name='Teclas de uma letra']"
+    },
+    {
+      "expect_text": "Teclas de uma letra ligadas."
+    }
+  ]
+}

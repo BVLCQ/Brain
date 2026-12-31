@@ -41,9 +41,9 @@ module HotkeysHelper
   end
 
   # The control's options with the key merged into its own data-controller, data-action and aria. A control with no
-  # key (a nav entry the owner left without a number, O-09) keeps its options as they are.
+  # key (a nav entry the owner left without a number, O-09) keeps its options as they are, and so does one whose key is off.
   def hotkey_options(key, data: {}, aria: {}, **options)
-    return options.merge(data:, aria:) if key.nil?
+    return options.merge(data:, aria:) unless key && key_acts?(key)
 
     filters, shortcuts = hotkey_binding(key)
     keydowns = filters.map { "keydown.#{it}@document->hotkey#click" }
@@ -57,8 +57,28 @@ module HotkeysHelper
   # card_keys controller puts it on the selected row's control only, so a key still has one control per page. The same for
   # a control of a part that is not always in sight.
   def row_hotkey_data(key)
+    return {} unless key_acts?(key)
+
     filters, shortcuts = hotkey_binding(key)
     { row_key: shortcuts, row_key_action: filters.map { "keydown.#{it}@document->hotkey#click" }.join(" ") }
+  end
+
+  # Whether a key does anything: one of a single character does nothing while the owner has them off on Atalhos (WCAG 2.1.4).
+  def key_acts?(key)
+    key.to_s.length > 1 || letter_keys?
+  end
+
+  # The page's <body> says when they are off: the browser's guard (keyboard_helpers.js) and the caps read it there, so a dialog
+  # that stays open through a refresh obeys it too.
+  def letter_keys_mark
+    tag.attributes(data: { letter_keys: ("off" unless letter_keys?) })
+  end
+
+  # Read once for each answer: a frame's has no shell.
+  def letter_keys?
+    return @letter_keys if defined?(@letter_keys)
+
+    @letter_keys = (@shell || Preference.current).letter_keys?
   end
 
   # How the owner reads a key outside the keycaps (the sidebar's Ir para…): ⌘K on a Mac, Ctrl+K elsewhere.

@@ -8,7 +8,7 @@
     <%= render "layouts/head" %>
   </head>
 
-  <body class="flex min-h-dvh flex-col bg-base-200 text-base text-base-content" data-controller="cheatsheet keycaps live" data-live-seen-value="<%= @shell&.seen %>"
+  <body class="flex min-h-dvh flex-col bg-base-200 text-base text-base-content" data-controller="cheatsheet keycaps live" data-live-seen-value="<%= @shell&.seen %>" <%= letter_keys_mark %>
     data-action="keydown@document->keycaps#show keyup@document->keycaps#hide blur@window->keycaps#hide
       turbo:before-morph-element@document->live#keep turbo:before-morph-attribute@document->live#keepOpen
       turbo:morph-element@document->live#settle

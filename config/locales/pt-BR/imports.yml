@@ -38,6 +38,7 @@ pt-BR:
         keys: "as outras chaves coladas aqui"
         theme: "o tema"
         number_keys: "as teclas das telas"
+        letter_keys: "as teclas de uma letra desligadas"
         exports_folder: "a pasta das exportações"
         auto_sync_times: "os horários do Auto-sync"
         auto_sync: "os outros ajustes do Auto-sync"

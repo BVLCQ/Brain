@@ -32,6 +32,7 @@ json.data do
   json.preferences do
     json.theme @preference.theme
     json.developer_mode @preference.developer_mode
+    json.letter_keys @preference.letter_keys?
   end
   json.number_keys @entries do |entry|
     json.page entry.key

@@ -182,9 +182,11 @@ class Configurations::Overview
       [ "ok", summary(:appearance, :theme, theme: I18n.t(Preference.current.theme, scope: "configurations.themes.names")) ]
     end
 
-    # Atalhos (O-09): Brain's keys, or how many the owner set or cleared himself.
+    # Atalhos (O-09): the keys of one letter off, or Brain's number keys, or how many the owner set or cleared himself.
     def shortcuts
-      if (count = Preference.current.number_keys.size).positive?
+      if !Preference.current.letter_keys?
+        [ "ok", summary(:shortcuts, :letters_off) ]
+      elsif (count = Preference.current.number_keys.size).positive?
         [ "ok", summary(:shortcuts, :owner, count:) ]
       else
         [ "ok", summary(:shortcuts, :defaults) ]

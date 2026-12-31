@@ -62,6 +62,11 @@ class Shell
     theme unless theme == "auto"
   end
 
+  # Whether the keys of one letter act (Atalhos), which the page says on its <body>.
+  def letter_keys?
+    @preference.letter_keys?
+  end
+
   private
     def readable(otherwise)
       yield

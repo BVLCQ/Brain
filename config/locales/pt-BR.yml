@@ -3633,16 +3633,18 @@ pt-BR:
         close: "Fechar"
         global: "Globais"
         page_empty: "Esta página não tem teclas próprias."
+        page_quiet: "Nenhuma tecla só desta página age agora."
+        letters_off: "As teclas de uma letra estão desligadas. Você liga de novo em Configurações › Atalhos."
         footer: "Lida desta página: só aparece a tecla que tem um botão na tela. No celular, as teclas ficam desligadas."
         list_keys:
           title: "Teclas sem botão, com o motivo"
           keys:
-            - key: "j / k"
-              action: "próximo / anterior item"
-              why: "andar na lista não tem botão; o item escolhido fica marcado"
             - key: "↓ / ↑"
               action: "próximo / anterior item"
-              why: "o mesmo que j / k"
+              why: "andar na lista não tem botão; o item escolhido fica marcado"
+            - key: "j / k"
+              action: "próximo / anterior item"
+              why: "o mesmo que ↓ / ↑"
             - key: "← / →"
               action: "coluna anterior / próxima"
               why: "nos quadros, o mesmo que clicar na coluna"
@@ -4120,6 +4122,7 @@ pt-BR:
       person_unmerged: "desfez a unificação de %{from} em %{into}"
       preference_developer_mode_disabled: "desligou o modo desenvolvedor"
       preference_developer_mode_enabled: "ligou o modo desenvolvedor"
+      preference_letter_keys_changed: "mudou se as teclas de uma letra agem"
       preference_number_keys_changed: "mudou as teclas de número das páginas"
       preference_theme_changed: "trocou o tema"
       profile_created: "escreveu o perfil"
@@ -4234,6 +4237,10 @@ pt-BR:
       harness_config_folder_changed:
         cleaned:
           "true": "mudou a pasta de config de %{agent}; tirou da pasta anterior o que o Brain tinha deixado lá e revogou o token"
+      preference_letter_keys_changed:
+        after:
+          "true": "ligou as teclas de uma letra"
+          "false": "desligou as teclas de uma letra"
       run_brain2_put_back:
         outcome:
           short: "voltou para o Brain 2; o registro dele em algum agente não pôde voltar, e continua guardado"
@@ -4526,6 +4533,7 @@ pt-BR:
         area_update: "Edita uma área: nome, os outros nomes (a lista inteira) e a nota. Só o que vem no pedido muda."
         number_key_set: "Dá a uma página uma tecla de número (0 a 9), ou nenhuma quando number não vem (O-09). Quem tinha a tecla fica sem."
         number_key_reset: "Devolve a uma página a tecla que o Brain dá a ela."
+        letter_keys_set: "Liga ou desliga (enabled) as teclas de uma letra: letras, números e sinais que agem sozinhos, sem ⌘ nem Ctrl, em toda página e nas extensões. Desligadas, os números das páginas ficam guardados."
         credential_set: "Troca a chave de uma parte da memória (llm, embeddings, reranker, decider). Só escrita: a chave nunca volta, nem aqui nem em outro lugar. Se o servidor de memória já está nesta máquina e usa essa chave, ele é recriado com a nova num job ao vivo."
         shift_add: "Acrescenta um turno (B-14) num dia ou numa série de dias (seg-sex, seg-sab, todos, ou 1 a 7), HH:MM no fuso da máquina; um turno que termina antes de começar passa da meia-noite. Turnos não se sobrepõem."
         shift_remove: "Tira um turno da rotina."
@@ -5154,6 +5162,7 @@ pt-BR:
         appearance:
           theme: "tema %{theme}"
         shortcuts:
+          letters_off: "teclas de uma letra desligadas"
           defaults: "as teclas de número que o Brain dá a cada página"
           owner:
             one: "1 tecla de número escolhida por você"
@@ -5816,6 +5825,10 @@ pt-BR:
         title: "Atalhos"
         purpose: "A tecla de número de cada página. O Brain dá uma a cada página e você muda qualquer uma."
         board: "Teclado"
+        letters:
+          label: "Teclas de uma letra"
+          when_on: "Uma letra, um número ou um sinal como ? age sozinho. Se você dita para o computador, ou aperta teclas sem querer, desligue."
+          when_off: "Desligadas: uma letra, um número ou um sinal sozinho não faz nada, nem nas extensões. Tab, Enter, Esc, espaço, as setas e as teclas com ⌘ ou Ctrl continuam. Os números das páginas ficam guardados para quando você ligar."
         pages: "Páginas"
         free: "livre"
         kept: "guardada"
@@ -5838,6 +5851,11 @@ pt-BR:
         reset: "%{page} voltou à tecla do Brain: %{number}."
         reset_none: "%{page} voltou ao padrão do Brain, sem tecla."
         lost: "%{pages} ficou sem tecla."
+    letter_keys:
+      update:
+        turned_on: "Teclas de uma letra ligadas."
+        turned_off: "Teclas de uma letra desligadas."
+        unchanged: "Nada mudou nas teclas de uma letra."
     memory_keys:
       done: "Chave de %{slot} definida."
       waiting: "Ela ainda não está em uso: a extensão %{extension} está desligada, e o servidor de memória continua com a chave de antes. Ligue a extensão, e o Brain leva a nova para ele."
@@ -6567,6 +6585,7 @@ pt-BR:
           key: "Tecla"
           default: "Padrão"
         no_key: "—"
+        letters_off: "As teclas de uma letra estão desligadas em Atalhos, e estes números não agem agora."
         keys_note: "As páginas do Core ficam com 1 a 7; uma extensão pega a próxima livre entre 8, 9 e 0."
         keys_edit: "Mudar as teclas em Atalhos"
     instance:
@@ -6834,6 +6853,7 @@ pt-BR:
       developer_mode_typed: "%{action}: para ligar o modo desenvolvedor, digite ok. Nada mudou."
       page_unknown: "%{action}: não há página '%{value}' no menu"
       number_keys_owner_only: "%{action}: as teclas de número são do dono; mude com ele presente, ou cite as palavras dele"
+      letter_keys_owner_only: "%{action}: as teclas de uma letra são do dono; mude com ele presente, ou cite as palavras dele"
       theme_owner_only: "%{action}: o tema é do dono; mude com ele presente, ou cite as palavras dele"
       theme_invalid: "%{action}: tema '%{value}' não existe — use %{themes}"
       number_invalid: "%{action}: '%{value}' não é uma tecla de número — use de 0 a 9, ou nenhuma"

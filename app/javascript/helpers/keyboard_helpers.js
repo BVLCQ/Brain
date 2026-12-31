@@ -8,6 +8,32 @@ export function isMac() {
   return /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 }
 
+// Whether the owner has the keys of one letter off (Configurações › Atalhos, WCAG 2.1.4). The <body> says it, so it changes with a
+// refresh, under an open dialog too.
+function letterKeysOff() {
+  return document.body.dataset.letterKeys === "off"
+}
+
+// Whether a control's aria-keyshortcuts has a key that does something now: a dialog kept open may still say one that is off.
+export function acts(shortcuts) {
+  return !letterKeysOff() || shortcuts.split(/\s+/).some((shortcut) => shortcut.length > 1)
+}
+
+// The one door of the keys of one letter: off, no script of the page hears them, Brain's or an extension's, whatever it listens to.
+// What he types in a field goes on, and so does what the browser itself does with a key.
+export function silenceLetterKeys() {
+  addEventListener("keydown", (event) => {
+    if (letterKeysOff() && isCharacter(event) && !isTyping(event.target)) event.stopImmediatePropagation()
+  }, true)
+}
+
+// A key that writes one character, with Shift or not. Space is not one: it presses what has the focus. With ⌘ or Ctrl it is a
+// shortcut, but AltGr, which writes the signs of many layouts, says it is Ctrl and Alt.
+function isCharacter(event) {
+  const writes = !event.metaKey && (!event.ctrlKey || event.getModifierState?.("AltGraph"))
+  return writes && event.key !== " " && [ ...event.key ?? "" ].length === 1
+}
+
 // The key as the owner reads it, from a control's aria-keyshortcuts: ⌘K on a Mac and Ctrl+K elsewhere for
 // "Meta+K Control+K"; any other key as it is written.
 export function keyLabel(shortcuts) {

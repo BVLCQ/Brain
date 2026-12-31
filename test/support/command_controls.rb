@@ -81,6 +81,7 @@ module CommandControls
     "settings.area_update" => "/configuracoes/perfil/areas/producao/editar",
     "settings.number_key_set" => "/configuracoes/atalhos",
     "settings.number_key_reset" => "/configuracoes/atalhos",
+    "settings.letter_keys_set" => "/configuracoes/atalhos",
     "settings.credential_set" => "/configuracoes/memoria",
     "settings.shift_add" => "/configuracoes/rotina", "settings.shift_remove" => "/configuracoes/rotina",
     "settings.auto_sync_update" => "/configuracoes/rotina", "settings.auto_sync_time_add" => "/configuracoes/rotina", "settings.auto_sync_run" => "/configuracoes/rotina",
