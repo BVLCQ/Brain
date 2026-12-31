@@ -1017,3 +1017,8 @@ runs the three probes before the push.
 331. **The page a Desfazer goes back to may be the page of the record it took away.**
 332. **A system test that changes the page right after a visit may change Turbo's preview**, which the answer replaces. Wait with
      `assert_page_settled` first.
+333. **A label that stands inside other sentences.** "vetores (embeddings)" read well in a table and badly in "Sai para…". Before a label
+     changes, find the texts that interpolate it and render each with every value it takes.
+334. **A ruling's code in a text the owner reads tells him nothing.** It goes in a comment or the commit; a static test refuses it in a locale.
+335. **A locale value served as data.** `timeline.kinds` is a badge on a page and the `kind` of MCP answers compared with Brain 2. Before a
+     display word changes, look for who serves it. Without the Brain 2 checkout those tests skip, and the run is green.
