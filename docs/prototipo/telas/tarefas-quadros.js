@@ -104,7 +104,7 @@
 
   // ---------- a faixa que diz o que está na lista ----------
   function faixa(alt, l, sel) {
-    if (!sel.length) return "";
+    if (!sel.length || alt === "a") return ""; // Na A escolhida, só os quadros (P-29).
     var cruza = alt === "d", vis = l.filter(function (t) { return passa(t, sel, cruza); }), n = vis.length, g = separa(sel), notas = [];
     function ficha(k) { return '<button type="button" class="btn btn-plano btn-xs text-xs" data-foco="f-' + k + '" data-ir="' + rota(troca(sel, k)) + '" aria-label="Tirar ' + e(nome(k)) + '">' + e(nome(k)) + I("x-mark", "size-3") + "</button>"; }
     function ou(ks) { return ks.map(ficha).join('<span class="text-sm">ou</span>'); }
@@ -113,7 +113,6 @@
     var repetidas = vis.filter(function (t) { return sel.filter(function (k) { return conta(t, k); }).length > 1; }).length;
     if (dentro.length) notas.push("Abertas já inclui " + juntar(dentro.map(nome)) + ": " + (dentro.length > 1 ? "eles não mudam" : "ele não muda") + " a lista.");
     else if (!cruza && repetidas) notas.push(repetidas === 1 ? "Uma está em mais de um quadro e conta uma vez." : repetidas + " estão em mais de um quadro e contam uma vez.");
-    if (sel.length === 1 && alt === "a") notas.push("Clique em outro quadro para somar.");
     if (sel.length === 1 && alt === "c") notas.push("Marque a caixinha de outro quadro para somar.");
     if (sel.length === 1 && alt === "d") notas.push(ehPrazo(sel[0]) ? "Uma situação, junto, mostra só o que está nas duas." : "Um prazo, junto, mostra só o que está nos dois.");
     if (sel.length > 1 && !cruza) notas.push("Os quadros somam: aparece o que está em qualquer um.");

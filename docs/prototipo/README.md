@@ -114,10 +114,10 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 | `inst-falha` (configuracao.js) | #108 P8-02, #113 P8-07 |
 | `celular` (celular.js), pick A (P-21) | P8-16, P8-17, P8-18 |
 | `campos` (campos.js), pick B (P-22) | P10-02d |
-| `cfg-menu` (cfg-menu.js) — **waits for the owner's pick** | issue 441; its task is written once he picks |
-| `tarefas-quadros` (tarefas-quadros.js) — **waits for the owner's pick** | issue 442; its task is written once he picks |
-| `memoria-servidor` (memoria-servidor.js) — **waits for the owner's pick** | no issue yet; amends P-03; its task is written once he picks |
-| `documentos-navegar` (documentos-navegar.js) — **waits for the owner's pick** | no issue yet; its task is written once he picks |
+| `cfg-menu` (cfg-menu.js) | P2-17 (issue 441) |
+| `tarefas-quadros` (tarefas-quadros.js) | P2-16 (issue 442) |
+| `memoria-servidor` (memoria-servidor.js) | P5-14; amends P-03 |
+| `documentos-navegar` (documentos-navegar.js) | P3-17 |
 
 ## `celular`, Brain on his phone: the owner picked A
 
@@ -214,7 +214,7 @@ focus; with `?solo=1` it is the browser's own.
 **Changed with it:** the card "Aprovações retransmitidas" of `cfg-agentes`, drawn in its pick C and never built, is now one line with a
 link here, since a fact has one editor.
 
-## Waiting for a pick: `cfg-menu`, the menu inside Configurações
+## `cfg-menu`, the menu inside Configurações: the owner picked A on 2026-12-31
 
 Asked by the owner on 2026-12-31 (issue 441): "Quando acessar a página de Configurações, o menu de configs precisa substituir o
 menu principal, com um botão de "<" / voltar ali do lado de "Configurações"." Today the page shows two menus side by side.
@@ -236,7 +236,7 @@ back: a key presses a visible control (E-02). Where he was is unknown when he op
 
 **Routes.** `#/cfg-menu/<seção>`, and `#/cfg-menu/ir-<área>` for a page outside. It opens as if he came from Tarefas.
 
-## Waiting for a pick: `tarefas-quadros`, the number cards of Tarefas
+## `tarefas-quadros`, the number cards of Tarefas: the owner picked A, with the cards alone on 2026-12-31
 
 Asked by the owner on 2026-12-31 (issue 442): "Hover "remove" o contorno, mas deveria intensificar ou adicionar uma sombra. Também
 precisamos permitir "multipla seleção" e não apenas 1 de cada vez." The edge goes today because the hover paints the card with
@@ -259,7 +259,7 @@ card that would leave nothing says "não combina" and does not press; its number
 
 **Not specs:** one task is late here, so that the red shows; the app's demo has none.
 
-## Waiting for a pick: `memoria-servidor`, a memory server that is not Brain's
+## `memoria-servidor`, a memory server that is not Brain's: the owner picked A on 2026-12-31
 
 Asked by the owner on 2026-12-31: "Quero poder usar um servidor de memória fora do computador". It changes P-03, under which Brain talks only to the server it
 runs on this computer; the ruling is P-25, and how the page looks is this pick.
@@ -290,7 +290,7 @@ is to be proven first.
 **Scenes.** `#/memoria-servidor/<cena>`: `escolher`, `testado`, `recusada`, `sem-resposta`, `enchendo`, `fora`, `trocar`, `caiu`. The dashed "Protótipo:" bars stand for what the other server
 does; `limpo=1` hides them. Nothing done here is kept: reloading goes back to the scene.
 
-## Waiting for a pick: `documentos-navegar`, finding a document in Brain
+## `documentos-navegar`, finding a document in Brain: the owner picked B on 2026-12-31
 
 Asked by the owner on 2026-12-31: "Evita duplicidades, mas eu preciso de uma forma fácil de navegar pelos documentos (PELO BRAIN)". Today Todos os originais lists the newest 200, by kind.
 
@@ -405,6 +405,10 @@ versions by name and is the prototype's; `solo=1` hides it, and then the number 
 | 2026-12-15 | `portoes` | D | After the builder explained the five gates in chat (confirm, exact text, plan change, reason, typed "ok"), the owner: "Sim, vale a D" | #52 |
 | 2026-12-15 | `pergunta` | L (round 3) | "L" — "Painel do Claude Code": the conversation as in the Claude Code panel, steps folded into one row, the question as a card above the composer | #40, #56, #74 |
 | 2026-12-31 | `cfg-limites` | A | "Por assunto" — ruling P-24; what the catalog gained since the drawing is placed in P4-16's [checklist](../plan/checklists/P4-16.md) | P4-16, P4-16b |
+| 2026-12-31 | `cfg-menu` | A | "Troca o menu inteiro" — ruling P-28 | #441, P2-17 |
+| 2026-12-31 | `tarefas-quadros` | A | "A, mas sem a sessão: Mostrando 5 tarefas: Clique em outro quadro para somar. pode manter apenas os quadros." — exact change applied to A; ruling P-29 | #442, P2-16 |
+| 2026-12-31 | `memoria-servidor` | A | "Dois lugares, no topo" — ruling P-30 | P5-14 |
+| 2026-12-31 | `documentos-navegar` | B | "Busca com filtros que somam" — ruling P-31 | P3-17 |
 
 A version in brackets was the owner's provisional letter on a screen that got a new round (or, for `portoes`, an
 explanation first); the screen's pick comes from the new round.

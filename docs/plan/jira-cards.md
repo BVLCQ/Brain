@@ -73,6 +73,8 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P2-13 | Portfólio (leitura) | visão geral, quadro, processos, matriz e mapa |
 | P2-14 | Atualização ao vivo | escrita de outra sessão aparece sem recarregar |
 | P2-15 | Passada de qualidade e desempenho | varredura limpa nos dois temas; metas de tempo medidas |
+| P2-16 | Quadros de número: contorno ao passar o mouse e escolha de vários | dois quadros juntos mostram a soma, sem repetir |
+| P2-17 | O menu de Configurações no lugar do principal | "<" volta à página de antes |
 
 ## Fase 3 — App (escrita) e camada de comandos
 

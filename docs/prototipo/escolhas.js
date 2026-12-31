@@ -86,10 +86,12 @@ window.ESCOLHAS = {
   // A borda dos campos (Q-149), em 2026-12-31.
   "campos": "b",
   // Limites dos agentes (Q-37), em 2026-12-31.
-  "cfg-limites": "a"
-  // Esperam a escolha do dono, pedidas em 2026-12-31: "cfg-menu" (issue 441) e "tarefas-quadros" (issue 442),
-  // "memoria-servidor" e "documentos-navegar".
-  // Até lá, cada uma mostra a recomendada (A).
+  "cfg-limites": "a",
+  // As quatro de 2026-12-31 (P-28 a P-31). Em "tarefas-quadros", sem a faixa "Mostrando 5 tarefas".
+  "cfg-menu": "a",
+  "tarefas-quadros": "a",
+  "memoria-servidor": "a",
+  "documentos-navegar": "b"
 };
 
 // As respostas do dono às decisões que não são telas (_escolher.js, DECISOES), já escritas em docs/product/decisions.md.
