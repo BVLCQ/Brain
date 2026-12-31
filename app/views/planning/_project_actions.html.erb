@@ -7,14 +7,14 @@
     <%= t("planning.project_bar.label", code: project.id, status: t(project.status, scope: "agent_text.statuses")) %>
   </span>
   <%= hotkey_link_to t("planning.writes.open.project_edit"), edit_plan_project_path(project.id), key: "r", class: "btn btn-ghost btn-xs text-xs",
-    data: { command: "project-edit" } %>
+    data: { command: "project-edit", hotkey_about: "project-row-#{project.id}" } %>
   <%= hotkey_link_to t("planning.writes.open.progress"), new_progress_declaration_path(project.id), key: "g", class: "btn btn-ghost btn-xs text-xs",
-    data: { command: "project-progress" } %>
+    data: { command: "project-progress", hotkey_about: "project-row-#{project.id}" } %>
   <% unless project.status == "finalizado" %>
     <%= hotkey_button_to t("planning.writes.open.close"), project_closure_path(project.id), key: "f", class: "btn btn-ghost btn-xs text-xs",
-      form: { class: "contents" }, data: { command: "project-close" } %>
+      form: { class: "contents" }, data: { command: "project-close", hotkey_about: "project-row-#{project.id}" } %>
   <% end %>
-  <% offers.each do |act| %><%= page_act_button act, style: "btn-ghost btn-xs min-h-6 text-xs" %><% end %>
+  <% offers.each do |act| %><%= page_act_button act, style: "btn-ghost btn-xs min-h-6 text-xs", about: "project-row-#{project.id}" %><% end %>
   <%= hotkey_button_to t("planning.writes.open.remove"), plan_project_path(project.id), method: :delete, key: "x",
-    class: "btn btn-ghost btn-xs text-xs text-error", form: { class: "contents" }, data: { command: "project-remove" } %>
+    class: "btn btn-ghost btn-xs text-xs text-error", form: { class: "contents" }, data: { command: "project-remove", hotkey_about: "project-row-#{project.id}" } %>
 </div>

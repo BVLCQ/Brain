@@ -154,15 +154,26 @@ export default class extends Controller {
 
     direction === "next" ? this.#selectNext() : this.#selectPrevious()
     this.reached = true
+    this.#bringFocus(event)
     if (this.preventHandledKeysValue || isTyping(event.target)) event.preventDefault()
+  }
+
+  // A list that leaves the focus where it was as it is drawn still takes it along when he walks from a control of one item to another item:
+  // the key that he presses next comes from the item that it is about.
+  #bringFocus(event) {
+    if (this.focusOnSelectionValue || !this.#isOnAnotherItem(event)) return
+
+    const item = this.currentItem
+    if (!item.hasAttribute("tabindex")) item.tabIndex = -1
+    item.focus()
   }
 
   // An item whose first control acts (an extension's card: its switch) is pressed only once he has walked to it. The one that the page
   // selected by itself, as it was drawn or as another left the list, he did not choose.
-  // A control that Tab reached, of an item or beside them, is pressed itself, as the browser does it.
+  // Nor does ↵ on the box of another item open it, or send the form that the box is in.
   #open(event) {
-    const control = event.target.closest("a, button, summary")
-    if (control && this.element.contains(control) && !this.itemTargets.includes(control)) return
+    if (this.#isOnAControl(event)) return
+    if (this.#isOnAnotherItem(event)) return event.preventDefault()
 
     if (this.actionableItemsValue && this.currentItem && !event.shiftKey) {
       const first = this.currentItem.matches("a, button") ? this.currentItem : this.currentItem.querySelector("a, button")
@@ -172,6 +183,8 @@ export default class extends Controller {
   }
 
   #toggle(event) {
+    if (this.#isOnAControl(event) || this.#isOnAnotherItem(event)) return
+
     const toggle = this.actionableItemsValue && this.currentItem?.querySelector("input[type=checkbox]")
 
     if (toggle) {
@@ -181,6 +194,16 @@ export default class extends Controller {
         toggle.dispatchEvent(new Event("change", { bubbles: true }))
       }
     }
+  }
+
+  // ↵ and Space on a control that Tab reached, of an item or beside them, press that control, as the browser does it.
+  #isOnAControl({ target }) {
+    const control = target.closest("a, button, summary")
+    return control && this.element.contains(control) && !this.itemTargets.includes(control)
+  }
+
+  #isOnAnotherItem({ target }) {
+    return this.itemTargets.some((item) => item !== this.currentItem && item.contains(target))
   }
 
   // The item he left from, of this list or, on a board, in one of its columns.

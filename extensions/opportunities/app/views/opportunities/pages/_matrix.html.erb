@@ -29,7 +29,7 @@
                           <%= link_to opportunity.code, "/portfolio?aba=matriz&sel=#{opportunity.code}",
                             class: class_names("badge badge-sm font-mono", opportunity.ice_suggested ? "badge-outline text-sug-score bg-base-100" : "badge-neutral", "ring-2 ring-primary": chosen),
                             title: "#{opportunity.title} · #{t("opportunities.ice.score", impact: opportunity.impact, confidence: opportunity.confidence, ease: opportunity.ease, score: opportunity.score)}",
-                            aria: { current: ("true" if chosen) }, data: { point: opportunity.code, ice: opportunity.ice_suggested ? "suggested" : "confirmed" } %>
+                            aria: { current: ("true" if chosen) }, id: "matrix-point-#{opportunity.code}", data: { hotkey_item: true, point: opportunity.code, ice: opportunity.ice_suggested ? "suggested" : "confirmed" } %>
                         <% end %>
                       </div>
                     <% end %>
@@ -53,7 +53,7 @@
             <% matrix.unscored.each do |opportunity| %>
               <%= link_to opportunity.code, "/portfolio?aba=matriz&sel=#{opportunity.code}",
                 class: class_names("badge badge-sm badge-ghost font-mono", "ring-2 ring-primary": opportunity == selected),
-                title: opportunity.title, aria: { current: ("true" if opportunity == selected) }, data: { point: opportunity.code } %>
+                title: opportunity.title, aria: { current: ("true" if opportunity == selected) }, id: "matrix-point-#{opportunity.code}", data: { hotkey_item: true, point: opportunity.code } %>
             <% end %>
           </p>
         <% end %>

@@ -34,15 +34,15 @@
   <div class="flex flex-wrap gap-2">
     <% if standing == "ready" %>
       <%# In a tab of its own, outside Turbo: what it answers sends that tab on to the preview (Setup::DemoEntriesController). %>
-      <%= hotkey_button_to t("#{scope}.enter"), setup_demo_entry_path, key: "p", params: { return_to: draft_page }, class: "btn btn-sm btn-primary", data: { command: "demo-enter" },
+      <%= hotkey_button_to t("#{scope}.enter"), setup_demo_entry_path, key: "p", params: { return_to: draft_page }, class: "btn btn-sm btn-primary", data: { command: "demo-enter", hotkey_about: "draft-row-#{preview.name}" },
         form: { class: "contents", target: "_blank", rel: "noopener", data: { turbo: false } } %>
     <% elsif preview.openable? %>
       <%= hotkey_button_to t("#{scope}.open.#{standing}"), settings_extension_draft_preview_path(draft), key: "p", params: { shown: draft.reading.package.digest },
-        class: "btn btn-sm", data: { command: "draft-preview" }, form: { class: "contents" } %>
+        class: "btn btn-sm", data: { command: "draft-preview", hotkey_about: "draft-row-#{draft.name}" }, form: { class: "contents" } %>
     <% end %>
     <% if preview.closable? %>
       <%= hotkey_button_to t("#{demo_scope}.close.#{preview.closing}"), settings_extension_draft_preview_path(preview.name), method: :delete, key: "x", id: "draft-preview-close",
-        class: "btn btn-sm btn-ghost", data: { command: "draft-preview-close" }, form: { class: "contents" } %>
+        class: "btn btn-sm btn-ghost", data: { command: "draft-preview-close", hotkey_about: "draft-row-#{preview.name}" }, form: { class: "contents" } %>
     <% end %>
   </div>
 </div>

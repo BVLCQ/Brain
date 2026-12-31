@@ -603,6 +603,7 @@ class EventUndoTest < ActionDispatch::IntegrationTest
       ActiveSupport::Notifications.subscribed(record_notes, "start_processing.action_controller") do
         post settings_extension_activation_path("batches"), params: { gate: { consent: [ "batch_board" ] } }
       end
+      assert Brain::Extensions.on?("batches"), "the extension was not turned on: #{flash[:alert]}"
       follow_redirect!
 
       recorded.size

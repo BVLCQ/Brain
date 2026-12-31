@@ -3,7 +3,7 @@
     its code. %>
 <% is_marked = marked == win.code %>
 <%= tag.article id: win.code, class: class_names("card card-border bg-base-100", "border-primary": is_marked),
-  aria: { labelledby: "#{win.code}-title", current: ("true" if is_marked) }, data: { win: win.code } do %>
+  aria: { labelledby: "#{win.code}-title", current: ("true" if is_marked) }, data: { win: win.code, hotkey_item: true } do %>
   <div class="card-body gap-3">
     <div class="flex flex-wrap items-center gap-2">
       <%= record_code(win.code, win.title) %>
@@ -30,7 +30,7 @@
       <%= provenance_chip(win.prov) %>
       <%= record_source(win.source, held:) if win.source.present? %>
       <% if is_marked %>
-        <%= hotkey_link_to edit_win_path(win.code), key: "e", class: "btn btn-sm ms-auto" do %><%= t("forms.deliveries.revise.open") %><% end %>
+        <%= hotkey_link_to edit_win_path(win.code), key: "e", class: "btn btn-sm ms-auto", data: { hotkey_about: win.code } do %><%= t("forms.deliveries.revise.open") %><% end %>
       <% end %>
     </div>
   </div>

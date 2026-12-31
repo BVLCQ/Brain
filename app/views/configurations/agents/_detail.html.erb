@@ -23,17 +23,17 @@
     <div class="flex flex-wrap gap-2">
       <% if entry.connectable? %>
         <%= hotkey_button_to t(".connect"), settings_agent_connection_path(entry.kind), key: "o", class: "btn btn-sm btn-primary",
-          form: { id: "agent_connect", class: "contents" }, data: { command: "agent-connect" } %>
+          form: { id: "agent_connect", class: "contents" }, data: { command: "agent-connect", hotkey_about: "agent_#{entry.kind}" } %>
       <% elsif !entry.connected? && entry.state == :absent %>
         <button type="button" class="btn btn-sm" disabled><%= t(".connect") %></button>
       <% end %>
       <% if entry.testable? %>
         <%= hotkey_button_to t(".test"), settings_agent_probe_path(entry.kind), key: "p", class: "btn btn-sm",
-          form: { class: "contents" }, data: { command: "agent-test" } %>
+          form: { class: "contents" }, data: { command: "agent-test", hotkey_about: "agent_#{entry.kind}" } %>
       <% end %>
       <% if entry.disconnectable? %>
         <%= hotkey_button_to t(".disconnect"), settings_agent_connection_path(entry.kind), method: :delete, key: "d", class: "btn btn-sm btn-ghost",
-          form: { class: "contents", data: { turbo_confirm: t(".disconnect_confirm", agent: entry.name) } }, data: { command: "agent-disconnect" } %>
+          form: { class: "contents", data: { turbo_confirm: t(".disconnect_confirm", agent: entry.name) } }, data: { command: "agent-disconnect", hotkey_about: "agent_#{entry.kind}" } %>
       <% end %>
     </div>
 

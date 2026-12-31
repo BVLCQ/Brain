@@ -5,7 +5,7 @@
   <ul class="flex flex-wrap gap-2" data-controller="navigable-list" data-action="focusin->navigable-list#select keydown->navigable-list#navigate"
     data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected" data-navigable-list-auto-select-value="false">
     <% drafts.each do |draft| %>
-      <li>
+      <li id="draft-row-<%= draft.name %>" data-hotkey-item>
         <%= link_to draft.name, settings_extension_request_path(rascunho: draft), id: "extension-draft-#{draft.name}", class: class_names("btn btn-sm font-mono", here&.name == draft.name ? "border-primary bg-base-100" : "btn-ghost border-base-300"),
           aria: { current: ("page" if here&.name == draft.name) }, data: { navigable_list_target: "item" } %>
       </li>

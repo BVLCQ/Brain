@@ -147,7 +147,7 @@ by its button (`export_drive_test`, `focus_test`). Its key was not pressed on a 
 |---|---|---|---|
 | High | both | Desfazer on a win just registered led to "não encontrado", with no menu | fixed: it leads to the wins |
 | High | keys | On a question, Outra coisa opened its box with the keys outside it: the first `a` he typed chose option A | fixed |
-| High | keys | With Atividade open over Revisão, `r` and `x` acted on the item under it | fixed: only the drawer's keys and the toast's act |
+| High | keys | With Atividade open over Revisão, `r` and `x` acted on the item under it | fixed: only the drawer's keys, ⌘K and the toast's act |
 | High | keys | In Foco, `j` went to block 2 and `x` took block 1 out; in Decisões, `s` replaced the open decision from another row | fixed: the key is quiet until ↵ picks the row |
 | High | keys | The options of a question in Revisão could not be picked: ↓ went to the next item | fixed |
 | Medium | keys | Every return to a list started at the first card, and every project he chose started again at the top of the page | fixed |

@@ -117,8 +117,11 @@ switch), ↵ presses it only once he has walked to that item: the one a page sel
 Back on Tarefas, Pessoas, Documentos or the board of opportunities, a list starts on the item he left it from (`returns`, P10-02b). A field inside a list keeps its own keys: a radio its arrows
 and Space, a text box all of them; only the jump menu's box walks its list. A page's key goes on acting from a radio or a checkbox, which take no letter.
 
-**A key acts on what he sees and on the item he is at.** Under the activity drawer no key of the page acts. A control beside a list that is about one of its items names it (`hotkey_about`: Foco's Ajustar
+**A key acts on what he sees and on the item he is at.** Under the activity drawer no key of the page acts but ⌘K, whose menu opens over it, and the toasts' ⌘Z. A control beside a list that is about one of its items names it (`hotkey_about`: Foco's Ajustar
 and Tirar, a decision's Substituir), and its key is quiet while the keys are on another one: ↵ picks that one first.
+A control of one item is quiet too when the key comes from inside another item, whichever is selected: he ticked the box of one, or Tab took him to its link or button. A list that no key walks
+marks its rows (`data-hotkey-item`: the projects and deliverables of Planejamento, the agents, the doors, the points of the matrix, the drafts), and the controls of the open one name it. ↵ and Space on a control press
+that control, never the selected item's. In a list that starts without the focus, `j` and `k` take the focus along once it is inside.
 
 A form he gives up, by Cancelar, ✕ or Esc, leads back to the page he opened it from. In a field that already has words the caret starts after them, and a gate that asks for the reason opens in its box, when the whole
 dialog is in sight.

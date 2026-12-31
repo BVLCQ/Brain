@@ -1,6 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 import { keyboardOff, openActivity, openModal, openDrawer, isTyping } from "helpers/keyboard_helpers"
 
+const WALKED = "[data-navigable-list-target~=item]", ITEM = `${WALKED}, [data-hotkey-item]:not(:has(> [aria-current]))`
+
 // A key presses a visible control (keyboard.md §1, E-02): Fizzy's hotkey controller. Brain also ignores IME
 // composition, selects and contenteditable, and a control behind an open dialog (the dialog owns the keys while it is
 // open). Esc closes an open drawer, when no dialog is over it, and does nothing else, so a control that Esc presses
@@ -29,25 +31,38 @@ export default class extends Controller {
 
   #shouldIgnore(event) {
     return event.defaultPrevented || event.isComposing || isTyping(event.target) || this.#covered || this.#closesDrawer(event) ||
-      this.#outsideSelection
+      this.#outsideSelection || this.#onAnotherItem(event.target)
   }
 
   // A control inside an item of a list the keys walk answers only while that item is the selected one: j/k move the
   // selection, and a key never acts on an item the owner moved away from (Revisão's open item, P3-08). So does a control beside the list
   // that is about one of its items, which it names (`hotkey_about`: Foco's picked block, the open decision).
   get #outsideSelection() {
-    const item = this.element.closest("[data-navigable-list-target~=item]") ?? document.getElementById(this.element.dataset.hotkeyAbout)
-    return item && item.getAttribute("aria-selected") !== "true" && item.getAttribute("data-selected") !== "true"
+    const item = this.#item
+    return item?.matches(WALKED) && item.getAttribute("aria-selected") !== "true" && item.getAttribute("data-selected") !== "true"
+  }
+
+  // Nor does it answer a key that comes from inside another item: Tab or the mouse took him to that one's box, link or button, and the
+  // selection stayed behind. A card inside its column is not another item. A list that no key walks marks its rows (`data-hotkey-item`:
+  // the projects of Planejamento, the agents, the doors), the controls of the open one name it, and the row shown as open is no other: from
+  // the open project, the open deliverable's keys act.
+  #onAnotherItem(target) {
+    const item = this.#item, at = target.closest?.(ITEM)
+    return item && at && !item.contains(at) && !at.contains(item)
+  }
+
+  get #item() {
+    return this.element.closest(ITEM) ?? document.getElementById(this.element.dataset.hotkeyAbout)
   }
 
   #closesDrawer(event) {
     return event.key === "Escape" && !openModal() && openDrawer()
   }
 
-  // The toasts lie over the drawer, so ⌘Z goes on pressing what he sees.
+  // The toasts lie over the drawer, so ⌘Z goes on pressing what he sees, and ⌘K opens the jump menu over it, which is about no part of the page.
   get #covered() {
     const dialog = openModal(), over = dialog ?? openActivity()
-    return over && !over.contains(this.element) && (dialog || !this.element.closest("#toasts"))
+    return over && !over.contains(this.element) && (dialog || !this.element.closest("#toasts, [data-action~='jump#open']"))
   }
 
   // Nor does a control folded away in a closed <details>: only its summary is on the page.

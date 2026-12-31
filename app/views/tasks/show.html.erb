@@ -91,7 +91,7 @@
                 params: { task: { due: @task.due_on.iso8601 } }, form: { class: "block" }, data: { command: "task-confirm-due" } %>
             <% end %>
             <% @page.due_proposals.each_with_index do |proposal, index| %>
-              <span class="mt-1 block text-xs" data-due-proposal="<%= proposal.code %>">
+              <span class="mt-1 block text-xs" data-due-proposal="<%= proposal.code %>" data-hotkey-item>
                 <span class="text-sug-date"><%= t("tasks.show.due_proposed", day: day_label(proposal.due_on)) %></span>
                 <span class="block text-muted wrap-anywhere"><%= theirs(proposal.evidence) if proposal.evidence.present? %></span>
                 <%= hotkey_link_to proposal_path(proposal), key: ("c" if index.zero? && !@task.due_suggested?), class: "btn btn-xs mt-1", data: { command: "task-due-proposal" } do %>

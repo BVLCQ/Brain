@@ -28,7 +28,6 @@ export default class extends Controller {
     if (this.element.open) return
 
     this.element.showModal()
-    if (this.formValue) this.#leadBack()
     if (!keyboardOff()) this.#begin(startingField(this.element))
   }
 
@@ -36,10 +35,11 @@ export default class extends Controller {
     this.#stopReading()
   }
 
-  // Drawn now, or again with something else in it. The second counts from the paint, which waits until the page is in sight.
+  // Drawn now, or again with something else in it: a save that was refused puts back the links the server sent. The second counts from the
+  // paint, which waits until the page is in sight.
   drawn() {
     this.#stopReading()
-    if (this.formValue) return
+    if (this.formValue) return this.#leadBack()
 
     this.element.removeAttribute("data-dialog-read")
     this.painting = requestAnimationFrame(() => {

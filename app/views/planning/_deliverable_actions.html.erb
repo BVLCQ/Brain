@@ -7,10 +7,10 @@
     <%= hotkey_button_to t(done ? "planning.writes.open.deliverable_reopen" : "planning.writes.open.deliverable_done"),
       deliverable_state_path(deliverable.id), method: :patch, key: "d", params: { "deliverable[state]" => done ? "em-andamento" : "feito" },
       class: class_names("btn btn-xs text-xs", "btn-primary": !done, "btn-ghost": done), form: { class: "contents" },
-      data: { command: "deliverable-mark" } %>
+      data: { command: "deliverable-mark", hotkey_about: "deliverable-row-#{deliverable.id}" } %>
   <% end %>
   <%= hotkey_link_to t("planning.writes.open.edit"), edit_deliverable_path(deliverable.id), key: "e", class: "btn btn-ghost btn-xs text-xs",
-    data: { command: "deliverable-edit" } %>
+    data: { command: "deliverable-edit", hotkey_about: "deliverable-row-#{deliverable.id}" } %>
   <%= hotkey_link_to t("planning.writes.open.deliverable_state"), edit_deliverable_state_path(deliverable.id), key: "s", class: "btn btn-ghost btn-xs text-xs",
-    data: { command: "deliverable-state" } %>
+    data: { command: "deliverable-state", hotkey_about: "deliverable-row-#{deliverable.id}" } %>
 </div>
