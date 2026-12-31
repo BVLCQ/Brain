@@ -114,6 +114,10 @@ class SearchTest < ActiveSupport::TestCase
     end
   end
 
+  test "reads past bytes that are no text" do
+    assert_includes Search::Query.new("forno \x80").records, tasks(:forno)
+  end
+
   test "reads a column filter as one phrase, as Brain 2 did" do
     assert_empty Search::Query.new("título:forno").records
     assert_includes Search::Query.new("forno-a-lenha").records, tasks(:forno)

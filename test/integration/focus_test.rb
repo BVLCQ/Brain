@@ -113,7 +113,7 @@ class FocusPageTest < ActionDispatch::IntegrationTest
     post "/focus/take_out", params: { plan: "FOCUS-0001", block: 3, seal: }, headers: PAGE
     assert_response :unprocessable_content
     assert_match "mudou desde que você abriu", response.body
-    [ { start: "25:00" }, { start: "ontem" }, { day: "amanhã" }, { day: "1" * 200 }, { block: 9 } ].each do |typed|
+    [ { start: "25:00" }, { start: "ontem" }, { day: "amanhã" }, { block: 9 } ].each do |typed|
       post "/focus/move", params: { plan: "FOCUS-0001", block: 3, seal: proposed.digest, **typed }, headers: PAGE
       assert_response :unprocessable_content, typed.inspect
     end

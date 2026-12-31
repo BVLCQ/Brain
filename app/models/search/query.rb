@@ -12,7 +12,7 @@ class Search::Query
   attr_reader :terms, :limit
 
   def initialize(text, limit: LIMIT)
-    @terms = Folding.fold(text.to_s.tr("\0", " ")).split.filter_map { term_for(it) }
+    @terms = Folding.fold(text.to_s.scrub.tr("\0", " ")).split.filter_map { term_for(it) }
     @limit = limit
   end
 

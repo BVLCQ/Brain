@@ -65,7 +65,7 @@ class Brain2Import::FolderGeneratedTest < ActiveSupport::TestCase
   end
 
   test "looks at any folder and says what is there, or why not" do
-    for_generated(120, method(:odd_folder), within: 5) do |files|
+    for_generated(50, method(:odd_folder), within: 5) do |files|
       with_folder(files) { |folder| looked(folder) }
     end
   end

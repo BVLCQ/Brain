@@ -53,6 +53,22 @@ class OutsideTextGeneratedTest < ActiveSupport::TestCase
     end
   end
 
+  test "searches for any text, and never fails to look" do
+    for_generated(100, ->(random) { strange_text(random, [ "forno", "TASK-0901", "a-901", "AND", "NEAR(", "\"", "*", "^", "title:", " " ], most: 8) }) do |text|
+      assert_not Search::Query.new(text.first(2_000)).failed?
+    end
+  end
+
+  test "tells of a file of keys no value, whatever its lines are" do
+    lines = [ "HINDSIGHT_API_LLM_API_KEY=", "GITHUB_TOKEN = ", "export ", "segredo-demo", "'segredo-demo'", "segredo-demo=", "=", "\n", "\r\n", "OPENAI_API_KEY" ]
+
+    for_generated(300, ->(random) { strange_text(random, lines, most: 14) }) do |text|
+      keys = Brain2Import::Keys.new(text.b)
+
+      assert_not_includes [ keys.sorted({ "llm_provider" => "openai" }, hosts: {}), keys.hidden, keys.unread ].to_json + keys.inspect, "segredo-demo"
+    end
+  end
+
   test "takes no caller by a broken header" do
     for_generated(200, ->(random) { strange_text(random, [ "Bearer ", "bearer", "brn_", "Basic " ], most: 5) }) do |header|
       assert_nil Brain::BearerAuth.authenticate(Brain::BearerAuth.extract_bearer(header))

@@ -42,7 +42,7 @@ module Original::Browsable
       name = name.sub(/\A[. ]+/, "").sub(/[. ]+\z/, "")
       extension = File.extname(name)
       extension = "" if extension.bytesize > EXTENSION_BYTES || extension.include?(" ")
-      base = name.delete_suffix(extension).strip.sub(/\A[^.]*/) { RESERVED.match?(it) ? "#{it}_" : it }
+      base = name.delete_suffix(extension).strip.sub(/\A[^.]*/) { RESERVED.match?(it.rstrip) ? "#{it.rstrip}_" : it }
       base = base.byteslice(0, NAME_BYTES - extension.bytesize).scrub("").sub(/[. ]+\z/, "")
 
       base.empty? ? "original#{extension}" : "#{base}#{extension}"

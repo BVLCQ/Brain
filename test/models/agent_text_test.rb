@@ -137,7 +137,7 @@ class AgentTextTest < ActiveSupport::TestCase
 
   test "reads a long text of many codes in a moment, with accents or not" do
     started = Process.clock_gettime(Process::CLOCK_THREAD_CPUTIME_ID)
-    AgentText.new("é TASK-0901 " * 15_000).sections
+    AgentText.new("#{"é" * 200} TASK-0901 " * 3_000).sections
 
     assert_operator Process.clock_gettime(Process::CLOCK_THREAD_CPUTIME_ID) - started, :<, 1.5
   end
