@@ -42,6 +42,8 @@ end
 # door had its own before this. A form's own cap is Rack's (4 MiB; its files go to the disk), and no body at all passes the server's (config/puma.rb).
 class JsonGuard
   STRANGERS_MAX = 64.kilobytes
+  # A browser asks for the app's manifest at each page, and without the owner's session: it is no stranger's call.
+  OPEN = "/manifest.json"
   # Where the credential goes, for Rails: a name no header can have.
   CREDENTIAL = "brain.credential"
 
@@ -65,8 +67,8 @@ class JsonGuard
   private
     # Sent, asked for, or a program's call by its token.
     def json?(request)
-      sends_json?(request) || request.get_header("HTTP_ACCEPT").to_s.include?("json") ||
-        request.path.end_with?(".json") || request.authorization.present?
+      sends_json?(request) || request.path != OPEN && (request.get_header("HTTP_ACCEPT").to_s.include?("json") ||
+        request.path.end_with?(".json") || request.authorization.present?)
     end
 
     def sends_json?(request) = Mime[:json] == Rack::MediaType.type(request.get_header("CONTENT_TYPE"))

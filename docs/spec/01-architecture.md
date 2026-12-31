@@ -343,7 +343,8 @@ and the usage fold do:
 - **How often a token may call** (P10-01a, `Paced`). A token's calls count together over `/mcp` and the commands' JSON face: 1,200 in a
   minute, all at once if it likes, so no agent at work meets it and a loop does. The recall hook has a count of its own, 60 a minute,
   since each may wait for the memory. A call that sends JSON, asks for it or brings a token, by whoever has neither a token Brain knows nor
-  the owner's session, is a stranger's: they all share one count of 60, whatever they make up, and a good token is never in it. The owner's
+  the owner's session, is a stranger's: they all share one count of 60, whatever they make up, and a good token is never in it. The app's manifest is not
+  either: a browser asks for it at each page, with no cookie. The owner's
   session is never counted, nor is the request a tool makes inside.
   - The refusal is 429 with `Retry-After: 60`, with nothing done or written: `too_many_requests` in the envelope, a JSON-RPC error at `/mcp`, and
     nothing at all from the hook's script, whose prompt goes on. A stranger is refused before Brain parses what they sent (`JsonGuard`), and so is

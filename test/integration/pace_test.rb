@@ -103,6 +103,17 @@ class PaceTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  # A browser asks for it at each page it loads, with no cookie.
+  test "never counts the app's manifest as a stranger's call, nor refuses it" do
+    manifest = -> { get pwa_manifest_path(format: :json), headers: { "Accept" => "*/*" } }
+    Paced::STRANGERS.succ.times { assert_equal 200, manifest.() }
+    assert_equal 401, get(command_probes_path(format: :json))
+
+    strangers_calls Paced::STRANGERS
+    assert_equal 429, ping(nil)
+    assert_equal 200, manifest.()
+  end
+
   test "looks a token up once for the whole call, and writes nothing for a stranger's" do
     ping
     looked = []
