@@ -322,10 +322,14 @@ class SetupDemoTest < ActionDispatch::IntegrationTest
 
   # brain.css moves these below the band; a panel that sticks at another height would slide under it.
   test "has every panel that stays beside the page at the height the band moves" do
-    tops = Dir[Rails.root.join("{app,extensions/*/app}/views/**/*.erb")].flat_map { File.read(it).scan(/\bsticky (?:lg:)?top-(\S+?)[" ]/) }.flatten
+    tops = Dir[Rails.root.join("{app,extensions/*/app}/views/**/*.erb")].flat_map { |file|
+      File.read(file).scan(/\bsticky (?:lg:)?top-(\S+?)[" ]/).map { |(top)| [ top, File.basename(file) ] }
+    }
 
-    assert_equal [ "0", "4" ], tops.uniq.sort
-    assert_equal 1, tops.count("0"), "the band alone is at the very top"
+    assert_equal [ "0", "4" ], tops.map(&:first).uniq.sort
+    # The title of Configurações' menu sticks inside the menu, which scrolls by itself beside the band.
+    assert_equal %w[ _demo_band.html.erb _settings_menu.html.erb ], tops.filter_map { |top, file| file if top == "0" }.sort,
+      "the band alone is at the very top of the page"
   end
 
   test "has no band and no word of a demo outside one, nor a card in the preview" do

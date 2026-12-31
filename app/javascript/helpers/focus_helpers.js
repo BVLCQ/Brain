@@ -63,9 +63,11 @@ export function keepHisPlace() {
 
     // Past the controllers of the new page: a list, or a dialog, that takes the focus itself has it.
     setTimeout(() => {
-      const refusable = asked === "answer", place = pressed, modal = openModal()
+      const refusable = asked === "answer", place = pressed, modal = openModal(), section = !modal && sectionCameTo(place)
       answered()
-      if (!byKeys || keyboardOff() || !(lost() || !modal && holdsHisPlace(place))) return
+      if (!byKeys || keyboardOff()) return
+      if (section) return section.focus()
+      if (!(lost() || !modal && holdsHisPlace(place))) return
 
       const wrong = refusable && (modal ? startingField(modal) : wrongField(document))
       if (wrong) wrong.focus()
@@ -112,7 +114,7 @@ function placeOf(control) {
   // names the one beside it that stays.
   if (control.hasAttribute("data-keeps-focus")) return { page: location.pathname, id: control.dataset.keepsFocus || control.id }
 
-  return { page: location.pathname, proof: sameAs(proof).length === 1 && proof, around: control.parentElement.closest("main [id]")?.id }
+  return { page: location.pathname, proof: sameAs(proof).length === 1 && proof, menu: Boolean(control.closest("#shell-sidebar")), around: control.parentElement.closest("main [id]")?.id }
 }
 
 function holdsHisPlace(place) {
@@ -135,7 +137,14 @@ function goBackTo({ id, proof, around }) {
 
 function pickedOf({ proof }) {
   const [ same, another ] = sameAs(proof)
-  return !another && same?.closest("main") && same.ariaCurrent ? same : null
+  return !another && same?.closest("main, #settings-menu") && same.ariaCurrent ? same : null
+}
+
+// Into Configurações from the sidebar, and from one of its sections to the next: the section he came to, in the menu (P-28). Its sections have
+// no keys of their own and the menu comes after the page, so it is held there past a list that takes the focus as it is drawn (the switches of
+// Limites dos agentes), or the next section would be a Tab for each of its rows away.
+function sectionCameTo(place) {
+  return place?.menu && place.page !== location.pathname ? document.querySelector("#settings-menu [aria-current=page]") : null
 }
 
 // What a control does, and by what name: its link's address, or all that its form would send. Two rows' Desfazer differ in it, and so do a

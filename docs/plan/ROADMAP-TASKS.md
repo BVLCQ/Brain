@@ -84,7 +84,7 @@ How to change it:
 | P2-14 | 2 | Live updates | code | — | P2-06 | E-13 |
 | P2-15 | 2 | Quality and performance pass | code | — | P2-01 P2-02 P2-03 P2-04 P2-05 P2-06 P2-07 P2-08 P2-09 P2-10 P2-11 P2-12 P2-13 P2-14 | E-19, L-19 |
 | P2-16 | 2 | The number cards: stronger edge and shadow under the mouse, wherever a card sits on the page's own colour, and in Tarefas more than one chosen at a time (issue 442; [checklist](checklists/P2-16.md)) | UI | Sim — tarefas-quadros A, with the cards alone | P2-15 | P-29, E-02 |
-| P2-17 | 2 | Configurações' menu in the place of the main one, with "<" back to the page he was on (issue 441) | UI | Sim — cfg-menu A | P2-15 | P-28, E-02 |
+| P2-17 | 2 | Configurações' menu in the place of the main one, with "<" back to the page he was on (issue 441) ([checklist](checklists/P2-17.md)) | UI | Sim — cfg-menu A | P2-15 | P-28, E-02 |
 | P3-01 | 3 | Command catalog and the JSON face | code | — | P2-15 | F-01, F-02, F-06, D-07 |
 | P3-02 | 3 | The command extension point | code | — | P1-06 P3-01 | N-07, F-01 |
 | P3-03 | 3 | Forms | UI | Sim — tarefas A, tarefa A, nova-tarefa A | P3-01 | E-15, L-06, U11 |

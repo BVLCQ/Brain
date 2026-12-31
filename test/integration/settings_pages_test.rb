@@ -14,7 +14,7 @@ class SettingsPagesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "renders every section with one h1, the menu of sections and its own entry marked" do
+  test "renders every section with one h1, the sections in the sidebar in the place of the areas, and its own marked" do
     sign_in_as_owner
 
     Nav::SETTINGS.each do |setting|
@@ -22,11 +22,12 @@ class SettingsPagesTest < ActionDispatch::IntegrationTest
 
       assert_response :success, setting.path
       assert_select "h1", count: 1
-      assert_select "nav[aria-label=?]", "Seções de Configurações", count: 1 do
-        Nav::SETTINGS.each { |other| assert_select "ul.menu a[href=?]", other.path, count: 1, text: I18n.t(other.label) }
+      assert_select "nav[aria-label=?]", "Seções de Configurações", count: 1
+      assert_select "aside#shell-sidebar nav", count: 1
+      assert_select "aside#shell-sidebar nav[aria-label=?]", "Seções de Configurações", count: 1 do
+        assert_equal Nav::SETTINGS.map { [ it.path, I18n.t(it.label) ] }, css_select("#settings-menu nav ul.menu a").map { [ it["href"], it.text.strip ] }
         assert_select "ul.menu a[aria-current=page]", count: 1, text: I18n.t(setting.label)
       end
-      assert_select "nav[aria-label=?] a[aria-current=page][href=?]", "Áreas", "/configuracoes", count: 1
       assert_no_broken_text(response.body, setting.path)
     end
   end

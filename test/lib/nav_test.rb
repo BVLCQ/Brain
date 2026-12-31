@@ -160,7 +160,7 @@ class NavTest < ActiveSupport::TestCase
     assert_equal "overview", Nav.current_setting("/configuracoes").key
     assert_equal "memory", Nav.current_setting("/configuracoes/memoria").key
     assert_equal "update", Nav.current_setting(Nav::NEWS_PATH).key
-    assert_equal "overview", Nav.current_setting("/configuracoes/desconhecida").key
+    assert_nil Nav.current_setting("/configuracoes/desconhecida"), "Visão geral owns only its own address"
     assert_nil Nav.current_setting("/configuracoesx")
     assert_nil Nav.current_setting("/")
   end

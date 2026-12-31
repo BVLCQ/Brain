@@ -19,11 +19,12 @@ class LetterKeysSystemTest < ApplicationSystemTestCase
     focus_title
     %w[ 2 ` ? q ].each { send_keys it }
     assert_nothing_opened settings_number_keys_path
-    assert_equal [ with_mod("K"), with_mod("Z") ].sort, keycaps.sort, "Shift shows only what acts: Ir para… and the toast's Desfazer"
+    assert_equal [ "Esc", with_mod("K"), with_mod("Z") ].sort, keycaps.sort, "Shift shows only what acts: Voltar, Ir para… and the toast's Desfazer"
 
     click_button "Atalhos desta página"
     within("dialog#cheatsheet") do
-      assert_selector "li[data-keyshortcuts]", count: 2
+      assert_selector "li[data-keyshortcuts]", count: 3
+      assert_selector "li[data-keyshortcuts]", text: "Voltar para Início"
       assert_selector "li[data-keyshortcuts]", text: "Ir para…"
       assert_selector "li[data-keyshortcuts]", text: "Desfazer"
       assert_text "As teclas de uma letra estão desligadas."
@@ -34,7 +35,13 @@ class LetterKeysSystemTest < ApplicationSystemTestCase
     until_answered { press_switch :enter }
     assert_selector "[data-command=letter-keys][aria-checked=true]"
     focus_title
-    assert_includes keycaps, "2"
+    assert_includes keycaps, "?"
+    send_keys "?"
+    assert_selector "dialog#cheatsheet[open]"
+    send_keys :escape
+    assert_no_selector "dialog[open]"
+    send_keys :escape
+    assert_selector "h1", text: "Início"
     send_keys "2"
     assert_selector "h1", text: "Tarefas"
   end
@@ -128,8 +135,8 @@ class LetterKeysSystemTest < ApplicationSystemTestCase
     until_refreshed { letters_on }
     assert_selector "body:not([data-letter-keys])"
     focus_title
-    send_keys "2"
-    assert_selector "h1", text: "Tarefas"
+    send_keys "?"
+    assert_selector "dialog#cheatsheet[open]"
   end
 
   test "gives a part that stays through the refresh its keys back, and takes them, with what he typed in it" do

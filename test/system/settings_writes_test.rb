@@ -38,9 +38,9 @@ class SettingsWritesSystemTest < ApplicationSystemTestCase
 
     assert_selector "#toasts", text: "Decisões abre com 8."
     assert_selector "[data-number-key=decisoes] [data-current-number] kbd", text: "8"
-    assert_selector "nav a[href='/decisoes'][aria-keyshortcuts='8']"
 
     visit "/atividade"
+    assert_selector "nav a[href='/decisoes'][aria-keyshortcuts='8']"
     focus_page
     press "8"
     assert_selector "h1", text: "Decisões"
@@ -52,12 +52,12 @@ class SettingsWritesSystemTest < ApplicationSystemTestCase
       click_button "Salvar"
     end
     assert_selector "#toasts", text: "Pessoas ficou sem tecla."
-    # The save streams its refresh of the page (#45): the header's node is one the morph replaces —
-    # settle before focusing the page to press its key (#40).
-    assert_page_settled
+
+    visit "/atividade"
+    assert_selector "nav a[href='/pessoas']:not([aria-keyshortcuts])"
     focus_page
     press "7"
-    assert_current_path settings_number_keys_path
+    assert_current_path "/atividade"
   end
 
   test "applies the change an agent proposed to the profile with a" do

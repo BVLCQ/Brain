@@ -45,9 +45,9 @@ module SettingsHelper
 
   # A tab that is a link to its own page: the active one is marked for screen readers too, and the others take the
   # muted colour, as daisyUI's faded tab text reads under AA (E-19).
-  def settings_tab_link(label, path, active:, classes: nil, data: nil)
-    link_to label, path, class: class_names("tab", classes, "tab-active": active, "text-muted": !active),
-      aria: { current: ("page" if active) }, data:
+  def settings_tab_link(label, path, active:)
+    link_to label, path, class: class_names("tab", "tab-active": active, "text-muted": !active),
+      aria: { current: ("page" if active) }
   end
 
   def settings_time(time)

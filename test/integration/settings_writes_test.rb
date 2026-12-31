@@ -228,13 +228,16 @@ class SettingsWritesTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "[data-number-key=decisoes] [data-current-number] kbd", "7"
     assert_select "[data-number-key=pessoas] [data-current-number]", text: "sem tecla"
+    get root_path
     assert_select "nav a[href='/decisoes'][aria-keyshortcuts='7']"
+    assert_select "nav a[href='/pessoas']", count: 1
     assert_select "nav a[href='/pessoas'][aria-keyshortcuts]", count: 0
 
     delete settings_number_key_path("decisoes")
     assert_equal "Decisões voltou ao padrão do Brain, sem tecla.", flash[:notice]
     follow_redirect!
     assert_select "[data-number-key=pessoas] [data-current-number] kbd", "7"
+    get root_path
     assert_select "nav a[href='/pessoas'][aria-keyshortcuts='7']"
   end
 

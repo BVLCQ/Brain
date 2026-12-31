@@ -54,9 +54,9 @@
     { "press": "Enter" },
     { "click": "[data-number-key=decisoes] [data-command=number-key-save]" },
     { "expect_text": "Decisões abre com 7. Pessoas ficou sem tecla." },
-    { "wait_for": "nav a[href='/decisoes'][aria-keyshortcuts='7']", "state": "attached" },
     { "screenshot": "atalhos-decisoes-no-7" },
     { "goto": "/atividade" },
+    { "wait_for": "nav a[href='/decisoes'][aria-keyshortcuts='7']", "state": "attached" },
     { "click": "main h1" },
     { "press": "7" },
     { "expect_url": "/decisoes" },
@@ -64,6 +64,7 @@
     { "goto": "/configuracoes/atalhos" },
     { "click": "[data-number-key=decisoes] [data-command=number-key-reset]" },
     { "expect_text": "Decisões voltou ao padrão do Brain, sem tecla." },
+    { "goto": "/atividade" },
     { "wait_for": "nav a[href='/pessoas'][aria-keyshortcuts='7']", "state": "attached" },
 
     { "goto": "/configuracoes/aparencia?aba=teclas" },

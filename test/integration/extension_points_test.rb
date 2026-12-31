@@ -129,6 +129,9 @@ class ExtensionPointsTest < ActionDispatch::IntegrationTest
 
     get "/fornadas"
     assert_response :not_found
+    get "/configuracoes/fornadas"
+    assert_response :not_found
+    assert_select "[data-settings-panel], [data-oven-settings]", count: 0
     get root_path
     assert_select "a[href='/fornadas']", count: 0
     assert_select "[data-home-block]", count: 0

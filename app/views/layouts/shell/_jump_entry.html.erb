@@ -1,0 +1,11 @@
+<%# Ir para… (⌘K), the last of the sidebar's menu, whichever it is: the areas, whose names stand clear of their number keys, or Configurações' sections. %>
+<% if within_reach?(jump_path) %>
+  <li class="mt-2">
+    <%= tag.button type: "button", class: "font-medium",
+      **hotkey_options("mod+k", aria: { haspopup: "dialog", controls: "jump" }, data: { action: "jump#open" }) do %>
+      <% if indented %><span class="w-3 max-shell:hidden" aria-hidden="true"></span><% end %>
+      <span class="flex-1 text-left" data-hotkey-label><%= t(".label") %></span>
+      <span class="justify-self-end font-mono text-2xs text-muted max-shell:hidden" aria-hidden="true"><%= hotkey_label("mod+k") %></span>
+    <% end %>
+  </li>
+<% end %>

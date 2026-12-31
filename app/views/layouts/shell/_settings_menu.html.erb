@@ -1,0 +1,36 @@
+<%# Configurações' sections, in the place of the areas while he is in there (P-28; the owner's pick A of `cfg-menu`), from Nav.settings. "<" leads
+    to the page he was on before, which only his browser knows (settings_menu_controller), and to Início when there is none. Esc presses it, but
+    where a control of the page itself has Esc: that one is nearer, and a key has one control. Nor does Esc leave what is not saved (`unsaved`). In a low
+    window "<" and the title stay at the top of the menu, and a section the keys reach stops below them. %>
+<div id="settings-menu" data-controller="settings-menu" data-settings-menu-back-value="<%= t(".back", page: "{page}") %>"
+  data-action="keydown.esc@document->settings-menu#closeBox:capture">
+  <div class="sticky top-0 z-10 flex items-center gap-1 bg-base-100 px-2 py-1" data-settings-menu-target="bar">
+    <% home = t(".back", page: t("nav.entries.inicio")) %>
+    <%= hotkey_link_to root_path, key: ("esc" unless escape_taken?), class: "btn btn-ghost btn-sm btn-square", title: home, aria: { label: home },
+      data: { settings_menu_target: "back", action: "hotkey:press->settings-menu#holdBack turbo:morph-element->settings-menu#pointBack" } do %>
+      <%= icon "chevron-left", class: "size-5" %>
+    <% end %>
+    <h2 class="text-lg font-bold"><%= t("nav.entries.configuracoes") %></h2>
+  </div>
+
+  <nav aria-label="<%= t(".sections") %>">
+    <ul class="menu w-full gap-0.5 pt-1">
+      <% shell.settings.select { within_reach?(it.path) }.each do |setting| %>
+        <li>
+          <%= link_to setting.path, class: class_names("scroll-mt-12 py-1 font-medium", "menu-active": setting == shell.setting), aria: { current: ("page" if setting == shell.setting) } do %>
+            <%# An extension names its own section, and a word with no space must not push the links under the page. %>
+            <span class="min-w-0 wrap-anywhere"><%= t(setting.label) %></span>
+          <% end %>
+        </li>
+      <% end %>
+      <%= render "layouts/shell/jump_entry", indented: false %>
+    </ul>
+  </nav>
+
+  <template data-settings-menu-target="unsaved">
+    <div class="alert" data-controller="toast" data-turbo-temporary data-held-back>
+      <span class="min-w-0 wrap-anywhere"><%= t(".unsaved") %></span>
+      <button type="button" class="btn btn-ghost btn-xs" data-action="toast#dismiss"><%= t("layouts.shell.toasts.dismiss") %></button>
+    </div>
+  </template>
+</div>

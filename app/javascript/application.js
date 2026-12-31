@@ -4,6 +4,7 @@ import "controllers"
 import { keepHisPlace } from "helpers/focus_helpers"
 import { pressOnceWhileHeld, silenceLetterKeys } from "helpers/keyboard_helpers"
 import { watchInstallation } from "helpers/install_prompt"
+import { rememberTheWayBack } from "helpers/way_back_helper"
 import { keepFocusWhereHeMoves, keepSubmissionsFromRefreshes, sayWhenHeTravels } from "helpers/turbo_helpers"
 
 keepSubmissionsFromRefreshes()
@@ -12,6 +13,7 @@ keepHisPlace()
 pressOnceWhileHeld()
 silenceLetterKeys()
 sayWhenHeTravels()
+rememberTheWayBack()
 watchInstallation()
 
 // The installable app (Q-12, spec/08 §3): the service worker shows "O Brain está parado" when the service is down. A page with

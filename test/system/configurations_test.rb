@@ -17,7 +17,7 @@ class ConfigurationsTest < ApplicationSystemTestCase
 
     assert_selector "h1", text: "Configurações"
     assert_current_path "/configuracoes"
-    within "nav[aria-label='Seções de Configurações']" do
+    within "aside nav[aria-label='Seções de Configurações']" do
       assert_selector "ul.menu a", count: Nav::SETTINGS.size
       assert_selector "ul.menu a[aria-current=page]", text: "Visão geral"
     end
@@ -35,11 +35,11 @@ class ConfigurationsTest < ApplicationSystemTestCase
     visit settings_path
 
     Nav::SETTINGS.drop(1).each do |setting|
-      within("nav[aria-label='Seções de Configurações'] ul.menu") { click_link I18n.t(setting.label) }
+      within("aside nav[aria-label='Seções de Configurações'] ul.menu") { click_link I18n.t(setting.label) }
 
       assert_current_path setting.path
       assert_selector "h1", count: 1
-      assert_selector "nav[aria-label='Seções de Configurações'] ul.menu a[aria-current=page]", text: I18n.t(setting.label)
+      assert_selector "aside nav[aria-label='Seções de Configurações'] ul.menu a[aria-current=page]", text: I18n.t(setting.label), count: 1
     end
   end
 
@@ -101,7 +101,7 @@ class ConfigurationsTest < ApplicationSystemTestCase
   end
 end
 
-# Configurações at a phone's width (E-21): the menu becomes a row of tabs above the section.
+# Configurações at a phone's width (E-21): its menu is in the drawer, as the areas are elsewhere.
 class ConfigurationsMobileTest < MobileSystemTestCase
   setup do
     reduce_motion
@@ -109,13 +109,15 @@ class ConfigurationsMobileTest < MobileSystemTestCase
     assert_selector "h1", text: "Início"
   end
 
-  test "shows the sections as a row of tabs and hides the column menu" do
+  test "shows the sections in the drawer, and nothing of them on the page" do
     visit settings_path
+    assert_no_selector "nav[aria-label='Seções de Configurações']", visible: true
+    assert_no_selector "main nav", visible: :all
 
-    within "nav[aria-label='Seções de Configurações']" do
-      assert_no_selector "ul.menu", visible: true
-      assert_selector ".tabs a.tab-active", text: "Visão geral", visible: true
-      find(".tabs a", text: "Memória").click
+    click_button "Abrir o menu"
+    within "aside nav[aria-label='Seções de Configurações']" do
+      assert_selector "ul.menu a[aria-current=page]", text: "Visão geral", visible: true
+      click_link "Memória"
     end
 
     assert_selector "h1", text: "Memória"

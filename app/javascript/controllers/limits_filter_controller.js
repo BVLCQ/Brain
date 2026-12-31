@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { openDrawer, openModal } from "helpers/keyboard_helpers"
 
 // Limites dos agentes: the search and "Mudadas por você" (P4-16b). Every row is on the page with the words it is found by, folded by the server
 // (Folding), so what he types is folded the same way and nothing is asked of Brain. A part (a subject, or what has no switch) opens while
@@ -30,9 +31,10 @@ export default class extends Controller {
     this.#unfold()
   }
 
-  // Esc clears what was typed, and goes back from the page only with nothing left to clear.
+  // Esc clears what was typed, wherever on the page the focus is, and goes back from the page only with nothing left to clear (P2-17). What
+  // lies over the page takes it first.
   clear(event) {
-    if (event.isComposing || !this.searchTarget.value) return
+    if (event.isComposing || !this.searchTarget.value || openModal() || openDrawer()) return
 
     event.preventDefault()
     this.searchTarget.value = ""

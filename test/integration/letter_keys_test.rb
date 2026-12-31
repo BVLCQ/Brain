@@ -35,6 +35,8 @@ class LetterKeysTest < ActionDispatch::IntegrationTest
     patch settings_letter_keys_path, params: { enabled: "true" }
     assert_equal "Teclas de uma letra ligadas.", flash[:notice]
     follow_redirect!
+    assert_select "[data-command=letter-keys][aria-checked=true]"
+    get root_path
     assert_select "nav a[href='/pessoas'][aria-keyshortcuts='7'] [data-nav-number]", "7"
   end
 

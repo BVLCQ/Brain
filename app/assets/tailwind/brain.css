@@ -328,6 +328,12 @@
     scrollbar-gutter: stable;
   }
 
+  /* A phone's menu is there as soon as it opens, and only fades in: while daisyUI's fade kept it hidden, its first button could not take the
+     focus, and Tab went on through the page behind it. */
+  .drawer-toggle:checked ~ .drawer-side {
+    transition-property: opacity;
+  }
+
   /* The demo's band stays at the top of the window (P-17; demo_band_controller.js says how tall it is), so what the page scrolls
      to, a focus or an anchor, and the panels that stay beside a list stop below it. Until the script has measured it, it is
      taken to be as tall as on a phone. With no band this changes nothing. */
@@ -483,11 +489,13 @@
       scroll-behavior: auto !important;
     }
 
-    /* A dialog and what it holds show at once. The rule above gives every element a transition of every property, so
+    /* A dialog, or a phone's menu, and what it holds show at once. The rule above gives every element a transition of every property, so
        each child would fade its inherited visibility in for a frame, and the field a dialog opens on (the jump
        menu's) could not take the focus. */
     .modal,
-    .modal * {
+    .modal *,
+    .drawer-side,
+    .drawer-side * {
       transition-property: none !important;
     }
   }

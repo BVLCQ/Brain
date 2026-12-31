@@ -41,6 +41,7 @@ class PhonesSystemTest < ApplicationSystemTestCase
     assert_no_axe_violations
     press :escape
     assert_no_selector "[data-phones-question]"
+    assert_current_path settings_phones_path
     press "z"
     assert_selector "#tirar-todos"
     until_answered { press "s" }

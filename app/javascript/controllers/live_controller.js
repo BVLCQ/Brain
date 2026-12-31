@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { isChanged, isField } from "helpers/field_helpers"
 import { pageUnderWay } from "helpers/turbo_helpers"
 
 // Live updates (E-13): a committed change refreshes the open page, which Turbo morphs into its fresh render (as it does
@@ -204,31 +205,14 @@ export default class extends Controller {
   }
 
   #edited(field) {
-    if (!this.#isField(field)) return false
+    if (!isField(field)) return false
     if (this.sentForm && field.form === this.sentForm) return false
 
     return field === document.activeElement || this.#changed(field)
   }
 
-  #isField(element) {
-    return element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement
-  }
-
   #changed(field) {
-    if (!this.#isField(field)) return false
-    if (this.sent.get(field) === this.#shown(field)) return true
-    if (field instanceof HTMLSelectElement) return this.#chosen(field)
-    if (field.type === "checkbox" || field.type === "radio") return field.checked !== field.defaultChecked
-    return field.value !== field.defaultValue
-  }
-
-  // With no option marked, a list of one choice opens at its first that can be chosen.
-  #chosen(select) {
-    const options = [ ...select.options ]
-    if (select.multiple) return options.some((option) => option.selected !== option.defaultSelected)
-
-    const marked = options.filter((option) => option.defaultSelected).at(-1)
-    return select.selectedOptions[0] !== (marked ?? options.find((option) => !option.matches(":disabled")))
+    return isField(field) && (this.sent.get(field) === this.#shown(field) || isChanged(field))
   }
 
   // What a field has now, to be compared with what it had.

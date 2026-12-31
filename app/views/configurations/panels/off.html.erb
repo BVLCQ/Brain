@@ -1,0 +1,10 @@
+<%# The section of an extension that is off: the same words as its page's (extension_pages/off, O-05), and the way to its switch. %>
+<% title = Brain::Extensions.registry.shown_title(@panel.extension) %>
+<% content_for :title, t("extension_pages.off.title", title:) %>
+<%= render "layouts/shell/page_header", title: t("extension_pages.off.title", title:) %>
+<section class="card card-border border-base-300 bg-base-100" data-settings-panel-off="<%= @panel.extension %>">
+  <div class="card-body items-start gap-3">
+    <p class="text-sm"><%= t("extension_pages.off.area_off", title:) %></p>
+    <%= link_to t(".extensions"), settings_extensions_path, class: "btn btn-sm" %>
+  </div>
+</section>

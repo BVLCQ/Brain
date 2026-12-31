@@ -46,7 +46,6 @@ class Configurations::ProfilesController < Configurations::BaseController
     end
 
     def render_page(status)
-      set_setting
       load_page
       render :show, status:
     end

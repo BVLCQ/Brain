@@ -20,8 +20,10 @@ module Formable
       Form::Definition.new(self.class.command_declarations.fetch(action.to_s), url:, method:, values:, **options)
     end
 
-    # The form over the page it opens from (`render_page` is the controller's: it sets what the page needs and renders it).
+    # The form over the page it opens from (`render_page` is the controller's: it sets what the page needs and renders it). Params that the
+    # command refuses are judged before the page has its frame, and the page keeps its menu all the same.
     def show_form(form, status: :ok)
+      @shell ||= set_shell if framed?
       @form = form
       render_page(status)
     end

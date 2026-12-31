@@ -47,6 +47,7 @@ module HotkeysHelper
   def hotkey_options(key, data: {}, aria: {}, does: :click, **options)
     return options.merge(data:, aria:) unless key && key_acts?(key)
 
+    @escape_taken = true if key == "esc"
     filters, shortcuts = hotkey_binding(key)
     keydowns = filters.map { "keydown.#{it}@document->hotkey##{does}" }
 
@@ -54,6 +55,10 @@ module HotkeysHelper
       data: data.merge(controller: token_list(data[:controller], "hotkey"), action: [ *keydowns, data[:action] ].compact.join(" ")),
       aria: aria.merge(keyshortcuts: shortcuts))
   end
+
+  # Whether a control of the page itself has Esc (Celular's Cancelar). The layout, drawn after the page, asks it for the "<" of
+  # Configurações' menu, which leaves the key to that one: a key has one control on a page (keyboard.md §4).
+  def escape_taken? = @escape_taken.present?
 
   # The key of a control that one of many rows carries (a board's card): the binding rides in data attributes, and the
   # card_keys controller puts it on the selected row's control only, so a key still has one control per page. The same for

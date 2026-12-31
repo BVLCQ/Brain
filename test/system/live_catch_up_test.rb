@@ -123,7 +123,7 @@ class LiveCatchUpTest < ApplicationSystemTestCase
     page.execute_script("window.sendHeld()")
 
     assert_selector "dialog#gate-dialog[open]"
-    assert_selector "aside a[href='/revisao'] .badge", text: ReviewQueue.new.total.to_s, visible: :all, **CAUGHT_UP
+    assert_selector "body[data-live-seen-value='#{Event.last_heard}']", **CAUGHT_UP
     assert_selector "dialog#gate-dialog[open]"
   end
 

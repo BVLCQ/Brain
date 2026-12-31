@@ -1,12 +1,16 @@
 # The frame around every page (spec/04 §3): the nav registry's entries (those of the extensions that are on among them,
-# P2-12) with the page's own marked and Revisão's count, the owner, one status per dependency (memória, agente) and the
-# version. The controller builds it once per page, so the layout never queries.
+# P2-12) with the page's own marked and Revisão's count, or Configurações' sections in their place on its own pages (P-28),
+# the owner, one status per dependency (memória, agente) and the version. The controller builds it once per page, so the
+# layout never queries.
 class Shell
   # `state` picks the status's wording; `level` its dot (success, warning, neutral). `name` is data (an agent's name).
   Status = Data.define(:key, :state, :level, :name)
 
   # `review_count` is Revisão's, on its entry in the sidebar. The page may read the same queue (Início's Precisa de você).
   attr_reader :review_queue, :review_count, :owner, :statuses
+
+  # Configurações' sections and the page's own, while he is in there; nil on every other page.
+  attr_reader :settings, :setting
 
   # Each part is read on its own: a table SQLite cannot read leaves its part out, never the page, or Saúde could not open to
   # say it (issue #112).
@@ -15,6 +19,10 @@ class Shell
     @preference = readable(Preference.new) { Preference.current }
     @entries = readable(Nav::CORE) { Nav.entries(owner_keys: @preference.number_keys) }
     @current = Nav.current(path, entries: @entries)
+    if Nav.settings_page?(path)
+      @settings = readable(Nav::SETTINGS) { Nav.settings }
+      @setting = Nav.current_setting(path, settings: @settings)
+    end
     @review_queue = readable(nil) { ReviewQueue.new }
     @review_count = readable(0) { @review_queue&.total.to_i }
     @first_run = false

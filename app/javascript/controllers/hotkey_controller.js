@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { keyboardOff, openActivity, openModal, openDrawer, isTyping } from "helpers/keyboard_helpers"
+import { keyboardOff, leavesEmptySearch, openActivity, openModal, openDrawer, isTyping } from "helpers/keyboard_helpers"
 
 const WALKED = "[data-navigable-list-target~=item]", ITEM = `${WALKED}, [data-hotkey-item]:not(:has(> [aria-current]))`
 
@@ -9,6 +9,7 @@ const WALKED = "[data-navigable-list-target~=item]", ITEM = `${WALKED}, [data-ho
 // (Voltar) waits for the next one. Under the activity drawer the page's controls take no key either: he does not see what they are about.
 // A held key presses once (keyboard.md §1): the repeats the keyboard sends are swallowed, so nothing acts on what the owner has
 // not read yet. What only moves the selection (j/k, navigable_list) goes on repeating.
+// `hotkey:press` comes before the press, and who listens may prevent it: the key is held back, and the mouse is not.
 // No keys on mobile (E-21): the control stays, the key goes.
 export default class extends Controller {
   static get shouldLoad() {
@@ -18,7 +19,7 @@ export default class extends Controller {
   click(event) {
     if (this.#isClickable && !this.#shouldIgnore(event)) {
       event.preventDefault()
-      if (!event.repeat) this.element.click()
+      if (!event.repeat && !this.dispatch("press").defaultPrevented) this.element.click()
     }
   }
 
@@ -30,7 +31,7 @@ export default class extends Controller {
   }
 
   #shouldIgnore(event) {
-    return event.defaultPrevented || event.isComposing || isTyping(event.target) || this.#covered || this.#closesDrawer(event) ||
+    return event.defaultPrevented || event.isComposing || (isTyping(event.target) && !leavesEmptySearch(event)) || this.#covered || this.#closesDrawer(event) ||
       this.#outsideSelection || this.#onAnotherItem(event.target)
   }
 

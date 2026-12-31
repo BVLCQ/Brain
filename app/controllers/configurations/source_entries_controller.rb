@@ -71,7 +71,6 @@ class Configurations::SourceEntriesController < Configurations::BaseController
     end
 
     def render_page(status)
-      set_setting
       @sources = Source.order(:kind, :key).to_a
       render "configurations/sources/show", status:
     end

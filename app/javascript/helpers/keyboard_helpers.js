@@ -36,12 +36,12 @@ function isCharacter(event) {
 }
 
 // The key as the owner reads it, from a control's aria-keyshortcuts: ⌘K on a Mac and Ctrl+K elsewhere for
-// "Meta+K Control+K"; any other key as it is written.
+// "Meta+K Control+K", Esc as a keyboard has it; any other key as it is written.
 export function keyLabel(shortcuts) {
   const options = shortcuts.split(/\s+/)
   const shortcut = options.find((option) => option.startsWith(isMac() ? "Meta+" : "Control+")) || options[0]
 
-  return shortcut.replace(/^Meta\+/, "⌘").replace(/^Control\+/, "Ctrl+")
+  return shortcut.replace(/^Meta\+/, "⌘").replace(/^Control\+/, "Ctrl+").replace(/^Escape$/, "Esc")
 }
 
 // A held Enter presses once, as a held key does (keyboard.md §1). The browser repeats the press of a button for as long as the key is down, and
@@ -93,4 +93,10 @@ export function openDrawer() {
 export function isTyping(target) {
   const field = target instanceof Element && target.closest("input:not([type=checkbox], [type=radio]), textarea, select, [contenteditable]:not([contenteditable=false])")
   return !!field && !field.closest("dialog:not([open])") && field.checkVisibility()
+}
+
+// Whether the key is an Esc that the field he is in has no use for: a search with nothing typed. It goes on to the page, whose control that
+// goes back takes it (keyboard.md §2).
+export function leavesEmptySearch({ key, target }) {
+  return key === "Escape" && target instanceof Element && target.matches("input[type=search]") && !target.value
 }

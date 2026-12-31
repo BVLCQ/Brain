@@ -6,7 +6,7 @@
   <label class="input input-sm w-full sm:w-72">
     <%= icon "magnifying-glass", class: "size-4 shrink-0" %>
     <%= search_field_tag nil, nil, id: "limits-search", class: "grow text-sm", placeholder: t(".search"), autocomplete: "off",
-      **hotkey_options("/", does: :focus, aria: { label: t(".search") }, data: { limits_filter_target: "search", action: "input->limits-filter#filter keydown.esc->limits-filter#clear" }) %>
+      **hotkey_options("/", does: :focus, aria: { label: t(".search") }, data: { limits_filter_target: "search", action: "input->limits-filter#filter keydown.esc@document->limits-filter#clear:capture" }) %>
   </label>
   <%= tag.button t(".changed", count: changed.size), type: "button", id: "limits-changed", class: "btn btn-sm text-sm", disabled: changed.none?, aria: { pressed: false },
     data: { command: "agent-limits-changed", limits_filter_target: "changed", action: "click->limits-filter#toggleChanged" } %>

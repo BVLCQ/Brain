@@ -208,18 +208,19 @@ class SetupDemoSystemTest < ApplicationSystemTestCase
 
   test "lets the drawer, a dialog and the panels beside a list keep their place, with the band in sight" do
     inside_the_demo
-    visit "/configuracoes/aparencia"
+    visit "/linha-do-tempo"
     assert_page_settled
     beside = page.evaluate_script(<<~JS)
       (() => {
-        document.querySelector("main ul.menu").closest("nav").parentElement.style.minHeight = "3000px"
+        const panel = document.querySelector("main nav.card")
+        panel.parentElement.style.minHeight = "3000px"
         scrollTo(0, 900)
-        const top = document.querySelector("main ul.menu").getBoundingClientRect().top - document.querySelector("[data-demo-band]").getBoundingClientRect().bottom
+        const top = panel.getBoundingClientRect().top - document.querySelector("[data-demo-band]").getBoundingClientRect().bottom
         scrollTo(0, 0)
         return top
       })()
     JS
-    assert_operator beside, :>=, 0, "Configurações' menu stops below the band"
+    assert_operator beside, :>=, 0, "the filters stop below the band"
 
     find("main h1").click
     press "?"

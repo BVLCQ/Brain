@@ -261,11 +261,10 @@ class ExtensionsTest < ApplicationSystemTestCase
     assert_selector "turbo-cable-stream-source[connected]", visible: :all
     within("dialog#extension-activation[open]") { check "Dar o meu consentimento: Quadro de fornadas" }
     mark_the_page
-    badge = ReviewQueue.new.total
 
     until_refreshed { Current.set(presence: "agent", actor_name: "claude-code") { Question.ask(text: "A broa sai às sete?", prov: "observado", source: "SRC-0007") } }
 
-    within("aside") { assert_selector "a[href='/revisao'] .badge", text: (badge + 1).to_s, visible: :all }
+    assert_selector "body[data-live-seen-value='#{Event.last_heard}']"
     assert_selector "dialog#extension-activation[open]"
     assert find_field("Dar o meu consentimento: Quadro de fornadas").checked?
     assert_same_page
@@ -278,7 +277,7 @@ class ExtensionsTest < ApplicationSystemTestCase
 
     until_refreshed { Current.set(presence: "agent", actor_name: "claude-code") { Question.ask(text: "O forno 2 esquenta hoje?", prov: "observado", source: "SRC-0007") } }
 
-    within("aside") { assert_selector "a[href='/revisao'] .badge", text: (badge + 2).to_s, visible: :all }
+    assert_selector "body[data-live-seen-value='#{Event.last_heard}']"
     assert_equal selected, find("article[data-extension][data-selected]")["data-extension"]
     assert_same_page
 
@@ -292,7 +291,7 @@ class ExtensionsTest < ApplicationSystemTestCase
 
     until_refreshed { Current.set(presence: "agent", actor_name: "claude-code") { Question.ask(text: "O forno 3 esquenta amanhã?", prov: "observado", source: "SRC-0007") } }
 
-    within("aside") { assert_selector "a[href='/revisao'] .badge", text: (badge + 3).to_s, visible: :all }
+    assert_selector "body[data-live-seen-value='#{Event.last_heard}']"
     assert_selector "dialog#gate-dialog[open]"
     assert_equal "o", find_field("Digite ok para confirmar").value
     assert_same_page

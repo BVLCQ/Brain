@@ -334,6 +334,7 @@ class PhonePageTest < ActionDispatch::IntegrationTest
       page = Nokogiri::HTML(answer.body)
       assert_empty page.css("[data-jump-target], #activity, [data-action*='jump#open'], [data-action*='activity#open'], [data-action*='theme#']").map(&:name), address
       assert_no_match(/Configurações/, page.css("nav").text, address)
+      assert_empty page.css("meta[name=brain-way-back]"), "#{address}: a phone, which never opens Configurações, keeps no address"
       controls_in(page).tap do |controls|
         assert_empty controls.reject { |verb, path| Phone::Door.open_to(verb, path).in?(%i[ anyone device ]) }, address
       end

@@ -446,7 +446,9 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     send_keys "m"
     within("dialog#gate-dialog[open]") { fill_in "Digite ok para confirmar", with: "o" }
 
-    assert_follows_an_agents_question
+    # Revisão's badge is not on screen inside Configurações (P-28), so the page itself says how far it has seen.
+    ask_as_an_agent
+    assert_selector "body[data-live-seen-value='#{Event.last_heard}']"
     assert_field "Digite ok para confirmar", with: "o"
   end
 
@@ -477,11 +479,15 @@ class LiveUpdatesTest < ApplicationSystemTestCase
   end
 
   private
-    # Revisão's badge, which every page shows, counts a question an agent asks now.
+    # Revisão's badge, which every page outside Configurações shows, counts a question an agent asks now.
     def assert_follows_an_agents_question
+      ask_as_an_agent
+      assert_selector "aside a[href='/revisao'] .badge", text: ReviewQueue.new.total.to_s, visible: :all
+    end
+
+    def ask_as_an_agent
       assert_selector "turbo-cable-stream-source[connected]", visible: :all
       Current.set(**AGENT) { Question.ask(text: "A Marina-demo confirma a encomenda de Natal?", **SOURCE) }
-      assert_selector "aside a[href='/revisao'] .badge", text: ReviewQueue.new.total.to_s, visible: :all
     end
 
     # Nova tarefa sent, its answer's headers here and its page not yet read.

@@ -3618,8 +3618,6 @@ pt-BR:
       instance: "Instância"
       extensions: "Extensões"
   layouts:
-    settings:
-      menu: "Seções de Configurações"
     application:
       theme:
         light: "Tema claro"
@@ -3631,7 +3629,6 @@ pt-BR:
         close_menu: "Fechar o menu"
         areas: "Áreas"
         more: "Mais"
-        jump: "Ir para…"
         setup: "Continuar a configuração"
         theme: "Trocar o tema"
         version: "%{version} · Novidades"
@@ -3645,6 +3642,12 @@ pt-BR:
           agent:
             connected: "agente: %{name}"
             missing: "nenhum agente conectado"
+      jump_entry:
+        label: "Ir para…"
+      settings_menu:
+        back: "Voltar para %{page}"
+        sections: "Seções de Configurações"
+        unsaved: "Esta página tem algo que ainda não foi salvo, então a tecla Esc não saiu dela. Para sair assim mesmo, use a seta no alto do menu."
       nav_entry:
         waiting:
           one: "1 item esperando você"
@@ -6601,6 +6604,9 @@ pt-BR:
         advice:
           install: "Se quiser o desta versão, peça ao seu agente para instalar o Brain de novo por cima."
           open_and_install: "Se quiser o desta versão, peça ao seu agente para abrir o arquivo para mudanças e instalar o Brain de novo por cima."
+    panels:
+      "off":
+        extensions: "Abrir Extensões"
     news:
       show:
         title: "Novidades"

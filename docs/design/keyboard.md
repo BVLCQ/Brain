@@ -89,11 +89,11 @@ Configurações › Atalhos has one switch, "Teclas de uma letra", on as Brain c
 | Key | Action |
 |---|---|
 | ⌘K (Ctrl+K outside macOS) | jump menu: go to a screen, open a record by code or title, run an action (E-04). **Not** J or ⌘J. |
-| `1`–`7` | areas, by default: 1 Início · 2 Tarefas · 3 Revisão · 4 Planejamento · 5 Portfólio · 6 Documentos · 7 Pessoas (E-05). Every page's number is a default the owner can change (O-09); `8`, `9` and `0` go to extension pages by default, as `QUESTIONS.md` reads Q-21 (the owner accepted this on 2026-12-15, P-06): the next free one, in the order the extensions were turned on; a page keeps its key while others go off, and none is left once all three are taken; a key the owner set wins and never moves (`lib/nav.rb`, P2-12). The owner sets, clears or resets any page's key on Configurações › Atalhos (P3-13), and the key he sets is the sidebar entry's key, so it presses that visible control |
+| `1`–`7` | areas, by default: 1 Início · 2 Tarefas · 3 Revisão · 4 Planejamento · 5 Portfólio · 6 Documentos · 7 Pessoas (E-05). Every page's number is a default the owner can change (O-09); `8`, `9` and `0` go to extension pages by default, as `QUESTIONS.md` reads Q-21 (the owner accepted this on 2026-12-15, P-06): the next free one, in the order the extensions were turned on; a page keeps its key while others go off, and none is left once all three are taken; a key the owner set wins and never moves (`lib/nav.rb`, P2-12). The owner sets, clears or resets any page's key on Configurações › Atalhos (P3-13), and the key he sets is the sidebar entry's key, so it presses that visible control. Inside Configurações the areas are not on screen, so no number does anything there (P-28) |
 | `?` | cheat sheet |
 | `` ` `` | activity drawer |
 | `n` | the page's "new" (Documentos: nota rápida; Tarefas: nova tarefa; Decisões: nova decisão…) |
-| `Esc` | close the dialog, menu or drawer; otherwise go back |
+| `Esc` | close the dialog, menu or drawer; otherwise go back. Inside Configurações it presses the "<" of the menu (P-28), after an open box of the page, a search with text, and a control of the page with an Esc of its own. It leaves nothing behind that would be lost: while the page holds something not saved, or a token shown once, it stays and a toast says so |
 | ⌘Z (Ctrl+Z) | presses the Desfazer of the newest toast that has one, when not typing (E-11); with no such toast it does nothing, since a key presses a visible control |
 | ⌘↵ (Ctrl+↵) | save or submit the current form |
 | `v` | mostrar tudo: opens, whole, the first value that a gate's line cut, in the dialog or on the open item (#72); any other one is a Tab away. Also "Ler o texto inteiro" of a skill that is not Brain's, on Agentes and in the dialog that turns its extension on. Only while there is one |
@@ -286,7 +286,7 @@ Tirar o acesso de todos. Each opens a question in its place, where `s` does it (
 
 Limites dos agentes (P4-16) gives no key to its switches, one per row and one per subject: j/k walk those in view, the subjects' and the
 open ones' rows, and Space or ↵ presses the one reached. The focus stays on a switch after it is pressed. A subject opens with ↵ or Space on its title, a Tab away.
-The rest of it (P4-16b) has `/` (the search, which `Esc` clears), `r` (Voltar ao começo, while he has changed something) and `p` (Permitir, of the last
+The rest of it (P4-16b) has `/` (the search, which `Esc` clears wherever the focus is; once it is empty, `Esc` is the menu's "<"), `r` (Voltar ao começo, while he has changed something) and `p` (Permitir, of the last
 refusal that a switch would let through, the one the closed list shows, and only once it has been there a second, §1). The others' Permitir, each row's Voltar and Mudadas por você are a Tab away.
 
 Fontes (P3-13) has `n` (Nova fonte), and Portas has `l` (Ligar a porta, which opens the confirm gate, whose Aceitar is

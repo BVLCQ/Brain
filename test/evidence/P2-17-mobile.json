@@ -1,0 +1,23 @@
+{
+  "name": "P2-17-mobile",
+  "description": "On a phone the drawer has the sections with \"<\" at its top, the page has no row of tabs, and \"<\" gives back the page he was on.",
+  "seed": "bin/rails demo:reset, then start the server. It changes nothing.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/tarefas?filtro=atrasadas"},
+    {"click": "[data-shell-menu-target=opener]"},
+    {"click": "#shell-sidebar a[href='/configuracoes']"},
+    {"wait_for": "h1:has-text('Configurações')"},
+    {"screenshot": "pagina-celular"},
+    {"click": "[data-shell-menu-target=opener]"},
+    {"wait_for": "#settings-menu a[aria-label='Voltar para Tarefas']"},
+    {"screenshot": "menu-celular"},
+    {"click": "#settings-menu a[aria-label='Voltar para Tarefas']"},
+    {"expect_url": "/tarefas"},
+    {"wait_for": "h1:has-text('Tarefas')"},
+    {"screenshot": "de-volta-celular"}
+  ]
+}

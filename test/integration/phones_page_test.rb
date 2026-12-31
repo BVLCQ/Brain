@@ -233,6 +233,19 @@ class PhonesPageTest < ActionDispatch::IntegrationTest
     assert_equal seen.uniq, seen
   end
 
+  test "Esc is Cancelar's while a code waits, and the menu's \"<\" has it again once none does" do
+    open_way
+    post settings_phones_pairing_path
+    get settings_phones_path
+    assert_equal [ "Cancelar" ], css_select("[aria-keyshortcuts=Escape]").reject { it.ancestors("dialog").any? }.map { it.text.strip }
+    assert_select "#settings-menu a[href='/'][aria-label='Voltar para Início']", count: 1
+
+    delete settings_phones_pairing_path, params: { id: Device.sole.id }
+    get settings_phones_path
+    assert_select "#settings-menu a[aria-keyshortcuts=Escape]", count: 1
+    assert_select "main [aria-keyshortcuts=Escape]", count: 0
+  end
+
   test "asks the extension nothing while a pairing is on the page" do
     open_way
     asked = 0

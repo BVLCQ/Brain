@@ -156,9 +156,9 @@ Weights: 400 body, 500 nav, 600 card titles and chips, 700 page titles and numbe
 | KPI numbers | `stats` / `stat` (`stat-title`, `stat-value`) | three on Início, the full strip on Tarefas as filters (E-20) |
 | table | `table table-sm` (`table-pin-rows` for long lists) | decisions, processes, aguardando |
 | list rows | `list` / `list-row` | review items, search results |
-| tabs | `tabs tabs-border` | the reader (Original · Resumo), Configurações sections |
+| tabs | `tabs tabs-border` | the reader (Original · Resumo) |
 | dialog | `<dialog class="modal">` + `modal-box` + `modal-backdrop` | light dim, never blur (U14); never a modal for a running job (E-12); a tall one scrolls under its presses, which stay at its foot with nothing read under them (`application/_dialog_actions`, #396) |
-| sidebar, off-canvas | `drawer lg:drawer-open` | `lib/nav.rb` renders it; below 900 px the toggle is a real button |
+| sidebar, off-canvas | `drawer lg:drawer-open` | `lib/nav.rb` renders it, with Configurações' sections in the areas' place inside Configurações (P-28); below 900 px the toggle is a real button |
 | activity drawer | `modal modal-bottom` + `modal-box`, held by a `modal-toggle` checkbox (not a `<dialog>`), its entries a `table table-sm table-pin-rows` | the owner's pick D of `atividade`: a panel from the bottom, the page in view above; overlay, internal scroll; below 900 px each row is a block (`max-shell:grid`) |
 | menus and dropdowns | `dropdown` + `menu` | `aria-expanded` kept in sync (L-19) |
 | toast with undo | `toast toast-end` + `alert` | one line plus **Desfazer** (E-11), and a long one wraps, no wider than a card (`sm:max-w-md`, #407); in the setup it stands beside the step, and at the page's end on a phone (spec/08 §4) |
@@ -198,8 +198,8 @@ the evidence rule (AGENTS.md: three real uses) or a genuinely Brain-specific nee
   row has the shadow. What has no surface of its own (a row in a list or inside a white card) does take `base-200`. `test/static/hover_surface_test.rb` holds it, in each
   tag of the pages and in the rules of `b-lift`; it does not see a white that another tag, a variable or a package's own styles give.
 - **Narrow screens** (E-21): below 900 px the sidebar goes off-canvas, boards scroll horizontally (a filtered board
-  opens on its first column with cards), and so does the row of Configurações' sections, which opens on the current one. Below
-  1024 px Tarefas' board, a package's board, the tables of a report and that row fade at the side that has more (`b-more-x`, with the `strip` controller, #396). A
+  opens on its first column with cards). Below
+  1024 px Tarefas' board, a package's board and the tables of a report fade at the side that has more (`b-more-x`, with the `strip` controller, #396). A
   table with buttons stands its columns one under the other, so that no button waits past the edge. Keycaps and list
   navigation are off. The cut is `--breakpoint-shell` (56.25rem) in `tokens.css`: `shell:` styles the desktop frame and
   `max-shell:` the narrow one, never daisyUI's `lg` (1024 px).

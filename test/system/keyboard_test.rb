@@ -22,7 +22,7 @@ class KeyboardTest < ApplicationSystemTestCase
       controls = keyed_controls
 
       # A step of the setup has its own frame: Sair and `?` at least, with Voltar or Continuar.
-      assert_operator controls.size, :>=, RoutePages.shell?(path) ? Nav.entries.count(&:number) + 3 : 3, path
+      assert_operator controls.size, :>=, least_keys(path), path
       controls.each do |control|
         assert control["visible"], "#{path}: the control of #{control["keys"]} (#{control["name"]}) is not visible"
         assert_not control["disabled"], "#{path}: the control of #{control["keys"]} (#{control["name"]}) is disabled"
@@ -246,8 +246,14 @@ class KeyboardTest < ApplicationSystemTestCase
         within(:xpath, ".//section[h3[normalize-space()='Globais']]") do
           if RoutePages.shell?(path)
             assert_selector "li", text: /Ir para…/
-            assert_selector "li", text: "Início"
             assert_selector "li", text: "Atividade"
+            # Inside Configurações the areas are not on screen, and neither are their numbers (P-28).
+            if Nav.settings_page?(path)
+              assert_no_selector "li[data-keyshortcuts]", text: /\A\d/
+              assert_selector "li[data-keyshortcuts=Escape]", text: /Voltar para/
+            else
+              assert_selector "li", text: "Início"
+            end
           end
         end
         if own.zero?
@@ -440,6 +446,12 @@ class KeyboardTest < ApplicationSystemTestCase
     def open_jump
       press :control, "k"
       assert_selector "#jump-query:focus"
+    end
+
+    # The keys every page has: Atividade, `?` and, in the shell, Ir para… with the numbers of the areas, or, inside Configurações, Esc alone.
+    def least_keys(path)
+      return 3 unless RoutePages.shell?(path)
+      Nav.settings_page?(path) ? 4 : Nav.entries.count(&:number) + 3
     end
 
     def record_visits

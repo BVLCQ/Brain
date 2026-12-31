@@ -8,8 +8,9 @@
   "steps": [
     {"goto": "/dev/session"},
     {"goto": "/configuracoes/novidades"},
-    {"wait_for": "[data-settings-strip] a[aria-current=page]:has-text('Atualização e Novidades')"},
     {"wait_for": "h2:has-text('Versão')"},
+    {"click": "button[aria-label='Abrir o menu']"},
+    {"wait_for": "#settings-menu a[aria-current=page]:has-text('Atualização e Novidades')"},
     {"screenshot": "menu-novidades-celular"},
     {"goto": "/configuracoes"},
     {"wait_for": "li[data-setting=update]"},

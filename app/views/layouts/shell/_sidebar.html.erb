@@ -1,8 +1,8 @@
 <%# The sidebar, rendered from lib/nav.rb through the Shell (spec/04 §3): the areas with their number keys and Revisão's
-    count, Mais, Ir para… (⌘K), Configurações, and the foot with the owner (the way back to the setup until Brain knows
-    him), one status per dependency, the theme and the
-    version. The same markup is the drawer below 900 px, where its close button shows and the keys do not (E-21). Its
-    keys are the global ones in the cheat sheet (data-hotkeys). %>
+    count, Mais, Ir para… (⌘K) and Configurações, or in their place the sections of Configurações while he is in there
+    (P-28), and the foot with the owner (the way back to the setup until Brain knows him), one status per dependency, the
+    theme and the version. The same markup is the drawer below 900 px, where its close button shows and the keys do not
+    (E-21). Its keys are the global ones in the cheat sheet (data-hotkeys). %>
 <aside id="shell-sidebar" class="flex min-h-full w-64 flex-col border-r border-base-300 bg-base-100 shell:w-59" data-hotkeys="global">
   <div class="flex justify-end px-2 pt-2 shell:hidden">
     <button type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="<%= t(".close_menu") %>"
@@ -17,26 +17,21 @@
   </div>
 
   <%# On a phone, an area that is the computer's is not in the menu (PhoneControlsHelper). %>
-  <nav aria-label="<%= t(".areas") %>">
-    <ul class="menu w-full gap-0.5">
-      <%= render partial: "layouts/shell/nav_entry", collection: shell.section(:main).select { within_reach?(it.path) }, as: :entry, locals: { shell: } %>
+  <% if shell.settings %>
+    <%= render "layouts/shell/settings_menu", shell: %>
+  <% else %>
+    <nav aria-label="<%= t(".areas") %>">
+      <ul class="menu w-full gap-0.5">
+        <%= render partial: "layouts/shell/nav_entry", collection: shell.section(:main).select { within_reach?(it.path) }, as: :entry, locals: { shell: } %>
 
-      <li class="menu-title mt-2 text-2xs uppercase tracking-wider text-muted"><%= t(".more") %></li>
-      <%= render partial: "layouts/shell/nav_entry", collection: shell.section(:more).select { within_reach?(it.path) }, as: :entry, locals: { shell: } %>
+        <li class="menu-title mt-2 text-2xs uppercase tracking-wider text-muted"><%= t(".more") %></li>
+        <%= render partial: "layouts/shell/nav_entry", collection: shell.section(:more).select { within_reach?(it.path) }, as: :entry, locals: { shell: } %>
 
-      <% if within_reach?(jump_path) %>
-        <li class="mt-2">
-          <%= tag.button type: "button", class: "font-medium",
-            **hotkey_options("mod+k", aria: { haspopup: "dialog", controls: "jump" }, data: { action: "jump#open" }) do %>
-            <span class="w-3 max-shell:hidden" aria-hidden="true"></span>
-            <span class="flex-1 text-left" data-hotkey-label><%= t(".jump") %></span>
-            <span class="font-mono text-2xs text-muted max-shell:hidden" aria-hidden="true"><%= hotkey_label("mod+k") %></span>
-          <% end %>
-        </li>
-      <% end %>
-      <%= render partial: "layouts/shell/nav_entry", collection: shell.section(:settings).select { within_reach?(it.path) }, as: :entry, locals: { shell: } %>
-    </ul>
-  </nav>
+        <%= render "layouts/shell/jump_entry", indented: true %>
+        <%= render partial: "layouts/shell/nav_entry", collection: shell.section(:settings).select { within_reach?(it.path) }, as: :entry, locals: { shell: } %>
+      </ul>
+    </nav>
+  <% end %>
 
   <div class="mt-auto flex flex-col gap-1 border-t border-base-300 p-4 text-xs">
     <div class="flex items-center gap-2">

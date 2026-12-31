@@ -67,8 +67,8 @@ module Nav
   # A record's page outside the nav's areas: an export's, which Revisão and Atividade lead to.
   RECORD_ROOTS = { "PUB" => "/exportacoes" }.freeze
 
-  # Configurações' own sections (spec/04 §4), in the order its menu lists them beside the page: a column on a computer,
-  # a row of tabs on a phone. `group` is where Visão geral files a section that is in order. P2-12's settings panels add
+  # Configurações' own sections (spec/04 §4), in the order its menu lists them: the sidebar's, in the place of the areas
+  # while he is in there (P-28). `group` is where Visão geral files a section that is in order. P2-12's settings panels add
   # the extensions' sections after these, before Extensões, which closes the menu (the owner's prototype).
   Setting = Data.define(:key, :label, :path, :group)
 
@@ -171,11 +171,17 @@ module Nav
     core + panels + [ extensions ]
   end
 
-  # The Configurações section a path is in, the same way.
+  # The Configurações section a path is in, the same way. Visão geral owns only Configurações' root.
   def current_setting(path, settings: self.settings)
     return settings.find { it.key == "update" } if path == NEWS_PATH
 
-    settings.select { under?(path, it.path) }.max_by { it.path.size }
+    root = core_path("configuracoes")
+    settings.select { it.path == root ? path == root : under?(path, it.path) }.max_by { it.path.size }
+  end
+
+  # Whether a page is of Configurações, whose menu takes the place of the areas (P-28).
+  def settings_page?(path)
+    under?(path, core_path("configuracoes"))
   end
 
   # Where a record's page is: /<area>/<code> (spec/04 §4), the code in its current form. A deliverable lives in

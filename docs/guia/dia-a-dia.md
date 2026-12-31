@@ -6,6 +6,10 @@ O menu fica à esquerda, com sete telas: **“Início”**, **“Tarefas”**, *
 **“Portfólio”**, **“Documentos”** e **“Pessoas”**. O resto fica em **“Mais”**. **“Portfólio”** só aparece com a
 extensão Oportunidades ou Processos ligada.
 
+Quando você abre as **“Configurações”**, o menu passa a mostrar só as seções delas. Para voltar à página em que você
+estava, aperte a seta ao lado de **“Configurações”**, no alto do menu, ou a tecla Esc.
+Se houver na página algo que você ainda não salvou, a tecla Esc não sai dela; a seta sai.
+
 O caminho de um dia comum é curto: olhe o **“Início”**, decida a **“Revisão”**, trabalhe nas **“Tarefas”** e guarde o
 que decidiu.
 
