@@ -55,7 +55,7 @@ class Connections::KindsTest < ActiveSupport::TestCase
 
     run = Run.find_by(kind: "connection_probe")
     assert run.failed?
-    assert_match(/não viu nenhuma ferramenta do Google.*\/mcp.*sonde de novo/m, run.steps.last.message)
+    assert_match(/não viu nenhuma ferramenta do Google.*Veja, no próprio agente.*sonde de novo/m, run.steps.last.message)
     assert_equal [ "falhou", run.steps.last.message ], Connections::Probe.latest("google").then { [ it.status, it.message ] }
   end
 

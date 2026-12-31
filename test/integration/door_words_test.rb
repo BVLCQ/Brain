@@ -26,6 +26,8 @@ class DoorWordsTest < ActionDispatch::IntegrationTest
     "settings.overview.lines.doors.on.other" => "the same",
     "extensions.refusals.door_gate" => "a refusal: the command showed him nothing",
     "reviews.gates.door_page" => "of one item that waits for him",
+    "gates.kinds.exact_payload.name" => "the name of one gate, on the dialog that is open",
+    "gates.kinds.exact_payload.shows" => "what that dialog shows",
     "mcp.contract.gates.exact_payload" => "the gate of one command, which the standing yes itself has",
     "mcp.instructions" => "what an agent may do, and no agent gives that yes nor sends under it",
     "focus.doors.focus.does" => "of Foco's, with its own exception in the sentence (P-11)",
