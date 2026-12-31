@@ -687,6 +687,8 @@ them, the live job's steps, how the last update ended, and Novidades.
     the old one, and what was begun may still go out with it. For a release that never went out, the refusal gives the owner the words to ask the agent to clear it.
   - **The Keychain's copy matters** because GitHub never shows a secret again: were the secret lost too, no one could sign for the Brains already installed. Installed Brains accept only what the key they hold signs, so a new key
     reaches them only in a release the old one signed. macOS asks for his password each time the copy is read.
+- **The login service's file is the installer's alone.** An update leaves the launchd agent, the systemd unit and `service.env` as the last
+  installation wrote them, and they go on naming `current`; what a new version changes in them comes by installing again, until P8-22.
 - **Limits.** The package download stops at 1 GB and the feed at 5 MB as the bytes arrive, not after.
 - **Migrations** must be reversible, or paired with the pre-update backup, which every update takes.
 - **Novidades** shows one sentence per version, for non-technical readers, from the changelog's summary line, with the

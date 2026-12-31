@@ -263,6 +263,7 @@ How to change it:
 | P8-19 | 8 | OWNER: his own phone, through his own Tailscale | owner | — | P8-17 P8-18 | N-14, A-06 |
 | P8-20 | 8 | Uninstall takes, or names, all that Brain left outside its folders: the memory server and what it registered in his agents ([checklist](checklists/P8-20.md)) | UI | Sim — cfg-instancia D | P8-07 | N-08, B-07, B-04, B-10, H-01 |
 | P8-21 | 8 | Passing from one signing key to another after a release ([checklist](checklists/P8-21.md)) | code | — | P8-12 | B-18 |
+| P8-22 | 8 | An update brings the login service's own file, and takes it back when the version fails ([checklist](checklists/P8-22.md)) | code | — | P8-05 P8-03b | B-08, B-09, N-10 |
 | P9-01a | 9 | Import in the app: the folder read and never written, what is in it, and an import bound to what was seen ([checklist](checklists/P9-01.md)) | code | — | P1-20 | C-07, C-08, N-02 |
 | P9-01b | 9 | Import in the app: the ways in, the gate, the live job into a Brain with no records, the report ([checklist](checklists/P9-01.md)) | UI | Sim — imp-origem A, imp-relatorio D | P9-01a P8-04a | C-07, C-08, O-04 |
 | P9-01c | 9 | Import in the app: into a Brain that has records, and the import again, with the way back ([checklist](checklists/P9-01.md)) | UI | Sim — imp-origem A, imp-relatorio D | P9-01b P6-05c | C-07, C-08 |
