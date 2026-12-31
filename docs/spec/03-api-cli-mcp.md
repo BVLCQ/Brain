@@ -18,7 +18,7 @@ One command layer with three faces (F-01). The design and its reasons are in
     over a small type map: `string`, `integer`, `number`, `boolean`, `date`, `strings`, `object`) and strict: a param
     it does not list, such as a derived field, is refused as `usage`. A text param is at most 10 000 characters unless it
     says `max:`, so a megabyte title is `usage` too, and a list (`strings`) holds at most `max_items:` when it says so,
-    each item at most `max:` characters.
+    each item at most `max:` characters. No `max:` passes what every door lets by (spec/01 §8), an extension's included.
     The call is judged as the action will read it: the params come from one place (a GET's query, else the body), a GET
     with a body or any other command with a query string (but `format`) is `usage`, and a body is flat or nested under
     the command's scope key with nothing beside it;

@@ -342,15 +342,23 @@ and the usage fold do:
     strings, and a policy that let Turbo's by would let everything by. No policy names an address to report to.
 - **How often a token may call** (P10-01a, `Paced`). A token's calls count together over `/mcp` and the commands' JSON face: 1,200 in a
   minute, all at once if it likes, so no agent at work meets it and a loop does. The recall hook has a count of its own, 60 a minute,
-  since each may wait for the memory. Whoever sends no token Brain knows shares one count of 60, whatever they make up; a good token is
-  never in it. The owner's session is never counted, nor is the request a tool makes inside.
-  - The refusal is 429 with `Retry-After: 60`, before anything is read or written: `too_many_requests` in the envelope, a JSON-RPC error at
-    `/mcp`, and nothing at all from the hook's script, whose prompt goes on.
-  - The counts are Rails' `rate_limit`, by the token's digest, in the process's memory: a restart forgets them, and there is no store whose
-    failure could shut an agent or the owner out.
-- **How heavy a request may be** (P10-01a). A JSON body over 4 MiB is refused unread (413), as `/mcp` does itself, since Rails parses it before
-  asking who calls; and no body passes 1 GB (`config/puma.rb`), since Puma writes it to the disk first. The phone's port takes 64 KB.
-- **What the owner sends in is kept, never opened by an image, PDF or video library**: Active Storage has no analyzer, previewer or variant.
+  since each may wait for the memory. A call that sends JSON, asks for it or brings a token, by whoever has neither a token Brain knows nor
+  the owner's session, is a stranger's: they all share one count of 60, whatever they make up, and a good token is never in it. The owner's
+  session is never counted, nor is the request a tool makes inside.
+  - The refusal is 429 with `Retry-After: 60`, with nothing done or written: `too_many_requests` in the envelope, a JSON-RPC error at `/mcp`, and
+    nothing at all from the hook's script, whose prompt goes on. A stranger is refused before Brain parses what they sent (`JsonGuard`), and so is
+    anybody at `/mcp`. On the JSON face a token over its count is refused by the controller, after Rails parsed the body.
+  - The counts are by the token's digest, in the process's memory: a restart forgets them, and there is no store whose failure could shut an
+    agent or the owner out.
+- **How heavy a request may be** (P10-01a). Rails parses a JSON body before a controller asks who calls, so `JsonGuard` asks first, and refuses
+  with 413 before it is parsed:
+  - a token Brain knows, and the owner's session: 64 MiB of JSON (`Brain::Commands::Declaration::BODY_MAX`), at `/mcp` and in `brain mcp` too. A
+    command's limit is of characters, one of which takes up to 12 bytes of JSON, so no command may declare a text longer than fits
+    (`LONGEST_TEXT`, 5,242,880), and `test/static/declared_sizes_test.rb` holds every one of them to it;
+  - a stranger: 64 KiB, of any kind. At `/mcp` nothing of theirs is read;
+  - no body passes 1 GB (`config/puma.rb`), since Puma writes it to the disk first. The phone's port takes 64 KB.
+- **Active Storage opens nothing of what the owner sends in**: it has no analyzer, previewer or variant, so no image or video library is started on
+  it. The one thing that opens a file is the reader of a PDF's text, in a process of its own ([ADR-0026](../adr/0026-a-pdf-is-read-in-a-process-of-its-own.md)).
 - Agents use bearer **access tokens**. They are minted per connected harness by "Conectar", stored as digests,
   scoped (`read`, `write`, `relay`), revocable and listed under Configurações › Agentes. Auto-sync gets a
   fresh token per run, with presence `unattended`.

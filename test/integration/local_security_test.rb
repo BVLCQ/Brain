@@ -116,17 +116,33 @@ class LocalSecurityTest < ActionDispatch::IntegrationTest
     assert_equal [ true ], source.lines.grep(/insert_before.*TrustedTypesReportOnly/).map { it.strip.end_with?("if Rails.env.test?") }
   end
 
-  test "refuses a JSON body over 4 MiB before it is read, whoever sends it, and takes one of 4 MiB" do
-    [ {}, { "Authorization" => "Bearer inventado" }, { "Authorization" => "Bearer #{WRITE_TOKEN}" } ].each do |who|
-      [ "application/json", "application/json; charset=utf-8", "text/x-json" ].each do |type|
-        assert_equal 413, heavy(HeavyJsonGuard::MAX + 1, type, **who), type
-      end
-    end
-    assert_equal({ "ok" => false, "error" => { "code" => "usage", "message" => I18n.t("brain.errors.body_too_large") } }, response.parsed_body)
+  # What a caller may send: as much as a command declares, to whom Brain knows; an envelope, to anybody else.
+  test "refuses a JSON body before it is read, a stranger's over 64 KiB and any over what a command may declare" do
+    most, strangers = Brain::Commands::Declaration::BODY_MAX, JsonGuard::STRANGERS_MAX
+    token = { "Authorization" => "Bearer #{WRITE_TOKEN}" }
 
-    assert_not_equal 413, heavy(HeavyJsonGuard::MAX, "application/json", "Authorization" => "Bearer #{WRITE_TOKEN}")
-    assert_not_equal 413, heavy(HeavyJsonGuard::MAX + 1, "multipart/form-data; boundary=broa"), "a form's files have limits of their own"
-    assert_equal 403, heavy(HeavyJsonGuard::MAX + 1, "application/json", "Origin" => "https://evil.example.com"), "a foreign page learns nothing more"
+    [ {}, { "Authorization" => "Bearer inventado" }, { "Authorization" => "Basic YTpi" } ].each do |who|
+      [ "application/json", "Application/JSON; charset=utf-8", "text/x-json" ].each do |type|
+        assert_equal 413, heavy(strangers + 1, type, **who), type
+      end
+      assert_equal "Este pedido passa de 64 KB, o máximo sem um token que o Brain conheça. Nada dele foi lido: confira o token desta conexão.", response.parsed_body.dig("error", "message")
+      assert_not_equal 413, heavy(strangers, "application/json", **who)
+    end
+    assert_equal 413, heavy(strangers + 1, "text/plain", "Accept" => "application/json")
+    assert_equal 413, heavy(strangers + 1, "multipart/form-data; boundary=broa")
+    assert_equal 403, heavy(most + 1, "application/json", "Origin" => "https://evil.example.com"), "a foreign page learns nothing more"
+
+    Brain::BearerAuth.with_tokens(WRITE_TOKEN => { scopes: %w[ read write ] }) do
+      assert_not_equal 413, heavy(most, "application/json", **token)
+      [ "text/x-json", "Application/JSON; charset=utf-8", "application/json" ].each { |type| assert_equal 413, heavy(most + 1, type, **token), type }
+      assert_equal({ "ok" => false, "error" => { "code" => "usage", "message" => I18n.t("brain.errors.body_too_large", max: "64 MB") } }, response.parsed_body)
+    end
+
+    get dev_session_path
+    assert_not_equal 413, heavy(strangers + 1, "application/json"), "the owner's page"
+    assert_equal 413, heavy(most + 1, "application/json")
+    assert_not_equal 413, heavy(most + 1, "multipart/form-data; boundary=broa"), "a form's files have limits of their own"
+    assert_equal 413, heavy(strangers + 1, "application/json", "Authorization" => "Bearer inventado"), "a token that is not one, in the owner's own browser"
   end
 
   # They would start a program of this computer on whatever arrives, and nothing in Brain reads what they find.

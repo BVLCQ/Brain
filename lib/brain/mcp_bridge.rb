@@ -21,8 +21,8 @@ module Brain
   # Stdlib only, like bin/brain, which loads it without Rails. It opens no connection itself (Brain's own code opens
   # none outside Outbound, J-07): `post` does, bin/brain's client, as AuthLogin's `verify` is. It starts no process.
   class McpBridge
-    # A message longer than this is refused unread, like the server's own cap on a request (the mcp gem's 4 MiB).
-    LINE_LIMIT = 4 * 1024 * 1024
+    # A message longer than this is refused unread, like the server's own cap on a request (Declaration::BODY_MAX).
+    LINE_LIMIT = 64 * 1024 * 1024
     # The most of an answer `post` reads before it gives up (TooLarge), counted as it arrives.
     RESPONSE_LIMIT = 16 * 1024 * 1024
     TOKEN = /\A[\x21-\x7e]{1,4096}\z/

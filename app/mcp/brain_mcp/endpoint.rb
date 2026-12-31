@@ -101,6 +101,7 @@ module BrainMcp
             enable_json_response: true,
             dns_rebinding_protection: true,
             serve_subscriptions_listen: false,
+            max_request_bytes: Brain::Commands::Declaration::BODY_MAX,
             token_verifier: Brain::BearerAuth.verifier
           )
         end

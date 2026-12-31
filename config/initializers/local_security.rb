@@ -30,25 +30,76 @@ class ForeignOriginGuard
     end
 end
 
-# Refuses a JSON body over 4 MiB unread (P10-01a): Rails parses the whole of it before a controller asks who calls, so anybody on this
-# computer could hold a thread and the memory with one. `/mcp` keeps the same number itself, in its own protocol. A form's own
-# cap is Rack's (4 MiB; its files go to the disk), and no body at all passes the server's (config/puma.rb).
-class HeavyJsonGuard
-  MAX = 4.megabytes
+# What speaks JSON is judged before Rails parses it, which it does, whole and twice over (the params and the log's copy), before a
+# controller asks who calls: 4 MB of small numbers hold a thread for seconds (P10-01a). So who calls is asked here, by the same rule as
+# Authentication's: the bearer token when there is one, else the owner's session. The token's credential goes on with the request
+# (Paced#bearer_token), which looks it up no more.
+#
+# - Whoever Brain knows sends as much JSON as a command may declare (Brain::Commands::Declaration::BODY_MAX).
+# - A stranger sends an envelope at most, of any kind, and counts with all the others (Paced).
+#
+# `/mcp` keeps both itself, in its own protocol (McpController, and the gem, which reads nothing before the token is known), and the phone's
+# door had its own before this. A form's own cap is Rack's (4 MiB; its files go to the disk), and no body at all passes the server's (config/puma.rb).
+class JsonGuard
+  STRANGERS_MAX = 64.kilobytes
+  # Where the credential goes, for Rails: a name no header can have.
+  CREDENTIAL = "brain.credential"
 
   def initialize(app)
     @app = app
   end
 
-  # The server has read a body in chunks by now, and says its length.
   def call(env)
-    if env["CONTENT_LENGTH"].to_i > MAX && Mime[:json] == Rack::MediaType.type(env["CONTENT_TYPE"]) && env["PATH_INFO"] != "/mcp"
-      error = Brain::Error::Usage.new(I18n.t("brain.errors.body_too_large"))
-      [ 413, { "content-type" => "application/json; charset=utf-8" }, [ { ok: false, error: error.to_h }.to_json ] ]
+    request = ActionDispatch::Request.new(env)
+    return @app.call(env) if !json?(request) || env["PATH_INFO"] == "/mcp" || env.key?(PhonePortGuard::VISIT)
+
+    if !known?(request)
+      take_a_stranger env
+    elsif sends_json?(request)
+      pass env, up_to: Brain::Commands::Declaration::BODY_MAX, or_say: "body_too_large"
     else
       @app.call(env)
     end
   end
+
+  private
+    # Sent, asked for, or a program's call by its token.
+    def json?(request)
+      sends_json?(request) || request.get_header("HTTP_ACCEPT").to_s.include?("json") ||
+        request.path.end_with?(".json") || request.authorization.present?
+    end
+
+    def sends_json?(request) = Mime[:json] == Rack::MediaType.type(request.get_header("CONTENT_TYPE"))
+
+    # The preview signs its demo's owner in as he arrives (Authentication#start_preview_session).
+    def known?(request)
+      if (token = Brain::BearerAuth.extract_bearer(request.authorization))
+        request.set_header(CREDENTIAL, Brain::BearerAuth.authenticate(token)).present?
+      else
+        request.session[:owner].present? || Rails.configuration.x.preview
+      end
+    end
+
+    def take_a_stranger(env)
+      if Paced.strangers_spent?
+        refuse 429, Brain::Error::TooManyRequests.new(retry_after: Paced::WINDOW.to_i), "retry-after" => Paced::WINDOW.to_i.to_s
+      else
+        pass env, up_to: STRANGERS_MAX, or_say: "body_too_large_for_a_stranger"
+      end
+    end
+
+    # The server has read a body in chunks by now, and says its length.
+    def pass(env, up_to:, or_say:)
+      if env["CONTENT_LENGTH"].to_i > up_to
+        refuse 413, Brain::Error::Usage.new(I18n.t(or_say, scope: "brain.errors", max: ActiveSupport::NumberHelper.number_to_human_size(up_to)))
+      else
+        @app.call(env)
+      end
+    end
+
+    def refuse(status, error, **headers)
+      [ status, { "content-type" => "application/json; charset=utf-8", **headers }, [ { ok: false, error: error.to_h }.to_json ] ]
+    end
 end
 
 # Sends the session cookie only when the request changed the session. Rails sends it with every answer, as it was when the
@@ -89,7 +140,8 @@ Rails.application.configure do
   config.host_authorization = { exclude: ->(request) { request.path.in?(%w[ /up /release ]) || request.env.key?(PhonePortGuard::VISIT) } }
 
   config.middleware.insert_after ActionDispatch::HostAuthorization, ForeignOriginGuard
-  config.middleware.insert_after ForeignOriginGuard, HeavyJsonGuard
+  # The last, so the session can be read, and the connection is the request's own.
+  config.middleware.use JsonGuard
 
   # The live updates' socket (/cable) passes through the guard above like every request, and Action Cable's own Origin
   # check stays on behind it, as a second layer that compares the scheme too: the app's own pages pass it, http on the

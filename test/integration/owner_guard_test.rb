@@ -279,6 +279,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
 
   test "asks for the session, not presence, when a request carries neither session nor token" do
     owner_routes.select { it.verb == "GET" }.each do |route|
+      Paced::STORE.clear # so many calls of a stranger's would be too many
       get path_for(route, format: :json)
 
       assert_response :unauthorized, route.name

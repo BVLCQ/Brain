@@ -42,6 +42,11 @@ module Brain
       NAME = /\A[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+\z/
       # A text param is as long as this unless it says `max:`: no param takes a body of megabytes (spec/03 §1).
       MAX_LENGTH = 10_000
+      # The most bytes of JSON a command is sent, which every door lets by: the JSON face (JsonGuard), /mcp (BrainMcp::Endpoint) and
+      # `brain mcp` (Brain::McpBridge). A character takes 12 at most (an emoji escaped, `\ud83c\udf5e`), so no text may be declared longer
+      # than what fits with 4 MiB left for the rest of the command.
+      BODY_MAX = 64.megabytes
+      LONGEST_TEXT = (BODY_MAX - 4.megabytes) / 12
       # A list param holds at most this many items, so no body carries a list of millions (review-pitfalls 3).
       MAX_ITEMS = 200
       # What an agent says about where a fact it writes came from (C-05): not a field of a form, which the owner's own page
@@ -95,6 +100,7 @@ module Brain
         params.to_h do |key, spec|
           spec = { type: spec } unless spec.is_a?(Hash)
           raise ArgumentError, "#{name}: #{key} has no known type (#{TYPES.keys.join(", ")})" unless TYPES.key?(spec[:type])
+          raise ArgumentError, "#{name}: #{key} takes more than any door lets by (#{LONGEST_TEXT} characters)" if spec[:max].to_i > LONGEST_TEXT && spec[:type] != :integer
           raise ArgumentError, "#{name}: #{key} is a list of objects, which declares its fields:" if (spec[:type] == :objects) != spec.key?(:fields)
           spec = spec.merge(fields: normalize(name, spec[:fields])) if spec.key?(:fields)
           [ key.to_s, spec.freeze ]

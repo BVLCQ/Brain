@@ -5,6 +5,8 @@ class McpController < ActionController::Metal
   include ActionController::RateLimiting
   include Paced
 
+  before_action :refuse_the_pace, if: -> { !bearer_token && Paced.strangers_spent? }
+
   def serve
     self.response = BrainMcp::Endpoint.call(request.env)
   end

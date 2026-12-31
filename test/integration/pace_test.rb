@@ -56,7 +56,7 @@ class PaceTest < ActionDispatch::IntegrationTest
 
   test "leaves another token, and the owner, out of what one token spent" do
     spend @token, Paced::CALLS
-    unknown_calls Paced::UNKNOWN
+    strangers_calls Paced::STRANGERS
     assert_equal 429, ping
 
     assert_equal 200, ping(mcp_token(:read))
@@ -71,7 +71,7 @@ class PaceTest < ActionDispatch::IntegrationTest
     revoked = acting_as(:owner) { AccessToken.issue(name: "Codex", scopes: %w[ read ]).tap(&:revoke) }.token
     made_up = [ nil, revoked, "inventado", "inventado-dois" ]
 
-    assert_equal [ 401 ], Paced::UNKNOWN.times.map { ping(made_up[it % 4]) }.uniq
+    assert_equal [ 401 ], Paced::STRANGERS.times.map { ping(made_up[it % 4]) }.uniq
     made_up.each { assert_equal 429, ping(it), it.inspect }
     with_forgery_protection do
       post command_probes_path(format: :json), params: { title: "Assar a broa" }.to_json, headers: json("inventado-tres")
@@ -80,13 +80,50 @@ class PaceTest < ActionDispatch::IntegrationTest
     assert_equal 200, ping
   end
 
+  # A body that breaks fails as Rails parses it, before any controller asks who calls.
+  test "counts a stranger on the commands' JSON face, with a token, with none, or with a body that breaks, and never the owner" do
+    broken = { params: "{", headers: { "Content-Type" => "application/json" } }
+    calls = [ -> { get command_probes_path(format: :json) }, -> { get command_probes_path, headers: { "Accept" => "application/json" } }, -> { post command_probes_path, **broken },
+      -> { post command_probes_path(format: :json), **broken.deep_merge(headers: json("inventado")) }, -> { get command_probes_path, params: { format: "json" }, headers: { "Authorization" => "Bearer inventado" } } ]
+
+    Paced::STRANGERS.times.each { calls[it % calls.size].().then { |status| assert_includes [ 400, 401 ], status } }
+    calls.each_with_index do |call, position|
+      assert_equal 429, call.(), position
+      assert_equal "60", response.headers["Retry-After"]
+      assert_equal({ "ok" => false, "error" => { "code" => "too_many_requests", "message" => I18n.t("brain.errors.too_many_requests"), "retry_after" => 60 } }, response.parsed_body)
+    end
+    assert_equal 429, ping("inventado"), "the same count"
+
+    get root_path
+    assert_response :unauthorized, "a page is no program's door"
+    get "/up"
+    assert_response :success
+    get dev_session_path
+    get command_probes_path(format: :json)
+    assert_response :success
+  end
+
+  test "looks a token up once for the whole call, and writes nothing for a stranger's" do
+    ping
+    looked = []
+    seen = ->(event) { looked << event.payload[:sql] if event.payload[:sql].match?(/access_tokens|INSERT|UPDATE/) }
+    ActiveSupport::Notifications.subscribed(seen, "sql.active_record") { list }
+    assert_response :success
+    assert_equal 1, looked.size, looked.inspect
+
+    looked.clear
+    ActiveSupport::Notifications.subscribed(seen, "sql.active_record") { get command_probes_path(format: :json), headers: json("inventado") }
+    assert_response :unauthorized
+    assert_equal 1, looked.size, looked.inspect
+  end
+
   test "lets through no more than the limit of those that come at once" do
     env = -> { Rack::MockRequest.env_for("/mcp", method: "POST", input: "{}", "HTTP_HOST" => "127.0.0.1", "CONTENT_TYPE" => "application/json") }
     ready = Queue.new
     threads = 8.times.map { Thread.new { ready.pop; 10.times.map { Rails.application.call(env.()).then { |status, _, body| body.close if body.respond_to?(:close); status } } } }
     8.times { ready << :go }
 
-    assert_equal({ 401 => Paced::UNKNOWN, 429 => 80 - Paced::UNKNOWN }, threads.flat_map(&:value).tally)
+    assert_equal({ 401 => Paced::STRANGERS, 429 => 80 - Paced::STRANGERS }, threads.flat_map(&:value).tally)
   end
 
   test "gives the recall hook a count of its own, refused with nothing of the prompt read" do
@@ -135,7 +172,7 @@ class PaceTest < ActionDispatch::IntegrationTest
       Paced::STORE.increment("rate-limit:token:#{AccessToken.digest(token)}", calls, expires_in: Paced::WINDOW)
     end
 
-    def unknown_calls(calls) = calls.times { ping(nil) }
+    def strangers_calls(calls) = calls.times { ping(nil) }
 
     def with_forgery_protection
       was, ActionController::Base.allow_forgery_protection = ActionController::Base.allow_forgery_protection, true
