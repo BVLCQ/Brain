@@ -19,8 +19,8 @@ Você pode parar de usar o Brain quando quiser. Se você não pedir o contrário
    o Brain registrou nos seus agentes. Tudo começa marcado, e a tela só mostra o que existe no seu computador.
 4. Aperte **“Desinstalar”**.
 
-Não precisa desconectar os agentes antes: a desinstalação faz isso. Sai tudo o que o Brain pôs neles, mesmo o que você mudou
-ali. Só a skill que você mudou à mão fica.
+Não precisa desconectar os agentes antes: a desinstalação faz isso. Sai o que o Brain pôs neles, mesmo o que você mudou
+ali. A skill que você mudou à mão fica, e a última página diz o que o Brain não conseguiu tirar.
 
 Se você marcou o serviço, o Brain para, e aquela é a última página que ele mostra. Ela diz o que saiu, o que ficou e onde. O
 que ficou e pede a sua mão também vai para um arquivo, no lugar que a página mostra.

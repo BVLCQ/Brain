@@ -275,7 +275,7 @@ class HealthPagesTest < ActionDispatch::IntegrationTest
     get settings_instance_uninstall_path
     assert_select "[data-uninstall-gate] input[name='uninstall[items][]'][type=checkbox][checked]", count: 6
     assert_select "[data-uninstall-about=memory]", text: /ficam no Docker, em brain3-memory_brain3-hindsight-data e brain3-memory_brain3-hindsight-auth.*Se você desmarcar, ele continua ligado/m
-    assert_select "[data-uninstall-about=agents]", text: /Claude Code: sai tudo o que o Brain pôs, mesmo o que você mudou ali.*Se você desmarcar/m
+    assert_select "[data-uninstall-about=agents]", text: /Claude Code: sai o que o Brain pôs, mesmo o que você mudou ali.*Se você desmarcar/m
     assert_select "[data-uninstall-silent]", 0
     assert_equal %w[ tools memory_tools window ], css_select("[data-uninstall-gate] [data-always]").map { it["data-always"] }
     assert_no_broken_text

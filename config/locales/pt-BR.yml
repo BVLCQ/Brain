@@ -2295,7 +2295,7 @@ pt-BR:
       container: "O contêiner %{name} do servidor de memória continua no Docker, com os seus textos. Apague-o no OrbStack ou no Docker."
       volumes: "Os textos que o servidor de memória leu podem continuar no Docker, em %{names}. Apague esses volumes no OrbStack ou no Docker."
       volumes_unsure: "Os volumes %{names} continuam no Docker, porque podem ter os textos de outro Brain deste computador, além dos seus. Se não houver outro, apague-os no OrbStack ou no Docker."
-      volumes_in_use: "Os volumes %{names} continuam no Docker e podem ter os seus textos. Quem os usa é o contêiner %{containers}. Se essa pasta não existe mais, ou era o nome antigo da sua, apague primeiro o contêiner e depois os volumes, no OrbStack ou no Docker."
+      volumes_in_use: "Os volumes %{names} continuam no Docker e podem ter os seus textos. Quem pode estar usando esses volumes é o contêiner %{containers}. Se a pasta que o criou não existe mais, ou era o nome antigo da sua, apague primeiro o contêiner e depois os volumes, no OrbStack ou no Docker."
       went_server: "%{agent}, em %{path}: o registro do Brain."
       went_hook: "%{agent}, em %{path}: o que o agente roda a cada mensagem."
       went_script: "%{agent}, em %{path}: o programa que o agente roda a cada mensagem."
@@ -5695,7 +5695,7 @@ pt-BR:
           silent: "O Docker não respondeu agora. Se ele continuar assim, o servidor fica neste computador, e a última página diz onde. Para tirá-lo, ligue o Docker antes de desinstalar."
         command: "Vai junto a autorização do terminal, em %{path}. Se você desmarcar, ela fica."
         agents:
-          goes: "%{names}: sai tudo o que o Brain pôs, mesmo o que você mudou ali: o registro, o token, as permissões que você deu e, onde houver, o que o agente roda a cada mensagem. A última página diz o que saiu mudado. A skill também sai, menos a que você mudou à mão."
+          goes: "%{names}: sai o que o Brain pôs, mesmo o que você mudou ali: o registro, o token, as permissões que você deu e, onde houver, o que o agente roda a cada mensagem. A skill também sai, menos a que você mudou à mão. A última página diz o que saiu mudado e o que o Brain não conseguiu tirar."
           unticked: "Se você desmarcar, cada agente continua chamando o Brain, que não responde mais depois de sair."
         submitting: "Desinstalando… pode levar um minuto"
         stop: "Desligar este Brain (o serviço de login fica)"
