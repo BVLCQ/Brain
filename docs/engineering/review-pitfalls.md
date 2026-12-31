@@ -1047,3 +1047,6 @@ runs the three probes before the push.
      `--limit`, and let the stand-in in the tests cut it as the tool does.
 348. **A numbered name taken for what it held last time.** After a key was lost the count began again, and the stolen key's item had the next
      number. What a thing is comes from its content (the signed paper), not from its number.
+349. **A test that watches a call the whole process makes.** Some thirty tests watch `File.rename` or make it fail, and the logger renames too, when
+     the test log reaches its 100 MB: one of them went red in CI, in a change that did not touch it. The log is not rotated under tests
+     any more; a watch still looks at the path it is given before it judges the call.

@@ -6,6 +6,10 @@
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
+  # The log is never rotated while the tests run: that is a File.rename of the logger's own, in the middle of whichever test the log
+  # fills up on, and some thirty tests watch File.rename or make it fail. `bin/rails log:clear` empties it.
+  config.log_file_size = nil
+
   # While tests run files are not watched, reloading is not necessary.
   config.enable_reloading = false
 
