@@ -17,13 +17,13 @@ permissions:
   contents: read
 
 jobs:
-  # Three parts, each a job with a time limit of its own (the suite alone takes half an hour on the hosted runner, 2026-12-29), and
+  # Three parts, each a job with a time limit of its own (the suite alone takes from half an hour to fifty minutes on the hosted runner, 2026-12-31), and
   # one after the other: GitHub often has a single arm64 Mac for us, and cancels a job that waits a quarter of an hour for one. A part
   # that fails does not stop the others, so a run says all it knows.
   test-macos:
     name: Tests (macos-latest, ${{ matrix.part }})
     runs-on: macos-latest
-    timeout-minutes: 50
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       max-parallel: 1

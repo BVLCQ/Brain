@@ -306,6 +306,22 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
     assert_operator names.index("Fetch the versions already out"), :<, names.index("Sign the checksums")
   end
 
+  test "goes on to sign when no version is out yet, and stops when the versions cannot be read" do
+    in_a_tree do |tree, _key|
+      Dir.mktmpdir do |dir|
+        at = Pathname(dir).join("checkout")
+        git tree, "clone", "--quiet", "--no-tags", tree.to_s, at.to_s
+        said, passed = run_step(@sign, "Fetch the versions already out", at, "HOME" => dir)
+        assert passed, said
+        assert_includes said, "No version is out yet"
+
+        git at, "remote", "set-url", "origin", Pathname(dir).join("gone").to_s
+        said, passed = run_step(@sign, "Fetch the versions already out", at, "HOME" => dir)
+        assert_not passed, "signed without knowing which versions are out: #{said}"
+      end
+    end
+  end
+
   test "uploads the papers of passage beside the signature when there are any" do
     in_a_tree do |tree, key|
       gh = tree.join("bin/gh").tap { it.dirname.mkpath }

@@ -214,6 +214,10 @@ jobs:
         run: |
           set -euo pipefail
           git config --global --add safe.directory "$PWD"
+          # Before the first version there is no tag to match, and git ends with 1 for that. Asked first, so a GitHub that
+          # does not answer still stops the signing.
+          out="$(git ls-remote --tags origin 'refs/tags/v*')"
+          if [ -z "$out" ]; then echo "No version is out yet."; exit 0; fi
           git fetch --quiet --depth 1 origin '+refs/tags/v*:refs/tags/v*'
 
       # Never over the checkout: these files come from a job where mise-action ran, and one named script/release would be

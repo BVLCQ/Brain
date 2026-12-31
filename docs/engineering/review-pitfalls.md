@@ -1059,3 +1059,9 @@ runs the three probes before the push.
 353. **A look for every field, and a page with a `<style>` of its own.** The rule in `brain.css` gave each field a stronger edge, and the page where
      a phone comes in (`layouts/phone`), which loads no stylesheet, kept the faintest one of all. The route sweep leaves it out, so all was green.
      A change to how every field, button or outline looks visits those layouts by hand, and measures them in their own test.
+354. **A limit raised in a config file, with its real test under another area's name.** Puma's cap on a body is proven in `phone_port_test.rb`, which
+     the lane that raised it for Documentos did not run. Before changing a limit, search the tests for its value in every spelling
+     (`1.gigabyte`, `1024 * 1024 * 1024`, `1 GB`), not for the setting's name alone.
+355. **A step that was only ever tried with something there already.** `git fetch` of `refs/tags/v*` ends with 1 when no tag matches, so the signing of
+     the first release stopped on its own trial, and the test had always made a tag first. Give each step of a release its first time too:
+     no version, no key, no file; and keep "there is none" apart from "it did not answer".
