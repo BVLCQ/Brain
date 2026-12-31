@@ -275,12 +275,13 @@ How to change it:
 | P9-05 | 9 | Report | docs | — | P9-04 | — |
 | P10-01a | 10 | Hardening: the dependency audit, the CSP and Trusted Types review, and rate limits on `/mcp` and `/hooks/recall` ([checklist](checklists/P10-01.md)) | code | — | P9-03d | M-06 |
 | P10-01b | 10 | Hardening: the importer, the natural-date parser and the agent-text renderer under generated input ([checklist](checklists/P10-01.md)) | code | — | P9-03d | M-06 |
-| P10-02a | 10 | Accessibility: every page and dialog reviewed against WCAG 2.2 AA in both themes, with the report and the fixes | code | — | P9-03d | E-01, E-19 |
-| P10-02b | 10 | Accessibility: the daily loop driven by the keyboard alone and by the mouse alone, and what that shows | code | — | P10-02a | E-01, E-19 |
+| P10-02a | 10 | Accessibility: every page and dialog reviewed against WCAG 2.2 AA in both themes, with the report and the fixes ([checklist](checklists/P10-02.md)) | code | — | P9-03d | E-01, E-19 |
+| P10-02b | 10 | Accessibility: the daily loop driven by the keyboard alone and by the mouse alone, and what that shows ([checklist](checklists/P10-02.md)) | code | — | P10-02a | E-01, E-19 |
+| P10-02c | 10 | Accessibility: a switch in Atalhos for the keys of one letter ([checklist](checklists/P10-02.md), part c) | code | — | P10-02a | E-05, E-19 |
 | P10-03 | 10 | User guide ([checklist](checklists/P10-03.md)) | docs | — | P9-03d | L-07, U5 |
 | P10-04 | 10 | Performance at scale | code | — | P9-01a P9-01b P9-01c P9-01d P9-02 P9-03a P9-03b P9-03c P9-03d P9-04 P9-05 | E-19 |
 | P10-05 | 10 | OWNER: retire Brain 2 locally | owner | — | P9-04 | A-04, A-05 |
-| P10-06 | 10 | Final report | docs | — | P0-08 P0-09 P1-17 P1-21 P3-16 P4-15 P5-11 P5-13 P5-13b P7-04b P7-07b P6-09 P8-06 P8-07 P8-10 P8-19 P10-01a P10-01b P10-02a P10-02b P10-03 P10-04 P10-05 | M-07 |
+| P10-06 | 10 | Final report | docs | — | P0-08 P0-09 P1-17 P1-21 P3-16 P4-15 P5-11 P5-13 P5-13b P7-04b P7-07b P6-09 P8-06 P8-07 P8-10 P8-19 P10-01a P10-01b P10-02a P10-02b P10-02c P10-03 P10-04 P10-05 | M-07 |
 
 ## Reconciliation with the Forgejo issues (2026-12-19)
 

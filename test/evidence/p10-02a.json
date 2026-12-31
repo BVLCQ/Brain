@@ -1,0 +1,116 @@
+{
+  "name": "p10-02a",
+  "description": "Where the keys are, on a menu, a number card and a plain button; back on Editar once the form is given up; on the field a refusal is about; and in a long form, above its presses.",
+  "seed": "bin/rails demo:reset, then bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"processes\") }'",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "screenshot": "teclas-no-menu"
+    },
+    {
+      "goto": "/tarefas?filtro=abertas"
+    },
+    {
+      "press": "Shift+Tab"
+    },
+    {
+      "screenshot": "teclas-em-tarefas"
+    },
+    {
+      "goto": "/tarefas/TASK-0011"
+    },
+    {
+      "click": "[data-command=task-edit]"
+    },
+    {
+      "wait_for": "dialog[open] input[name='task[title]']:focus"
+    },
+    {
+      "press": "Escape"
+    },
+    {
+      "wait_for": "[data-command=task-edit]:focus"
+    },
+    {
+      "screenshot": "de-volta-em-editar"
+    },
+    {
+      "goto": "/tarefas/nova"
+    },
+    {
+      "fill": "[name='task[title]']",
+      "value": "Conferir a vitrine nova"
+    },
+    {
+      "fill": "[name='task[due]']",
+      "value": "sabadunho"
+    },
+    {
+      "press": "Control+Enter"
+    },
+    {
+      "wait_for": "[name='task[due]'][aria-invalid=true]:focus"
+    },
+    {
+      "screenshot": "campo-recusado"
+    },
+    {
+      "goto": "/processes/add"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "wait_for": "dialog[open] textarea[name='io']:focus"
+    },
+    {
+      "screenshot": "formulario-longo"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "p10-02a-mobile",
+  "description": "On a phone: a form with the examples of its fields, and the two pages that no longer pass the edge of a narrow screen.",
+  "seed": "bin/rails demo:reset",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/tarefas/nova"
+    },
+    {
+      "wait_for": "dialog[open]"
+    },
+    {
+      "screenshot": "nova-tarefa"
+    },
+    {
+      "goto": "/configuracoes/instancia/desinstalar"
+    },
+    {
+      "wait_for": "main h1"
+    },
+    {
+      "screenshot": "desinstalar"
+    },
+    {
+      "goto": "/revisao?item=PROP-0002"
+    },
+    {
+      "wait_for": "main h1"
+    },
+    {
+      "screenshot": "revisao"
+    }
+  ]
+}
