@@ -29,6 +29,8 @@
   --color-error-content: #ffffff;
   --b-muted: #525a67;
   --b-line-soft: #eff1f5;
+  /* A borda de um campo na versão B da Q-149. Só o protótipo a usa, até o dono escolher (telas/campos.js). */
+  --b-field-edge: #7c8492;
   --b-sug-date: #6741d9;
   --b-sug-score: #c2255c;
   --b-chart-a: #40c057;
@@ -69,6 +71,7 @@
   --color-error-content: #0d0f13;
   --b-muted: #8f99a8;
   --b-line-soft: #1d232e;
+  --b-field-edge: #6b7587;
   --b-sug-date: #b197fc;
   --b-sug-score: #f06595;
   --b-chart-a: #51cf66;

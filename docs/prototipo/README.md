@@ -112,6 +112,7 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 | `wz-*`, 11 steps since `wz-chaves` merged into `wz-memoria` (configuracao.js) | #110 P8-04 |
 | `inst-falha` (configuracao.js) | #108 P8-02, #113 P8-07 |
 | `celular` (celular.js), pick A (P-21) | P8-16, P8-17, P8-18 |
+| `campos` (campos.js) — **waits for the owner's pick** | [Q-149](../plan/QUESTIONS.md); its row is written once he picks |
 
 ## `celular`, Brain on his phone: the owner picked A
 
@@ -143,6 +144,25 @@ the phone; no command on screen. What the phone may do is drawn as [Q-144](../pl
 **Not specs:** the QR is a drawing that no camera reads; the address, the times and the number are invented. The icons' steps on iPhone and Android are to be read again on real phones (P8-19).
 
 **Changed with it:** Configurações has the section Celular, and the extensions' lists have the thirteenth official one.
+
+## Waiting for a pick: `campos`, the edge of a field
+
+Q-149 (WCAG 2.2 AA, 1.4.11). Not a page of the app: Brain's forms, drawn in the four options. `#/campos/<cena>`: `tarefa`, `filtros`, `config`, `estados`.
+Changing the version, the theme or D's state changes the colours and nothing else: what was typed, the focus and the scroll stay.
+
+The contrast under each name is measured in the browser, on a real field at rest, against a card and against the page:
+
+| Version | Light, card / page | Dark, card / page | Meets 3:1 |
+|---|---|---|---|
+| A · Como é hoje | 1.51 / 1.38 | 1.76 / 1.92 | no |
+| **B · Borda mais forte** (recommended) | 3.76 / 3.45 | 3.78 / 4.12 | yes |
+| C · Fundo cinza (`neutral`); the fill alone is 1.14 / 1.04 and 1.14 / 1.24 | 1.71 / 1.57 | 2.03 / 2.21 | no |
+| D · Forte só para quem pede (`prefers-contrast: more`) | A's, or B's when asked | A's, or B's when asked | only when asked |
+
+**B's colours.** One new token, `--b-field-edge` in `_tokens.css`: `#7c8492` in light, `#6b7587` in dark, 3:1 on every surface a field may sit on
+(`base-100`, `base-200`, `neutral`, `base-300`). Under the mouse the edge is `muted`, new in B, since daisyUI has none. In focus (the text's colour
+and an outline), refused (`error`) and disabled it stays as it is. Switches do not change: theirs already passes. In the app a refused field of a
+command's form (`forms/_field`) has only the red words, and so it is drawn in `tarefa`.
 
 ## Pick log
 

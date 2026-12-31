@@ -13,6 +13,7 @@ window.ARQUIVOS_TELAS = [
   "telas/configuracoes-1.js",
   "telas/configuracoes-2.js",
   "telas/celular.js",
+  "telas/campos.js",
   "telas/extensoes.js",
   "telas/configuracao.js"
 ];

@@ -83,4 +83,5 @@ window.ESCOLHAS = {
   "pergunta": "l",
   // O Brain no celular (N-14), em 2026-12-29.
   "celular": "a"
+  // Espera a escolha do dono: "campos" (Q-149). Até lá, mostra a recomendada (B).
 };
