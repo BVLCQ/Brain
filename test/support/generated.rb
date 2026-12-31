@@ -16,6 +16,8 @@ module Generated
   # How long one input may keep the processor, and how many smaller ones are tried when it falls.
   PATIENCE = 1.0
   TRIES = 400
+  # The clock on the wall only ends what never does: the processor's own time judges the rest, since a busy machine makes anything wait.
+  AT_LEAST = 30
 
   SEED = 412_000_000
 
@@ -51,7 +53,7 @@ module Generated
 
     def fault_in(input, within)
       started = Process.clock_gettime(Process::CLOCK_THREAD_CPUTIME_ID)
-      Timeout.timeout(within * 30) { yield input }
+      Timeout.timeout([ within * 30, AT_LEAST ].max) { yield input }
       taken = Process.clock_gettime(Process::CLOCK_THREAD_CPUTIME_ID) - started
       Timeout::Error.new("kept the processor for #{taken.round(2)} s") if taken > within
     rescue Minitest::Assertion, StandardError, SystemStackError => fault
