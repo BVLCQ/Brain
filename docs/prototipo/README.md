@@ -114,6 +114,8 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 | `inst-falha` (configuracao.js) | #108 P8-02, #113 P8-07 |
 | `celular` (celular.js), pick A (P-21) | P8-16, P8-17, P8-18 |
 | `campos` (campos.js), pick B (P-22) | P10-02d |
+| `cfg-menu` (cfg-menu.js) — **waits for the owner's pick** | issue 441; its task is written once he picks |
+| `tarefas-quadros` (tarefas-quadros.js) — **waits for the owner's pick** | issue 442; its task is written once he picks |
 
 ## `celular`, Brain on his phone: the owner picked A
 
@@ -209,6 +211,54 @@ focus; with `?solo=1` it is the browser's own.
 
 **Changed with it:** the card "Aprovações retransmitidas" of `cfg-agentes`, drawn in its pick C and never built, is now one line with a
 link here, since a fact has one editor.
+
+## Waiting for a pick: `cfg-menu`, the menu inside Configurações
+
+Asked by the owner on 2026-12-31 (issue 441): "Quando acessar a página de Configurações, o menu de configs precisa substituir o
+menu principal, com um botão de "<" / voltar ali do lado de "Configurações"." Today the page shows two menus side by side.
+
+| Version | Where "<" goes | Best for | Costs | On a phone |
+|---|---|---|---|---|
+| **A · Troca o menu inteiro** (recommended) | the page he was on | his words to the letter: one menu on screen, and he is back where he was | eighteen names in a row, with no division | the drawer has the sections; going back is two taps |
+| B · Por assunto, com procura | the page he was on, and it says which | finding a setting without knowing its section ("tema", "chave") | a fuller menu, which scrolls on a low screen; a new key, `/` | the same drawer, and "<" in the top bar too: one tap |
+| C · Faixa de ícones ao lado | the page he was on | going from Configurações to any page in one click; `1`–`7` go on acting | the main menu does not leave whole, so it is not what he asked; icons to learn, and each extension's page needs one | the drawer has the strip and the sections |
+| D · Um assunto aberto por vez | always Início | a short menu | one more click to change subject; he loses the page he was on | the sections are a page, as in a phone's own settings, and "<" goes up one step |
+
+**Why A.** It is what he asked, and the way back is the one he expects. B's groups and search can be added to it later without moving anything.
+
+**In every version:** `Esc` presses "<" (keyboard.md's "otherwise go back"), "Ir para…" (⌘K) stays, the foot stays, and the row of tabs
+at the top of a phone goes. The sections, their order and their groups are `Nav::SETTINGS`'.
+
+**What a pick changes.** In A, B and D the areas are not on screen inside Configurações, so their number keys do nothing there until he goes
+back: a key presses a visible control (E-02). Where he was is unknown when he opens Configurações by its address: "<" then goes to Início.
+
+**Routes.** `#/cfg-menu/<seção>`, and `#/cfg-menu/ir-<área>` for a page outside. It opens as if he came from Tarefas.
+
+## Waiting for a pick: `tarefas-quadros`, the number cards of Tarefas
+
+Asked by the owner on 2026-12-31 (issue 442): "Hover "remove" o contorno, mas deveria intensificar ou adicionar uma sombra. Também
+precisamos permitir "multipla seleção" e não apenas 1 de cada vez." The edge goes today because the hover paints the card with
+`base-200`, the page's own colour, which ui-style.md §5 forbids.
+
+| Version | Under the mouse | Chosen | How two combine | Best for | Costs |
+|---|---|---|---|---|---|
+| **A · Cada clique soma ou tira** (recommended) | stronger edge and shadow | tint, blue edge, ✓ | "ou" | joining cards with nothing to learn, the same with a mouse and a finger | going from one card to another is two clicks |
+| B · Um clique troca, ⇧ ou ⌘ soma | stronger, thicker edge | filled with blue | "ou" | who nearly always looks at one card, as today | adding is hidden in the keyboard, so it needs one more button (`s`), the only way on a phone; in the app, Shift held also shows the keycaps |
+| C · Caixinha em cada quadro | shadow (in dark, a stronger edge too) | blue edge, box ticked | "ou" | having both without a key: the card shows only itself, its box adds | eight boxes always on screen, two targets in one card |
+| D · Situação cruza com prazo | stronger edge and shadow | as A | "ou" inside a group, "e" between the two | exact questions: "fazendo" and "vence em 7 dias" | the numbers change with the choice, and the groups have to be understood |
+
+**Why A.** One gesture, which works on both screens. With "ou" a second card never empties the list.
+
+**In every version:** a band under the cards says how many tasks are listed, which cards are on, each with ✕, and Limpar filtros (`l`); a task in two
+cards counts once. The choice is in the address, and Quadro and Lista filter alike. Tab reaches a card, and ↵ or Space presses it.
+
+**Cards that contradict.** In A, B and C nothing contradicts, since they add up; Abertas already holds four of the others, and the band says so. In D a
+card that would leave nothing says "não combina" and does not press; its number is "1 de 2" while the other group filters.
+
+**Not specs:** one task is late here, so that the red shows; the app's demo has none.
+
+**The frame of both** is `telas/_app.js`: the app as it is built (sidebar, top bar, 900 px), not the older `_shell.js`. The dashed bar at the foot has the
+versions by name and is the prototype's; `solo=1` hides it, and then the number keys go to the areas, as in the app.
 
 ## Pick log
 

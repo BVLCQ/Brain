@@ -2,6 +2,7 @@
 window.ARQUIVOS_TELAS = [
   "telas/_shell.js",
   "telas/_escolher.js",
+  "telas/_app.js",
   "telas/estilos.js",
   "telas/inicio.js",
   "telas/diaadia.js",
@@ -15,6 +16,8 @@ window.ARQUIVOS_TELAS = [
   "telas/celular.js",
   "telas/campos.js",
   "telas/limites.js",
+  "telas/tarefas-quadros.js",
+  "telas/cfg-menu.js",
   "telas/extensoes.js",
   "telas/configuracao.js"
 ];
