@@ -1,6 +1,8 @@
 ENV["RAILS_ENV"] ||= "test"
 # This computer may have the owner's own Tailscale. The servers a test starts in production inherit this, and never find it (P8-17).
 ENV["BRAIN_TAILSCALE"] = "none"
+# After a commit git tidies the repository in the background, and its lock came and went under a test that was copying the folder.
+ENV.update("GIT_CONFIG_COUNT" => "2", "GIT_CONFIG_KEY_0" => "maintenance.auto", "GIT_CONFIG_VALUE_0" => "false", "GIT_CONFIG_KEY_1" => "gc.auto", "GIT_CONFIG_VALUE_1" => "0")
 require_relative "../config/environment"
 require "rails/test_help"
 require "webmock/minitest"
