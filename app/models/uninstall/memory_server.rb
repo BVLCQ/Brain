@@ -35,6 +35,15 @@ class Uninstall::MemoryServer
     @volumes ||= recorded
   end
 
+  # Whether a container of this Brain may be there to stop: none is when only its volumes were found.
+  def container? = standing == :silent || @mine.present?
+
+  # What stays, said where he was not asked about it: another Brain's server, or volumes nobody can tell the owner of.
+  def unasked = unsure(volumes, @others.to_a)
+
+  # The containers another data folder's Brain made, each with that folder: his own folder's old name may be one.
+  def other_words(containers = @others.to_a) = containers.map { |container| said(container) }.to_sentence
+
   def volume_words = volumes.to_sentence.presence || I18n.t("uninstalls.volumes_unnamed")
 
   # Whether the volumes stay even with his data gone, as far as the page can tell.
@@ -69,10 +78,10 @@ class Uninstall::MemoryServer
     def look
       @runtime.local_docker!
       containers, volumes = containers_here, volumes_here
-      mine, @others = containers.partition { ours?(it) }
-      @volumes = proven(mine) & volumes
+      @mine, @others = containers.partition { ours?(it) }
+      @volumes = proven(@mine) & volumes
 
-      if mine.any? || (@others.empty? && @volumes.any?) then :ours
+      if @mine.any? || (@others.empty? && @volumes.any?) then :ours
       else
         @volumes = volumes
         if @others.any? then known? ? :other : :none
@@ -100,16 +109,29 @@ class Uninstall::MemoryServer
       left = still.select { ours?(it) }.map { Uninstall::Left.new(:container, name: it.name) }
       return left unless data
 
-      others = @shared || still.any? { !ours?(it) }
-      unless others
-        yield if block_given?
-        (volumes & volumes_here).each { @runtime.ask_docker("volume", "rm", it, timeout: 60) }
+      others = still.reject { ours?(it) }
+      if @shared || others.any?
+        left << unsure(volumes_here, others) if volumes_here.any?
+        return left
       end
-      left + stayed(volumes_here, proven: others ? [] : volumes)
+
+      yield if block_given?
+      (volumes & volumes_here).each { @runtime.ask_docker("volume", "rm", it, timeout: 60) }
+      here = volumes_here
+      left << Uninstall::Left.new(:volumes, names: (here & volumes).to_sentence) if here.intersect?(volumes)
+      left << unsure(here - volumes, []) if (here - volumes).any?
+      left
     end
 
-    def stayed(here, proven:)
-      { volumes: here & proven, volumes_unsure: here - proven }.select { |_, names| names.any? }.map { |key, names| Uninstall::Left.new(key, names: names.to_sentence) }
+    # Docker does not let a volume go while a container has it, so the container is named first.
+    def unsure(names, others)
+      names = names.to_sentence.presence || I18n.t("uninstalls.volumes_unnamed")
+      others.any? ? Uninstall::Left.new(:volumes_in_use, names:, containers: other_words(others)) : Uninstall::Left.new(:volumes_unsure, names:)
+    end
+
+    def said(container)
+      folder = container.folder.gsub(/[[:cntrl:]]/, "").sub(/\A#{Regexp.escape(@runtime.machine.home.to_s)}(?=\/)/, "~")
+      folder.empty? ? container.name : I18n.t("uninstalls.container_of", name: container.name, folder:)
     end
 
     # Docker was not reached, or stopped answering in the middle: all of it may be there.

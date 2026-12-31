@@ -1,22 +1,48 @@
-<%# What the owner sees once the uninstall started: the Brain stops in a moment, so this page is the last it serves. %>
-<% content_for :title, t(".title") %>
-<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+<%# What the owner sees once the uninstall started. When Brain itself goes, it is the last page it serves: nothing refreshes it (`last_page`,
+    in the layout), and a reload while Brain is still up shows it again (Uninstall.under_way). %>
+<% content_for :last_page, "true" %>
+<% content_for :title, @uninstall.stops? ? t(".title") : t(".title_part") %>
+<%= render "layouts/shell/page_header", title: content_for(:title), purpose: @uninstall.stops? ? t(".purpose") : t(".purpose_part") %>
 
 <section class="card card-border bg-base-100" data-uninstall-started>
   <div class="card-body gap-2">
     <p><%= t(".items", count: @uninstall.gone.size, items: @uninstall.gone.map { t("configurations.uninstalls.gate.items.#{it}") }.to_sentence) %></p>
-    <p><%= @uninstall.delete_data ? t(".data_deleted") : t(".data_kept", name: @uninstall.data_folder_name) %></p>
+    <p data-uninstall-data><%= @uninstall.delete_data ? t(".data_deleted") : t(".data_kept", name: @uninstall.data_folder_name) %><% if @uninstall.delete_data && @uninstall.backups_inside? %> <%= t(".backups_deleted") %><% end %></p>
     <% if @uninstall.memory_kept? %><p class="break-words" data-uninstall-memory-kept><%= t(".memory_kept", volumes: @uninstall.memory_volumes) %></p><% end %>
+    <% if (unticked = @uninstall.unticked).any? %>
+      <div class="flex flex-col gap-1" data-uninstall-unticked>
+        <p><%= t(".unticked", items: unticked.map { t("configurations.uninstalls.gate.items.#{it}") }.to_sentence) %></p>
+        <% if unticked.include?("memory") %>
+          <p class="break-words" data-unticked="memory">
+            <% if @uninstall.memory == :silent %>
+              <%= t(".memory_silent", volumes: @uninstall.memory_volumes) %>
+            <% elsif @uninstall.memory_container? %>
+              <%= t(".memory_stays", volumes: @uninstall.memory_volumes) %>
+            <% else %>
+              <%= t(".memory_kept", volumes: @uninstall.memory_volumes) %>
+            <% end %>
+          </p>
+        <% end %>
+        <% if unticked.include?("agents") && @uninstall.stops? %><p data-unticked="agents"><%= t(".agents_stay", names: @uninstall.agent_names.to_sentence) %></p><% end %>
+      </div>
+    <% end %>
+    <% if @uninstall.going.exclude?("command") && @uninstall.terminal %><p class="break-words" data-uninstall-terminal><%= t(".terminal_stays", path: @uninstall.terminal) %></p><% end %>
+    <% if @uninstall.changed.any? %>
+      <div data-uninstall-changed>
+        <p><%= t(".changed") %></p>
+        <ul class="list-disc pl-5"><% @uninstall.changed.each do |changed| %><li class="break-words"><%= changed %></li><% end %></ul>
+      </div>
+    <% end %>
     <% if @uninstall.left.any? %>
       <div role="alert" class="alert alert-warning alert-soft text-sm" data-uninstall-left>
         <div class="min-w-0">
           <p class="font-medium"><%= t(".left") %></p>
           <ul class="list-disc pl-5"><% @uninstall.left.each do |left| %><li class="break-words"><%= left %></li><% end %></ul>
-          <% if @uninstall.note %><p class="break-words" data-uninstall-note><%= t(".note", path: @uninstall.note) %></p><% end %>
         </div>
       </div>
     <% end %>
     <% if @uninstall.addresses_left.any? %><p role="alert" class="alert alert-warning alert-soft text-sm" data-uninstall-address><%= t(".address_left", titles: @uninstall.addresses_left.to_sentence) %></p><% end %>
+    <% if @uninstall.note %><p class="text-sm break-words" data-uninstall-note><%= t(".note", path: @uninstall.note) %></p><% end %>
     <%= render "configurations/uninstalls/staying", uninstall: @uninstall %>
     <%= render "configurations/uninstalls/always_staying", uninstall: @uninstall %>
   </div>

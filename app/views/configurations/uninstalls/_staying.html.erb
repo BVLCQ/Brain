@@ -6,7 +6,7 @@
       <% uninstall.staying.each do |item, why| %>
         <% name = t("configurations.uninstalls.gate.items.#{item}") %>
         <% if item == "memory" %>
-          <li class="break-words" data-staying="memory"><%= t("configurations.uninstalls.staying.memory.#{why}", item: name, volumes: uninstall.memory_volumes) %></li>
+          <li class="break-words" data-staying="memory"><%= t("configurations.uninstalls.staying.memory.#{why}", item: name, volumes: uninstall.memory_volumes, containers: uninstall.memory_others) %></li>
         <% else %>
           <li class="break-words" data-staying="<%= item %>"><%= t(item == "versions" ? "versions" : why, scope: "configurations.uninstalls.staying", item: name, folder: uninstall.versions_folder) %></li>
         <% end %>

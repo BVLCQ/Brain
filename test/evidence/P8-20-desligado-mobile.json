@@ -1,0 +1,48 @@
+{
+  "name": "P8-20-desligado-mobile",
+  "description": "With Docker off, Desinstalar says so before the press, and the last page names the server that may stay and what he left unticked.",
+  "seed": "In the checkout, after bin/rails demo:reset, serve the head with `BRAIN_PHONE_PORT=<a free port> ruby test/evidence/P8-20-server.rb 3210 desligado`: the tests' fake Docker and a scratch home inside the server, so no container, agent or program of this computer is reached. The press spends it: start it again before each capture.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/instancia/desinstalar"
+    },
+    {
+      "wait_for": "[data-uninstall-silent]"
+    },
+    {
+      "screenshot": "p8-20-desligado-mobile-pergunta"
+    },
+    {
+      "click": "#uninstall_item_icon"
+    },
+    {
+      "click": "#uninstall_item_agents"
+    },
+    {
+      "click": "[data-uninstall-gate] [data-command=uninstall]"
+    },
+    {
+      "wait_for": "[data-uninstall-left]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "Ficam, porque você não marcou: O ícone do app"
+    },
+    {
+      "expect_text": "pode continuar ligado"
+    },
+    {
+      "screenshot": "p8-20-desligado-mobile-fim"
+    }
+  ]
+}

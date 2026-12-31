@@ -27,12 +27,14 @@
             <%= check_box_tag "uninstall[items][]", item, uninstall.items.include?(item), class: "checkbox checkbox-sm", id: "uninstall_item_#{item}" %>
             <span class="whitespace-normal"><%= uninstall.staying[item] ? t(".stop") : t(".items.#{item}") %></span>
           </label>
-          <% if item.in?(%w[ memory agents ]) %>
+          <% if item == "command" && uninstall.terminal %>
+            <p class="pl-7 text-xs break-words text-muted" data-uninstall-about="command"><%= t(".command", path: uninstall.terminal) %></p>
+          <% elsif item.in?(%w[ memory agents ]) %>
             <div class="flex flex-col gap-1 pl-7 text-xs text-muted" data-uninstall-about="<%= item %>">
               <% if item == "memory" %>
-                <p><%= t(".memory.goes") %></p>
+                <p><%= uninstall.memory_container? ? t(".memory.goes") : t(".memory.gone") %></p>
                 <p class="break-words"><%= uninstall.memory_keeps_volumes? ? t(".memory.texts_kept", volumes: uninstall.memory_volumes) : t(".memory.texts", volumes: uninstall.memory_volumes) %></p>
-                <p><%= t(".memory.unticked") %></p>
+                <% if uninstall.memory_container? %><p><%= t(".memory.unticked") %></p><% end %>
                 <% if uninstall.memory == :silent %><p class="text-warning" data-uninstall-silent><%= t(".memory.silent") %></p><% end %>
               <% else %>
                 <p><%= t(".agents.goes", names: uninstall.agent_names.to_sentence) %></p>
@@ -50,6 +52,7 @@
             <%= form.check_box :delete_data, class: "checkbox checkbox-sm checkbox-error" %>
             <%= t(".delete_data") %>
           </label>
+          <% if uninstall.backups_inside? %><p class="text-xs text-error" data-uninstall-backups><%= t(".backups_inside") %></p><% end %>
           <% if kept %>
             <label class="label text-sm text-base-content whitespace-normal" data-uninstall-delete-brain2>
               <%= form.check_box :delete_brain2, class: "checkbox checkbox-sm checkbox-error" %>

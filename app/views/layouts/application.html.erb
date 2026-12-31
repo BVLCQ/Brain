@@ -57,8 +57,10 @@
       <%= render "layouts/shell/cheatsheet" unless at_the_phone? %>
 
       <%# The owner's stream: the socket opens on his session only (ApplicationCable::Connection). A page asks on it
-          what it missed (OwnerPagesChannel). %>
-      <%= turbo_stream_from Current.from_a_phone? ? Event::Broadcastable::PHONE_STREAM : Event::Broadcastable::STREAM, channel: OwnerPagesChannel, id: "owner_pages" %>
+          what it missed (OwnerPagesChannel). An uninstall's last page has none: a refresh would take it from him. %>
+      <% unless content_for?(:last_page) %>
+        <%= turbo_stream_from Current.from_a_phone? ? Event::Broadcastable::PHONE_STREAM : Event::Broadcastable::STREAM, channel: OwnerPagesChannel, id: "owner_pages" %>
+      <% end %>
     <% end %>
 
     <%# Shift's keycaps, drawn here over the page so no control moves (b-keycap). %>

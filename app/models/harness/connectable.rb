@@ -235,6 +235,16 @@ module Harness::Connectable
     token.present? && !(persisted? && access_tokens.exists?(token_digest: AccessToken.digest(token)))
   end
 
+  # How each part that Brain put in this agent's files stands, against what Brain writes, with its file: Desinstalar asks before and after,
+  # to name what went although it was not as Brain writes it.
+  def parts_here
+    hook = hook(url: registered_url)
+    {
+      server: [ state_of { server_state }, registration.path ],
+      **(hook ? { hook: [ state_of { hook.settings.state(hook) }, hook.settings.path ], script: [ state_of { hook.script.state }, hook.script.path ] } : {})
+    }
+  end
+
   # The folders where a skill of Brain's still is, changed by hand or not.
   def skill_folders
     Brain::ServerName::NAMES.select { skill(name: it).installed? }.map { File.join(agent.skills_root(home:, config_dir:), it) }
@@ -342,6 +352,18 @@ module Harness::Connectable
       nil
     rescue Harness::Refused => refused
       refused
+    end
+
+    def state_of
+      yield
+    rescue Harness::Refused
+      :unreadable
+    end
+
+    # Of the names Brain's server may have here: one that is his, or how the name it has now stands.
+    def server_state
+      states = registration.states(Brain::ServerName::NAMES.map { server(url: registered_url, name: it) })
+      (%i[ changed present ] & states).first || registration.state(server(url: registered_url))
     end
 
     # Whether Brain may have written in the agent's home: a flag, a token still live, or a job that stopped partway (each

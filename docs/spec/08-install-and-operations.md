@@ -875,16 +875,24 @@ text: what a picture or the video shows is not searched. The browser has no addr
     names it. The volumes stay, and are named, wherever another Brain may be on the computer (what keeps the versions) or has a
     container there. The page asks Docker as it opens, and says so when it does not answer. It waits for a job of the memory.
   - **His agents** (`Uninstall::Agents`): Desconectar's own code, for each agent, the skill the terminal wrote included. The files have one path
-    for every Brain of a computer, so an agent whose token file has a token that is not this Brain's is left whole, and named. What he changed
-    by hand stays, and is named. Agents alone are Configurações › Agentes' to disconnect. With the command goes the terminal's
-    authorization (`~/.config/brain/cli.json`), when its token is this Brain's.
+    for every Brain of a computer, so an agent whose token file has a token that is not this Brain's is left whole, and named. What Brain put
+    goes even where he changed it, since it would call a program that is gone: the page says so before the press, and the last page names each
+    thing that was not as Brain writes it. A skill he changed stays, and so does an entry he made his own; both are named. Agents alone are
+    Configurações › Agentes' to disconnect. The terminal's authorization (`~/.config/brain/cli.json`), when its token is this Brain's, goes with
+    the command and stays with it, and the page says which.
   - The local decider, a program that outlives Brain, is stopped with the service.
   - These run in the page's own request, before the ticket, since only Brain can prove what is its own, and only that page can say what
-    stayed: the agents first, the event, then the decider and the memory. A cut leaves Brain and his data in place, and a second press goes on
-    from what is there. Nothing that could not be removed stops the rest: the last page names it, with where it is and why, and so does
-    `o-que-ficou.txt`, written beside the installer's logs before anything of the data goes, with the volumes of a server he was not asked about when the data goes.
+    stayed: the agents first, the event, then the decider and the memory. Nothing goes before every check that could refuse has passed, the
+    uninstaller's own included (`Uninstaller#refusal`), and a ticket is proved writable. A cut leaves Brain and his data in place, and a second
+    press goes on from what is there. Nothing that could not be removed stops the rest: the last page names it, with where it is and why, and so
+    does `o-que-ficou.txt` (his alone, 0600), written beside the installer's logs before anything of the data goes, with what went changed, the
+    phones' address and the container and volumes of a server he was not asked about. One with nothing to say takes the old note away.
+  - **The last page stays.** It has no live stream, and while the uninstaller may still start (its ticket's time) a reload, a way back or a second
+    press shows it again and starts nothing. It says what he left unticked and what that means, and, when the service stays, that Brain goes on.
+  - The copies of the backup inside the data folder go with the data, and the page says so under that box only when there are any; those in a
+    folder of his stay, and are named.
   - What stays whatever is ticked is said before the press: mise and its Ruby, OrbStack or Docker with the downloaded image, LM Studio with
-    `bge-m3`, the installed window, the installer's logs, copies of the backup in a folder of his, and what he pasted himself in "Outro agente".
+    `bge-m3`, the window he installed, the installer's logs, and what he pasted himself in "Outro agente".
   - What another data folder's Brain has, or may be using, stays, and the page says what and why before the press (P8-04f): the
     service when its file names another folder (its box then stops this Brain alone); the icon and the command when `brain3`
     names another folder or cannot be read; and the versions in any of these cases, or when the app folder may serve a second

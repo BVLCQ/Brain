@@ -29,6 +29,38 @@ class Uninstall::AgentsTest < ActiveSupport::TestCase
     assert_equal 2, Event.where(action: "harness_disconnected").count
   end
 
+  test "names each thing that went although it was not as Brain writes it, and nothing that was" do
+    connect_agent
+    connect_agent("codex")
+    assert_empty agents.tap { |mine| acting_as(:owner) { mine.call } }.changed.map(&:to_s)
+
+    connect_agent
+    connect_agent("codex")
+    edit(".claude.json") { it["mcpServers"]["brain3"]["env"] = { "FORNO" => "2" } }
+    edit(".claude/settings.json") { it["hooks"].values.first.first["hooks"].first["timeout"] = 30 }
+    script = path(".config/brain/hooks/recall.sh")
+    script.write("#{script.read}# minha linha\n")
+    mine = agents
+
+    assert_empty acting_as(:owner) { mine.call }
+
+    assert_equal [ "Claude Code, em ~/.claude.json: o registro do Brain.", "Claude Code, em ~/.claude/settings.json: o que o agente roda a cada mensagem.",
+      "Claude Code, em ~/.config/brain/hooks/recall.sh: o programa que o agente roda a cada mensagem." ], mine.changed.map(&:to_s)
+    assert_not script.exist?
+  end
+
+  test "names an entry he made his own, which stays, and does not say that it went" do
+    connect_agent
+    edit(".claude.json") { it["mcpServers"]["brain3"] = { "command" => "/bin/forno" } }
+    mine = agents
+
+    left = acting_as(:owner) { mine.call }
+
+    assert_match(%r{\AClaude Code, em ~/\.claude\.json: o servidor com o nome deste Brain não é mais o que ele pôs}, left.sole.to_s)
+    assert_empty mine.changed
+    assert_equal "/bin/forno", JSON.parse(path(".claude.json").read).dig("mcpServers", "brain3", "command")
+  end
+
   test "leaves whole an agent that another Brain of this computer connected since" do
     connect_agent
     write(".config/brain/agents/claude-code.token", "token-do-outro-brain-da-padaria-demo\n") # secret-scan: allow
@@ -122,5 +154,6 @@ class Uninstall::AgentsTest < ActiveSupport::TestCase
     def leave(**) = acting_as(:owner) { agents(**).call }
     def path(relative) = Pathname(@harness_machine.root).join(relative)
     def files = @harness_machine.tree.reject { |_, held| held == :folder }.keys - [ ".local/bin/brain3" ]
+    def edit(relative) = JSON.parse(path(relative).read).then { |held| yield held; path(relative).write(JSON.pretty_generate(held)) }
     def write(relative, content) = path(relative).tap { it.dirname.mkpath && it.write(content) }
 end

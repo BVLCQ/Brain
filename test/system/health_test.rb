@@ -76,6 +76,14 @@ class HealthTest < ApplicationSystemTestCase
 
     assert_selector "[data-uninstall-started]"
     assert_selector "[data-uninstall-left] li", text: "Claude Code, em ~/.claude.json"
+    assert_no_selector "#owner_pages", visible: :all
+
+    page.refresh
+    assert_selector "[data-uninstall-started]"
+    visit settings_instance_path
+    page.go_back
+    assert_selector "[data-uninstall-started]"
+    assert_no_selector "[data-uninstall-gate]"
   ensure
     Uninstall.spawner, Uninstall.availability, Uninstall.systemd, Uninstall.launcher = defaults
     FileUtils.rm_rf(home) if home

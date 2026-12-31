@@ -46,7 +46,8 @@ class Uninstall::MemoryServerTest < ActiveSupport::TestCase
     assert_equal :other, server.standing
     left = server.call(data: true) { flunk "nothing is forgotten" }
 
-    assert_equal %i[ volumes_unsure ], left.map(&:key)
+    assert_equal %i[ volumes_in_use ], left.map(&:key)
+    assert_match(%r{contêiner brain3-hindsight, da pasta /outra/pasta\..*nome antigo da sua, apague primeiro o contêiner}, left.sole.to_s)
     assert_equal [ 1, FakeDocker::FIRST ], [ @docker.containers.size, @docker.volumes ]
     assert_empty @docker.did(/docker (stop|rm|network rm|volume rm)/)
   end
@@ -57,7 +58,7 @@ class Uninstall::MemoryServerTest < ActiveSupport::TestCase
     @docker.serve(@machine.data_dir)
 
     assert server.keeps_volumes?
-    assert_equal %i[ volumes_unsure ], server.call(data: true).map(&:key)
+    assert_equal %i[ volumes_in_use ], server.call(data: true).map(&:key)
     assert_equal %w[ outro ], @docker.containers.map(&:name)
     assert_empty @docker.did(/network rm/), "the other one's network"
     assert_equal FakeDocker::FIRST, @docker.volumes
@@ -72,6 +73,31 @@ class Uninstall::MemoryServerTest < ActiveSupport::TestCase
     assert_empty @docker.containers
     assert_equal FakeDocker::FIRST, @docker.volumes
     assert_match(/brain3-memory_brain3-hindsight-data.*outro Brain deste computador/, left.sole.to_s)
+  end
+
+  test "takes one that stopped, and sees no other project's nor another service's" do
+    remembered
+    @docker.serve(@machine.data_dir, name: "seu-projeto", project: "forno")
+    @docker.serve(@machine.data_dir, name: "banco", service: "banco")
+    assert_not server.container?
+    @docker.serve(@machine.data_dir, running: false)
+    assert server.container?
+
+    server.call(data: false)
+
+    assert_equal %w[ seu-projeto banco ], @docker.containers.map(&:name)
+  end
+
+  test "takes the volumes of the memory before a try, and of the try that did not hold, by the state file alone" do
+    before, tried = [ 28, 29 ].map { |day| Time.utc(2026, 12, day, 10, 15).strftime("%Y%m%d%H%M%S") }.map { |moment| [ moment, Memory::Runtime::Compose.volume_names("brain3-memory", moment) ] }
+    { former: before, tried: }.each do |kept, (moment, names)|
+      remembered(former: nil, tried: nil, kept => { volumes: moment })
+      @docker.volumes.replace(names)
+
+      assert_equal [ :ours, false ], [ server.standing, server.container? ], kept
+      assert_empty server.call(data: true), kept
+      assert_empty @docker.volumes, kept
+    end
   end
 
   test "leaves alone volumes of the project that nothing proves are its own, and says so" do

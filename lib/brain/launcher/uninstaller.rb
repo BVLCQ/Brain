@@ -38,6 +38,16 @@ module Brain
 
       ITEMS = %w[ service icon command versions ].freeze
 
+      REFUSALS = {
+        service_unreadable: "o arquivo do serviço de login não pode ser lido: instale o Brain de novo, que refaz esse arquivo, e tente outra vez",
+        nothing: "nada a remover",
+        service_needed: "remover as versões ou apagar os dados também remove o serviço",
+        folder_name: "o nome digitado não é o da pasta de dados",
+        folder_his: "a pasta de dados não é uma que o Brain apague",
+        folder_not_brains: "a pasta de dados não tem o master.key e as credenciais do Brain: não é uma que ele apague",
+        versions_not_brains: "a pasta das versões não é uma que o Brain apague"
+      }.freeze
+
       # Seconds given to a start already on its way: Brain answers by then, since its page asked for this.
       START_WAIT = 5
 
@@ -56,6 +66,18 @@ module Brain
         File.rename(draft, path)
       end
 
+      # Whether a ticket can be written now: a full disk or a closed folder is found out before anything goes.
+      def self.takes_tickets?(instance)
+        path = ticket_path(instance)
+        path.dirname.mkpath
+        draft = path.sub_ext(".#{SecureRandom.hex(4)}.partial")
+        File.open(draft, File::WRONLY | File::CREAT | File::EXCL, 0o600) { it.write("{}") }
+        draft.delete
+        true
+      rescue SystemCallError
+        false
+      end
+
       # Whether `typed` names the data folder: its own name, exactly, with no more than spaces around it.
       def self.confirms?(typed, data_dir)
         name = Pathname(data_dir).basename.to_s
@@ -68,22 +90,6 @@ module Brain
       def self.staying(instance)
         service, command = [ instance.login_service, instance.command_owner ].map { it if %i[ other unreadable ].include?(it) }
         { "service" => service, "icon" => command, "command" => command, "versions" => service || command || (:other if instance.app_shared?) }.compact
-      end
-
-      # Whether the data folder is one Brain deletes: it has a Brain's data, and is no folder of his own.
-      def self.deletes?(instance) = deletable?(instance.data_dir, instance) && brain_data?(instance.data_dir)
-
-      # Never the root, the home folder, a folder above it, or one right under the root.
-      def self.deletable?(dir, instance)
-        dir = Pathname(dir).expand_path
-        home = instance.home.expand_path
-        !dir.root? && dir != home && !home.to_s.start_with?("#{dir}/") && dir.each_filename.count >= 2
-      end
-
-      # A data folder holds the instance's own key and credentials (ADR-0004, Brain::InstanceCredentials): a BRAIN_DATA_DIR
-      # that names some other folder, ~/Documents for one, has neither, and is never removed.
-      def self.brain_data?(dir)
-        %w[ master.key credentials.yml.enc ].all? { Pathname(dir).join(it).file? }
       end
 
       def self.blocked?(instance) = instance.login_service == :unreadable
@@ -134,13 +140,19 @@ module Brain
       end
 
       def check!(items, delete_data, confirmation)
-        raise Error, "o arquivo do serviço de login não pode ser lido: instale o Brain de novo, que refaz esse arquivo, e tente outra vez" if self.class.blocked?(@instance) || service.untold?
-        raise Error, "nada a remover" if items.empty? && !delete_data
-        raise Error, "remover as versões ou apagar os dados também remove o serviço" if (items.include?("versions") || delete_data) && !items.include?("service")
-        raise Error, "o nome digitado não é o da pasta de dados" if delete_data && !self.class.confirms?(confirmation, @instance.data_dir)
-        raise Error, "a pasta de dados não é uma que o Brain apague" if delete_data && !self.class.deletable?(@instance.data_dir, @instance)
-        raise Error, "a pasta de dados não tem o master.key e as credenciais do Brain: não é uma que ele apague" if delete_data && !self.class.brain_data?(@instance.data_dir)
-        raise Error, "a pasta das versões não é uma que o Brain apague" if items.include?("versions") && !self.class.deletable?(@instance.app_dir, @instance)
+        refusal(items, delete_data, confirmation)&.then { raise Error, REFUSALS.fetch(it) }
+      end
+
+      # Why this would not run, by its key, or nil: Instância's page asks the same before it takes anything away itself.
+      def refusal(items, delete_data, confirmation)
+        if self.class.blocked?(@instance) || service.untold? then :service_unreadable
+        elsif items.empty? && !delete_data then :nothing
+        elsif (items.include?("versions") || delete_data) && !items.include?("service") then :service_needed
+        elsif delete_data && !self.class.confirms?(confirmation, @instance.data_dir) then :folder_name
+        elsif delete_data && !deletable?(@instance.data_dir) then :folder_his
+        elsif delete_data && !brain_data?(@instance.data_dir) then :folder_not_brains
+        elsif items.include?("versions") && !deletable?(@instance.app_dir) then :versions_not_brains
+        end
       end
 
       private
@@ -200,6 +212,19 @@ module Brain
 
           FileUtils.rm_rf(app)
           true
+        end
+
+        # A data folder holds the instance's own key and credentials (ADR-0004, Brain::InstanceCredentials): a BRAIN_DATA_DIR
+        # that names some other folder, ~/Documents for one, has neither, and is never removed.
+        def brain_data?(dir)
+          %w[ master.key credentials.yml.enc ].all? { Pathname(dir).join(it).file? }
+        end
+
+        # Never the root, the home folder, a folder above it, or one right under the root.
+        def deletable?(dir)
+          dir = Pathname(dir).expand_path
+          home = @instance.home.expand_path
+          !dir.root? && dir != home && !home.to_s.start_with?("#{dir}/") && dir.each_filename.count >= 2
         end
     end
   end

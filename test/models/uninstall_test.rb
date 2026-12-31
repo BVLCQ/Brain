@@ -189,9 +189,117 @@ class UninstallTest < ActiveSupport::TestCase
     kept, deleted = [ false, true ].map { |delete_data| Uninstall.new(**asked, delete_data:).tap { |uninstall| assert acting_as(:owner) { uninstall.save } } }
 
     assert_equal [ [], nil ], [ kept.left, kept.note ]
-    assert_equal %i[ volumes_unsure ], deleted.left.map(&:key)
-    assert_includes File.read(deleted.note), FakeDocker::FIRST.first
+    assert_equal %i[ volumes_in_use ], deleted.left.map(&:key)
+    [ FakeDocker::FIRST.first, "brain3-hindsight, da pasta /outra/pasta" ].each { assert_includes File.read(deleted.note), it }
     assert_equal [ 1, FakeDocker::FIRST ], [ @docker.containers.size, @docker.volumes ]
+  end
+
+  test "keeps the texts and the agents that may be another Brain's, by what the uninstaller found on this computer" do
+    command = Uninstall.launcher.call.command_path
+    command.dirname.mkpath
+    command.write(LoginService.command(@home.join("outra")))
+    serve
+    Brain::Cli::SkillInstall.new(agent: "cursor", home: @harness_machine.root).call
+    uninstall = Uninstall.new(items: %w[ service memory agents ], delete_data: true, confirmation: @data_dir.basename.to_s)
+    assert_equal :other, uninstall.staying["command"]
+    assert uninstall.memory_keeps_volumes?
+
+    assert acting_as(:owner) { uninstall.save }
+
+    assert_equal [ [], FakeDocker::FIRST ], [ @docker.containers, @docker.volumes ]
+    assert_equal %i[ agent_of_another volumes_unsure ], uninstall.left.map(&:key)
+    assert_path_exists File.join(@harness_machine.root, ".cursor/skills/brain3/SKILL.md")
+  end
+
+  test "takes nothing away when the uninstaller would refuse, whatever for" do
+    serve
+    connect_agent
+    data_dir, home, app = @data_dir, @home, nil
+    env = -> { { "BRAIN_DATA_DIR" => data_dir.to_s, "BRAIN_APP_DIR" => app }.compact }
+    Uninstall.launcher = -> { Brain::Launcher::Instance.new(env: env.call, home:) }
+    asked = { items: Uninstall::ITEMS, delete_data: true, confirmation: @data_dir.basename.to_s }
+    refused = ->(why) do
+      uninstall = Uninstall.new(**asked)
+      assert_not acting_as(:owner) { uninstall.save }, why
+      assert_match(why, uninstall.errors.full_messages.sole)
+      assert_equal [ 1, true, [], false ], [ @docker.containers.size, harnesses(:claude_code).reload.connected?, @spawned, ticket? ], why
+    end
+
+    app = home.to_s
+    refused.(/A pasta das versões deste Brain também é uma pasta sua/)
+    app = nil
+
+    @data_dir.join("service.env").write("PORT=8790\n")
+    asked_of = []
+    Uninstall.runner = -> { FakeLauncherRunner.new { |argv, *| asked_of << argv.first; true } }
+    refused.(/não consegue ler o arquivo do serviço de login/)
+    assert_equal %w[ launchctl systemctl ].intersection(asked_of), asked_of.uniq
+    Uninstall.runner = -> { FakeLauncherRunner.new }
+
+    full = -> { just_before(File, :open) { |path, *| full.call; raise Errno::ENOSPC if path.to_s.include?("uninstall-ticket") } }
+    full.call
+    refused.(/não consegue gravar na pasta de dados agora.*Nada saiu/)
+  end
+
+  test "stops the local decider with the service, forgets the terminal with the command, and leaves each with its own" do
+    token = acting_as(:owner) { AccessToken.issue(scopes: %w[ read ], name: "Terminal da padaria") }.token
+    terminal = Pathname(@harness_machine.root).join(".config/brain/cli.json").tap { it.dirname.mkpath && it.write({ token: }.to_json) }
+    decider = Memory::Runtime.new.decider
+    @machine.decider_installed!
+    @machine.processes = [ Memory::Runtime::Machine::ProcessEntry.new(pid: 41, command: "python #{Memory::Runtime::Mlx::LAUNCHER_MARK} #{decider.model_dir} 8870") ]
+    File.open(decider.server_lock, File::RDWR | File::CREAT) do |held|
+      held.flock(File::LOCK_EX)
+      @machine.open_pids_by_path = { decider.server_lock.to_s => [ 41 ] }
+      @machine.on_stop = ->(_) { held.flock(File::LOCK_UN) }
+
+      kept = Uninstall.new(items: %w[ icon ])
+      assert acting_as(:owner) { kept.save }
+      assert_equal [ true, "~/.config/brain/cli.json", false ], [ @machine.stopped_pids.empty?, kept.terminal, kept.stops? ]
+
+      gone = Uninstall.new(items: %w[ service command ])
+      assert acting_as(:owner) { gone.save }
+      assert_equal [ [ 41 ], nil, false ], [ @machine.stopped_pids, gone.terminal, terminal.exist? ]
+    end
+  end
+
+  test "writes over the note of an uninstall before, for him alone, the phones' address in it, and takes it away with nothing to say" do
+    note = Uninstall.launcher.call.logs_dir.tap(&:mkpath).join(Uninstall::NOTE)
+    note.write("velha")
+    note.chmod(0o644)
+    @data_dir.join("phone-way.json").write({ extension: "tailscale", address: "https://padaria-demo.rede.example:8840", door: 8840 }.to_json)
+    assert acting_as(:owner) { Uninstall.new(items: %w[ service ]).save }
+    assert_equal 0o600, note.stat.mode & 0o777
+    assert_match(/\AO que ficou.*o endereço por onde eles vinham.*#{Extension::Natives.title_of("tailscale")}/m, note.read)
+
+    @data_dir.glob("phone-way*").each(&:delete)
+    connect_agent
+    script = Pathname(@harness_machine.root).join(".config/brain/hooks/recall.sh")
+    script.write("#{script.read}# minha linha\n")
+    assert acting_as(:owner) { Uninstall.new(items: %w[ service agents ]).save }
+    assert_match(/\AO que saiu dos seus agentes.*recall\.sh/m, note.read)
+
+    assert acting_as(:owner) { Uninstall.new(items: %w[ service ]).save }
+    assert_empty note.dirname.children
+  end
+
+  test "speaks of the copies of the backup there are, by where they are" do
+    said = -> { Uninstall.new.then { [ it.backups_inside?, (it.always_staying & %i[ backups backups_unread ]).first ] } }
+    default, his = Backup::Folder.default.path, @home.realpath.join("copias").tap(&:mkpath)
+    choose = ->(folder) { Preference.current.update!(export_defaults: { "backup" => Backup::Settings::DEFAULTS.merge("folder" => folder&.to_s) }) }
+
+    assert_equal [ false, nil ], said.call, "no copy at all"
+    default.join("brain-backup-2026-12-13-030000").mkpath
+    assert_equal [ true, nil ], said.call
+    choose.(his)
+    assert_equal [ true, nil ], said.call, "his is empty, and an old one is in the default one"
+    his.join("brain-backup-2026-12-14-030000").mkpath
+    assert_equal [ true, :backups ], said.call
+    default.rmtree
+    assert_equal [ false, :backups ], said.call
+    his.rmtree
+    assert_equal [ false, :backups_unread ], said.call, "a disk that is not plugged in"
+    choose.(@data_dir.realpath.join("minhas").tap { it.join("brain-backup-2026-12-14-030000").mkpath })
+    assert_equal [ true, nil ], said.call, "his, inside the data"
   end
 
   # A cut anywhere before the ticket leaves a Brain with his data, where he asks again; never his data gone and the texts forgotten.

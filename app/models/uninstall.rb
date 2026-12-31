@@ -39,6 +39,12 @@ class Uninstall
   # Whether a systemd user manager answers here (Linux and WSL2 with systemd). The demo does not ask: it starts nothing there.
   class_attribute :systemd, default: -> { !Demo.inside? && system("systemctl", "--user", "show-environment", out: File::NULL, err: File::NULL, close_others: true) }
 
+  # What asks launchd or systemd whose the service is, for the uninstaller's own refusals.
+  class_attribute :runner, default: -> { Brain::Launcher::Runner.new }
+
+  # The uninstall this process started. It goes with the process, as Brain does.
+  class_attribute :started
+
   # A Brain script/install put on this machine; a checkout or the preview has nothing to uninstall.
   class_attribute :availability, default: -> {
     Health::Checks.machine.installed? && launcher.call.current_dir.join("lib/brain/launcher/uninstaller.rb").file?
@@ -52,8 +58,9 @@ class Uninstall
 
   validate :service_readable, :nothing_switching
   validate :something_chosen, :service_goes_with_versions_and_data, :memory_goes_with_brain, :folder_named, :brain2_not_kept_there, unless: :blocked?
+  validate :uninstaller_agrees, if: -> { errors.empty? }
 
-  attr_reader :left, :note
+  attr_reader :left, :note, :started_at
 
   class << self
     # Its event's declaration, as Eventable's act_of answers for a model, so Event#undo refuses it with the reason.
@@ -64,6 +71,10 @@ class Uninstall
     def available?
       availability.call
     end
+
+    # The uninstall at work, whose last page a reload shows again: nothing is asked while its uninstaller may still start. One that Brain
+    # outlived did not end, or was not to stop it, and he may ask again.
+    def under_way = started&.then { it if it.started_at > Brain::Launcher::Uninstaller::TICKET_TTL.seconds.ago }
   end
 
   def items=(value)
@@ -94,25 +105,47 @@ class Uninstall
 
   def memory_volumes = memory_server.volume_words
   def memory_keeps_volumes? = memory_server.keeps_volumes?
+  def memory_container? = memory_server.container?
+  def memory_others = memory_server.other_words
 
-  # What the last page says that leaves: not the memory server where it stayed, nor the agents where each of them did.
+  # Whether Brain itself stops: with only the icon ticked, say, it goes on.
+  def stops? = items.include?("service")
+
+  # What he was asked about and left unticked.
+  def unticked = offered - staying.keys - items
+
+  # What the last page says that leaves: not the memory server where it stayed, or where only its volumes were and he keeps them, nor the
+  # agents where each of them did.
   def gone
-    going - [ ("memory" if left.any? { it.key.in?(%i[ server server_busy container ]) }),
+    going - [ ("memory" if server_left? || !(memory_container? || delete_data)),
       ("agents" if (agent_names - left.reject { it.key == :skill_changed }.map { it.values[:agent] }).empty?) ]
   end
 
-  # The container went, and its texts stay in Docker because he keeps his data.
-  def memory_kept? = gone.include?("memory") && !delete_data
+  # Its texts stay in Docker, with no container, because he keeps his data.
+  def memory_kept? = going.include?("memory") && !delete_data && !server_left?
+
+  # What went out of his agents' files although it was not as Brain writes it.
+  def changed = agents.changed
+
+  # Where the terminal's authorization is, when it is this Brain's: it goes with the command, and stays with it.
+  def terminal = (agents.terminal_path if agents.terminal?)
   def agent_names = agents.names
   def agents_by_hand? = agents.by_hand?
 
   # What stays whatever is ticked, by the page's words: other programs may use it, or it is not Brain's to take.
   def always_staying
-    [ :tools, (:memory_tools unless memory == :none), :window, :logs, (:backups if Backup::Settings.current.folder) ].compact
+    [ :tools, (:memory_tools unless memory == :none), :window, (:logs if instance.logs_dir.directory?), backups_outside ].compact
   end
 
   def logs_folder = instance.logs_dir.to_s
-  def backups_folder = Backup::Settings.current.folder
+  def backups_folder = Backup::Folder.current.to_s
+
+  # Whether there are copies of the backup that go with the data: in the default folder, whatever folder he has now, or in his, inside the data.
+  def backups_inside?
+    return @backups_inside if defined?(@backups_inside)
+
+    @backups_inside = [ Backup::Folder.default, Backup::Folder.current ].any? { in_data?(it) && Backup::Shelf.new(it).copies.any? }
+  end
 
   def versions_folder
     instance.app_dir.to_s
@@ -132,6 +165,7 @@ class Uninstall
     raise Brain::Error::Validation.new(I18n.t("uninstalls.unavailable"), field: "base") unless self.class.available?
 
     going = self.going
+    backups_inside?
     @left = []
 
     # The address his phones come by goes while Brain is still here to take it back: it stops with the service's box, whoever the service is.
@@ -145,10 +179,12 @@ class Uninstall
     @left += memory_server.stop_decider if items.include?("service")
     @left += memory_server.call(data: delete_data) { Memory::Document.take_over([]) } if going.include?("memory")
     # With the data folder gone, only the note says that a server he was not asked about may have his texts.
-    @left << Left.new(:volumes_unsure, names: memory_volumes) if delete_data && staying.key?("memory")
+    @left << memory_server.unasked if delete_data && staying.key?("memory")
     write_note
     Brain::Launcher::Uninstaller.write_ticket(instance, items: items & offered & DETACHED, confirmation: (confirmation if delete_data))
     spawner.call(command, env: ENV.to_h.slice(*ENVIRONMENT))
+    @started_at = Time.current
+    self.class.started = self
     true
   end
 
@@ -165,16 +201,44 @@ class Uninstall
     def agents = @agents ||= Agents.new(shared: shared?)
     def memory_server = @memory_server ||= MemoryServer.new(shared: shared?)
 
-    # What stayed, kept where the uninstall does not reach. Without it the last page still says so.
-    def write_note
-      return if left.empty?
+    def server_left? = left.any? { it.key.in?(%i[ server server_busy container ]) }
 
+    # Copies in a folder of his stay. One that does not answer now, a disk that is not plugged in, may have some.
+    def backups_outside
+      folder = Backup::Folder.current
+      if in_data?(folder) then nil
+      elsif !folder.path.directory? then :backups_unread
+      elsif Backup::Shelf.new(folder).copies.any? then :backups
+      end
+    end
+
+    def in_data?(folder)
+      folder.default? || "#{folder}/".start_with?("#{instance.data_dir.exist? ? instance.data_dir.realpath : instance.data_dir}/")
+    end
+
+    # What stayed, and what went that he may have changed, kept where the uninstall does not reach, for him alone. Without it the last page still
+    # says so. With nothing to say, the note of an uninstall before goes.
+    def write_note
       path = instance.logs_dir.join(NOTE)
+      lines = note_lines
+      return (path.delete if path.file? || path.symlink?) if lines.empty?
+
       path.dirname.mkpath
-      File.write(path, [ I18n.t("uninstalls.note", at: I18n.l(Current.today, format: "%d/%m/%Y")), *left.map { "- #{it}" } ].join("\n") << "\n", perm: 0o600)
+      draft = path.sub_ext(".#{SecureRandom.hex(4)}.partial")
+      File.open(draft, File::WRONLY | File::CREAT | File::EXCL, 0o600) { it.write(lines.join("\n"), "\n") }
+      File.rename(draft, path)
       @note = path.to_s
     rescue SystemCallError => error
       Rails.error.report(error, handled: true)
+    ensure
+      FileUtils.rm_f(draft) if draft
+    end
+
+    def note_lines
+      stayed = left.map(&:to_s)
+      stayed << I18n.t("configurations.uninstalls.create.address_left", titles: addresses_left.to_sentence) if addresses_left.any?
+      at = I18n.l(Current.today, format: "%d/%m/%Y")
+      [ (I18n.t("uninstalls.note", at:) if stayed.any?), *stayed.map { "- #{it}" }, (I18n.t("uninstalls.note_changed", at:) if changed.any?), *changed.map { "- #{it}" } ].compact
     end
 
     def refuse_unless_owner
@@ -228,12 +292,17 @@ class Uninstall
       errors.add(:base, I18n.t("uninstalls.errors.brain2_kept")) if delete_data && !delete_brain2 && Brain2::Aside.current&.keeps?
     end
 
-    # The uninstaller judges the folder again; here it is asked before the memory goes for a removal that would refuse.
     def folder_named
       if delete_data && !Brain::Launcher::Uninstaller.confirms?(confirmation, instance.data_dir)
         errors.add(:base, I18n.t("uninstalls.errors.folder_name", name: data_folder_name))
-      elsif delete_data && !Brain::Launcher::Uninstaller.deletes?(instance)
-        errors.add(:base, I18n.t("uninstalls.errors.folder_not_brains"))
       end
+    end
+
+    # The uninstaller judges it all again once the page answered. What it would refuse is asked of it here, before the agents and the memory go for a
+    # removal that would not run.
+    def uninstaller_agrees
+      why = Brain::Launcher::Uninstaller.new(instance, runner: runner.call).refusal(items & offered & DETACHED, delete_data, (confirmation if delete_data))
+      why ||= :folder_closed unless Brain::Launcher::Uninstaller.takes_tickets?(instance)
+      errors.add(:base, I18n.t(why == :folder_his ? :folder_not_brains : why, scope: "uninstalls.errors", name: data_folder_name)) if why
     end
 end

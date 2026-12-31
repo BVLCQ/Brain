@@ -39,6 +39,7 @@ require_relative "support/mcp_calls"
 require_relative "support/undo_voice"
 require_relative "support/ask_panel"
 require_relative "support/fake_runtime_machine"
+require_relative "support/fake_launcher_runner"
 require_relative "support/fake_harness_machine"
 require_relative "support/setup_memory"
 require_relative "support/native_fixtures"
@@ -149,6 +150,7 @@ module HealthMachine
       Brain2::Import::Comparison.pythons = []
       scratch = @health_machine.data_dir
       Uninstall.launcher = -> { Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => scratch.to_s }, home: scratch) }
+      Uninstall.runner = -> { FakeLauncherRunner.new }
       # Native local extensions (spec/11 §8) live in the same scratch folder, and a restart Brain asks for is counted.
       Brain::NativeExtensions.data_dir = scratch
       @restarts = 0
@@ -162,6 +164,7 @@ module HealthMachine
       Health::Checks.machine = Health::Machine.new
       Memory::Runtime.machine = RefusingRuntimeMachine.new
       Uninstall.launcher = -> { Brain::Launcher::Instance.new }
+      Uninstall.started = nil
       Brain::NativeExtensions.data_dir = Brain::NativeExtensions.restarter = Brain::NativeExtensions.leaving = nil
     end
   end
