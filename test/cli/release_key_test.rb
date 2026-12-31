@@ -7,11 +7,14 @@ class ReleaseKeyTest < ActiveSupport::TestCase
   PUBLIC_FILE = "config/release_signing_key.pem"
   FAKES = {
     "gh" => <<~'RUBY',
+      where = ARGV.first == "api" ? ARGV.last.start_with?("repos/BVLCQ/Brain/") && %w[--hostname github.com] : %w[--repo github.com/BVLCQ/Brain]
+      abort "another repository" unless where && ARGV.each_cons(2).include?(where)
       case ARGV.first(2)
       when %w[secret list]
         abort "not logged in" if broken?("gh-list")
         puts JSON.generate(File.exist?(at("secret")) ? [ { name: "RELEASE_SIGNING_KEY" } ] : [ { name: "BRAIN_PRIVATE_TERMS" } ])
-      when %w[release list] then puts(File.exist?(at("released")) ? '[{"tagName":"v3.0.0"}]' : "[]")
+      when %w[release list] then puts(File.exist?(at("releases")) ? File.read(at("releases")) : "[]")
+      when %w[api --hostname] then puts(File.exist?(at("tags")) ? File.read(at("tags")) : "[]")
       when %w[secret set]
         given = STDIN.read
         abort "refused #{given}" if broken?("gh-set")
@@ -26,12 +29,15 @@ class ReleaseKeyTest < ActiveSupport::TestCase
       exit 36 if broken?("security-locked")
       case arguments.first
       when "add-generic-password"
+        (File.write(at("asking"), ""); sleep) if broken?("security-add-waits")
         exit 45 if File.exist?(item) || broken?("security-add")
         abort "any program could read it" unless arguments.each_cons(2).include?([ "-T", "" ])
         File.write(item, arguments.last)
       when "find-generic-password"
         exit 44 unless File.exist?(item)
         exit 128 if arguments.last == "-w" && broken?("security-read")
+        (File.write(at("asking"), ""); sleep) if arguments.last == "-w" && broken?("security-waits")
+        item = at("other") if arguments.last == "-w" && broken?("security-other")
         puts arguments.last == "-w" ? File.read(item) : "keychain: login"
       when "delete-generic-password" then File.delete(item)
       end
@@ -63,7 +69,8 @@ class ReleaseKeyTest < ActiveSupport::TestCase
     key = OpenSSL::PKey.read(state("secret"))
     assert_equal [ "ED25519", key.private_to_pem ], [ key.oid, state("keychain").unpack1("m0") ]
     assert_equal key.public_to_pem, public_half
-    assert_match(/1 de 3.*Chaves.*2 de 3.*GitHub.*3 de 3.*#{PUBLIC_FILE}.*Não apague o item das Chaves/m, said)
+    assert_match(/1 de 3.*Chaves.*2 de 3.*GitHub.*3 de 3.*#{PUBLIC_FILE}.*Não apague o item das Chaves.*se o de lá também se perder/m, said)
+    assert_includes said, "qualquer programa deste Mac poderia ler a chave"
     assert_operator said.index("vai pedir a senha"), :<, said.index("1 de 3")
   end
 
@@ -101,6 +108,8 @@ class ReleaseKeyTest < ActiveSupport::TestCase
       assert_includes release_key(fails: true), "Não mexi em nada"
       repair part
     end
+    @state.join("releases").write("<html>")
+    assert_includes release_key(fails: true), "conta dona dele"
     @root.join("bin/gh").delete
 
     assert_includes release_key(fails: true), "Não achei o programa gh"
@@ -119,6 +128,41 @@ class ReleaseKeyTest < ActiveSupport::TestCase
     assert_not @root.join(PUBLIC_FILE).exist?
   end
 
+  test "sends GitHub nothing when what the Keychain gives back is another key" do
+    @state.join("other").write([ OpenSSL::PKey.generate_key("ED25519").private_to_pem ].pack("m0"))
+    break_down "security-other"
+
+    assert_includes release_key(fails: true), "não é a chave que criei"
+    assert_not @state.join("secret").exist?
+    assert_not @root.join(PUBLIC_FILE).exist?
+  end
+
+  test "says in one quiet line what Ctrl-C left, and names continuar only when there is a copy" do
+    { "security-add-waits" => "Não há cópia da chave", "security-waits" => "Há uma cópia da chave.*release-key continuar" }.each do |part, words|
+      break_down part
+      said = interrupted_release_key
+      assert_equal [ "✗ Você parou no meio." ], said.scan(/^✗ Você parou no meio\./)
+      assert_match(/#{words}/, said.lines.last)
+      assert_no_match(/Interrupt|IOError|\.rb:\d/, said)
+      repair part
+      assert_not @state.join("secret").exist?
+    end
+
+    release_key("continuar")
+    assert_equal state("keychain").unpack1("m0"), state("secret")
+  end
+
+  test "says which Ruby it needs before anything else, whatever was asked" do
+    old = @root.join("old_ruby.rb")
+    old.write('require "openssl"; class << OpenSSL::PKey; undef_method :generate_key; end')
+    @state.join("keychain").write([ OpenSSL::PKey.generate_key("ED25519").private_to_pem ].pack("m0"))
+
+    [ [], %w[continuar], %w[trocar] ].each do |words|
+      assert_match(/\A✗ Este é o Ruby \d.*mise exec -- script\/release-key\Z/, release_key(*words, fails: true, ruby: [ "-r", old.to_s ]))
+    end
+    assert_not @state.join("arguments").exist?
+  end
+
   test "continues from the copy, with the same key, wherever it stopped" do
     break_down "gh-set"
     release_key(fails: true)
@@ -128,7 +172,7 @@ class ReleaseKeyTest < ActiveSupport::TestCase
 
     release_key("continuar")
     @state.join("secret").delete
-    @state.join("released").write("")
+    release "v3.0.0"
     release_key("continuar")
 
     assert_equal copy, state("keychain")
@@ -145,9 +189,9 @@ class ReleaseKeyTest < ActiveSupport::TestCase
     @state.join("keychain").delete
     release_key
     @root.join(PUBLIC_FILE).write(another = OpenSSL::PKey.generate_key("ED25519").public_to_pem)
-    @state.join("released").write("")
+    release "v3.0.0"
 
-    assert_includes release_key("continuar", fails: true), "chame o agente"
+    assert_includes release_key("continuar", fails: true), "Os Brains instalados"
     assert_equal another, public_half
   end
 
@@ -155,15 +199,33 @@ class ReleaseKeyTest < ActiveSupport::TestCase
     release_key
     old = [ state("keychain"), state("secret"), public_half ]
     assert_includes release_key("outra", fails: true), "Não conheço"
-    @state.join("released").write("")
+    release "v3.0.0"
     assert_includes release_key("trocar", fails: true), "Os Brains instalados"
     assert_equal old, [ state("keychain"), state("secret"), public_half ]
-    @state.join("released").delete
+    @state.join("releases").delete
 
     release_key("trocar")
 
     assert_not_includes old, state("secret")
     assert_equal [ state("secret"), OpenSSL::PKey.read(state("secret")).public_to_pem ], [ state("keychain").unpack1("m0"), public_half ]
+  end
+
+  # An old folder, a Mac with no copy and a lost secret look like a project with no key at all.
+  test "makes no key beside a release, nor while a draft or a tag that never went out could still go" do
+    release "v3.0.0"
+    assert_includes release_key(fails: true), "Já há versão pública do Brain (v3.0.0)"
+    release "v3.0.0", draft: true
+    draft = release_key(fails: true)
+    @state.join("releases").delete
+    @state.join("tags").write(JSON.generate([ { ref: "refs/tags/v3.0.0" } ]))
+    tag = release_key(fails: true)
+
+    [ draft, tag, release_key("trocar", fails: true) ].each { assert_match(/não foi publicada: v3\.0\.0\..*Peça ao agente: «.*apague o rascunho e a marca.*Depois rode de novo/, it) }
+    assert_no_key_anywhere
+
+    @state.join("tags").delete
+    release_key
+    assert @state.join("secret").exist?, "with the leftovers gone he is not stuck"
   end
 
   # The day it exists, the file is public by definition, so the wrong half in it is the worst thing that can be merged.
@@ -178,11 +240,28 @@ class ReleaseKeyTest < ActiveSupport::TestCase
 
   private
     # What he saw, both streams.
-    def release_key(*words, fails: false)
-      said, status = Open3.capture2e({ "PATH" => @root.join("bin").to_s, "LANG" => "C.UTF-8" }, RbConfig.ruby, @root.join("script/release-key").to_s, *words, unsetenv_others: true)
+    def release_key(*words, fails: false, ruby: [])
+      said, status = Open3.capture2e(environment, RbConfig.ruby, *ruby, @root.join("script/release-key").to_s, *words, unsetenv_others: true)
       assert_equal !fails, status.success?, said
       said.force_encoding("UTF-8")
     end
+
+    # Ctrl-C reaches every program of the terminal's group, once the Mac's stand-in says that it is waiting for him.
+    def interrupted_release_key
+      Open3.popen2e(environment, RbConfig.ruby, @root.join("script/release-key").to_s, unsetenv_others: true, pgroup: true) do |input, output, waiter|
+        input.close
+        Timeout.timeout(30) { sleep 0.05 until @state.join("asking").exist? }
+        Process.kill("INT", -waiter.pid)
+        said = output.read.force_encoding("UTF-8")
+        assert_not waiter.value.success?
+        said
+      end
+    ensure
+      @state.join("asking").delete if @state.join("asking").exist?
+    end
+
+    def environment = { "PATH" => @root.join("bin").to_s, "LANG" => "C.UTF-8" }
+    def release(tag, draft: false) = @state.join("releases").write(JSON.generate([ { tagName: tag, isDraft: draft } ]))
 
     def state(name) = @state.join(name).read
     def public_half = @root.join(PUBLIC_FILE).read

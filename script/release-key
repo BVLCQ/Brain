@@ -5,7 +5,7 @@
 #
 #   mise exec -- script/release-key             make the pair, where there is none
 #   mise exec -- script/release-key continuar   finish, from the Keychain's copy, what stopped half-way or lost its secret
-#   mise exec -- script/release-key trocar      make another in its place, only before the first public release
+#   mise exec -- script/release-key trocar      make another in its place, only before the first release
 #
 # The private half is made in memory and goes only through a pipe: never on a command line, which every program of the machine
 # can read, never to a file and never to the screen. The order is what makes each stop safe. The Keychain is first, and is read
@@ -21,7 +21,8 @@ require "openssl"
 module ReleaseKey
   class Stop < StandardError; end
 
-  REPO = "github.com/BVLCQ/Brain"
+  PROJECT = "BVLCQ/Brain"
+  REPO = "github.com/#{PROJECT}"
   # The secret's name on GitHub.
   SECRET = "RELEASE_SIGNING_KEY" # secret-scan: allow
   ITEM = %w[-a BVLCQ/Brain -s brain-release-signing-key].freeze
@@ -29,10 +30,15 @@ module ReleaseKey
   PUBLIC_FILE = File.expand_path("../#{PUBLIC_NAME}", __dir__)
   COMMAND = "mise exec -- script/release-key"
   RESUME = "Nada do que já foi feito se perde. Para seguir de onde parou: #{COMMAND} continuar"
+  OLD_RUBY = "Este é o Ruby #{RUBY_VERSION}, que não sabe fazer nem ler a chave: não mexi em nada. Rode com o do projeto: #{COMMAND}"
   NOT_FOUND = 44 # errSecItemNotFound, as `security` exits with it
 
   class << self
     def main(argv)
+      # The threads that read a program's answer would each print a trace when Ctrl-C cuts them.
+      Thread.report_on_exception = false
+      raise Stop, OLD_RUBY unless OpenSSL::PKey.respond_to?(:generate_key)
+
       case argv
       when [] then create
       when %w[continuar] then resume
@@ -44,7 +50,7 @@ module ReleaseKey
       warn "✗ #{e.message}"
       1
     rescue Interrupt
-      warn "✗ Você parou no meio. #{RESUME}"
+      warn "✗ Você parou no meio. #{after_interrupt}"
       1
     end
 
@@ -58,17 +64,12 @@ module ReleaseKey
             "Para criar outra no lugar, só antes da primeira versão pública: #{COMMAND} trocar" ].compact.join("\n  ")
         end
 
+        refuse_after_release
         store(generate)
       end
 
-      # Before a release, no Brain anywhere holds the old key, so nothing is lost with it. After one, each installed Brain would
-      # refuse whatever the new key signs, and passing from one key to the other is work for the project, not for this command.
       def replace
-        if released?
-          raise Stop, "Já há versão pública do Brain. Os Brains instalados só aceitam a chave de hoje, e recusariam tudo o que a nova assinasse. " \
-            "Não mexi em nada: peça ao agente a passagem de uma chave para a outra."
-        end
-
+        refuse_after_release
         key = generate
         if kept? && !security("delete-generic-password", *ITEM).last.success?
           raise Stop, "O Mac não deixou tirar a chave antiga das Chaves. Não mexi em nada."
@@ -80,17 +81,32 @@ module ReleaseKey
         raise Stop, "Não há cópia da chave nas Chaves deste Mac, então não há o que continuar." unless kept?
 
         key = read_back
-        if released? && !(File.exist?(PUBLIC_FILE) && File.read(PUBLIC_FILE) == key.public_to_pem)
-          raise Stop, "Já há versão pública do Brain, e a chave das Chaves não é a de #{PUBLIC_NAME} nesta pasta. Não mexi em nada: chame o agente."
+        refuse_after_release unless File.exist?(PUBLIC_FILE) && File.read(PUBLIC_FILE) == key.public_to_pem
+        deliver(key)
+      end
+
+      # Before a release, no Brain anywhere holds a key, so one can take the place of another. After it, each installed Brain
+      # would refuse whatever the new key signs, and passing from one to the other is work for the project, not for this command.
+      # A draft or a tag alone counts: publish may stop after the signing, and what it left can still go out with the old key.
+      def refuse_after_release
+        releases = list("release", "list", "--json", "tagName,isDraft", "--repo", REPO)
+        if (out = releases.find { |release| !release["isDraft"] })
+          raise Stop, "Já há versão pública do Brain (#{out['tagName']}). Os Brains instalados só aceitam a chave que veio com ela, e recusariam o que outra " \
+            "assinasse. Não mexi em nada. Peça ao agente: «já há versão pública do Brain; veja comigo a chave que as assina»."
         end
 
-        deliver(key)
+        tags = list("api", "--hostname", "github.com", "repos/#{PROJECT}/git/matching-refs/tags/v").map { |tag| tag["ref"].delete_prefix("refs/tags/") }
+        begun = (releases.map { |release| release["tagName"] } + tags).uniq
+        if begun.any?
+          raise Stop, "Há versão começada que não foi publicada: #{begun.join(', ')}. Enquanto ela puder sair, não mexo na chave. " \
+            "Peça ao agente: «veja se #{begun.join(', ')} saiu para alguém; se não, apague o rascunho e a marca, no Forgejo e no GitHub». Depois rode de novo."
+        end
       end
 
       def generate
         OpenSSL::PKey.generate_key("ED25519")
-      rescue NoMethodError, OpenSSL::PKey::PKeyError
-        raise Stop, "Este Ruby não sabe fazer a chave. Rode com o do projeto: #{COMMAND}"
+      rescue OpenSSL::PKey::PKeyError
+        raise Stop, OLD_RUBY
       end
 
       # `security -i` reads its command from the pipe, so the key is no argument of a program. `-T ""` trusts no program with the
@@ -106,7 +122,8 @@ module ReleaseKey
       end
 
       def read_back
-        puts "O Mac vai pedir a senha deste computador, para eu conferir a cópia nas Chaves. Digite e clique em Permitir (não em Sempre Permitir)."
+        puts "O Mac vai pedir a senha deste computador, para eu conferir a cópia nas Chaves. Digite e clique em Permitir.",
+          "Não clique em Sempre Permitir: depois disso, qualquer programa deste Mac poderia ler a chave sem perguntar."
         text, status = security("find-generic-password", *ITEM, "-w")
         raise Stop, "O Mac não me deixou ler a cópia nas Chaves. #{RESUME}" unless status.success?
 
@@ -128,8 +145,8 @@ module ReleaseKey
         File.write(PUBLIC_FILE, key.public_to_pem)
         puts "3 de 3: a metade pública, que todos podem ver, está em #{PUBLIC_NAME}."
         puts "", "Pronto. Agora diga ao agente: «a chave das versões está criada». Ele leva esse arquivo para o projeto.",
-          "Não apague o item das Chaves. O GitHub não mostra um segredo de volta: sem essa cópia, a chave de hoje não pode apresentar",
-          "uma chave nova, e os Brains instalados recusariam as versões seguintes."
+          "Não apague o item das Chaves. O GitHub não mostra um segredo de volta: se o de lá também se perder, ninguém mais assina com",
+          "esta chave, e os Brains instalados recusam as versões seguintes."
       rescue SystemCallError
         raise Stop, "Não consegui escrever #{PUBLIC_NAME}. #{RESUME}"
       end
@@ -141,19 +158,28 @@ module ReleaseKey
         status.success?
       end
 
-      def secret?
-        list("secret", "list", "--json", "name").any? { |secret| secret["name"] == SECRET }
+      # Asked of the Mac again, since Ctrl-C may fall while the copy is being made.
+      def after_interrupt
+        if kept?
+          "Há uma cópia da chave nas Chaves deste Mac. Para terminar com ela: #{COMMAND} continuar"
+        else
+          "Não há cópia da chave nas Chaves deste Mac. Pode rodar de novo o mesmo comando."
+        end
+      rescue Stop, Interrupt
+        "Antes de rodar de novo, chame o agente."
       end
 
-      def released?
-        list("release", "list", "--exclude-drafts", "--limit", "1", "--json", "tagName").any?
+      def secret?
+        list("secret", "list", "--json", "name", "--repo", REPO).any? { |secret| secret["name"] == SECRET }
       end
 
       def list(*arguments)
-        text, status = gh(*arguments, "--repo", REPO)
-        raise Stop, "O GitHub não respondeu. Veja se ele está conectado com: gh auth status. Não mexi em nada." unless status.success?
+        text, status = gh(*arguments)
+        raise JSON::ParserError unless status.success?
 
         JSON.parse(text)
+      rescue JSON::ParserError
+        raise Stop, "O GitHub não mostrou o projeto #{PROJECT}. Não mexi em nada. Veja se há internet, e se o gh está ligado na conta dona dele, com: gh auth status"
       end
 
       def gh(*arguments, **options)

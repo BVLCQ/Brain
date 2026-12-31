@@ -158,7 +158,7 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
     assert_includes steps[create]["run"], "--draft"
     assert_includes steps[create]["run"], "--generate-notes"
     assert_includes steps[upload]["run"].split, "dist/SHA256SUMS"
-    assert_includes steps[upload]["run"].split, "dist/SHA256SUMS.sig"
+    assert_includes steps[upload]["run"].split, "signature/SHA256SUMS.sig"
     assert_includes steps[upload]["run"], "dist/SIZES.json"
     assert_includes steps[upload]["run"], "dist/CHANGELOG.md"
     assert_includes steps[publish]["run"], "--draft=false"
@@ -195,7 +195,32 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
     assert_equal %w[actions/checkout actions/download-artifact actions/upload-artifact], @sign["steps"].filter_map { it["uses"]&.split("@")&.first }
     hand = step(@sign, "Hand the signature to publish")
     assert_equal "startsWith(github.ref, 'refs/tags/v')", hand["if"], "a dispatch would leave a signature anyone can download"
-    assert_equal %w[dist/SHA256SUMS.sig config/release_signing_key.pem], hand.dig("with", "path").split
+    assert_equal "signature/", hand.dig("with", "path")
+  end
+
+  # An artifact is written over what is there: one that carries a script/release would be run by the next step, with the key.
+  test "a job with a checkout downloads only into a folder of its own, that the repository has not" do
+    paths = Rails.root.glob("{.github,.forgejo}/workflows/*.yml").flat_map { YAML.safe_load(it.read)["jobs"].values }.flat_map do |job|
+      uses = ->(action) { Array(job["steps"]).select { it["uses"].to_s.include?("/#{action}@") } }
+      uses["checkout"].any? ? uses["download-artifact"].map { it.dig("with", "path").to_s } : []
+    end
+
+    assert_equal %w[brain-dist dist sums], paths.sort
+    assert_empty paths.select { Open3.capture2("git", "ls-files", "--", it, chdir: Rails.root.to_s).first.present? }
+  end
+
+  test "keeps the key in a file only its user reads, and out of what the signing program inherits" do
+    in_a_tree do |tree, key|
+      tree.join("script/release").write(<<~'RUBY')
+        #!/usr/bin/env ruby
+        puts format("mode %o, inherits %s", File.stat(ENV.fetch("BRAIN_RELEASE_SIGNING_KEY")).mode & 0o777, ENV.key?("SIGNING_KEY"))
+        File.write("sums/dist/SHA256SUMS.sig", "")
+      RUBY
+      said, passed = run_step(@sign, "Sign the checksums", tree, "GITHUB_REF" => "refs/tags/v3.0.0", "SIGNING_KEY" => key.private_to_pem)
+
+      assert passed, said
+      assert_equal "mode 600, inherits false\n", said
+    end
   end
 
   test "signs a tag with the pair of the tree's public half, leaves no key behind, and publish's own check accepts it" do
@@ -231,7 +256,7 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
       tree.join("config/release_signing_key.pem").delete
       assert_signing tree, "refs/heads/main", key.private_to_pem, passes: false, says: "is not in this tree"
       assert_match(/not on yet/, run_step(@sign, "Sign the checksums", tree, "GITHUB_REF" => "refs/heads/main", "SIGNING_KEY" => "").first)
-      assert_not tree.join("dist/SHA256SUMS.sig").exist?
+      assert_not tree.join("sums/dist/SHA256SUMS.sig").exist?
     end
   end
 
@@ -240,21 +265,22 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
     def in_a_tree
       Dir.mktmpdir do |dir|
         tree, key = Pathname(dir), OpenSSL::PKey.generate_key("ED25519")
-        %w[script config dist temp].each { tree.join(it).mkpath }
+        %w[script config dist sums/dist temp].each { tree.join(it).mkpath }
         FileUtils.cp Rails.root.join("script/release"), tree.join("script")
         tree.join("config/release_signing_key.pem").write(key.public_to_pem)
-        tree.join("dist/SHA256SUMS").write("#{"0" * 64}  brain-3.0.0-linux-arm64.tar.gz\n")
+        %w[dist sums/dist].each { tree.join(it, "SHA256SUMS").write("#{"0" * 64}  brain-3.0.0-linux-arm64.tar.gz\n") }
         yield tree, key
       end
     end
 
     def assert_signing(tree, ref, secret, passes:, says: "")
-      tree.join("dist/SHA256SUMS.sig").tap { it.delete if it.exist? }
+      signature = tree.join("signature")
+      FileUtils.rm_rf([ signature, tree.join("sums/dist/SHA256SUMS.sig") ])
       said, passed = run_step(@sign, "Sign the checksums", tree, "GITHUB_REF" => ref, "SIGNING_KEY" => secret)
 
       assert_equal passes, passed, said
       assert_includes said, says
-      assert_equal passes, tree.join("dist/SHA256SUMS.sig").exist?
+      assert_equal (passes ? %w[SHA256SUMS.sig release_signing_key.pem] : []), signature.glob("*").map { it.basename.to_s }.sort
       assert_empty tree.join("temp").children, "the key stayed on the runner"
       secret.lines(chomp: true).reject { it.start_with?("-----") }.each { assert_not_includes said, it }
     end

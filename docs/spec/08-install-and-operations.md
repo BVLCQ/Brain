@@ -670,8 +670,8 @@ them, the live job's steps, how the last update ended, and Novidades.
   release (P8-12). The owner makes an Ed25519 key pair with one command (below); the private half is a secret of
   `release.yml` on the public mirror, which signs each release's `SHA256SUMS` with `script/release sign` and uploads
   `SHA256SUMS.sig`; the public half ships as `config/release_signing_key.pem` (or a file named in `BRAIN_UPDATE_PUBLIC_KEY`, which refuses
-  the update when it names a file that cannot be read). From then on a release with no valid signature is refused,
-  and each release's key vouches for the next. Until the key ships, `SHA256SUMS` comes from the same release as the
+  the update when it names a file that cannot be read). From then on an update with no valid signature is refused,
+  and each release's key vouches for the next. **A first installation has no key yet**: `script/install` checks the package against `SHA256SUMS` alone, signed or not. Until the key ships, `SHA256SUMS` comes from the same release as the
   package: SHA-256 guards against a damaged download and TLS against a network attacker. Even signed, whoever takes
   over the GitHub account, the repository or a workflow can sign a release, a risk the owner accepted over signing
   on his Mac.
@@ -682,8 +682,9 @@ them, the live job's steps, how the last update ended, and Novidades.
   - **`mise exec -- script/release-key`** makes the pair, once, in the owner's terminal. The private half goes through pipes to his Keychain and to
     the secret, in that order, and the public half to the project last; it is never shown, written to a file or put on a command line. With a
     key already in the project, the Keychain or the secret, it refuses. `continuar` finishes from the Keychain's copy what stopped half-way, or gives GitHub
-    back a lost secret. `trocar` makes another key, and refuses once there is a public release: installed Brains hold the old one.
-  - **The Keychain's copy matters** because GitHub never shows a secret again. Installed Brains accept only what the key they hold signs, so a new key
+    back a lost secret. `trocar` makes another key. None of the three brings in a new key once the mirror has a release, a draft or a `v*` tag: installed Brains hold
+    the old one, and what was begun may still go out with it. For a release that never went out, the refusal gives the owner the words to ask the agent to clear it.
+  - **The Keychain's copy matters** because GitHub never shows a secret again: were the secret lost too, no one could sign for the Brains already installed. Installed Brains accept only what the key they hold signs, so a new key
     reaches them only in a release the old one signed. macOS asks for his password each time the copy is read.
 - **Limits.** The package download stops at 1 GB and the feed at 5 MB as the bytes arrive, not after.
 - **Migrations** must be reversible, or paired with the pre-update backup, which every update takes.

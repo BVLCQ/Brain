@@ -206,11 +206,13 @@ jobs:
         with:
           persist-credentials: false
 
+      # Never over the checkout: these files come from a job where mise-action ran, and one named script/release would be
+      # handed the key.
       - name: Download the checksums
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-sums
-          path: .
+          path: sums
 
       - name: Sign the checksums
         shell: bash
@@ -231,7 +233,9 @@ jobs:
           trap 'rm -f "$key"' EXIT
           printf '%s\n' "$SIGNING_KEY" > "$key"
           unset SIGNING_KEY
-          BRAIN_RELEASE_SIGNING_KEY="$key" script/release sign dist
+          BRAIN_RELEASE_SIGNING_KEY="$key" script/release sign sums/dist
+          mkdir -p signature
+          cp sums/dist/SHA256SUMS.sig config/release_signing_key.pem signature/
 
       # A dispatch's signature is thrown away: anyone may download a public run's artifacts, and it would vouch for a
       # package nobody released.
@@ -240,9 +244,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-signature
-          path: |
-            dist/SHA256SUMS.sig
-            config/release_signing_key.pem
+          path: signature/
           if-no-files-found: error
           retention-days: 14
 
@@ -283,14 +285,14 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-signature
-          path: .
+          path: signature
 
       - name: Verify the signature, as an installed Brain will
         run: |
           set -euo pipefail
           ruby -ropenssl -e '
-            key = OpenSSL::PKey.read(File.read("config/release_signing_key.pem"))
-            signed = key.verify(nil, File.read("dist/SHA256SUMS.sig").strip.unpack1("m0"), File.binread("dist/SHA256SUMS"))
+            key = OpenSSL::PKey.read(File.read("signature/release_signing_key.pem"))
+            signed = key.verify(nil, File.read("signature/SHA256SUMS.sig").strip.unpack1("m0"), File.binread("dist/SHA256SUMS"))
             abort "::error::The signature is not of these checksums, so nothing is published." unless signed
           '
 
@@ -306,7 +308,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: gh release upload "$TAG" dist/brain-*.tar.gz dist/ruby-*.tar.gz dist/SIZES.json dist/CHANGELOG.md dist/SHA256SUMS dist/SHA256SUMS.sig
+        run: gh release upload "$TAG" dist/brain-*.tar.gz dist/ruby-*.tar.gz dist/SIZES.json dist/CHANGELOG.md dist/SHA256SUMS signature/SHA256SUMS.sig
 
       - name: Publish the release
         env:

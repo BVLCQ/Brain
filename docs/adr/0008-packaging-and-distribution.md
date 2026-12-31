@@ -238,7 +238,8 @@ Decision 5 left two ways: Brain's own Ruby archive, or the container. The first 
 B-18 decides that GitHub Actions signs. The readings:
 
 1. **A job of its own.** `sign` holds the key and only reads the repository; `publish` writes and holds no key. `sign` takes its Ruby from an image pinned by digest,
-   not from mise-action, since an action that runs earlier in a job can change what its later steps run. The key is in one step's `env`, in a file only its user reads, and that
+   not from mise-action, since an action that runs earlier in a job can change what its later steps run. For the same
+   reason what `assets` hands over is unpacked in a folder of its own, never over the checkout. The key is in one step's `env`, in a file only its user reads, and that
    file goes when the step ends, whatever its end. *Fallback:* signing in `publish`.
 2. **The tree decides which key is right.** `script/release sign` refuses a key that is not the pair of `config/release_signing_key.pem` in the tag's own tree, or a tree without it, so no
    release goes out that the next one could not follow.
