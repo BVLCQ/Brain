@@ -258,4 +258,16 @@ class Brain2Import::LeftOutTest < ActiveSupport::TestCase
     assert_equal :import_event_unnamed, assert_raises(Brain::Extensions::Refused) { look(instance([ owner_added, { "seq" => 2, "type" => [ 1 ] } ])) }.reason
     assert_equal :import_value_unknown, assert_raises(Brain::Extensions::Refused) { look(instance([ owner_added ], goals: "## GOAL-#{"9" * 30} — Forno\n")) }.reason
   end
+
+  test "reads ten digits in what numbers nothing: a person, a run of the past and a note among the removed codes" do
+    folder = instance([ owner_added, event(2, "person.added", id: "p5511999998888", data: { "name" => "Sonia-demo" }), event(3, "run.completed", id: "R-20261110093000", data: {}) ],
+      goals: "#{GOALS}\n<!-- removidos: PROJ-9 · 20261110093000 -->\n")
+
+    assert_equal 3, look(folder)["events"]
+    bring(folder)
+    assert Person.exists?(slug: "p5511999998888")
+    assert_equal [ nil, nil ], Event.where(action: %w[ v2_person_added v2_run_completed ]).where.not("particulars LIKE '%voce%'").pluck(:code)
+    assert_empty IdSequence.where("last_number > 1000")
+    assert_equal :import_value_unknown, assert_raises(Brain::Extensions::Refused) { look(instance([ owner_added ], goals: "#{GOALS}\n<!-- removidos: P#{"9" * 12} -->\n")) }.reason
+  end
 end

@@ -6,6 +6,8 @@
 class Brain2::History
   # What the history of a task holds of Brain 2.
   ACTIONS = %w[ v2_action_opened v2_action_updated v2_action_closed v2_action_dropped v2_action_reopened ].freeze
+  # The events whose id is a slug, a path or a run's own name, and no code though it may read as one: `p5` is a person, not PROJ-5.
+  OTHER_IDS = %w[ person area artifact connector run onboarding ].freeze
   ENVELOPE = %w[ seq ts type id date actor by prov source data ].freeze
 
   def initialize(records)
@@ -36,7 +38,7 @@ class Brain2::History
     end
 
     def code_of(record)
-      Codes.parse(record.id.to_s) if record.id.is_a?(String)
+      Codes.parse(record.id) if record.id.is_a?(String) && !record.type.to_s.split(".").first.in?(OTHER_IDS)
     end
 
     def eventable_of(record)

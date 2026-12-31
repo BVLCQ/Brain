@@ -25,7 +25,7 @@ class TypedTextGeneratedTest < ActiveSupport::TestCase
   end
 
   test "reads back every day and every effort as Brain writes them" do
-    for_generated(300, ->(random) { [ random.rand(3_652_425), random.rand(0..Effort::MAX_MINUTES) ] }) do |days, minutes|
+    for_generated(300, ->(random) { [ random.rand(3_652_425), random.rand(0..[ 59, Effort::MAX_MINUTES ].sample(random:)) ] }) do |days, minutes|
       day = Date.new(0) + days
       written = [ day.iso8601, day.strftime("%d/%m/%Y"), *(day.strftime("%d/%m") if day.year == Current.today.year) ]
 

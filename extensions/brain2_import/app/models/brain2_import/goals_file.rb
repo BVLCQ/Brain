@@ -201,9 +201,10 @@ module Brain2Import
 
       def code(value)
         value = value.to_s.strip
-        raise Brain::Extensions::Refused.new(:import_value_unknown, field: "plan", record: value.first(40), name: I18n.t("brain2_import.fields.id")) if value.match?(Ledger::ENDLESS)
 
-        if (match = /\AG(\d+)\z/i.match(value))
+        if value.match?(/\A(?:G|P|GOAL-|PROJ-)[\d.]*#{Ledger::ENDLESS}[\d.]*\z/i)
+          raise Brain::Extensions::Refused.new(:import_value_unknown, field: "plan", record: value.first(40), name: I18n.t("brain2_import.fields.id"))
+        elsif (match = /\AG(\d+)\z/i.match(value))
           "GOAL-#{match[1].to_i}"
         elsif (match = /\AP(\d+)(?:\.(\d+))?\z/i.match(value))
           "PROJ-#{match[1].to_i}#{".#{match[2].to_i}" if match[2]}"

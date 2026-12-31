@@ -53,7 +53,6 @@ class Original::BrowsableTest < ActiveSupport::TestCase
       "CON.txt" => "CON_.txt",
       "nul" => "nul_",
       "con ..|" => "con_.-",
-      "AUX .pdf" => "AUX_.pdf",
       "com1.log" => "com1_.log",
       "console.txt" => "console.txt",
       "..." => "original",

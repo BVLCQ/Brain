@@ -71,11 +71,14 @@ The test helpers give each presence a one-liner: `as_owner`, `as_agent`, `as_age
 **any** input and tries many: what is typed (`typed_text`), agents' text on a page (`agent_text`) and in the terminal (`terminal`), a Brain 2 folder
 (`import/folder`), and the smaller doors (`outside_text`).
 
-- The inputs come from the run's own `--seed`. One that falls is made smaller, and the message says what makes it again:
-  `GENERATED_SEED=… GENERATED_RUNS=1 bin/rails test <file>`. A red one is a finding, never a flake to run again: the same seed makes the same input.
-- The suite tries few (a few seconds in all). After changing one of those readers, run a campaign by hand: `GENERATED_RUNS=20000 bin/rails test <file>`
-  (the folder: 500).
-- What falls is fixed at its cause, and its smallest input stays as a plain example in the reader's own test.
+- The suite tries few (a few seconds in all), and always the same ones: its seed is fixed (`Generated::SEED`), so a pull request never turns red for a
+  fault that was there before it. It guards; it finds nothing new.
+- **New faults are found by a campaign, by hand: when one of those readers changes, and before a release.** `GENERATED_RUNS=20000 bin/rails test <file>`
+  (the folder: 500) draws a fresh seed for each property and prints it.
+- One that falls is made smaller, and the message says what makes it again: `GENERATED_SEED=… GENERATED_RUNS=1 bin/rails test <file>`.
+- What falls is fixed at its cause, and its smallest input stays as a plain example in the reader's own test. The example is the guard of its rule: few
+  inputs reach a rare one.
+- Judge by something that is not the code's own pattern: another parser, or a plain reading written in the test.
 - Say what holds, not what the code does: reads or refuses in words, the same in any case or accent form, what Brain writes it reads back, nothing hidden
   comes out, what follows is still there, the source is as it was. A property that lets every refusal pass needs a test that the plain input is taken.
 

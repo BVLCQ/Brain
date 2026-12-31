@@ -53,6 +53,9 @@ module Brain2Import
       duplicate_of ].freeze
     ID_TYPES = %w[ action decision delivery proposal message share focus process opportunity question progress deliverable doc feedback ].freeze
 
+    # The types whose id is a slug, a path or a run's own name, though it may read as a code (`p5511999998888`): nothing is numbered after it.
+    OTHER_IDS = %w[ person area artifact connector run onboarding ].freeze
+
     # The verbs of the types that create a record (schema.TYPES `new`).
     CREATES = %w[ .added .opened .made .recorded .drafted .requested .planned .asked ].freeze
 
@@ -137,7 +140,7 @@ module Brain2Import
       def unfit(record)
         type, id, data = record.values_at("type", "id", "data")
 
-        if Brain::Extensions.code(id.to_s).to_s.match?(ENDLESS) then :id
+        if !OTHER_IDS.include?(type.split(".").first) && Brain::Extensions.code(id.to_s).to_s.match?(ENDLESS) then :id
         elsif (NAMED.include?(type) || type == "plan.changed" || type.start_with?("doc.")) && !(data.nil? || data.is_a?(Hash)) then :data
         elsif type == "doc.linked" then %w[ target ref ].find { !data.to_h[it].is_a?(String) || data[it].blank? }
         end

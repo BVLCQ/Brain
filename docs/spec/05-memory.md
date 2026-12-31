@@ -486,7 +486,8 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   its own, and so does a joiner between two letters of a script that spells with it, as Persian and Hindi do), then every
   space and line break is folded into one space, and only then tags and Brain's marks leave, again until nothing changes.
   They are looked for in the text as it is and in a folded copy (compatibility forms, accents, case, look-alike letters), so the rest of the text
-  keeps its characters. A text that nests them past eight times is dropped whole. `text` and `line` are the first steps
+  keeps its characters. A bracket, however it is drawn, that is still glued to a word is then set apart from it (`<system$>` →
+  `< system$>`), unless it opens an address: a model reads a tag where a parser sees none. A text that nests them past eight times is dropped whole. `text` and `line` are the first steps
   alone, for a screen or a sentence of the owner's. What Brain stores and shows is never changed by it.
 - **A judge never sees less than what is stored without knowing it** (#80). Where a decision or an answer rests on the
   text, it goes in whole or not at all (`AgentText::Cleaning.whole`: nothing but its spacing changed). The decider (§6) is

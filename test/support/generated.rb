@@ -4,8 +4,8 @@
 #   for_generated(300, ->(random) { strange_text(random, %w[ hoje +3d ]) }) { |text| assert_reads_or_refuses text }
 #   # GENERATED_SEED=412000017 GENERATED_RUNS=1 bin/rails test … -n "/…/"
 #
-# The seed is Minitest's own, so a run's `--seed` makes the same inputs, and a campaign by hand is GENERATED_RUNS=200000. What ever fell stays
-# in its test as an example of its own.
+# The suite's seed is fixed, so its inputs are the same list each time and nobody's change turns red for a fault that was there before it. New
+# ones are a campaign's, by hand: GENERATED_RUNS=200000 alone draws a seed and prints it. What ever fell stays in its test as an example.
 module Generated
   # What readers trip on: controls and escapes, line breaks and spaces of every kind, what is not drawn or turns the text around, accents
   # alone, digits and letters of other scripts or that fold to others, and bytes that are no UTF-8 (a lone surrogate and half a letter among them).
@@ -17,8 +17,10 @@ module Generated
   PATIENCE = 1.0
   TRIES = 400
 
+  SEED = 412_000_000
+
   def for_generated(count, from, within: PATIENCE, &holds)
-    first = ENV.fetch("GENERATED_SEED") { Minitest.seed.to_i * 1_000_000 }.to_i
+    first = first_seed
 
     ENV.fetch("GENERATED_RUNS", count).to_i.times do |turn|
       input = from.call(Random.new(first + turn))
@@ -37,6 +39,16 @@ module Generated
   end
 
   private
+    def first_seed
+      if ENV["GENERATED_SEED"]
+        ENV["GENERATED_SEED"].to_i
+      elsif ENV["GENERATED_RUNS"]
+        (Random.new_seed % 1_000_000 * 1_000_000).tap { puts "#{self.class}##{name}: GENERATED_SEED=#{it} GENERATED_RUNS=#{ENV["GENERATED_RUNS"]}" }
+      else
+        SEED
+      end
+    end
+
     def fault_in(input, within)
       started = Process.clock_gettime(Process::CLOCK_THREAD_CPUTIME_ID)
       Timeout.timeout(within * 30) { yield input }

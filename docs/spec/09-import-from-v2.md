@@ -28,7 +28,7 @@ again before it writes and before it commits.
   says to open Brain 2 first; where they cannot be told apart, it says so.
 - **Refused, in words:** a folder that is not a Brain 2 or has no history, a line that does not read (with its number), an event that
   makes a record and does not say which, one written as Brain 2 writes none (its data are no object, a linked document has no address, a
-  code has ten digits or more, after which no other could be numbered; `Ledger#refuse_unfit`), a part that
+  code that numbers a record or a plan node has ten digits or more, after which no other could be numbered; `Ledger#refuse_unfit`; the id of a person, an area, a document or a run is none, however it reads, and numbers nothing), a part that
   leads outside, cannot be read, is no file or has invalid text (named, never quoted), no room on the disk, and, in a Brain that was not installed on this computer, one that already has a record of any kind (never a mix, C-08;
   an installed one replaces, below). A newer Brain 2 is said, and what this Brain does not know is kept as history.
 - **One at a time,** and never beside a backup, a restore, an update, a send to Drive or an Auto-sync round, both ways round.
