@@ -41,8 +41,9 @@ class KeysEqualControlsTest < ActionDispatch::IntegrationTest
 
   FORM = /#(new|edit|form)\z/
 
-  # A press, and not Turbo's own `turbo:click`, which a frame hears of the links in it.
-  ACTING = "a[href], [aria-keyshortcuts], button, input[type=submit], [data-action^='click->'], [data-action*=' click->']".freeze
+  # A press, and not Turbo's own `turbo:click`, which a frame hears of the links in it. A dialog is no control: it hears the clicks
+  # of the ones in it, to hold back a yes given too early (dialog_controller), and each of those is counted by itself.
+  ACTING = "a[href], [aria-keyshortcuts], button, input[type=submit], [data-action^='click->']:not(dialog), [data-action*=' click->']:not(dialog)".freeze
 
   # The markup, read once for all the tests here.
   class_attribute :read_pages
