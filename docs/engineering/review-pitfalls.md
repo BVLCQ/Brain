@@ -1022,3 +1022,12 @@ runs the three probes before the push.
 334. **A ruling's code in a text the owner reads tells him nothing.** It goes in a comment or the commit; a static test refuses it in a locale.
 335. **A locale value served as data.** `timeline.kinds` is a badge on a page and the `kind` of MCP answers compared with Brain 2. Before a
      display word changes, look for who serves it. Without the Brain 2 checkout those tests skip, and the run is green.
+336. **A budget of queries checked on data with few of the thing that repeats.** Início's 90 held in the suite and was 1,521 with many
+     projects. Compare the count at N and at 3N of everything, the rows of the opened record too.
+337. **`last&.first == value` is true when nothing is kept yet and the value is nil**: an empty table answered nil from an empty memo. Ask
+     `last && last.first == value`.
+338. **An index SQLite does not take.** With no statistics a factor common to both sides of an OR, or a second index that also fits, wins.
+     Read the plan of the query as the app asks it, status and all, in a test.
+339. **A number that every page shows is paid by every page.** Look at the layout's queries first.
+340. **An answer kept in the process makes query counts depend on the order of the tests.** A memo on a class outlives the test's
+     transaction. Clear it where the count starts, and run the counting tests once warm and once cold before the PR.
