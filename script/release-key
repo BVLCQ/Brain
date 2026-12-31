@@ -89,7 +89,8 @@ module ReleaseKey
       # would refuse whatever the new key signs, and passing from one to the other is work for the project, not for this command.
       # A draft or a tag alone counts: publish may stop after the signing, and what it left can still go out with the old key.
       def refuse_after_release
-        releases = list("release", "list", "--json", "tagName,isDraft", "--repo", REPO)
+        # A version's alone: the repository keeps other drafts too, like the evidence of an old pull request.
+        releases = list("release", "list", "--json", "tagName,isDraft", "--repo", REPO).select { |release| release["tagName"].start_with?("v") }
         if (out = releases.find { |release| !release["isDraft"] })
           raise Stop, "Já há versão pública do Brain (#{out['tagName']}). Os Brains instalados só aceitam a chave que veio com ela, e recusariam o que outra " \
             "assinasse. Não mexi em nada. Peça ao agente: «já há versão pública do Brain; veja comigo a chave que as assina»."

@@ -13,7 +13,7 @@ class ReleaseKeyTest < ActiveSupport::TestCase
       when %w[secret list]
         abort "not logged in" if broken?("gh-list")
         puts JSON.generate(File.exist?(at("secret")) ? [ { name: "RELEASE_SIGNING_KEY" } ] : [ { name: "BRAIN_PRIVATE_TERMS" } ])
-      when %w[release list] then puts(File.exist?(at("releases")) ? File.read(at("releases")) : "[]")
+      when %w[release list] then puts(File.exist?(at("releases")) ? File.read(at("releases")) : JSON.generate([ { tagName: "evidence/pr-6", isDraft: true } ]))
       when %w[api --hostname] then puts(File.exist?(at("tags")) ? File.read(at("tags")) : "[]")
       when %w[secret set]
         given = STDIN.read
