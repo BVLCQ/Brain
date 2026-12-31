@@ -17,7 +17,7 @@ class Search::Standing
     # The ids, of these, whose entry is missing or is not what the record says now.
     def wrong(model, ids)
       written = texts(model, ids)
-      model.where(id: ids).reject { written[it.id.to_s] == text_of(it) }.map(&:id)
+      model.where(id: ids).includes(model.search_reads).reject { written[it.id.to_s] == text_of(it) }.map(&:id)
     end
 
     def texts(model, ids)

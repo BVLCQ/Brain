@@ -5,8 +5,13 @@ class Decision::Log
   Row = Data.define(:id, :title, :date, :decided_by, :decided_by_names, :project, :project_title, :goal, :context, :rationale, :status,
     :supersedes, :superseded_by, :supersede_reason, :source, :prov)
 
+  # Every decision, or those of `decisions`.
+  def initialize(decisions = Decision.all)
+    @decisions = decisions
+  end
+
   def rows
-    Decision.includes(:decided_by, :superseded_by, :supersedes, project: :goal).order(decided_on: :desc, code: :desc).map do |decision|
+    @decisions.includes(:decided_by, :superseded_by, :supersedes, project: :goal).order(decided_on: :desc, code: :desc).map do |decision|
       Row.new(id: decision.code, title: decision.title, date: decision.decided_on, decided_by: decision.decided_by.map(&:slug),
         decided_by_names: decision.decided_by.map(&:name), project: decision.project&.code, project_title: decision.project&.title,
         goal: decision.project&.goal&.code, context: decision.context, rationale: decision.rationale, status: decision.status,

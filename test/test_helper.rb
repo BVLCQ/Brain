@@ -259,13 +259,29 @@ end
 # object (Cockpit, Task::Board, PlanningTree) keeps however many rows there are. A read the query cache answers counts
 # too (#240): the cache lives on the test's one connection and carries over from one request to the next, so a request
 # that repeats an earlier one's reads would otherwise count none of them, and "0 queries" would not mean that it asked
-# nothing.
+# nothing. Every count starts with no answer kept in the process, or it would depend on the tests that ran before (P10-04).
 module QueryCounting
   def queries_in(&block)
+    forget_kept_answers
     count = 0
     counter = ->(*, payload) { count += 1 unless payload[:name].in?(%w[ SCHEMA TRANSACTION ]) }
     ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &block)
     count
+  end
+
+  # How many rows those queries hand over: what a page reads, which is to follow what it shows and not all there is (P10-04).
+  def rows_in(&block)
+    forget_kept_answers
+    count = 0
+    counter = ->(*, payload) { count += payload[:row_count].to_i unless payload[:name].in?(%w[ SCHEMA TRANSACTION ]) }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &block)
+    count
+  end
+
+  # The likely duplicates and the index of the titles, which outlive a test's transaction.
+  def forget_kept_answers
+    Task::Similarity.instance_variable_set(:@of_all, nil)
+    DuplicatePair::Scan.instance_variable_set(:@last, nil)
   end
 end
 

@@ -13,7 +13,7 @@ class Person::Page
 
   def initialize(person)
     @person = person.is_a?(Person) ? person : Person.find_by!(slug: person.to_s)
-    @row = People.new.find(@person.slug)
+    @row = People.new(only: @person).find(@person.slug)
   end
 
   def owes_me

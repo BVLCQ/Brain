@@ -21,6 +21,11 @@ module Task::Duplicable
     def initialize(asked_nobody: false, **) = super
   end
 
+  # What of a task is compared with another's, read without the rest of it.
+  Compared = Data.define(:id, :code, :title, :link, :project, :deliverable, :people) do
+    def profile = Task::Similarity::Profile.new(**to_h.except(:id))
+  end
+
   included do
     acts :merged, as: :owner_act, decided: true,
       undo: ->(event, **provenance) { Task.find_by_code!(event.particulars["from"]).unmerge(from: self, reason: event.undo_reason, **provenance) }
@@ -62,12 +67,23 @@ module Task::Duplicable
     # The probe is a Task::Similarity::Profile, or its attributes (title, link, people…); `among` are other tasks to look in.
     def similar(probe, threshold: Task::Similarity::CANDIDATE, limit: 5, except: [], among: comparable)
       probe = Task::Similarity::Profile.new(**probe) if probe.is_a?(Hash)
-      index = Task::Similarity.new(Task.pluck(:title))
+      index = Task::Similarity.of_all
 
-      among.where.not(id: Array(except).map(&:id)).includes(:people, :project, :deliverable).filter_map { |task|
-        score, why = index.score(probe, task.similarity_profile)
-        { code: task.code, title: task.title, status: task.status, list: task.list, score:, why: } if score >= threshold
+      found = index.near(probe, compared(among.where.not(id: Array(except).map(&:id))).map(&:profile), threshold:).filter_map { |profile|
+        score, why = index.score(probe, profile)
+        { code: profile.code, score:, why: } if score >= threshold
       }.sort_by { [ -it[:score], it[:code] ] }.then { limit ? it.first(limit) : it }
+      tasks = Task.where(code: found.pluck(:code)).index_by(&:code)
+      found.map { |like| tasks.fetch(like[:code]).then { { code: it.code, title: it.title, status: it.status, list: it.list, **like.slice(:score, :why) } } }
+    end
+
+    # What is compared of these tasks, in the order of their codes.
+    def compared(tasks)
+      people = Involvement.where(task_id: tasks.select(:id)).joins(:person).order(:id).pluck(:task_id, "people.slug").group_by(&:first)
+
+      tasks.left_joins(:project, :deliverable).order(:code).pluck(:id, :code, :title, :link, "projects.code", "deliverables.code").map do |id, *said|
+        Compared.new(id, *said, people.fetch(id, []).map(&:last))
+      end
     end
 
     private

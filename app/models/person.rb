@@ -24,6 +24,7 @@ class Person < ApplicationRecord
   has_many :aliases, class_name: "PersonAlias", dependent: :destroy
 
   include Searchable
+  self.search_reads = %i[ aliases ]
   after_update -> { Search::NamesJob.perform_later(id) }, if: :saved_change_to_name?
 
   attr_readonly :owner

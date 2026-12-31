@@ -4,7 +4,7 @@ require "test_helper"
 # one row per document with its summary's title (L-05), how many facts came out of it and whether its file is still in
 # its folder.
 class Original::ListingTest < ActiveSupport::TestCase
-  include TaskTestHelper
+  include TaskTestHelper, QueryCounting
 
   test "counts the inbox and every original" do
     assert_equal({ inbox: 2, all: 5 }, Original::Listing.new.counts)
@@ -47,6 +47,34 @@ class Original::ListingTest < ActiveSupport::TestCase
     assert_equal [ 1, 3 ], [ documents.all.size, documents.total ]
   end
 
+  # Many arrive on one day, and what arrived after can have the lower code (P10-04).
+  test "keeps the same newest whatever the limit, with several on a day" do
+    at = Time.utc(2026, 12, 21, 2, 30) # still the 20th in the owner's zone
+    9.times do |number|
+      original = travel_to(at + ((number * 5) % 9).hours) { capture("nota #{number}", filename: "nota-#{number}.md") }
+      Artifact.create!(original:, kind: "documento", title: "Nota #{number}", occurred_on: (Date.new(2026, 12, 19 + (number % 3)) if number.odd?)) if number > 3
+    end
+    all = shown(Original.count)
+
+    assert_equal all.sort_by { |date, code| [ -date.jd, -code.delete("^0-9").to_i ] }, all
+    (1..all.size).each { |limit| assert_equal all.first(limit), shown(limit), "the newest #{limit}" }
+  end
+
+  test "reads no more rows of every original when there are more of them" do
+    listing = -> { rows_in { Original::Listing.new(limit: 2).all } }
+    arrive = ->(numbers) {
+      numbers.each do |number|
+        original = travel_to(Time.utc(2026, 1, 1) + number.days) { capture("nota #{number}", filename: "nota-#{number}.md") }
+        Artifact.create!(original:, kind: "documento", title: "Nota #{number}", occurred_on: Date.new(2026, 1, 1) + number) if number.even?
+      end
+    }
+    arrive.(0..5)
+    before = listing.call
+    arrive.(6..24)
+
+    assert_equal before, listing.call
+  end
+
   test "counts the decisions, tasks and questions that name an original as their source" do
     decisions(:forno_misto).update!(source: "SRC-0901")
     tasks(:orcamento_forno).update!(source: "SRC-0901")
@@ -75,6 +103,8 @@ class Original::ListingTest < ActiveSupport::TestCase
   end
 
   private
+    def shown(limit) = Original::Listing.new(limit:).all.map { [ it.date, it.code ] }
+
     def capture(content, filename:, **options)
       acting_as(:owner) { Original.capture(io: StringIO.new(content), filename:, **options) }
     end

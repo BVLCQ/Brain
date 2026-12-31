@@ -268,7 +268,7 @@ module BrainMcp
         page = Project.find_by(code: code)&.then { Project::Page.new(it) }
         raise Brain::Error::NotFound.new(I18n.t("mcp.read_tools.not_found", record: "projeto", id: params["id"])) unless page
 
-        decisions = Decision::Log.new.rows.index_by { it.id }
+        decisions = Decision::Log.new(Decision.where(code: page.decisions)).rows.index_by(&:id)
         rows = Task::Row.of(Task.where(code: page.actions.values.flatten)).index_by { it[:id] }
 
         { **page.to_h.slice(:id, :title, :goal, :goal_title, :status, :progress, :deliverables, :people, :timeline, :next_due), health: health_of(page.health),
@@ -278,20 +278,17 @@ module BrainMcp
       # Brain 2's `_person`: the one person a name, alias or e-mail answers to, as Pessoas' row; none is `not_found`, and
       # several are `ambiguous` with the candidates, as `people.resolve` answers.
       def person(params)
-        People.new.find(Person.resolve(params.fetch("name")).slug).to_h
+        Person.resolve(params.fetch("name")).then { People.new(only: it).find(it.slug) }.to_h
       end
 
       # Brain 2's `_decisions`: every decision, filtered by project (any form of its code, and a project nothing is named
       # by matches nothing, as its exact compare did), by a decider's slug and by the earliest date.
       def decisions(params)
-        rows = Decision::Log.new.rows
-        if params.key?("project")
-          code = Codes.parse(params["project"].to_s)
-          return [] unless code
+        decisions = Decision.all
+        decisions = decisions.where(project: Project.where(code: Codes.parse(params["project"].to_s))) if params.key?("project")
+        decisions = decisions.where(id: Decider.joins(:person).where(people: { slug: params["person"] }).select(:decision_id)) if params.key?("person")
 
-          rows = rows.select { it.project == code }
-        end
-        rows = rows.select { it.decided_by.include?(params["person"]) } if params.key?("person")
+        rows = Decision::Log.new(decisions).rows
         rows = rows.select { it.date.to_s >= params["since"] } if params.key?("since")
         rows
       end

@@ -45,31 +45,35 @@ class Original::Listing
     rows(Original.unseen)
   end
 
+  def unseen_count
+    Original.unseen.count
+  end
+
   def inbox
     rows(Original.inbox)
   end
 
   # The newest originals of the kind, or of every kind, up to the limit.
   def all
-    rows(Original.where(id: newest_first.first(limit)))
+    rows(Original.where(id: newest))
   end
 
   # How many originals of the kind there are, shown or not.
   def total
-    newest_first.size
+    of_the_kind.count
   end
 
   private
     def rows(scope)
       originals = scope.includes(file_attachment: :blob, artifact: :people).to_a
       facts = facts_by_source(originals.map(&:code))
-      news = Original.unseen.select(:id).to_set
+      news = Original.unseen.where(id: originals).ids.to_set
       voices = captured_voices(originals)
 
       originals.map do |original|
         row_of(original, facts.fetch(original.code, 0), news.member?(original.id),
           voices.fetch(original.id) { default_voice(original.origin) })
-      end.sort_by { newest(it.date, it.code) }
+      end.sort_by { place(it.date, it.code) }
     end
 
     # Whose send each capture was, in one read: his word (in person, or relayed with it), or the sender's own — so the
@@ -83,15 +87,22 @@ class Original::Listing
 
     def default_voice(origin) = origin != "instantaneo"
 
-    # The ids of the originals of the kind in the rows' own order, from the few columns that order needs, so the limit
-    # keeps the newest rows by the date the page shows.
-    def newest_first
-      @newest_first ||= (kind ? Original.where(kind:) : Original.all).left_joins(:artifact)
-        .pluck(:id, :code, "artifacts.occurred_on", :captured_at)
-        .sort_by { |_id, code, occurred_on, captured_at| newest(date_of(occurred_on, captured_at), code) }.map(&:first)
+    def of_the_kind = kind ? Original.where(kind:) : Original.all
+
+    # The ids of the newest up to the limit, by the date the page shows: the newest by the day their summary names, and of those
+    # with no such day the newest to arrive, with all that arrived on the last one's day, since within a day the code decides.
+    def newest
+      with_day = of_the_kind.joins(:artifact).where.not(artifacts: { occurred_on: nil })
+        .order("artifacts.occurred_on DESC, LENGTH(originals.code) DESC, originals.code DESC").limit(limit)
+      by_arrival = of_the_kind.left_joins(:artifact).where(artifacts: { occurred_on: nil })
+      last = by_arrival.order(captured_at: :desc).offset(limit - 1).pick(:captured_at)
+      by_arrival = by_arrival.where(captured_at: last.in_time_zone(Current.zone).beginning_of_day..) if last
+
+      [ with_day, by_arrival ].flat_map { it.pluck(:id, :code, "artifacts.occurred_on", :captured_at) }
+        .sort_by { |_id, code, occurred_on, captured_at| place(date_of(occurred_on, captured_at), code) }.first(limit).map(&:first)
     end
 
-    def newest(date, code)
+    def place(date, code)
       [ -date.jd, -Codes.split(code).last ]
     end
 

@@ -71,9 +71,10 @@ class Proposal < ApplicationRecord
       end
     end
 
-    # The pairs of tasks a duplicate proposal of any status already put to the owner: Brain 2 counts them as judged.
-    def duplicate_pairs
-      where(kind: DUPLICATE_KINDS).where.not(target_id: nil).where.not(into_id: nil).pluck(:target_id, :into_id).to_set { Set[*it] }
+    # The pairs, of the tasks with these ids, a duplicate proposal of any status already put to the owner: Brain 2 counts them
+    # as judged.
+    def duplicate_pairs(ids)
+      where(kind: DUPLICATE_KINDS, target_id: ids, into_id: ids).pluck(:target_id, :into_id).to_set { Set[*it] }
     end
 
     private

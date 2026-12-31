@@ -89,12 +89,12 @@ class Cockpit
   # the win (Brain 2's Conquistas recentes).
   def recent_wins
     since = Current.today - WINS_DAYS
-    wins = Win.where(delivered_on: since..).includes(:ref).order(delivered_on: :desc, code: :desc).map do |win|
+    wins = Win.where(delivered_on: since..).order(delivered_on: :desc, code: :desc).limit(WINS).with_projects.map do |win|
       RecentWin.new(date: win.delivered_on, kind: kind(:win), id: win.code, title: win.title,
         result: win.result.presence || I18n.t("wins.no_result"), project: win.project&.code)
     end
     done = Deliverable.where(state: "feito", done_on: since..).where.not(id: Win.where(ref_type: "Deliverable").select(:ref_id))
-      .includes(:project).order(done_on: :desc, code: :desc).map do |deliverable|
+      .includes(:project).order(done_on: :desc, code: :desc).limit(WINS).map do |deliverable|
         RecentWin.new(date: deliverable.done_on, kind: kind(:deliverable), id: deliverable.code, title: deliverable.title, result: nil,
           project: deliverable.project.code)
       end
@@ -104,8 +104,11 @@ class Cockpit
 
   # Each goal with its progress, its health and the deliverable to look at (Brain 2's homeGoals).
   def goals
-    Goal.includes(projects: :deliverables).sort_by(&:code_number).map do |goal|
-      health = goal.health
+    goals = Goal.includes(projects: :deliverables).sort_by(&:code_number)
+    movement = Project::Movement.new(goals.flat_map(&:projects))
+
+    goals.map do |goal|
+      health = goal.health(movement:)
       GoalTile.new(id: goal.code, title: goal.title, horizon: goal.horizon_on, pct: goal.progress.pct, health: health.level,
         health_label: health.label, health_reason: health.reason, next: next_deliverable(goal))
     end

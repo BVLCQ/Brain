@@ -88,9 +88,10 @@ class Goal < ApplicationRecord
     projects_in_order.flat_map(&:plan_deliverables)
   end
 
-  # The worst of its projects' health, and which project it came from; a goal with no projects is on track.
-  def health
-    Health.worst(projects_in_order.map { [ it.code, it.health ] }) || Health.new(level: "em-dia", reason: "")
+  # The worst of its projects' health, and which project it came from; a goal with no projects is on track. A reader of many
+  # goals passes what all their projects share (Project::Movement).
+  def health(movement: Project::Movement.new(projects))
+    Health.worst(projects_in_order.map { [ it.code, it.health(movement.last_activity_on(it), movement:) ] }) || Health.new(level: "em-dia", reason: "")
   end
 
   # What its export says (J-03, C-09), which the Core writes as Markdown and as the offline page (Export::Document#files).

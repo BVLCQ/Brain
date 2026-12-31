@@ -113,6 +113,18 @@ class DocumentsPagesTest < ActionDispatch::IntegrationTest
       text: "Mostrando os 2 mais novos de 5. Para os outros, filtre por tipo ou abra o código em Ir para."
   end
 
+  # The news are drawn beside the inbox alone; the other tab says only how many there are (P10-04).
+  test "reads no document for the news on the tab that does not show them" do
+    get dev_session_path
+    asked = []
+    counter = ->(*, payload) { asked << payload[:sql] if payload[:sql].start_with?(%(SELECT "originals".*)) }
+
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get documents_path(aba: "todos") }
+
+    assert_select "header p", text: /5 novos/
+    assert_equal 1, asked.size
+  end
+
   test "filters the originals by the kinds there are" do
     sign_in_as_owner
     get documents_path(aba: "todos", tipo: "documents")

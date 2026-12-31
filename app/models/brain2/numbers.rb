@@ -18,8 +18,11 @@ class Brain2::Numbers
     end
 
     def goals
-      Goal.includes(projects: :deliverables).sort_by(&:code_number).map do |goal|
-        health = goal.health
+      goals = Goal.includes(projects: :deliverables).sort_by(&:code_number)
+      movement = Project::Movement.new(goals.flat_map(&:projects))
+
+      goals.map do |goal|
+        health = goal.health(movement:)
         { "code" => goal.code, "progress" => Progress.of(goal.plan_deliverables).pct, "health" => health.level, "from" => health.from }
       end
     end

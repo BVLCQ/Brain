@@ -4,6 +4,9 @@ require "test_helper"
 # tasks pair by pair. A page that reads the queue too reads the shell's, so the scan runs once a page (P2-15, #258);
 # Início's own test is in home_page_test.rb.
 class ReviewScanTest < ActionDispatch::IntegrationTest
+  # What the scan reads of the open tasks (Task.compared), each time it is asked.
+  COMPARED = %(SELECT "tasks"."id", "tasks"."code", "tasks"."title", "tasks"."link")
+
   PAGES = {
     "Revisão" => -> { "/revisao" },
     "Revisão, filtered by kind" => -> { "/revisao?tipo=duplicadas" },
@@ -15,7 +18,7 @@ class ReviewScanTest < ActionDispatch::IntegrationTest
     test "scans the open tasks for duplicates once on #{name}" do
       sign_in_as_owner
       scans = 0
-      counter = ->(*, payload) { scans += 1 if payload[:sql].match?(/\ASELECT "tasks"."title" FROM "tasks"/) }
+      counter = ->(*, payload) { scans += 1 if payload[:sql].start_with?(COMPARED) }
 
       ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get path.call }
 

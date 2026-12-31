@@ -30,6 +30,18 @@ class QueryCountingTest < ActionDispatch::IntegrationTest
     assert_equal first, second
   end
 
+  test "counts the same whether an answer is kept from before or not" do
+    get dev_session_path
+
+    %i[ queries_in rows_in ].each do |count|
+      get people_path
+      kept = public_send(count) { get people_path }
+      forget_kept_answers
+
+      assert_equal kept, public_send(count) { get people_path }, count
+    end
+  end
+
   test "leaves out only the schema's and the transactions' own statements" do
     assert_equal 0, queries_in { ActiveRecord::Base.transaction { } }
     assert_equal 1, queries_in { ActiveRecord::Base.connection.select_value("SELECT 1") }

@@ -36,8 +36,8 @@ class Project::Movement
     def by_project(records) = records.where(project: @projects).group(:project_id)
 
     def task_events
-      Event.where(eventable_type: "Task").joins("INNER JOIN tasks ON tasks.id = events.eventable_id")
-        .where(tasks: { project_id: @projects }).group("tasks.project_id").maximum(:occurred_on)
+      # CROSS JOIN is how SQLite is told to go from these projects' tasks to their events, and not over every event there is.
+      by_project(Task).joins("CROSS JOIN events ON events.eventable_type = 'Task' AND events.eventable_id = tasks.id").maximum("events.occurred_on")
     end
 
     def marked_deliverables

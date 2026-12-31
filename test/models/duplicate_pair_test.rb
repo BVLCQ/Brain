@@ -58,4 +58,58 @@ class DuplicatePairTest < ActiveSupport::TestCase
     assert_equal [ %w[ TASK-0901 TASK-0904 ], %w[ TASK-0901 TASK-0902 ] ],
       DuplicatePair.unjudged(threshold: 0.14).map { [ it.task.code, it.other.code ] }
   end
+
+  # Every page asks (Revisão's badge), and nothing tells the scan that a task changed: it reads what it compares each time.
+  test "compares the tasks again only when something it compares is another" do
+    forno, other = tasks(:forno), tasks(:das)
+    changes = {
+      "a title" => -> { forno.update_columns(title: "Conferir o moinho") },
+      "a closed task's title" => -> { Task.where.not(status: Task::OPEN_STATUSES).first.update_columns(title: "Outro nome") },
+      "a link" => -> { forno.update_columns(link: "https://example.com/forno") },
+      "a project" => -> { forno.update_columns(project_id: Project.where.not(id: forno.project_id).first.id) },
+      "a project's code" => -> { Project.where(id: forno.project_id).update_all(code: "PROJ-77") },
+      "a person" => -> { other.involvements.insert!({ person_id: people(:caio_demo).id }) },
+      "a person's slug" => -> { people(:caio_demo).update_columns(slug: "empreiteiro") },
+      "one less open" => -> { other.update_columns(status: "descartada") },
+      "one more open" => -> { other.update_columns(status: "aberta") }
+    }
+
+    changes.each do |what, change|
+      before = scan
+      assert_same before, scan, what
+      change.call
+      assert_not_same before, scan, "the scan did not see #{what}"
+    end
+  end
+
+  test "says why in the language it is asked in, whatever it answered before" do
+    task = acting_as(:owner) { Task.open(title: "Limpar o forno a lenha") }
+    portuguese = scan
+    english = I18n.with_locale(:en) { scan }
+
+    assert_equal [ "título: forno, lenha" ], portuguese.find { it.first == tasks(:forno).id || it.second == tasks(:forno).id }.last, task.code
+    assert_not_same portuguese, english
+    assert_equal portuguese, scan
+  end
+
+  test "loads no task it does not answer with, however many there are" do
+    loaded = [ 5, 15 ].map do |count|
+      count.times { |number| Task.create!(title: distinct_word((count * 100) + number), owner: people(:voce), list: "mine", opened_on: Current.today) }
+      tasks_loaded { assert_empty DuplicatePair.unjudged }
+    end
+
+    assert_equal [ 0, 0 ], loaded
+  end
+
+  private
+    # A title of one stem no other title has.
+    def distinct_word(number) = "x#{number.to_s(26).tr("0-9a-p", "a-z").rjust(4, "a")}"
+
+    def scan = DuplicatePair::Scan.found(threshold: Task::Similarity::CANDIDATE)
+
+    def tasks_loaded(&)
+      count = 0
+      ActiveSupport::Notifications.subscribed(->(*, payload) { count += payload[:record_count] if payload[:class_name] == "Task" }, "instantiation.active_record", &)
+      count
+    end
 end

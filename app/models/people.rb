@@ -15,6 +15,11 @@ class People
   Group = Data.define(:key, :rows)
   Doubt = Data.define(:name, :people)
 
+  # Everyone, or one person alone (`only`), whose row then costs what is theirs and not what everyone has.
+  def initialize(only: nil)
+    @only = only
+  end
+
   def rows
     @rows ||= people.map { row_of(it) }.each_with_index
       .sort_by { |row, index| [ -(row.last_interaction&.dig(:date)&.jd || 0), -row.mentions, index ] }.map(&:first)
@@ -56,45 +61,66 @@ class People
     end
 
     def people
-      Person.where(merged_into_id: nil).includes(:aliases).order(:id)
+      @people ||= Person.where(merged_into_id: nil, **@only ? { id: @only } : {}).includes(:aliases).order(:id).to_a
     end
 
     def row_of(person)
-      cited = artifacts_citing[person.id] || []
-      last = cited.find { it.kind == "reuniao" } || cited.first
-
       Row.new(id: person.slug, name: person.name, aliases: person.aliases.map(&:name), role: person.role, relation: person.relation,
-        email: person.email, is_owner: person.owner?,
-        last_interaction: last && { date: last.occurred_on, title: last.title, artifact: last.original.code },
-        owes_me: person.owner? ? [] : open_tasks.select { it.owner_id == person.id }.map(&:code),
-        i_owe: open_tasks.select { it.owner.owner? && it.involvements.any? { |involvement| involvement.person_id == person.id } }.map(&:code),
-        decisions: decisions.select { it.deciders.any? { |decider| decider.person_id == person.id } }.map(&:code),
-        artifacts: cited.first(ARTIFACTS_SHOWN).map { it.original.code }, projects: projects_of(person, cited), mentions: cited.size)
+        email: person.email, is_owner: person.owner?, last_interaction: last_interactions[person.id],
+        owes_me: person.owner? ? [] : owing.fetch(person.id, []), i_owe: involving.fetch(person.id, []),
+        decisions: decided.fetch(person.id, []), artifacts: cited.fetch(person.id, []), projects: projects.fetch(person.id, []).sort,
+        mentions: mentions.fetch(person.id, 0))
     end
 
-    # Every project the person has a task in (owning it or involved), decided in, or is cited by a document of.
-    def projects_of(person, cited)
-      in_tasks = tasks.select { it.project && (it.owner_id == person.id || it.involvements.any? { |involvement| involvement.person_id == person.id }) }
-      in_decisions = decisions.select { it.project && it.deciders.any? { |decider| decider.person_id == person.id } }
-
-      (in_tasks.map { it.project.code } + in_decisions.map { it.project.code } + cited.flat_map(&:project_codes)).uniq.sort
+    # The codes of the open tasks each person owns.
+    def owing
+      @owing ||= by_person Task.active.where(owner_id: people).order(:code).pluck(:owner_id, :code)
     end
 
-    def artifacts_citing
-      @artifacts_citing ||= Artifact.includes(:original, :artifact_people).order(occurred_on: :desc, id: :asc).each_with_object({}) do |artifact, cited|
-        artifact.artifact_people.map(&:person_id).uniq.each { (cited[it] ||= []) << artifact }
-      end
+    # The codes of the owner's open tasks that involve each person.
+    def involving
+      @involving ||= by_person involvements.merge(Task.active).where(tasks: { owner_id: Person.where(owner: true) }).order("tasks.code").pluck(:person_id, "tasks.code")
     end
 
-    def tasks
-      @tasks ||= Task.includes(:owner, :involvements, :project).order(:code).to_a
+    def decided
+      @decided ||= by_person deciders.order("decisions.decided_on DESC, decisions.code DESC").pluck(:person_id, "decisions.code")
     end
 
-    def open_tasks
-      @open_tasks ||= tasks.select(&:open?)
+    # The documents that cite each person, the newest first: the last ones' codes, how many there are, and the one that says when
+    # they last met, a meeting before any other. SQLite ranks them, so what comes back is what the row holds.
+    def cited
+      @cited ||= by_person ranked("artifacts.occurred_on DESC, artifacts.id").where(place: ..ARTIFACTS_SHOWN).order(:place).pluck(:person_id, :code)
     end
 
-    def decisions
-      @decisions ||= Decision.includes(:deciders, :project).order(decided_on: :desc, code: :desc).to_a
+    def last_interactions
+      @last_interactions ||= ranked("artifacts.kind = 'reuniao' DESC, artifacts.occurred_on DESC, artifacts.id").where(place: 1)
+        .pluck(:person_id, :occurred_on, :title, :code).to_h { |person, date, title, artifact| [ person, { date:, title:, artifact: } ] }
+    end
+
+    def mentions
+      @mentions ||= citations.group(:person_id).count
+    end
+
+    def ranked(order)
+      ArtifactPerson.from(citations.joins(artifact: :original).select("artifact_people.person_id", "artifacts.occurred_on", "artifacts.title", "originals.code",
+        "ROW_NUMBER() OVER (PARTITION BY artifact_people.person_id ORDER BY #{order}) AS place"), :artifact_people)
+    end
+
+    # Every project a person has a task in (owning it or involved), decided in, or is cited by a document of.
+    def projects
+      @projects ||= [
+        Task.where(owner_id: people).joins(:project).distinct.pluck(:owner_id, "projects.code"),
+        involvements.joins(task: :project).distinct.pluck(:person_id, "projects.code"),
+        deciders.joins(decision: :project).distinct.pluck(:person_id, "projects.code"),
+        citations.joins(:artifact).joins("JOIN json_each(artifacts.project_codes) AS cited").distinct.pluck(:person_id, Arel.sql("cited.value"))
+      ].reduce(:|).then { by_person(it) }
+    end
+
+    def involvements = Involvement.where(person_id: people).joins(:task)
+    def deciders = Decider.where(person_id: people).joins(:decision)
+    def citations = ArtifactPerson.where(person_id: people)
+
+    def by_person(pairs)
+      pairs.group_by(&:first).transform_values { it.map(&:last) }
     end
 end

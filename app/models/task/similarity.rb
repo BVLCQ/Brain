@@ -18,6 +18,10 @@ class Task::Similarity
   # The most a pair scores with no title stem in common, no link in common and neither citing the other: the same
   # deliverable (0.15) and a person in common (0.05). From above it, a pair shares one of the three.
   APART = 0.2
+  # The points of a plan node or a person in common.
+  SAME_DELIVERABLE, SAME_PROJECT, SAME_PERSON = 0.15, 0.1, 0.05
+  # How far below a threshold a score still rounds up to it, with room for the order the weights were summed in.
+  ROUNDING = 0.0051
 
   # What is compared of a task, or of one about to be opened (no code yet). People are slugs.
   Profile = Data.define(:code, :title, :link, :project, :deliverable, :people) do
@@ -28,6 +32,18 @@ class Task::Similarity
   end
 
   class << self
+    # The index of every task's title. Counting the stems again for each page grew with every task ever opened, so the last one
+    # is kept, beside the very titles it was made from: SQLite hands them over as one text, and an index is given only to titles
+    # that are its own, byte by byte. Nothing has to say when a title changes, so nothing can forget to. One that changes while
+    # they are read leaves nothing kept: the second look goes past the query cache, which would answer as the first did.
+    def of_all
+      titles = all_titles
+      last = @of_all
+      return last.last if last && last.first == titles
+
+      new(Task.pluck(:title), stems: last&.last&.known_stems).tap { |index| @of_all = [ titles, index ].freeze if Task.uncached { all_titles } == titles }
+    end
+
     # The first five letters of each telling word: "repositório" and "repositorios" fall together.
     def stems(text)
       Folding.fold(text.to_s.gsub(TASK_REF, " ")).scan(/[a-z0-9]+/)
@@ -42,49 +58,67 @@ class Task::Similarity
     end
 
     private
+      def all_titles = Task.pick(Arel.sql("group_concat(hex(title))"))
+
       def telling?(word)
         STOPWORDS.exclude?(word) && GENERIC.exclude?(word) && word.size > 1 && !word.match?(/\A[0-9]+\z/)
       end
   end
 
   # The rarity of each stem is counted over every task's title: open, closed, dropped and merged alike. Each title's
-  # stems are kept for the scan, which compares every open task with every other (DuplicatePair.unjudged): read once
-  # per title, not once per pair.
-  def initialize(titles)
-    @size = 0
+  # stems are kept for the scan, which compares every open task with every other (DuplicatePair::Scan): read once
+  # per title, not once per pair. `stems` are those an index before this one read, by title.
+  def initialize(titles, stems: nil)
+    @size = titles.size
     @frequencies = Hash.new(0)
-    @stems = {}
+    @known_stems = titles.to_h { [ it, stems&.dig(it) || self.class.stems(it) ] }
     @weights = {}
 
-    titles.each do |title|
-      @size += 1
-      stems_of(title).each { @frequencies[it] += 1 }
-    end
+    titles.each { |title| @known_stems[title].each { @frequencies[it] += 1 } }
   end
+
+  attr_reader :known_stems
 
   # A rare stem in common weighs more than a common one.
   def weight(stem)
     @weights[stem] ||= Math.log((@size + 1) / (@frequencies[stem] + 0.5)) + 0.1
   end
 
-  # The pairs of `profiles`, in their order, that may score `threshold` or more: every pair, unless the threshold is
-  # above APART, when only those that share a title stem or a link, or where one cites the other, can reach it. The scan
-  # then scores the few pairs that can, not all n² of them (P2-15: 810 open tasks make 327,645 pairs, 39,704 of
-  # which share a stem).
+  # The pairs of `profiles`, in their order, that may score `threshold` or more: every pair, unless the threshold is above
+  # APART, when only those that share a title stem or a link, or where one cites the other, can reach it (P2-15). Of those that
+  # share only stems, the ones whose points add up to it: the words that say why are written for the few that are left (P10-04).
   def pairs(profiles, threshold:)
     return profiles.combination(2).to_a if threshold <= APART
 
-    holders = Hash.new { |hash, key| hash[key] = [] }
-    profiles.each_with_index do |profile, index|
-      keys = stems_of(profile.title).map { [ :stem, it ] }
-      keys << [ :link, profile.link ] if profile.link
-      keys << [ :code, profile.code ] if profile.code
-      keys.concat(profile.title.scan(TASK_REF).map { [ :code, it ] })
-      keys.uniq.each { holders[it] << index }
-    end
+    stems, holders = profiles.map { stems_of(it.title) }, Hash.new { |hash, key| hash[key] = [] }
+    totals = stems.map { weigh(it) }
 
-    holders.each_value.with_object(Set.new) { |indexes, pairs| indexes.combination(2) { pairs << it } }
-      .sort.map { |first, second| [ profiles[first], profiles[second] ] }
+    profiles.each_with_index.with_object([]) { |(profile, index), found|
+      shared = Hash.new(0.0)
+      stems[index].each { |stem| holders[stem].each { shared[it] += weight(stem) } }
+      near = shared.filter_map { |other, common| other if points(profiles[other], profile, common, totals[other] + totals[index] - common) >= threshold - ROUNDING }
+
+      cited = profile.title.scan(TASK_REF)
+      near |= cited.flat_map { holders[[ :code, it ]] }
+      near |= holders[[ :cited, profile.code ]] if profile.code
+      near |= holders[[ :link, profile.link ]] if profile.link
+      near.each { found << [ it, index ] }
+
+      [ *stems[index], *cited.uniq.map { [ :cited, it ] }, ([ :code, profile.code ] if profile.code), ([ :link, profile.link ] if profile.link) ]
+        .compact.each { holders[it] << index }
+    }.sort.map { |first, second| [ profiles[first], profiles[second] ] }
+  end
+
+  # Those of `profiles` that may score `threshold` or more beside this one, as `pairs` finds them.
+  def near(probe, profiles, threshold:)
+    return profiles if threshold <= APART
+
+    own = stems_of(probe.title)
+    profiles.select do |profile|
+      common = weigh(own & stems_of(profile.title))
+      (profile.link && profile.link == probe.link) || cites?(probe, profile) ||
+        (common.positive? && points(probe, profile, common, weigh(own | stems_of(profile.title))) >= threshold - ROUNDING)
+    end
   end
 
   # The similarity from 0 to 1 and its reasons, in PT-BR.
@@ -98,7 +132,22 @@ class Task::Similarity
 
   private
     def stems_of(title)
-      @stems[title.to_s] ||= self.class.stems(title)
+      @known_stems[title.to_s] || self.class.stems(title)
+    end
+
+    # What a pair that neither shares a link nor cites the other scores, before it is rounded.
+    def points(a, b, common, union)
+      score = (union.zero? ? 0.0 : common / union) + plan_points(a, b)
+      if a.people.empty? || b.people.empty? then score
+      else a.people.intersect?(b.people) ? score + SAME_PERSON : score * 0.5
+      end
+    end
+
+    def plan_points(a, b)
+      if a.deliverable && a.deliverable == b.deliverable then SAME_DELIVERABLE
+      elsif a.project && a.project == b.project then SAME_PROJECT
+      else 0
+      end
     end
 
     def score_apart(a, b)
@@ -121,12 +170,10 @@ class Task::Similarity
     end
 
     def add_plan(score, why, a, b)
-      if a.deliverable && a.deliverable == b.deliverable
-        [ score + 0.15, why + [ reason(:same_deliverable, deliverable: a.deliverable) ] ]
-      elsif a.project && a.project == b.project
-        [ score + 0.1, why + [ reason(:same_project, project: a.project) ] ]
-      else
-        [ score, why ]
+      case points = plan_points(a, b)
+      when SAME_DELIVERABLE then [ score + points, why + [ reason(:same_deliverable, deliverable: a.deliverable) ] ]
+      when SAME_PROJECT then [ score + points, why + [ reason(:same_project, project: a.project) ] ]
+      else [ score, why ]
       end
     end
 
@@ -135,7 +182,7 @@ class Task::Similarity
       if these.empty? || those.empty?
         [ score, why ]
       elsif (common = these & those).any?
-        [ score + 0.05, why + [ reason(:people, people: common.sort.join(", ")) ] ]
+        [ score + SAME_PERSON, why + [ reason(:people, people: common.sort.join(", ")) ] ]
       else
         [ score * 0.5, why + [ reason(:other_people) ] ]
       end

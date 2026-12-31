@@ -27,6 +27,7 @@ class Original < ApplicationRecord
   has_one :artifact, dependent: :restrict_with_exception
 
   include Searchable
+  self.search_reads = [ file_attachment: :blob ]
 
   attr_readonly :sha256, :key, :content_hash, :origin
 

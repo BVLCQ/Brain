@@ -26,6 +26,12 @@ class Decision::LogTest < ActiveSupport::TestCase
     assert_nil misto.supersede_reason
   end
 
+  test "reads only the decisions it is given" do
+    acting_as(:owner) { Decision.make(title: "Forno instalado num sábado", decided_by: "eu", project: "PROJ-91") }
+
+    assert_equal %w[ DEC-0001 ], Decision::Log.new(Decision.where(project: projects(:reforma))).rows.map(&:id)
+  end
+
   test "names a decision's project and goal" do
     acting_as(:owner) { Decision.make(title: "Forno instalado num sábado", decided_by: "eu", project: "PROJ-91") }
 

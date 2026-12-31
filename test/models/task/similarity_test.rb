@@ -5,6 +5,8 @@ require "open3"
 # Brain 2's dupes.py, scored the same: test/fixtures/files/dupes_oracle.json is Brain 2's own output at the pin
 # (test/import/oracle/dupes_scores.py), on bakery titles.
 class Task::SimilarityTest < ActiveSupport::TestCase
+  include TaskTestHelper, QueryCounting
+
   ORACLE = Rails.root.join("test/fixtures/files/dupes_oracle.json")
   ORACLE_SCRIPT = Rails.root.join("test/import/oracle/dupes_scores.py")
   COMMIT_FILE = Rails.root.join("test/import/oracle/BRAIN2_COMMIT")
@@ -78,6 +80,23 @@ class Task::SimilarityTest < ActiveSupport::TestCase
     end
   end
 
+  # A request answers a repeated read from its cache, so a look there would not see a title that another process changed meanwhile.
+  test "keeps no index of titles that changed while they were read, in a request too" do
+    task, title = tasks(:forno), tasks(:forno).title
+    right = Task::Similarity.new(Task.pluck(:title)).weight("forno")
+    changed = false
+    rename = ->(to) { Task.connection.raw_connection.execute("UPDATE tasks SET title = ? WHERE id = ?", [ to, task.id ]) }
+    meanwhile = ->(*, payload) { changed ||= rename.("Conferir o moinho") if payload[:sql].include?("group_concat") }
+
+    forget_kept_answers
+    Task.connection.clear_query_cache
+    ActiveRecord::Base.cache { ActiveSupport::Notifications.subscribed(meanwhile, "sql.active_record") { Task::Similarity.of_all } }
+    rename.(title)
+
+    assert changed
+    assert_equal right, Task.uncached { Task::Similarity.of_all }.weight("forno")
+  end
+
   test "stems as Brain 2 does" do
     @oracle["stems"].each do |given|
       assert_equal given["stems"], stems(given["text"]), given["text"]
@@ -111,8 +130,8 @@ class Task::SimilarityTest < ActiveSupport::TestCase
     assert_equal @oracle, JSON.parse(out)
   end
 
-  # The scan scores only the pairs that can reach its threshold (P2-15): above APART, a pair shares a title stem or a
-  # link, or one cites the other.
+  # The scan scores only the pairs that can reach its threshold (P2-15, P10-04): above APART, a pair shares a link, or one cites
+  # the other, or the stems they share are enough.
   test "scores at most APART for a pair with no stem or link in common, neither citing the other" do
     a = profile("Conferir o forno a lenha", code: "TASK-0001", project: "PROJ-1", deliverable: "PROJ-1.1", people: %w[ marina-demo ])
     b = profile("Pagar os boletos", code: "TASK-0002", project: "PROJ-1", deliverable: "PROJ-1.1", people: %w[ marina-demo heitor-demo ])
@@ -122,16 +141,17 @@ class Task::SimilarityTest < ActiveSupport::TestCase
     assert_equal [ [ a, b ] ], index.pairs([ a, b ], threshold: Task::Similarity::APART)
   end
 
-  test "pairs the profiles that share a stem, a link or a citation, in their order" do
+  test "pairs the profiles that share enough stems, a link or a citation, in their order" do
     forno = profile("Conferir o forno a lenha", code: "TASK-0001")
-    lenha = profile("Comprar lenha de eucalipto", code: "TASK-0002")
+    lenha = profile("Comprar lenha do forno", code: "TASK-0002")
     boletos = profile("Pagar os boletos", code: "TASK-0003", link: "https://example.com/boletos")
     link = profile("Arquivar recibos", code: "TASK-0004", link: "https://example.com/boletos")
     cites = profile("Ligar para o contador (ver TASK-0003)", code: "TASK-0005")
     alone = profile("Trocar a vitrine", code: "TASK-0006")
+    one_word = profile("Medir a lenha de eucalipto do depósito novo", code: "TASK-0007")
 
     assert_equal [ [ forno, lenha ], [ boletos, link ], [ boletos, cites ] ],
-      index.pairs([ forno, lenha, boletos, link, cites, alone ], threshold: Task::Similarity::CANDIDATE)
+      index.pairs([ forno, lenha, boletos, link, cites, alone, one_word ], threshold: Task::Similarity::CANDIDATE)
   end
 
   test "keeps every pair the full scan keeps, from any threshold above APART" do
@@ -167,11 +187,46 @@ class Task::SimilarityTest < ActiveSupport::TestCase
         kept = full.pairs(profiles, threshold:).select { |a, b| full.score(a, b).first >= threshold }
 
         assert_equal every, kept, "threshold #{threshold} dropped #{(every - kept).first(3).map { |a, b| [ a.title, b.title ] }}"
+        profiles.each do |probe|
+          alike = profiles.select { full.score(probe, it).first >= threshold }
+          assert_equal alike, full.near(probe, profiles, threshold:).select { full.score(probe, it).first >= threshold }, "beside #{probe.title.inspect}, threshold #{threshold}"
+        end
         threshold > Task::Similarity::APART ? every.size : 0
       end
     end
 
     assert_operator checked, :>, 0, "no pair reached a pruned threshold, so the comparison proved nothing"
+  end
+
+  test "is the index of every task's title, and another once one of them changes, whoever changed it" do
+    index = Task::Similarity.of_all
+    assert_same index, Task::Similarity.of_all
+
+    tasks(:forno).update_columns(title: "Conferir o moinho")
+    assert_not_same index, Task::Similarity.of_all
+    assert_equal Task::Similarity.new(Task.pluck(:title)).weight("moinh"), Task::Similarity.of_all.weight("moinh")
+  end
+
+  test "is an index of no title when there is no task yet, and of the first one after it" do
+    title = tasks(:forno).title
+    Task.connection.execute("PRAGMA defer_foreign_keys = ON") # rolled back with the test
+    Task.delete_all
+    none = Task::Similarity.of_all
+    Task.create!(title:, owner: people(:voce), list: "mine", opened_on: Current.today)
+
+    assert_equal 0, none.score(profile("Assar"), profile("Medir")).first
+    assert_equal Task::Similarity.new([ title ]).weight("forno"), Task::Similarity.of_all.weight("forno")
+  end
+
+  test "keeps apart titles that read the same end to end" do
+    first, second = Task.order(:id).first(2)
+    first.update_columns(title: "Forno,novo")
+    second.update_columns(title: "lenha\0")
+    index = Task::Similarity.of_all
+    first.update_columns(title: "Forno")
+    second.update_columns(title: "novo,lenha\0")
+
+    assert_not_same index, Task::Similarity.of_all
   end
 
   private

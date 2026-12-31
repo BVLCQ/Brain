@@ -110,6 +110,16 @@ class CockpitTest < ActiveSupport::TestCase
     assert_equal [ "resultado não declarado", "PROJ-92" ], [ wins.first.result, wins.third.project ]
   end
 
+  test "lists the seven newest wins, and reads no more of them" do
+    record = ->(numbers) { numbers.each { |number| Win.create!(code: "WIN-8#{number}", title: "Fornada #{number}", delivered_on: Current.today) } }
+    record.(101..110)
+    before = rows_in { Cockpit.new.recent_wins }
+    record.(111..130)
+
+    assert_equal (124..130).map { "WIN-8#{it}" }.reverse, Cockpit.new.recent_wins.map(&:id)
+    assert_equal before, rows_in { Cockpit.new.recent_wins }
+  end
+
   test "shows a deliverable a win already names once, as the win" do
     acting_as(:owner) { Win.record(title: "Planta aprovada pela prefeitura", ref: "PROJ-91.1", occurred_on: Date.new(2026, 12, 6)) }
 

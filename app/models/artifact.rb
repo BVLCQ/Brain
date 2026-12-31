@@ -21,6 +21,7 @@ class Artifact < ApplicationRecord
   has_many :people, through: :artifact_people
 
   include Searchable
+  self.search_reads = %i[ original ]
 
   validates :kind, inclusion: { in: KINDS }
   validates :title, presence: true

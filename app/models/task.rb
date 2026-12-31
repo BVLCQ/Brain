@@ -22,6 +22,7 @@ class Task < ApplicationRecord
 
   include Searchable
   self.search_names_from = :owner
+  self.search_reads = %i[ owner closure ]
 
   validates :title, presence: true
   validates :status, inclusion: { in: STATUSES }

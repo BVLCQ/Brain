@@ -13,9 +13,9 @@ class Task::MergeParts
   # Of the tasks these events are on, in one read however many they are.
   def self.of(events)
     codes = events.to_h { [ it.eventable_id, it.code ] }
-    tasks = Event.where(eventable_type: "Task")
-    history = tasks.where(action: OWN, eventable_id: codes.keys)
-      .or(tasks.where(action: PAIR).where("json_extract(particulars, '$.from') IN (?)", codes.values)).order(:id)
+    # Only tasks have the pair's acts; saying so again here would have SQLite look through the events of every task.
+    history = Event.where(eventable_type: "Task", action: OWN, eventable_id: codes.keys)
+      .or(Event.where(action: PAIR).where("json_extract(particulars, '$.from') IN (?)", codes.values)).order(:id)
 
     new history.group_by { PAIR.include?(it.action) ? it.particulars["from"] : codes.fetch(it.eventable_id) }.values
   end

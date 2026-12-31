@@ -96,6 +96,7 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
     assert_equal [], ids_of("brain_decisions", { project: "PROJ-91" }), "no fixture decision sits in a project"
     acting_as(:owner) { Decision.make(title: "Trocar a bancada", decided_by: "eu", project: "P91", prov: "declarado", occurred_on: Date.new(2026, 12, 12)) }
     assert_equal [ "DEC-0001" ], ids_of("brain_decisions", { project: "PROJ-91" })
+    assert_equal [ "DEC-0001" ], ids_of("brain_decisions", { project: "P91" }), "any form of the code"
     assert_equal [], ids_of("brain_decisions", { project: "G91" }), "a goal's code is no project: nothing matches"
   end
 
@@ -121,6 +122,17 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
 
     assert error
     assert_equal({ "ok" => false, "error" => { "code" => "not_found", "message" => "projeto PROJ-99 não consta" } }, body)
+  end
+
+  test "answers brain_project with its own decisions, the newest first, the superseded one too" do
+    acting_as(:owner) do
+      Decision.make(title: "Trocar a bancada", decided_by: "eu", project: "P91", prov: "declarado", occurred_on: Date.new(2026, 12, 11))
+      Decision.make(title: "Manter a bancada", decided_by: "eu", project: "P91", prov: "declarado", occurred_on: Date.new(2026, 12, 12), supersedes: "DEC-0001")
+      Decision.make(title: "Assar panetone", decided_by: "eu", project: "P92", prov: "declarado", occurred_on: Date.new(2026, 12, 12))
+    end
+    body, = mcp_call("brain_project", { id: "P91" }, token: mcp_token(:read))
+
+    assert_equal [ [ "DEC-0002", nil ], [ "DEC-0001", "DEC-0002" ] ], body["decisions"].map { it.values_at("id", "superseded_by") }
   end
 
   test "answers brain_person as Pessoas' row for a name, an alias or an e-mail, and refuses a name nobody or several people answer to" do

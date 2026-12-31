@@ -10,9 +10,8 @@ class Goal::Page
     @goal = Goal.find_node(goal)
   end
 
-  def projects
-    @projects ||= PlanningTree.new(goal:).goals.sole.projects
-  end
+  # From the tree, which reads every project's deliverables at once.
+  delegate :projects, :progress, to: :node
 
   def health
     Health.worst(projects.map { [ it.id, it.health ] }) || Health.new(level: "em-dia", reason: "")
@@ -53,8 +52,6 @@ class Goal::Page
     @files_by_deliverable ||= LinkedFiles.new(goal.code).files.select(&:deliverable).group_by(&:deliverable)
   end
 
-  delegate :progress, to: :goal
-
   def declared
     PlanningTree.declared(goal)
   end
@@ -67,6 +64,10 @@ class Goal::Page
   end
 
   private
+    def node
+      @node ||= PlanningTree.new(goal:).goals.sole
+    end
+
     # The projects it has now, and those it had: each project's addition and removal name the goal it was under.
     def project_codes
       named = Event.where(action: %w[ project_added project_removed ])

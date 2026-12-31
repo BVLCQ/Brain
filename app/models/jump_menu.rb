@@ -189,7 +189,14 @@ class JumpMenu
 
     # A merged person is found as the person who absorbed them, whose aliases now carry their names (P3-10).
     def found
-      @found ||= @search.records.select { KINDS.key?(it.class.name) && !(it.is_a?(Person) && it.merged_into_id) }
+      @found ||= @search.records.select { KINDS.key?(it.class.name) && !(it.is_a?(Person) && it.merged_into_id) }.tap { load_documents(it) }
+    end
+
+    # What a document's code and title are read from, for all of them at once.
+    def load_documents(records)
+      { Original => [ :artifact, file_attachment: :blob ], Artifact => :original }.each do |kind, associations|
+        ActiveRecord::Associations::Preloader.new(records: records.grep(kind), associations:).call
+      end
     end
 
     def in_title?(record)

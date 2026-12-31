@@ -9,6 +9,8 @@ module Searchable
     # The association whose people's names its text takes too, a line each. When one of them changes, Search::NamesJob writes
     # the text again, and Search::Standing counts it until then.
     class_attribute :search_names_from, instance_accessor: false
+    # The associations its text reads, for whoever makes the text of many (Search::Standing).
+    class_attribute :search_reads, instance_accessor: false, default: []
   end
 
   class_methods do

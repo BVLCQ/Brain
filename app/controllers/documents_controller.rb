@@ -34,7 +34,8 @@ class DocumentsController < ApplicationController
       @kinds = listing.kinds
       @rows = @tab == "todos" ? listing.all : listing.inbox
       @total = listing.total if @tab == "todos"
-      @unseen = listing.unseen
+      @unseen_count = listing.unseen_count
+      @unseen = listing.unseen if @tab == "caixa"
       @inbox_dump, @dump_active = InboxDump.last, InboxDump.active if @tab == "caixa"
       @drop_report = Original::Drop::Report.take(flash[:drop_report])
     end

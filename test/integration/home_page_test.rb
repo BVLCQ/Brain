@@ -197,7 +197,7 @@ class HomePageTest < ActionDispatch::IntegrationTest
   test "reads the review queue once for the badge and Precisa de você" do
     sign_in_as_owner
     scans = 0
-    counter = ->(*, payload) { scans += 1 if payload[:sql].match?(/\ASELECT "tasks"."title" FROM "tasks"/) }
+    counter = ->(*, payload) { scans += 1 if payload[:sql].start_with?(%(SELECT "tasks"."id", "tasks"."code", "tasks"."title", "tasks"."link")) }
 
     ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get root_path }
 

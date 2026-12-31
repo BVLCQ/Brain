@@ -19,6 +19,7 @@ class Decision < ApplicationRecord
 
   include Searchable
   self.search_names_from = :decided_by
+  self.search_reads = %i[ decided_by ]
 
   validates :title, :decided_on, presence: true
 

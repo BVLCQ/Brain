@@ -9,7 +9,7 @@
 <% end %>
 <%= render "layouts/shell/page_header", title: t(".title"),
   purpose: t(".purpose", inbox: @counts[:inbox], originals: t(".originals", count: @counts[:all]),
-    novos: @unseen.any? ? t(".novos", count: @unseen.size) : "") %>
+    novos: @unseen_count.positive? ? t(".novos", count: @unseen_count) : "") %>
 
 <%= render "documents/drop_report", report: @drop_report if @drop_report %>
 <%# What he brings is on this computer's disk, so a phone has no drop zone. %>
