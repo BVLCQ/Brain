@@ -237,6 +237,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P8-18 | Celular: as telas vistas no aparelho | sem nada cortado em 360, 390 e 430 px; nada do dono guardado no celular |
 | P8-19 | (DONO) Usar o Brain no seu celular | dono usando fora de casa, ou a lista do que faltou |
 | P8-20 | Desinstalar tira, ou diz, tudo o que o Brain deixou fora das pastas dele | o servidor de memória e o que ele registrou nos agentes saem; o que fica é dito, com o lugar |
+| P8-21 | Trocar a chave que assina as versões, depois da primeira | um Brain com a chave antiga chega a uma versão assinada pela nova; sem a passagem, recusa |
 
 ## Fase 9 — Importação e virada
 
