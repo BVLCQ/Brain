@@ -3626,6 +3626,7 @@ pt-BR:
             "on": "memória ligada"
             "off": "memória desligada"
             unprovided: "memória sem provedor ligado"
+            broken: "memória: extensão com erro"
             unsupported: "memória parada neste Mac"
           agent:
             connected: "agente: %{name}"
@@ -5124,6 +5125,7 @@ pt-BR:
           "off": "desligada: a recuperação usa só os registros"
           "on": "memória %{mode}"
           unprovided: "memória %{mode} · nenhum provedor de memória ligado"
+          broken: "memória %{mode} · parada: a extensão que a dá não está funcionando"
         sources:
           none: "nenhuma fonte: o agente ainda não lê nada"
           failing: "%{count} fontes · %{failing} com falhas seguidas"

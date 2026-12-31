@@ -107,6 +107,10 @@ class BrokenMemoryProviderTest < ActionDispatch::IntegrationTest
       assert_select "[data-memory-mode=none] button"
       assert_select "[data-memory-install], [data-command=setup-memory-install]", 0
 
+      post "/configuracao/memoria"
+      assert_response :unprocessable_content
+      assert_select "#memory-missing", text: "Escolha “nenhuma”, ou pule este passo"
+
       patch settings_memory_mode_path, params: { mode: "none", return_to: "/configuracao/memoria" }
       get "/configuracao/memoria"
       assert_select "[data-memory-broken]", 0
@@ -135,6 +139,27 @@ class BrokenMemoryProviderTest < ActionDispatch::IntegrationTest
 
       MemorySetup.current.update!(mode: "none")
       assert_equal "off", Health::Checks.memory.reason.to_s, "nobody asks it anything"
+    end
+  end
+
+  test "says on every page's foot and on Visão geral that the memory is stopped, asking the extension nothing" do
+    with_provider("Soro::Sumiu", mode: "embed") do
+      get root_path
+      assert_select "[data-status=memory]", text: "memória: extensão com erro"
+      assert_select "[data-status=memory] .status-warning"
+      line = Configurations::Overview.new.lines.find { it.setting.key == "memory" }
+      assert_equal [ "aviso", "memória embed · parada: a extensão que a dá não está funcionando" ], [ line.level, line.summary ]
+
+      MemorySetup.current.update!(mode: "none")
+      get root_path
+      assert_select "[data-status=memory]", text: "memória desligada"
+    end
+  end
+
+  test "keeps saying on the foot that the memory is on over an extension that loads, whatever it does when asked" do
+    with_provider("Soro::Emperrado") do
+      assert_empty(capture_error_reports(LoadError) { get root_path })
+      assert_select "[data-status=memory]", text: "memória ligada"
     end
   end
 

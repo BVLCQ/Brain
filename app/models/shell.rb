@@ -75,13 +75,15 @@ class Shell
       otherwise
     end
 
-    # Memory on with its provider, off by the owner's choice, on with no memory extension turned on (spec/05), or on as this
-    # computer cannot run it (P5-12).
+    # Memory on with its provider, off by the owner's choice, on with no memory extension turned on (spec/05) or with one whose
+    # class does not load (asked by its name alone, never of its server), or on as this computer cannot run it (P5-12).
     def memory_status
       if Memory.mode == "none"
         Status.new(key: :memory, state: :off, level: :neutral, name: nil)
-      elsif Memory.provider.nil?
+      elsif (provider = Memory.provider).nil?
         Status.new(key: :memory, state: :unprovided, level: :warning, name: nil)
+      elsif Memory::Provider.broken?(provider, report: false)
+        Status.new(key: :memory, state: :broken, level: :warning, name: nil)
       elsif MemorySetup.current.unsupported
         Status.new(key: :memory, state: :unsupported, level: :warning, name: nil)
       else

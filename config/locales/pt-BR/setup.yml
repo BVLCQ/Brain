@@ -351,6 +351,7 @@ pt-BR:
       missing:
         unchosen: "Escolha um modo, ou pule este passo"
         waiting: "Instale a memória, ou pule este passo"
+        broken: "Escolha “nenhuma”, ou pule este passo"
         unsupported: "Escolha um provedor da nuvem ou o modo “nenhuma”, ou pule este passo"
       refusals:
         nothing_to_install: "Escolha antes o modo embed ou o completo: sem um deles, não há o que instalar."

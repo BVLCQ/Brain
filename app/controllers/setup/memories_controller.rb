@@ -15,7 +15,7 @@ class Setup::MemoriesController < Setup::BaseController
     when :under_way, :down, :failed, :interrupted, :canceled
       redirect_to onward_path(step), status: :see_other, notice: meanwhile(@setup.line(step).task)
     else
-      @missing = t(@memory.standing, scope: "setup.memory.missing")
+      @missing = t(@broken ? :broken : @memory.standing, scope: "setup.memory.missing")
       render "setup/steps/show", status: :unprocessable_entity
     end
   end

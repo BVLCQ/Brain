@@ -88,13 +88,15 @@ class Configurations::Overview
     end
 
     def memory
-      mode = Memory.mode
+      mode, provider = Memory.mode, Memory.provider
 
       if mode == "none"
         [ "desligado", summary(:memory, :off) ]
+      elsif Memory::Provider.broken?(provider)
+        [ "aviso", summary(:memory, :broken, mode: I18n.t(mode, scope: "settings.memory.modes")) ]
       elsif (problem = MemorySetup.current.unsupported)
         [ "aviso", problem ]
-      elsif Memory.provider
+      elsif provider
         [ "ok", summary(:memory, :on, mode: I18n.t(mode, scope: "settings.memory.modes")) ]
       else
         [ "aviso", summary(:memory, :unprovided, mode: I18n.t(mode, scope: "settings.memory.modes")) ]

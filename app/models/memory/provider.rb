@@ -40,13 +40,14 @@ class Memory::Provider
     def of(entry) = entry && new(entry.extension, contract_of(entry), name: entry.attributes.fetch(:provider))
 
     # Whether the extension that gives the memory is here and its class does not load: nothing can be asked of it.
-    def broken?(entry) = entry.present? && contract_of(entry).nil?
+    # What every page asks (its foot) does not `report` it: a page about the memory does.
+    def broken?(entry, report: true) = entry.present? && contract_of(entry, report:).nil?
 
     private
-      def contract_of(entry)
+      def contract_of(entry, report: true)
         entry.attributes.fetch(:provider).constantize
       rescue StandardError, ScriptError => error
-        Rails.error.report(error, handled: true, context: { extension: entry.extension })
+        Rails.error.report(error, handled: true, context: { extension: entry.extension }) if report
         nil
       end
 

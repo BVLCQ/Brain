@@ -43,6 +43,15 @@
     },
     {
       "screenshot": "leftovers-saude-mobile"
+    },
+    {
+      "goto": "/configuracoes"
+    },
+    {
+      "expect_text": "parada: a extensão que a dá não está funcionando"
+    },
+    {
+      "screenshot": "leftovers-visao-geral-mobile"
     }
   ]
 }
