@@ -977,3 +977,10 @@ runs the three probes before the push.
 311. **A width forced on a mobile driver does not survive a visit.** Force it after the page has loaded.
 312. **Git works in the background after a commit.** Its lock came and went under a test that was copying the folder. The test process turns
      `maintenance.auto` and `gc.auto` off; a program that reads a repository it wrote does too.
+313. **A path two installs share proves nothing of whose it is, and neither does a secret that a copy has too.** Desconectar took another Brain's
+     connection away twice over: every Brain names the same token file, and a restored one knows the original's token. Ask for something only
+     one install can have, here its data folder, and test with a copy made by the real restore.
+314. **A made-up secret in a fixture hides whose it is.** With `brain3_x` as the token, no test told his connection from a stranger's. Issue a
+     real one.
+315. **A new refusal in a method that is also an inverse.** The page worded it, and the undo answered an error page. Follow each new raise to
+     every `undo:` that calls the method.
