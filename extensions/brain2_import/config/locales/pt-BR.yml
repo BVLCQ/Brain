@@ -4,7 +4,7 @@ pt-BR:
       label: "Importar do Brain 2"
       open: "Escolher a pasta do Brain 2"
       lines:
-        - "Quem já usa o Brain 2 traz de uma vez: tarefas, decisões, entregas, pessoas, objetivos, documentos e o histórico inteiro."
+        - "Quem já usa o Brain 2 traz de uma vez: tarefas, decisões, conquistas, pessoas, objetivos, documentos e o histórico inteiro."
         - "O Brain mostra o que encontrou antes de trazer, e no fim conta o que chegou. O Brain 2 fica intacto."
     event: "evento %{seq}"
     no_type: "sem tipo"

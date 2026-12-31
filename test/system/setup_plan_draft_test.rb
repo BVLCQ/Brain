@@ -1,6 +1,6 @@
 require "application_system_test_case"
 
-# Goals e projetos drafted by his agent, in a real browser (spec/08 §4, P8-04i): described, read, accepted beside what he typed by
+# Objetivos e projetos drafted by his agent, in a real browser (spec/08 §4, P8-04i): described, read, accepted beside what he typed by
 # hand, and approved; and each state on a phone. The agent is the fake home's (FakeHarnessMachine), its run executed here.
 module PlanDraftSteps
   extend ActiveSupport::Concern
@@ -19,7 +19,7 @@ module PlanDraftSteps
       assert_selector "h1", text: "Início"
       page.execute_script("sessionStorage.clear()")
       visit PATH
-      assert_selector "h1", text: "Goals e projetos"
+      assert_selector "h1", text: "Objetivos e projetos"
     end
   end
 
@@ -155,12 +155,12 @@ class SetupPlanDraftTest < ApplicationSystemTestCase
     press :control, :enter
     assert_selector "[data-plan-request-target=unsent]:focus", text: "Você deu isto e ainda não enviou"
     assert_checked_field "way-descrever"
-    assert_selector "h1", text: "Goals e projetos"
+    assert_selector "h1", text: "Objetivos e projetos"
     assert_fits
     click_button "Continuar"
-    assert_no_selector "h1", text: "Goals e projetos"
+    assert_no_selector "h1", text: "Objetivos e projetos"
     visit PATH
-    assert_selector "h1", text: "Goals e projetos"
+    assert_selector "h1", text: "Objetivos e projetos"
     assert_no_checked_field "way-descrever"
     assert_nil page.evaluate_script("sessionStorage.getItem('brain-setup-plan-request')")
   end
@@ -227,7 +227,7 @@ class SetupPlanDraftTest < ApplicationSystemTestCase
 
     find("main h1").click
     press "x"
-    within("dialog#gate-dialog[open]") { assert_selector "[data-gate-act]", text: "Cancelar o job" }
+    within("dialog#gate-dialog[open]") { assert_selector "[data-gate-act]", text: "Cancelar o trabalho" }
     until_read
     until_answered { press "a" }
     assert_selector "[data-draft-ended]", text: "Você cancelou o último pedido"

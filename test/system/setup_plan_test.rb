@@ -1,6 +1,6 @@
 require "application_system_test_case"
 
-# Goals e projetos in a real browser (spec/08 §4, P8-04h): the tree built, approved and undone by the keyboard; what he types
+# Objetivos e projetos in a real browser (spec/08 §4, P8-04h): the tree built, approved and undone by the keyboard; what he types
 # through a live refresh, a refusal, Cancelar and leaving the step; and the same editor on a phone.
 module PlanTreeSteps
   extend ActiveSupport::Concern
@@ -12,7 +12,7 @@ module PlanTreeSteps
       assert_selector "h1", text: "Início"
       page.execute_script("sessionStorage.clear()")
       visit "/configuracao/planejamento"
-      assert_selector "h1", text: "Goals e projetos"
+      assert_selector "h1", text: "Objetivos e projetos"
       choose "Fazer à mão"
     end
   end

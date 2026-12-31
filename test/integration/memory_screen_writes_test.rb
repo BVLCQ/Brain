@@ -66,8 +66,8 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     { { mode: "embed", secret: "chave-solta-demo-0111" } => /só entra no modo completo/, # secret-scan: allow
       { mode: "none", secret: "chave-solta-demo-0111" } => /só entra no modo completo/, # secret-scan: allow
-      { mode: "embed", embeddings_secret: "chave-solta-demo-0111" } => /de que provedor é a chave dos embeddings/, # secret-scan: allow
-      { mode: "full", provider: "openai", secret: "chave-solta-demo-0111", embeddings_secret: "chave-solta-demo-0112" } => /de que provedor é a chave dos embeddings/ }.each do |asked, words| # secret-scan: allow
+      { mode: "embed", embeddings_secret: "chave-solta-demo-0111" } => /de que provedor é a chave dos vetores/, # secret-scan: allow
+      { mode: "full", provider: "openai", secret: "chave-solta-demo-0111", embeddings_secret: "chave-solta-demo-0112" } => /de que provedor é a chave dos vetores/ }.each do |asked, words| # secret-scan: allow
       patch settings_memory_mode_path, params: asked
       assert_response :see_other
       assert_match words, flash[:alert]
@@ -120,7 +120,7 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to settings_memory_path
     follow_redirect!
-    assert_match "LLM: provedor openai", response.body
+    assert_match "modelo de IA: provedor openai", response.body
     assert_equal "chave-openai-demo-0010", Credential.find_by!(key: "memory.llm").value
     assert_match %r{keys_cleared}, MemorySetup.current.events.where(action: "memory_setup_changed").order(:id).last.particulars.to_json
     assert_equal "memory_apply", Run.order(:id).last.kind
@@ -138,7 +138,7 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     post settings_memory_syncs_path
     assert_redirected_to settings_path, status: :see_other
     follow_redirect!
-    assert_match "Um job da memória já está rodando", response.body
+    assert_match "Um trabalho da memória já está rodando", response.body
 
     acting_as(:owner) { Run.order(:id).last.cancel }
     MemorySetup.create!(mode: "none")
@@ -156,7 +156,7 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "form[action=?][method=post]", settings_memory_rebuild_path
     assert_select "form[data-turbo-frame=_top] input[name=digest][value=?]", Memory::Corpus.new.digest
-    assert_select "p", text: /Custo do LLM: sem custo de LLM neste modo/
+    assert_select "p", text: /Custo do modelo de IA: sem custo neste modo/
 
     post settings_memory_rebuild_path, params: { digest: Memory::Corpus.new.digest }
     assert_response :unprocessable_content
@@ -208,7 +208,7 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     post settings_memory_repairs_path
     assert_redirected_to settings_path, status: :see_other
     follow_redirect!
-    assert_match "Um job da memória já está rodando", response.body
+    assert_match "Um trabalho da memória já está rodando", response.body
   end
 
   # A Turbo form submit from a page of Brain's, as the owner's browser sends one (GatesTest's).
@@ -298,7 +298,7 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     post settings_memory_update_path, headers: PAGE
     assert_redirected_to settings_memory_path, status: :see_other
     follow_redirect!
-    assert_match "Um job da memória já está rodando", response.body
+    assert_match "Um trabalho da memória já está rodando", response.body
     assert_select "dialog#gate-dialog", count: 0
     assert_equal 1, Run.where(kind: "memory_update").count
   end
@@ -384,13 +384,13 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to settings_memory_path
     follow_redirect!
-    assert_match "Testando embeddings", response.body
+    assert_match "Testando vetores", response.body
     assert_equal "memory_slot_test", Run.order(:id).last.kind
 
     post settings_memory_slot_test_path, params: { slot: "llm" }
     assert_redirected_to settings_path, status: :see_other
     follow_redirect!
-    assert_match "não roda neste modo", response.body
+    assert_match "Este modo não usa", response.body
     assert_equal 1, Run.where(kind: "memory_slot_test").count
   end
 
@@ -645,7 +645,7 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
       assert_match(/provedor/, reason, name)
       assert_match(/chave/, reason, name)
       assert_match(/endereço próprio/, reason, "#{name}: a custom endpoint's own address clears the key too")
-      assert_match(/H-06/, reason, name)
+      assert_match(/não volta/, reason, name)
     end
     assert_nil Brain::Commands::Catalog.find("memory.slot_test").irreversible, "the test's undo is the job's"
   end

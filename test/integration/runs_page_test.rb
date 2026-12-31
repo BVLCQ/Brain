@@ -13,7 +13,7 @@ class RunsPageTest < ActionDispatch::IntegrationTest
     get run_path(runs(:failed_demo))
 
     assert_response :success
-    assert_select "h1", "Job de demonstração"
+    assert_select "h1", "Trabalho de demonstração"
     assert_select "section#run_9101[data-controller=live-job]" do
       assert_select "[role=status]", text: "parado num erro"
       assert_select "li.step", count: 3
@@ -23,10 +23,10 @@ class RunsPageTest < ActionDispatch::IntegrationTest
         assert_select "form[action='/execucoes/9101/nova-tentativa'] button[aria-keyshortcuts=t][data-command=run-retry]", "Tentar de novo"
       end
       assert_select "li.step[data-content='3'][data-state=a-fazer]"
-      assert_select "button[aria-keyshortcuts=x][data-command=run-cancel]", "Cancelar o job"
+      assert_select "button[aria-keyshortcuts=x][data-command=run-cancel]", "Cancelar o trabalho"
       assert_select "turbo-cable-stream-source[signed-stream-name=?]", Turbo::StreamsChannel.signed_stream_name(runs(:failed_demo))
     end
-    assert_select "dialog", count: 0, text: /Job de demonstração/
+    assert_select "dialog", count: 0, text: /Trabalho de demonstração/
     assert_select "main dialog", count: 0
     assert_select "meta[name='turbo-cache-control'][content='no-cache']"
   end
@@ -118,12 +118,12 @@ class RunsPageTest < ActionDispatch::IntegrationTest
     assert_redirected_to run_path(runs(:interrupted_demo))
     assert runs(:interrupted_demo).reload.queued?
 
-    # Cancelar o job is for good, so it asks first (the confirm gate, P3-04); Tentar de novo and Continuar do not.
+    # Cancelar o trabalho is for good, so it asks first (the confirm gate, P3-04); Tentar de novo and Continuar do not.
     post run_cancellation_path(runs(:queued_demo))
     assert_response :unprocessable_content
     assert_select "dialog#gate-dialog[data-gate=confirm]" do
-      assert_select "[data-gate-act]", text: "Cancelar o job"
-      assert_select "[data-gate-preview]", text: /“Job de demonstração” para antes do próximo passo/
+      assert_select "[data-gate-act]", text: "Cancelar o trabalho"
+      assert_select "[data-gate-preview]", text: /“Trabalho de demonstração” para antes do próximo passo/
     end
     assert_not runs(:queued_demo).reload.canceled?
 
@@ -148,10 +148,10 @@ class RunsPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     data = response.parsed_body["data"]
-    assert_equal [ 9101, "demo", "Job de demonstração", "falhou", "falhou", 1 ], data.values_at("id", "kind", "title", "status", "state", "attempts")
+    assert_equal [ 9101, "demo", "Trabalho de demonstração", "falhou", "falhou", 1 ], data.values_at("id", "kind", "title", "status", "state", "attempts")
     assert_equal [ [ "request", "feito", nil ], [ "source", "falhou", "A fonte de demonstração não respondeu." ], [ "record", "a-fazer", nil ] ],
       data["steps"].map { it.values_at("key", "state", "message") }
-    assert_equal "Job de demonstração: parado num erro.", response.parsed_body["summary"]
+    assert_equal "Trabalho de demonstração: parado num erro.", response.parsed_body["summary"]
   end
 
   # The demo is an owner act: an agent alone asks the owner; relaying his words, it may.
@@ -172,7 +172,7 @@ class RunsPageTest < ActionDispatch::IntegrationTest
       else
         assert_response :success
         assert_equal "na-fila", response.parsed_body.dig("data", "status")
-        assert_equal "Job de demonstração: tentando de novo.", response.parsed_body["summary"]
+        assert_equal "Trabalho de demonstração: tentando de novo.", response.parsed_body["summary"]
         assert_equal [ "agent", "pode tentar de novo" ], Event.last.values_at(:presence, :quote)
       end
     end
@@ -201,8 +201,8 @@ class RunsPageTest < ActionDispatch::IntegrationTest
     get activity_path
 
     lines = css_select("main tbody tr").map { |row| row.css("[data-activity-who], [data-activity-what]").map { it.text.strip }.join(" · ") }
-    assert_equal [ "Sistema · Concluiu «Job de demonstração»", "Você · Tentou de novo «Job de demonstração»",
-      "Sistema · Parou num erro em «Job de demonstração»", "Você · Iniciou «Job de demonstração»" ], lines.first(4)
+    assert_equal [ "Sistema · Concluiu «Trabalho de demonstração»", "Você · Tentou de novo «Trabalho de demonstração»",
+      "Sistema · Parou num erro em «Trabalho de demonstração»", "Você · Iniciou «Trabalho de demonstração»" ], lines.first(4)
     assert_not lines.any? { it.include?("passo") }
   end
 
@@ -223,7 +223,7 @@ class RunsPageTest < ActionDispatch::IntegrationTest
   test "starts the demo from the styleguide, in development and tests only" do
     get dev_session_path
     get styleguide_path
-    assert_select "section#job form[action='/dev/execucoes'] button", "Iniciar o job de demonstração"
+    assert_select "section#job form[action='/dev/execucoes'] button", "Iniciar o trabalho de demonstração"
 
     assert_difference -> { Run.count } do
       post dev_runs_path

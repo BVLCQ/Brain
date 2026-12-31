@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Goals e projetos on the owner's page (spec/08 §4, P8-04h): the tree he types goes behind one structural gate that shows and
+# Objetivos e projetos on the owner's page (spec/08 §4, P8-04h): the tree he types goes behind one structural gate that shows and
 # binds every line, is written whole with one Desfazer, and comes back as he typed it when it is refused.
 class Setup::PlanTreeTest < ActionDispatch::IntegrationTest
   include DiskFixtures
@@ -101,7 +101,7 @@ class Setup::PlanTreeTest < ActionDispatch::IntegrationTest
       assert_select "[data-field=title][aria-invalid=true][aria-describedby=tree_goals_0_error]"
       assert_select "#tree_goals_0_error", text: "Dê um título a este objetivo ou tire o que há nele"
     end
-    assert_select "h1", text: "Goals e projetos"
+    assert_select "h1", text: "Objetivos e projetos"
   end
 
   test "asks for a goal, and Continuar with nothing typed goes on when the plan has one" do
@@ -134,7 +134,7 @@ class Setup::PlanTreeTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_select "dialog#gate-dialog"
     assert_select "#setup-tree [data-field=title][value='Encomendas para festas']"
-    assert_select "h1", text: "Goals e projetos"
+    assert_select "h1", text: "Objetivos e projetos"
     assert_select "dialog a[aria-keyshortcuts=Escape][href=?]", PATH
   end
 

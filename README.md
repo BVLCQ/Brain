@@ -6,13 +6,14 @@ the meetings, notes and documents all of it came from. Your coding agents (Claud
 others) use the same actions through a CLI and an MCP server.
 
 Brain observes and organises. It never writes in your name anywhere else, except through a few narrow, approved,
-undoable doors: focus blocks in your calendar, exports to a folder or Drive, backups, and issues in this repository.
+undoable doors: focus blocks in your calendar, exports to a folder or Drive, an opportunity's folder and documents in
+Drive, and backups.
 
 ## Status
 
-**Brain 3 is ready to build** as a Rails application (Phase 0 starts from
-[`docs/MASTER-PROMPT.md`](docs/MASTER-PROMPT.md) and follows [`docs/plan/`](docs/plan/README.md)). It replaces
-Brain 2, a Python CLI with a terminal UI and an HTML panel.
+**Brain 3 is built and in its last phase**, a Rails application. What is left is in
+[`docs/plan/ROADMAP-TASKS.md`](docs/plan/ROADMAP-TASKS.md). It replaces Brain 2, a Python CLI with a terminal UI and
+an HTML panel.
 
 ## Stack
 
@@ -46,7 +47,7 @@ bin/ci         # the whole gate: style, security, owner-data gate, tests, system
 ## Privacy
 
 Everything stays on your machine. What Brain sends goes through one gateway that logs every request: memory
-providers you consented to, GitHub for feedback, and update checks. Google is reached only by your own agent, with
+providers you consented to, and GitHub for updates and the extension catalog. Google is reached only by your own agent, with
 its own connector, for the doors you approve. Every example in this repository uses a fictional bakery, never
 real people or companies.
 

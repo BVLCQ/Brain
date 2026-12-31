@@ -109,7 +109,7 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
   one agent: while a resume of it is at work, another one, from this question or from another asked in that session, is
   refused in words before the gate asks him, and nothing is answered. A question of a round that read by his connectors (§5) is
   answered and never resumed: the next round applies it, and the page says so. Its Desfazer takes the job out of the queue and the
-  answer back, and is refused once the session began: Cancelar o job stops it, and each change it made has its own undo. Allow-rules
+  answer back, and is refused once the session began: Cancelar o trabalho stops it, and each change it made has its own undo. Allow-rules
   apply **only** from `Question`s of `kind: permissao` born from a recorded denial (never from arbitrary questions),
   and rule validation rejects shells, interpreters, `Write`/`Edit`/`WebFetch` and arbitrary network tools.
 - A permission the agent was denied also becomes a question, of kind `permissao`.

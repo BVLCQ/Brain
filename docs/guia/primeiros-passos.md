@@ -89,9 +89,9 @@ inteligência artificial e tem custo. Leia [Memória](memoria.md) antes de escol
 
 O navegador pode dar ao Brain uma janela só dele. É opcional, e a tela mostra como fazer no seu navegador.
 
-### Goals e projetos
+### Objetivos e projetos
 
-Goal é o mesmo que objetivo. No resto do Brain, você vai ler **“Objetivos”**. Há três jeitos de começar:
+Nos cartões desta etapa, Goal é o mesmo que objetivo. Há três jeitos de começar:
 
 - **“Descrever”**: você escreve com as suas palavras, e o agente propõe um plano.
 - **“Subir um arquivo”**: você manda um documento que já tem o plano.

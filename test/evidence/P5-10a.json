@@ -68,7 +68,7 @@
       "screenshot": "memoria-modo-completo"
     },
     {
-      "click": "role=button[name='Cancelar o job']"
+      "click": "role=button[name='Cancelar o trabalho']"
     },
     {
       "expect_text": "Cancelar não se desfaz"
@@ -110,10 +110,10 @@
       "click": "form[data-memory-provider-form=llm] button.btn-primary"
     },
     {
-      "expect_text": "LLM: provedor openai"
+      "expect_text": "modelo de IA: provedor openai"
     },
     {
-      "click": "role=button[name='Cancelar o job']"
+      "click": "role=button[name='Cancelar o trabalho']"
     },
     {
       "expect_text": "Cancelar não se desfaz"

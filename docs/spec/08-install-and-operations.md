@@ -316,7 +316,7 @@ conversa" (B-13):
 | Conexões | Memória (`memoria`, shown when `hindsight` is chosen) | none / embed / full; providers; models per operation; **the provider keys, on the line of the provider that needs one** (P-09: the old "Chaves e portas" step is merged here, with Configurações › Memória's layout). Choosing a cloud provider is the consent (P-10) | the error-proof runtime contract ([`05`](05-memory.md) §1); keys are `Credential` rows, write-only. The Google connector check lives in Configurações › Conexões and the doors in Configurações › Portas (both start off) |
 | O cérebro | A máquina (`maquina`) | Auto-sync times; start Brain at login | recurring schedule; login service and container runtime checks |
 | O cérebro | Instalar como app (`app`, new) | installs Brain as an app from the browser, or skips | detects the browser and shows its path; checks that the installed window opens signed in (§3, Q-12). Skipping creates no task: the step carries no information |
-| Começando | Goals e projetos (`planejamento`) | three ways, as in Brain 2: **describe** the goals in words, **upload a file** (one-pagers, plans) for the agent to read, or **build by hand** in Brain 2's tree editor (goal → project → deliverable, with the legend on every way) | files become originals; the agent's draft is shown before it lands in the tree; the owner approves the tree (structural gate) |
+| Começando | Objetivos e projetos (`planejamento`) | three ways, as in Brain 2: **describe** the goals in words, **upload a file** (one-pagers, plans) for the agent to read, or **build by hand** in Brain 2's tree editor (goal → project → deliverable, with the legend on every way) | files become originals; the agent's draft is shown before it lands in the tree; the owner approves the tree (structural gate) |
 | Começando | Pronto (`pronto`) | no key card and no "Guardei": the backup has no recovery key (P-20) | what is on and what is off, and the first three things to do |
 
 **How it opens, and where it resumes** (P8-04a, [ADR-0031](../adr/0031-the-readings-of-the-setup-wizard.md)):
@@ -482,7 +482,7 @@ conversa" (B-13):
   demo has no manifest and no service worker, so no app and no "O Brain está parado" stays behind it.
 - `script/install` clears `BRAIN_DEMO` from its own shell and sets it empty in the service, as it does the preview's switch.
 
-**Goals e projetos, by hand** (P8-04h):
+**Objetivos e projetos, by hand** (P8-04h):
 
 - `planejamento` is settled when the plan has a goal. The step lists what the plan has already, each goal with a link; changing it
   is Planejamento's.
@@ -502,7 +502,7 @@ conversa" (B-13):
 - What he typed stays through a refusal, Cancelar, another's change and leaving the step, in that browser tab, until the tree is made.
 - Continuar with nothing typed goes on when there is a goal; with none, it asks for one or for Pular.
 
-**Goals e projetos, drafted by his agent** (P8-04i, ADR-0031 items 28 to 32):
+**Objetivos e projetos, drafted by his agent** (P8-04i, ADR-0031 items 28 to 32):
 
 - Three cards begin the step, none picked for him: Descrever, Subir um arquivo and Fazer à mão, which is picked by itself when there
   are lines of his in the editor. Only the owner, in person, asks; there is no command.
@@ -690,7 +690,7 @@ them, the live job's steps, how the last update ended, and Novidades.
 - **Limits.** The package download stops at 1 GB and the feed at 5 MB as the bytes arrive, not after.
 - **Migrations** must be reversible, or paired with the pre-update backup, which every update takes.
 - **Novidades** shows one sentence per version, for non-technical readers, from the changelog's summary line, with the
-  full changelog behind a toggle ("Changelog completo"). The `CHANGELOG.md` convention: one `## <version> - <date>`
+  full changelog behind a toggle ("Todas as mudanças"). The `CHANGELOG.md` convention: one `## <version> - <date>`
   section per release, newest first; the first paragraph is the one sentence, then the list of changes. The file ships in
   the tarball (the versions installed) and as a release asset covered by `SHA256SUMS` (the version waiting; it is read only
   if the list vouches for it). A release's text is untrusted: plain text, control characters dropped, never markup. The

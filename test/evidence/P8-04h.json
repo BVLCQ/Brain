@@ -1,6 +1,6 @@
 {
   "name": "P8-04h",
-  "description": "The setup's Goals e projetos: empty over the plan there is, refused with nothing typed, refused for a day that does not exist, the gate with the whole tree, and the tree made.",
+  "description": "The setup's Objetivos e projetos: empty over the plan there is, refused with nothing typed, refused for a day that does not exist, the gate with the whole tree, and the tree made.",
   "seed": "The lane's own development database after `bin/rails demo:reset`, in this worktree only.",
   "viewports": ["desktop"],
   "themes": ["light"],

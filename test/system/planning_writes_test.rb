@@ -67,7 +67,7 @@ class PlanningWritesSystemTest < ApplicationSystemTestCase
     end
 
     assert_selector "h1", text: /GOAL-\d+ · Encomendas para festas/
-    assert_selector "[data-plan-history] [data-change-diff]", text: /goal criado: Encomendas para festas/
+    assert_selector "[data-plan-history] [data-change-diff]", text: /objetivo criado: Encomendas para festas/
   end
 
   test "marks the chosen deliverable done with d, as its button does" do

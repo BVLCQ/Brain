@@ -79,7 +79,7 @@ class HomePageTest < ActionDispatch::IntegrationTest
       assert_select "article[data-expanded] form[data-review-accept=?][action=?]", codes.first, "/revisao/#{codes.first}/aceite"
       assert_select "article[data-expanded] form[action=?] button[aria-keyshortcuts=x]", "/revisao/#{codes.first}/rejeicao", text: "Rejeitar"
       assert_select "li[data-need=PROP-0902] form[action=?] button", "/revisao/PROP-0902/aceite", text: "Aceitar"
-      assert_select "li[data-need=PROP-0904] a[href=?]", "/revisao?item=PROP-0904", text: "Ver payload"
+      assert_select "li[data-need=PROP-0904] a[href=?]", "/revisao?item=PROP-0904", text: "Ver conteúdo"
       assert_select "li[data-need=PROP-0904] form", count: 0
       assert_select "li[data-need=ASK-0901] a[href=?]", "/revisao/ASK-0901", text: "Responder"
     end

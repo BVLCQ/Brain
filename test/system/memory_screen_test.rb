@@ -49,6 +49,25 @@ class MemoryScreenTest < ApplicationSystemTestCase
     assert_selector "[data-recall-banner=off]", text: "A memória está desligada: o teste percorre só os registros"
   end
 
+  test "keeps every word of the tiles inside its box in a window of 1200" do
+    MemorySetup.create!(mode: "none")
+    extensions(:hindsight).update!(enabled: false)
+    current_window.resize_to(1200, 900)
+    visit settings_memory_path
+    assert_selector "[data-memory-tile=server] .stat-value", text: "desligada"
+
+    spilled = evaluate_script(<<~JS)
+      [...document.querySelectorAll("[data-memory-tiles] .stat")].filter((tile) => {
+        const words = document.createRange(), value = tile.querySelector(".stat-value")
+        words.selectNodeContents(value)
+        return words.getBoundingClientRect().right > tile.getBoundingClientRect().right
+      }).map((tile) => tile.dataset.memoryTile)
+    JS
+    assert_empty spilled
+  ensure
+    current_window.resize_to(*self.class::DESKTOP)
+  end
+
   test "applies a mode choice at once, and the server's side as a live job beside the card" do
     visit settings_memory_path
 
@@ -64,11 +83,11 @@ class MemoryScreenTest < ApplicationSystemTestCase
 
   test "turns full mode on through the provider form, with the choice as the consent (P-10) and the apply as a job" do
     visit settings_memory_path
-    assert_selector "[data-memory-mode=full]", text: "o texto dos seus registros vai ao LLM escolhido, com a sua chave"
+    assert_selector "[data-memory-mode=full]", text: "o texto dos seus registros vai ao modelo de IA escolhido, com a sua chave"
 
     find("[data-memory-full] summary").click
     assert_text "Escolher um provedor na nuvem já é o seu de acordo com o envio; fica registrado em Privacidade."
-    select "anthropic", from: "Provedor do LLM"
+    select "anthropic", from: "Provedor do modelo de IA"
     fill_in "Chave do provedor", with: "chave-sistema-teste-0007"
     click_button "Ligar o modo completo"
 
@@ -109,13 +128,13 @@ class MemoryScreenTest < ApplicationSystemTestCase
       assert_text "Trocar o provedor apaga a chave anterior, e ela não volta."
       assert_text "Com um provedor fora desta máquina, sai para ele o texto dos seus documentos"
       assert_text "Escolher é o seu de acordo"
-      select "openai", from: "Provedor de LLM"
-      fill_in "Nova chave de LLM", with: "chave-openai-0009"
+      select "openai", from: "Provedor de modelo de IA"
+      fill_in "Nova chave de modelo de IA", with: "chave-openai-0009"
       click_button "Trocar", class: "btn-primary"
     end
 
     assert_selector "tr[data-slot=llm]", text: /openai/
-    assert_text "LLM: provedor openai"
+    assert_text "modelo de IA: provedor openai"
     assert_text "Aplicar a memória"
     assert_no_text "chave-openai-0009"
     assert_no_text "chave-anthropic-antes-0008"
@@ -128,10 +147,10 @@ class MemoryScreenTest < ApplicationSystemTestCase
       click_button "Testar"
     end
 
-    assert_text "Testando embeddings"
-    assert_selector "section[aria-labelledby]", text: "Testar um slot da memória"
+    assert_text "Testando vetores"
+    assert_selector "section[aria-labelledby]", text: "Testar uma parte da memória"
     assert_text "Chamar o servidor de memória"
-    assert_text "Fazer a prova do slot"
+    assert_text "Testar a parte"
   end
 
   test "answers the recall test as the /ask panel does, and says Não consta when nothing grounds one" do
@@ -175,7 +194,7 @@ class MemoryScreenTest < ApplicationSystemTestCase
 
     within "section[aria-labelledby=memory-bancos]" do
       assert_selector "[data-memory-bank=memory]", text: "1 documento"
-      assert_selector "[data-memory-bank=memory]", text: /sync \d/
+      assert_selector "[data-memory-bank=memory]", text: /sincronização: \d/
       assert_selector "[data-memory-bank=knowledge]", text: "nunca"
       assert_selector "button[data-command=memory-sync]", text: "Sincronizar agora"
       assert_selector "[data-memory-rebuild] summary", text: "Reconstruir…"
@@ -185,7 +204,7 @@ class MemoryScreenTest < ApplicationSystemTestCase
     assert_text "Sincronizando os bancos"
     assert_selector "section[aria-labelledby] h2", text: "Sincronizar os bancos"
 
-    click_button "Cancelar o job"
+    click_button "Cancelar o trabalho"
     within "dialog[open]" do
       find("[data-command=gate-submit]").click
     end
@@ -194,7 +213,7 @@ class MemoryScreenTest < ApplicationSystemTestCase
     find("[data-memory-rebuild] summary").click
     within "turbo-frame#memory_rebuild_preview" do
       assert_text "Reconstruir os dois bancos?", wait: 10
-      assert_text "Custo do LLM:"
+      assert_text "Custo do modelo de IA:"
       assert_selector "input[name=digest][value='#{Memory::Corpus.new.digest}']", visible: :hidden
       click_button "Cancelar"
     end
@@ -210,7 +229,7 @@ class MemoryScreenTest < ApplicationSystemTestCase
       assert_selector "button[data-command=memory-repair]", text: "Reparar"
       assert_selector "#memory-cost"
     end
-    assert_text "um servidor remoto não é permitido"
+    assert_text "roda sempre neste computador"
   end
 
   # Atualizar (P5-10h) beside Reparar with its key: the Servidor card names the two versions, `u` opens the gate's
@@ -260,11 +279,11 @@ class MemoryScreenTest < ApplicationSystemTestCase
 
     # While the job runs the button stays, and a second press is refused in words before any dialog.
     click_button "Atualizar"
-    assert_text "Um job da memória já está rodando"
+    assert_text "Um trabalho da memória já está rodando"
     assert_no_selector "dialog#gate-dialog[open]"
     assert_equal 1, Run.where(kind: "memory_update").count
 
-    click_button "Cancelar o job"
+    click_button "Cancelar o trabalho"
     within "dialog[open]" do
       find("[data-command=gate-submit]").click
     end
@@ -470,7 +489,7 @@ class MemoryScreenMobileTest < MobileSystemTestCase
         return h.bottom <= c.top + 0.5; })()
     JS
 
-    click_button "Cancelar o job"
+    click_button "Cancelar o trabalho"
     within "dialog[open]" do
       find("[data-command=gate-submit]").click
     end

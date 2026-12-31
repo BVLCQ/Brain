@@ -44,7 +44,7 @@ class PlanningWritesTest < ActionDispatch::IntegrationTest
     goal = Goal.order(:id).last
     assert_redirected_to goal_path(goal)
     change = PlanChange.last
-    assert_equal [ goal.code, "added", "#{goal.code} goal criado: Encomendas para festas", REASON, "owner" ],
+    assert_equal [ goal.code, "added", "#{goal.code} objetivo criado: Encomendas para festas", REASON, "owner" ],
       [ change.node_code, change.kind, change.diff, change.reason, change.approval_presence ]
     event = goal.events.sole
     assert_equal [ REASON, change.id ], event.particulars.values_at("reason", "plan_change_id")
@@ -67,7 +67,7 @@ class PlanningWritesTest < ActionDispatch::IntegrationTest
     end
 
     assert_equal [ "GOAL-92 editado · título: Parceria com produtores locais → Produtores da região; status: ativo → congelado",
-      "GOAL-91 editado · status: ativo → finalizado", "PROJ-92 editado · dono: marina-demo → heitor-demo", "PROJ-94 project removido: Escolher o segundo ponto" ],
+      "GOAL-91 editado · status: ativo → finalizado", "PROJ-92 editado · dono: marina-demo → heitor-demo", "PROJ-94 projeto removido: Escolher o segundo ponto" ],
       PlanChange.chronologically.last(4).map(&:diff)
   end
 
@@ -90,7 +90,7 @@ class PlanningWritesTest < ActionDispatch::IntegrationTest
   test "binds what a removal takes with it: a child added after the dialog opened refuses the ticket and shows it" do
     delete goal_path("GOAL-93"), headers: PAGE
     ticket = ticket_in
-    assert_equal [ "GOAL-93 goal removido: “Abrir o segundo ponto da Forno & Farinha” (com 1 item dentro: PROJ-94)" ], preview_lines
+    assert_equal [ "GOAL-93 objetivo removido: “Abrir o segundo ponto da Forno & Farinha” (com 1 item dentro: PROJ-94)" ], preview_lines
 
     added = Current.set(presence: "owner") { goals(:segundo_ponto).add_project(title: "Alugar o ponto", reason: "outra aba") }
 
@@ -99,7 +99,7 @@ class PlanningWritesTest < ActionDispatch::IntegrationTest
     end
     assert_response :unprocessable_content
     assert_match %r{o conteúdo mudou}, response.body
-    assert_equal [ "GOAL-93 goal removido: “Abrir o segundo ponto da Forno & Farinha” (com 2 itens dentro: PROJ-94, #{added.code})" ], preview_lines
+    assert_equal [ "GOAL-93 objetivo removido: “Abrir o segundo ponto da Forno & Farinha” (com 2 itens dentro: PROJ-94, #{added.code})" ], preview_lines
   end
 
   test "says nothing changed, records nothing and asks no reason when an edit or a close changes nothing" do
@@ -165,7 +165,7 @@ class PlanningWritesTest < ActionDispatch::IntegrationTest
 
   test "removes a goal without history with what is inside it, keeping its change in the plan's history" do
     delete goal_path("GOAL-93"), headers: PAGE
-    assert_equal [ "GOAL-93 goal removido: “Abrir o segundo ponto da Forno & Farinha” (com 1 item dentro: PROJ-94)" ], preview_lines
+    assert_equal [ "GOAL-93 objetivo removido: “Abrir o segundo ponto da Forno & Farinha” (com 1 item dentro: PROJ-94)" ], preview_lines
 
     delete goal_path("GOAL-93"), params: { goal: { reason: REASON }, gate: { ticket: ticket_in } }, headers: PAGE
     assert_redirected_to planning_path
@@ -174,7 +174,7 @@ class PlanningWritesTest < ActionDispatch::IntegrationTest
 
     get planning_path
     assert_select "[data-plan-history] [data-change=GOAL-93]" do
-      assert_select "[data-change-diff]", text: /GOAL-93 goal removido/
+      assert_select "[data-change-diff]", text: /GOAL-93 objetivo removido/
       assert_select "[data-change-reason]", text: "motivo: #{REASON}"
       assert_select "[data-change-approval]", text: /aprovado na sua sessão/
     end
@@ -186,7 +186,7 @@ class PlanningWritesTest < ActionDispatch::IntegrationTest
     assert_redirected_to planning_path(objetivo: "GOAL-93")
 
     get goal_path("GOAL-93")
-    assert_select "[data-plan-history] [data-change=PROJ-94] [data-change-diff]", text: "PROJ-94 project removido: Escolher o segundo ponto"
+    assert_select "[data-plan-history] [data-change=PROJ-94] [data-change-diff]", text: "PROJ-94 projeto removido: Escolher o segundo ponto"
   end
 
   test "takes a goal just added back with Desfazer: its approval names it, and is no history that keeps it" do

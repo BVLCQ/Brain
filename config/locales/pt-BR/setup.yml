@@ -29,7 +29,7 @@ pt-BR:
       memoria: "Memória"
       maquina: "A máquina"
       app: "Instalar como app"
-      planejamento: "Goals e projetos"
+      planejamento: "Objetivos e projetos"
       pronto: "Pronto"
     titles:
       inicio: "Bem-vindo ao Brain"
@@ -41,7 +41,7 @@ pt-BR:
       memoria: "Memória"
       maquina: "A máquina"
       app: "Instalar como app"
-      planejamento: "Goals e projetos"
+      planejamento: "Objetivos e projetos"
       pronto: "Pronto"
     purposes:
       inicio: "Seu segundo cérebro para o trabalho. Fica nesta máquina."
@@ -329,7 +329,7 @@ pt-BR:
         free: "nada é cobrado"
         text: "texto"
         to: "para %{names}; o que o provedor cobrar é pelo uso, sem teto"
-      other_job: "Outro job da memória está rodando, e só “nenhuma” dá para escolher antes de ele terminar:"
+      other_job: "Outro trabalho da memória está rodando, e só “nenhuma” dá para escolher antes de ele terminar:"
       manage: "Configurações › Memória"
       install_next: "Escolher não instala nada: instalar é à parte, neste passo."
       install:
@@ -343,9 +343,9 @@ pt-BR:
           "off": "Nada a instalar: a busca usa os seus registros e documentos. Dá para ligar a memória depois, aqui ou em Configurações › Memória."
           waiting: "A memória foi escolhida, mas ainda não está neste computador."
           unsupported: "Nada a instalar por enquanto: a memória que você escolheu não roda neste Mac. O motivo e as saídas estão em “Modo”, acima."
-          under_way: "Pode continuar: o job segue enquanto você avança."
-          interrupted: "O job parou no meio, e o Brain não o retoma sozinho. Continue de onde parou."
-          canceled: "O último job da memória foi cancelado, e ela pode não estar pronta. O que já foi feito não se repete."
+          under_way: "Pode continuar: o trabalho segue enquanto você avança."
+          interrupted: "O trabalho parou no meio, e o Brain não o retoma sozinho. Continue de onde parou."
+          canceled: "O último trabalho da memória foi cancelado, e ela pode não estar pronta. O que já foi feito não se repete."
           working: "A memória está pronta: o servidor respondeu."
           down: "A memória foi instalada, mas o servidor não respondeu agora."
       missing:
@@ -358,7 +358,7 @@ pt-BR:
       note: "Os bancos, o custo do mês e o teste da recuperação ficam em Configurações › Memória."
     memories:
       create:
-        under_way: "O job da memória segue enquanto você avança."
+        under_way: "O trabalho da memória segue enquanto você avança."
         down: "O servidor de memória não respondeu agora: Configurações › Saúde mostra e conserta."
         unready: "A memória ainda não está pronta: este passo continua por fazer, aqui e em Configurações › Visão geral."
         skipped: "A tarefa %{code} continua aberta: volte a este passo e continue para fechá-la."
@@ -389,7 +389,7 @@ pt-BR:
         runtime_stopped: "Abra o OrbStack (no Mac) ou ligue o Docker (no Linux), confirme o que o sistema pedir e tente de novo."
         port_busy: "Feche os programas que não está usando, ou reinicie o computador, e tente de novo."
         server_unhealthy_embed: "Reinicie o computador, espere o Docker ou o OrbStack abrir e tente de novo. Se parar outra vez, copie o diagnóstico e peça ajuda com ele."
-        server_unhealthy: "No modo completo, confira a chave do LLM em “Provedores”, acima; trocada a chave, o Brain a aplica sozinho, ou esta página passa a oferecer “Instalar a memória”. Com a mesma chave, tente de novo."
+        server_unhealthy: "No modo completo, confira a chave do modelo de IA em “Provedores”, acima; trocada a chave, o Brain a aplica sozinho, ou esta página passa a oferecer “Instalar a memória”. Com a mesma chave, tente de novo."
         lm_studio_missing: "Use “Instalar a memória”, abaixo: ela instala o que falta, desde o primeiro passo."
         lm_studio_stopped: "Abra o LM Studio e tente de novo."
         model_missing: "Confira a internet e tente de novo."
@@ -564,7 +564,7 @@ pt-BR:
         ===== %{seal}
         %{text}
         ===== %{seal}
-      done: "O agente leu e montou o rascunho; ele espera você no passo Goals e projetos."
+      done: "O agente leu e montou o rascunho; ele espera você no passo Objetivos e projetos."
       unread:
         discarded: "%{code} foi descartado em Documentos, então o agente não leu nada."
         too_long: "%{code} tem %{count} caracteres de texto, e o agente lê até %{max} por vez, então ele não leu nada. O arquivo está guardado em Documentos. Envie só a parte dos objetivos, ou descreva com as suas palavras."

@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// What he gives his agent on Goals e projetos, until he sends it: his words and the card he was on stay in this tab, as his
+// What he gives his agent on Objetivos e projetos, until he sends it: his words and the card he was on stay in this tab, as his
 // tree does (tree_editor), so no way out of the step loses them. A browser keeps no file for a page, so only its name stays, to say
 // it was not sent. Continuar stops once and says there is something not sent; pressed again, it goes on without it.
 const KEPT = "brain-setup-plan-request"

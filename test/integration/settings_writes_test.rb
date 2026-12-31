@@ -270,7 +270,7 @@ class SettingsWritesTest < ActionDispatch::IntegrationTest
       patch settings_memory_key_path("llm"), params: { credential: { secret: SECRET } }
       assert_redirected_to settings_memory_path
       follow_redirect!
-      assert_match "Chave de LLM definida.", response.body
+      assert_match "Chave de modelo de IA definida.", response.body
       assert_select "tr[data-slot=llm] [data-secret=set]", "definida"
       assert_no_match SECRET, response.body
 

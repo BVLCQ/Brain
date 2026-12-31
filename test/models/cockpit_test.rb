@@ -6,7 +6,7 @@ class CockpitTest < ActiveSupport::TestCase
 
   test "shows three numbers: the owner's open tasks, the late ones and what others owe" do
     assert_equal({ mine_open: 3, mine_overdue: 1, waiting_open: 1 }, Cockpit.new.numbers)
-    assert_equal [ "Minhas abertas", "Atrasadas", "Me devem" ], Cockpit::NUMBERS.map { Cockpit.new.number_label(it) }
+    assert_equal [ "Minhas abertas", "Tarefas atrasadas", "Me devem" ], Cockpit::NUMBERS.map { Cockpit.new.number_label(it) }
   end
 
   # Q-35, B: a number is what it opens, whatever is put off.
@@ -77,11 +77,11 @@ class CockpitTest < ActiveSupport::TestCase
     agenda = Cockpit.new.agenda
 
     assert_equal [
-      [ "2026-12-01", "ação", "TASK-0905", nil, 0, "aberta" ],
-      [ "2026-12-12", "ação", "TASK-0908", "PROJ-92", 2, "fazendo" ],
+      [ "2026-12-01", "tarefa", "TASK-0905", nil, 0, "aberta" ],
+      [ "2026-12-12", "tarefa", "TASK-0908", "PROJ-92", 2, "fazendo" ],
       [ "2026-12-13", "entregável", "PROJ-92.2", "PROJ-92", 1, "nao-iniciado" ],
       [ "2026-12-18", "entregável", "PROJ-91.3", "PROJ-91", 0, "nao-iniciado" ],
-      [ "2026-12-18", "ação", "TASK-0901", nil, 0, "aberta" ]
+      [ "2026-12-18", "tarefa", "TASK-0901", nil, 0, "aberta" ]
     ], agenda.map { [ it.date.iso8601, it.kind, it.id, it.project, it.overdue_days, it.status ] }
   end
 
@@ -105,7 +105,7 @@ class CockpitTest < ActiveSupport::TestCase
     acting_as(:owner) { Win.record(title: "Forno antigo vendido", occurred_on: Date.new(2026, 11, 13)) }
     wins = Cockpit.new.recent_wins
 
-    assert_equal [ [ "2026-12-12", "entrega", "WIN-0902" ], [ "2026-12-09", "entrega", "WIN-0901" ], [ "2026-12-09", "entregável", "PROJ-92.1" ],
+    assert_equal [ [ "2026-12-12", "conquista", "WIN-0902" ], [ "2026-12-09", "conquista", "WIN-0901" ], [ "2026-12-09", "entregável", "PROJ-92.1" ],
       [ "2026-12-05", "entregável", "PROJ-91.1" ] ], wins.map { [ it.date.iso8601, it.kind, it.id ] }
     assert_equal [ "resultado não declarado", "PROJ-92" ], [ wins.first.result, wins.third.project ]
   end

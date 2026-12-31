@@ -46,7 +46,7 @@ Consequences:
 - **A gate never accepts on the key that opened it.** `a` is Aceitar on every confirm gate, so it is never a control's
   that opens one: the page's keys are inert while a dialog is open, and a second press of the opener would land on
   Aceitar before the owner read the plan (P5-10h's review, #203). An opener takes another letter (`l` the door, `u`
-  Atualizar and Desinstalar…, `x` Cancelar o job), and `GateOpenersTest` keeps the two apart. Where a prototype pick
+  Atualizar and Desinstalar…, `x` Cancelar o trabalho), and `GateOpenersTest` keeps the two apart. Where a prototype pick
   gives an opener `a`, this contract wins.
 - **No key approves a gate before it could be read.** ⌘↵ sends the form that opens a gate, and it is the gate's as well, so letters kept
   apart are not enough: two quick presses merged two people with the plan never read (P10-02c's review). Every dialog that asks for a yes
@@ -220,7 +220,7 @@ lowercase letter or digit, and `l` is free on both pages. Each link row's Deslig
 board's Mover, and the link comes back in the toast's Desfazer (⌘Z).
 
 A live job's card (P3-06, spec/04 §6), on the run's page (`/execucoes/:id`), has `t` (Tentar de novo, on a failed
-step), `c` (Continuar, on an interrupted run) and `x` (Cancelar o job, while the run is unfinished). The tasks that embed
+step), `c` (Continuar, on an interrupted run) and `x` (Cancelar o trabalho, while the run is unfinished). The tasks that embed
 the card on another page declare its keys there with that page's own, so none clashes (a task's page already has `t`,
 Prazo).
 
@@ -306,7 +306,7 @@ Você e sua rotina, Acrescentar turno is ↵ in its fields and each Tirar is rea
 owner, `q` on every page of the shell presses Continuar a configuração, in the sidebar's foot: the key that leaves the setup
 comes back to it, so no page may use `q` for something else. Pronto (P8-04k) has these alone: its ⌘↵ is Abrir o Brain, and its links are reached by Tab.
 
-Goals e projetos, a step of it (P8-04h), has `n` (Objetivo, a new one) and `c` (Aprovar e criar). In a line's field, ↵
+Objetivos e projetos, a step of it (P8-04h), has `n` (Objetivo, a new one) and `c` (Aprovar e criar). In a line's field, ↵
 presses the button that adds a line under it, or the next deliverable, and ⌘↵ presses Continuar; each ✕ is reached by Tab.
 Its three ways are `d` (Descrever), `s` (Subir um arquivo) and `f` (Fazer à mão), and a way out of sight takes its keys with it (card_keys, P8-04i):
 `n` and `c` are Fazer à mão's, and `p` (Pedir o rascunho, or Guardar with no agent; ⌘↵ in its field) the other two's. The draft has `a`

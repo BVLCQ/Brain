@@ -22,7 +22,7 @@ class TasksPagesTest < ActionDispatch::IntegrationTest
     assert_select "h1", count: 1, text: "Tarefas"
     assert_select "header p", text: "O que você deve, o que te devem e o que você observa."
     assert_equal Task::Board::KPIS, css_select("[data-kpi]").map { it["data-kpi"] }
-    assert_select "[data-kpi=atrasadas]", text: /Atrasadas\s+1/ do
+    assert_select "[data-kpi=atrasadas]", text: /Minhas atrasadas\s+1/ do
       assert_select ".text-error", text: "1"
     end
     assert_select "[data-kpi=abertas][href=?]", "/tarefas?filtro=abertas"
@@ -57,7 +57,7 @@ class TasksPagesTest < ActionDispatch::IntegrationTest
     get tasks_path(filtro: "atrasadas")
 
     assert_select "[data-kpi=atrasadas][aria-current=true][href=?]", "/tarefas"
-    assert_select "[data-filtered=atrasadas]", text: /Mostrando só:\s+Atrasadas/ do
+    assert_select "[data-filtered=atrasadas]", text: /Mostrando só:\s+Minhas atrasadas/ do
       assert_select "a[href=?]", "/tarefas", text: "Limpar filtro"
     end
     assert_equal %w[ TASK-0908 ], css_select("[data-board] [data-card]").map { it["data-card"] }

@@ -69,7 +69,7 @@ class TasksTest < ApplicationSystemTestCase
     visit tasks_path
 
     find("[data-kpi=atrasadas]").click
-    assert_selector "[data-filtered=atrasadas]", text: "Mostrando só: Atrasadas"
+    assert_selector "[data-filtered=atrasadas]", text: "Mostrando só: Minhas atrasadas"
     assert_selector "[data-board] [data-card]", count: 1
     assert_selector "[data-card=TASK-0908]"
     assert_current_path "/tarefas?filtro=atrasadas"

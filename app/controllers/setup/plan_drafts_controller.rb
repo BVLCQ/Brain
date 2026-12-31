@@ -1,4 +1,4 @@
-# Pedir o rascunho (`p`) on Goals e projetos: what he described or his file is kept as an original, and his agent drafts the
+# Pedir o rascunho (`p`) on Objetivos e projetos: what he described or his file is kept as an original, and his agent drafts the
 # tree from it (Setup::PlanDraft). With no agent it is only kept, and he asks later, by the original. Descartar puts a draft out
 # of sight, and Ver o rascunho de novo brings it back. No command: only he, in person, asks, and a draft changes nothing.
 class Setup::PlanDraftsController < Setup::BaseController

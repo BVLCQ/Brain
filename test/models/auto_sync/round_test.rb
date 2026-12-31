@@ -26,7 +26,7 @@ class AutoSync::RoundTest < ActiveSupport::TestCase
     assert_not kind.in_person?
     assert_equal "owner_act", kind.as
     assert_equal STEPS, kind.steps.map(&:key)
-    assert_equal %w[ Serviços Repositórios Agente Foco Pastas\ no\ Drive Memória Exportações Backup Brief Atualização ], STEPS.map { kind.label(it) }
+    assert_equal %w[ Serviços Repositórios Agente Foco Pastas\ no\ Drive Memória Exportações Backup Resumo\ do\ dia Atualização ], STEPS.map { kind.label(it) }
     assert_equal [ "git_repos", "focus", "opportunity_drive", "hindsight" ], kind.steps.map(&:owner).compact
     assert_equal [ false, true ], [ kind[:agent].idempotent, kind[:services].idempotent ], "a session may not run again after a crash in its middle"
     assert_equal "Rodada do Auto-sync", kind.title
@@ -100,7 +100,7 @@ class AutoSync::RoundTest < ActiveSupport::TestCase
       "extensão Repositórios git desligada: nada a buscar", "extensão Foco desligada: nada a tirar da agenda",
       "extensão Pastas no Drive desligada: nenhuma pasta para criar no Drive",
       "Memória desligada: nada a sincronizar.", "Nenhum objetivo exportado: nada a atualizar.",
-      "O backup semanal está desligado em Portas: nada a copiar.", "Brief do dia escrito.", "Brain na versão mais nova." ],
+      "O backup semanal está desligado em Portas: nada a copiar.", "Resumo do dia escrito.", "Brain na versão mais nova." ],
       %w[ agent services repositories focus folders memory exports backup brief update ].map { |key| run.steps.find { it.key == key }.message }
     assert_empty run.events.where(action: "run_step_failed")
     assert_equal %w[ run_launched ] + %w[ run_step_started run_step_done ] * 9 + %w[ run_step_started run_succeeded ], run.events.order(:id).pluck(:action)
@@ -113,7 +113,7 @@ class AutoSync::RoundTest < ActiveSupport::TestCase
     goals(:sem_sustos).update_columns(title: "Título novo")
     again = acting_as(:owner) { AutoSync.start_now }
     assert_no_difference(-> { Narrative.where(kind: "brief").count }) { again.execute_now }
-    assert_equal "Já há um brief hoje.", again.reload.steps.find { it.key == "brief" }.message
+    assert_equal "Já há um resumo de hoje.", again.reload.steps.find { it.key == "brief" }.message
     assert_equal [ "feito", "Atualizadas: GOAL-91." ], again.steps.find { it.key == "exports" }.then { [ it.state, it.message ] }
   end
 
@@ -126,7 +126,7 @@ class AutoSync::RoundTest < ActiveSupport::TestCase
 
     assert run.reload.succeeded?
     assert_equal "aviso", run.steps.find { it.key == "agent" }.state
-    assert_equal "agente indisponível: Codex está conectado, mas não pode rodar sozinho. Este agente não pode ser restrito às ferramentas do Brain (a matriz de agentes não o provou): o Brain não o inicia sozinho.",
+    assert_equal "agente indisponível: Codex está conectado, mas não pode rodar sozinho. Este agente não pode ser restrito às ferramentas do Brain, pelo que se testou até agora: o Brain não o inicia sozinho.",
       run.steps.find { it.key == "agent" }.message
     assert_empty @harness_machine.calls.select { it.argv.first.end_with?("/codex") }, "nothing started"
   end

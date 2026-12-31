@@ -110,13 +110,13 @@ class RunsTest < ApplicationSystemTestCase
     visit run_path(run)
     assert_following run
     click_button "Atividade"
-    within("#activity tbody tr", text: "Iniciou «Job de demonstração»") { assert_selector "[data-activity-who]", text: "Você" }
+    within("#activity tbody tr", text: "Iniciou «Trabalho de demonstração»") { assert_selector "[data-activity-who]", text: "Você" }
 
     perform_enqueued_jobs
 
     within "#activity" do
       assert_selector "tbody tr:first-child [data-activity-who]", text: "Sistema"
-      assert_selector "tbody tr:first-child [data-activity-what]", text: "Parou num erro em «Job de demonstração»"
+      assert_selector "tbody tr:first-child [data-activity-what]", text: "Parou num erro em «Trabalho de demonstração»"
       assert_no_text "passo"
     end
     assert_state run, "parado num erro"
@@ -265,7 +265,7 @@ class RunsTest < ApplicationSystemTestCase
     assert_equal "true", find("#run_#{run.id} button[aria-controls=activity]")["aria-expanded"]
   end
 
-  test "asks before Cancelar o job: x opens the confirm gate, Esc keeps the job, a cancels it" do
+  test "asks before Cancelar o trabalho: x opens the confirm gate, Esc keeps the job, a cancels it" do
     run = runs(:queued_demo)
     visit run_path(run)
     assert_following run
@@ -273,7 +273,7 @@ class RunsTest < ApplicationSystemTestCase
     send_keys "x"
     within("dialog#gate-dialog[open][data-gate=confirm]") do
       assert_selector "h2", text: "Confirmar"
-      assert_selector "[data-gate-act]", text: "Cancelar o job"
+      assert_selector "[data-gate-act]", text: "Cancelar o trabalho"
     end
     send_keys :escape
     assert_no_selector "dialog#gate-dialog[open]"

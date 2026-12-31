@@ -1,6 +1,6 @@
 {
   "name": "P8-04h-mobile",
-  "description": "P8-04h at a phone's width (390): Goals e projetos empty, refused twice, its gate, and the tree made.",
+  "description": "P8-04h at a phone's width (390): Objetivos e projetos empty, refused twice, its gate, and the tree made.",
   "seed": "The lane's own development database after `bin/rails demo:reset`, in this worktree only. The desktop run made the goal, so run demo:reset again before this one.",
   "viewports": ["mobile"],
   "themes": ["light"],

@@ -106,7 +106,7 @@
       "wait_for": "dialog#gate-dialog[open] [data-gate-preview]"
     },
     {
-      "expect_text": "PROJ-6 project removido: Feira de produtores em janeiro"
+      "expect_text": "PROJ-6 projeto removido: Feira de produtores em janeiro"
     },
     {
       "click": "dialog#gate-dialog[open] h2"

@@ -141,7 +141,7 @@ class AskReflectTest < ApplicationSystemTestCase
     within("dialog#ask[open]") do
       assert_selector "button[type=submit][name=reflect][aria-keyshortcuts=f]", text: "Refletir", count: 1
       assert_selector "button[data-command=conversation-ask][aria-keyshortcuts='Meta+Enter Control+Enter']", text: "Perguntar"
-      assert_text "Refletir: o LLM da memória escreve a resposta"
+      assert_text "Refletir: o modelo de IA da memória escreve a resposta"
       assert_no_axe_violations
       click_on "Refletir"
 

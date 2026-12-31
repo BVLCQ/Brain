@@ -299,7 +299,7 @@ class Memory::RenewalTest < ActiveSupport::TestCase
     assert_empty ups
   end
 
-  # Proven in review: a plan that said "sem custo de LLM neste modo" sent every document to the LLM, once full mode was on.
+  # Proven in review: a plan that said "sem custo neste modo" sent every document to the LLM, once full mode was on.
   test "sends every text whole when the mode, or the LLM, is not the one of the plan he said yes to" do
     repair
     run = renew

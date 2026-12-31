@@ -4,7 +4,7 @@
 # he applies the proposal. Only he, in person, starts one. The run names the originals it is to read, so a retry
 # reads the same.
 #
-# Goals e projetos has its draft in the same kind of run, one at a time with this one (Setup::PlanDraft).
+# Objetivos e projetos has its draft in the same kind of run, one at a time with this one (Setup::PlanDraft).
 module Setup::Draft
   KIND = "setup_draft"
   # The most originals one draft reads: the newest.

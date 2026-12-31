@@ -32,7 +32,7 @@
 
     { "wait_for": "section[id^=run_] [data-run-state=concluido]", "timeout": 90000 },
     { "expect_text": "agente indisponível: nenhum agente conectado em Agentes" },
-    { "expect_text": "Já há um brief hoje." },
+    { "expect_text": "Já há um resumo de hoje." },
     { "screenshot": "p4-11a-rodada-concluida" },
 
     { "click": "[data-auto-sync-time='03:40'] button[aria-label='Tirar 03:40']" },

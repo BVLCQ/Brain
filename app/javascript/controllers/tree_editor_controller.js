@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// The setup's tree of goals, projects and deliverables (Goals e projetos): its buttons add a line and take one away, and the
+// The setup's tree of goals, projects and deliverables (Objetivos e projetos): its buttons add a line and take one away, and the
 // server alone reads what the lines say. What he typed stays in this tab until the tree is made, so leaving the step and
 // coming back finds it; a page that comes back refused, or with a draft he accepted, already has it.
 const KEPT = "brain-setup-tree"

@@ -138,7 +138,7 @@ class ImportKeysSystemTest < ApplicationSystemTestCase
     assert_no_axe_violations
     until_read
     until_answered { press "a" }
-    assert_text "Chave de LLM guardada"
+    assert_text "Chave de modelo de IA guardada"
     assert_equal "segredo-demo", Credential.sole.value
 
     fill_in "Pasta do Brain 2", with: @folder.to_s

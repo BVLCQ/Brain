@@ -163,7 +163,7 @@ end
 # so the owner asks for it. It starts the live job of the repair Brain's watch named (Memory::Runtime::Kinds), unless a
 # memory job is already running.
 Health::Fix.define :memory, safe: false,
-    irreversible: "a repair is a live job: Cancelar o job stops it before its next step, and what each step did stays done" do |_machine|
+    irreversible: "a repair is a live job: Cancelar o trabalho stops it before its next step, and what each step did stays done" do |_machine|
   watch = Memory::Runtime::State.new(Memory::Runtime.machine.data_dir).watch
   repair = watch["repair"].presence || watch.dig("decider", "repair")
   next if repair.blank? || Memory::Runtime::Kinds.running?

@@ -349,7 +349,7 @@
         "Three numbers only here; the full strip lives on Tarefas (E-20), and each number opens Tarefas on its filter.",
         "Brief is agent text (M-06, U13): escaped, only #/## sections, lists, code spans and ID tags; a code is a tag only when it names a record Brain holds, with that record's title and status; a line with a code span left open shows as written; terminal escapes and control characters are removed.",
         "Seu dia opens 3 sections; the rest behind Mostrar tudo.",
-        "Minhas abertas counts the owner's open tasks, parked ones included; Atrasadas leaves the parked out; Me devem counts the open tasks on the waiting list, whoever owns them (Brain 2's counts).",
+        "Minhas abertas counts the owner's open tasks, parked ones included; Tarefas atrasadas leaves the parked out; Me devem counts the open tasks on the waiting list, whoever owns them (Brain 2's counts).",
         "Hoje e próximos 7 dias: the owner's open tasks and the pending deliverables due by the seventh day, the late included, by date then code (Brain 2's agenda).",
         "Conquistas recentes: the 7 newest wins and deliverables done in the last 30 days; a deliverable a win names shows once, as the win.",
         "Each goal tile: computed progress, health with its reason, and the deliverable late the longest, or else the next one due.",
@@ -397,7 +397,7 @@
           "kind": "cards",
           "items": [
             "Minhas abertas 6",
-            "Atrasadas 1",
+            "Tarefas atrasadas 1",
             "Me devem 3"
           ]
         },
@@ -495,7 +495,7 @@
       "states": [
         "quadro: as cinco colunas lado a lado, sob a faixa de oito números",
         "lista: as mesmas tarefas, uma linha cada, agrupadas pela coluna",
-        "filtro por KPI: \"Mostrando só: Atrasadas\" · Limpar filtro; o número clicado de novo desliga o filtro",
+        "filtro por KPI: \"Mostrando só: Minhas atrasadas\" · Limpar filtro; o número clicado de novo desliga o filtro",
         "filtro vazio: \"Nada neste filtro.\" · Ver todas as tarefas",
         "vazio: \"Nenhuma tarefa ainda\" · \"O agente cria tarefas quando lê reuniões e documentos, sempre com a fonte.\"",
         "< 900 px: o quadro rola para o lado dentro dele mesmo, sem atalhos"
@@ -527,7 +527,7 @@
           "kind": "cards",
           "items": [
             "Abertas 3",
-            "Atrasadas 1",
+            "Minhas atrasadas 1",
             "Vencem em 7 dias 1",
             "Fazendo 1",
             "Bloqueadas / aguardando 1",
@@ -3223,7 +3223,7 @@
     },
     {
       "id": "w-planejamento",
-      "title": "Configuração 10 · Goals e projetos",
+      "title": "Configuração 10 · Objetivos e projetos",
       "route": "/configuracao/planejamento",
       "access": "signed-in",
       "status": "live",
@@ -3236,7 +3236,7 @@
       "layout": [
         {
           "kind": "header",
-          "text": "Goals e projetos",
+          "text": "Objetivos e projetos",
           "items": []
         },
         {
@@ -3298,7 +3298,7 @@
           "text": "O que ficou",
           "items": [
             "Seu agente · nenhum agente conectado · Alterar",
-            "Goals e projetos · 3 objetivos · Alterar"
+            "Objetivos e projetos · 3 objetivos · Alterar"
           ]
         },
         {

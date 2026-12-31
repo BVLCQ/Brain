@@ -229,7 +229,7 @@ class Memory::RenewalTroublesTest < ActiveSupport::TestCase
     renew(kind: :restarts, step: "server", at: :midway)
     words = [ I18n.t("memory.unfinished"), I18n.t("configurations.memory_setup_jobs.renewal_unfinished"),
       *[ 1, 2 ].map { I18n.t("runs.kinds.memory_sync.results.unfinished", count: it) } ]
-    words.each { assert_match(/“Continuar”, no job dela, .*o conserto da memória, em Configurações › Saúde/, it) }
+    words.each { assert_match(/“Continuar”, no trabalho dela, .*o conserto da memória, em Configurações › Saúde/, it) }
 
     assert_equal [ "server_missing", "install" ], diagnosis
     assert do_now(Memory::Runtime::Kinds.for_repair("install")).succeeded?

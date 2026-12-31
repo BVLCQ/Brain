@@ -69,7 +69,7 @@ class AgentConnectionsSystemTest < ApplicationSystemTestCase
 
     within "[data-agent-detail=codex]" do
       assert_selector "#run_#{run.id} li.step-error[data-step=test] [data-step-message]", text: "O servidor do Brain no registro do agente não respondeu a tempo."
-      assert_selector "[data-agent-status]", text: "o último job dele parou num erro"
+      assert_selector "[data-agent-status]", text: "o último trabalho dele parou num erro"
     end
     assert_selector "li#agent_codex[data-state=failed]"
     assert_no_axe_violations
@@ -116,7 +116,7 @@ class AgentConnectionsSystemTest < ApplicationSystemTestCase
     @harness_machine.install("claude-code")
     visit settings_agents_path(agente: "claude-code")
     within "[data-agent-detail=claude-code][data-state=connected]" do
-      assert_selector "[data-agent-hook=missing]", text: /conectado antes de o Brain instalar o hook de lembrança, e ainda não o tem\. Desconectar e depois Conectar o instalam/
+      assert_selector "[data-agent-hook=missing]", text: /conectado antes de o Brain instalar o lembrete automático, e ainda não o tem\. Desconectar e depois Conectar o instalam/
       assert_no_selector "button[data-command=agent-connect]"
       assert_button "Desconectar"
     end
@@ -137,7 +137,7 @@ class AgentConnectionsSystemTest < ApplicationSystemTestCase
     perform_enqueued_jobs
     within "[data-agent-detail=claude-code][data-state=connected]" do
       assert_selector "[data-agent-status]", text: "conectado · testado em"
-      assert_text "Ao conectar, o Brain instala o hook de lembrança"
+      assert_text "Ao conectar, o Brain instala o lembrete automático"
       assert_no_selector "[data-agent-hook=missing]"
     end
     harness = Harness.find_by!(slug: "claude-code")

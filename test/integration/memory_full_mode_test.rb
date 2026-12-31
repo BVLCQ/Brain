@@ -50,12 +50,12 @@ class MemoryFullModeTest < ActionDispatch::IntegrationTest
     get dev_session_path
     lines = [ I18n.t("memory.agreement.from_then_on"), I18n.t("configurations.memory_rebuilds.gates.strangers", count: 2) ]
     get settings_memory_rebuild_path
-    [ *lines, /O LLM que lê é .*anthropic · claude-/ ].each { assert_match it, CGI.unescapeHTML(response.body) }
+    [ *lines, /O modelo de IA que lê é .*anthropic · claude-/ ].each { assert_match it, CGI.unescapeHTML(response.body) }
 
     post settings_memory_rebuild_path, params: { digest: Memory::Sync.new.then { it.preview(strangers: it.strangers) }.digest }
     assert_select "dialog#gate-dialog [data-gate-preview]" do
       lines.each { |line| assert_select "li", text: line }
-      assert_select "li", text: /O LLM que lê é .*anthropic · claude-/
+      assert_select "li", text: /O modelo de IA que lê é .*anthropic · claude-/
     end
 
     MemorySetup.current.update!(providers: { "llm" => "custom" }, base_urls: { "llm" => "http://127.0.0.1:11434/v1" }, models: { "default" => "modelo-demo" })
@@ -64,7 +64,7 @@ class MemoryFullModeTest < ActionDispatch::IntegrationTest
     assert_no_match "é paga com a sua chave", CGI.unescapeHTML(response.body)
     MemorySetup.current.update!(mode: "embed", base_urls: {}, providers: {})
     get settings_memory_rebuild_path
-    assert_no_match "O LLM que lê", CGI.unescapeHTML(response.body)
+    assert_no_match "O modelo de IA que lê", CGI.unescapeHTML(response.body)
   end
 
   test "says that Refletir and the pages do not wait for that yes, and a reflection before it does ask the LLM" do

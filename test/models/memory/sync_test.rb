@@ -302,7 +302,7 @@ class Memory::SyncTest < ActiveSupport::TestCase
     assert_operator preview.tokens, :>, 0
     assert_equal "embed", preview.mode
     assert_nil preview.cost
-    assert_equal "sem custo de LLM neste modo", preview.cost_label
+    assert_equal "sem custo neste modo", preview.cost_label
 
     assert_nil preview.cost_covers
 

@@ -21,7 +21,7 @@ class PlanNode::UndoTest < ActiveSupport::TestCase
     assert_equal was, tree_now(Goal.find(goal.id))
     assert_equal [ [ "goal_added", goal.code ] ], recorded.map { [ it.action, it.code ] }
     assert_equal %w[ PROJ-1 PROJ-2 PROJ-1.1 PROJ-1.2 ], recorded.sole.particulars["restored"]
-    assert_equal "GOAL-1 goal de volta ao plano: Encomendas para festas (com 4 itens dentro: PROJ-1, PROJ-2, PROJ-1.1, PROJ-1.2)",
+    assert_equal "GOAL-1 objetivo de volta ao plano: Encomendas para festas (com 4 itens dentro: PROJ-1, PROJ-2, PROJ-1.1, PROJ-1.2)",
       PlanChange.chronologically.last.diff
   end
 

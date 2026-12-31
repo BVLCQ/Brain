@@ -1,4 +1,4 @@
-# Continuar on Goals e projetos, and Aprovar e criar (`c`), the same form that stays on the step: the tree he typed
+# Continuar on Objetivos e projetos, and Aprovar e criar (`c`), the same form that stays on the step: the tree he typed
 # (Setup::Tree) goes behind one structural gate, which shows and binds every line of it, and is written whole. It is a page's
 # write and no command: an agent, relaying him or alone, has `plan.add_goal` and its kin, one node at a time.
 class Setup::TreesController < Setup::BaseController

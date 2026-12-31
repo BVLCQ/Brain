@@ -60,7 +60,7 @@ pt-BR:
           exit: "O agente parou antes de aplicar a resposta. A resposta continua guardada; tente de novo ou espere a próxima rodada."
   harnesses:
     refusals:
-      cannot_restrict: "Este agente não pode ser restrito às ferramentas do Brain (a matriz de agentes não o provou): o Brain não o inicia sozinho."
+      cannot_restrict: "Este agente não pode ser restrito às ferramentas do Brain, pelo que se testou até agora: o Brain não o inicia sozinho."
       program_missing: "O programa deste agente não está nesta máquina. Instale-o ou conecte outro agente."
       session_invalid: "A sessão do agente não se lê como uma sessão dele."
       prompt_invalid: "O que pedir ao agente está vazio ou grande demais."

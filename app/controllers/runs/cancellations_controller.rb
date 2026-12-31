@@ -1,4 +1,4 @@
-# Cancelar o job (E-12): stops a run before its next step (Run#cancel). A run that already ended is left alone. It cannot
+# Cancelar o trabalho (E-12): stops a run before its next step (Run#cancel). A run that already ended is left alone. It cannot
 # be undone, so the owner confirms it in the `confirm` gate's dialog (P3-04); Tentar de novo and Continuar stay one key.
 class Runs::CancellationsController < ApplicationController
   include RunScoped

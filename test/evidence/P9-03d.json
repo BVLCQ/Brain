@@ -102,7 +102,7 @@
       "timeout": 30000
     },
     {
-      "expect_text": "Esta troca não é um sim ao custo do LLM"
+      "expect_text": "Esta troca não é um sim ao custo do modelo de IA"
     },
     {
       "click": "dialog[open] [data-gate-preview] :text('Esta troca não é um sim') >> nth=-1"
@@ -129,7 +129,7 @@
       "wait_for": "body:not(:has(dialog[open]))"
     },
     {
-      "expect_text": "A memória espera o seu sim para o LLM ler"
+      "expect_text": "A memória espera o seu sim para o modelo de IA ler"
     },
     {
       "screenshot": "p9-03d-5-trocado"

@@ -156,7 +156,7 @@ class MemoryIntelMacTest < ActionDispatch::IntegrationTest
     on("intel_mac") do
       assert_no_difference(-> { Run.count }) { patch settings_memory_key_path("llm"), params: { credential: { secret: "chave-llm-demo-0122" } } } # secret-scan: allow
       assert_response :see_other
-      assert_equal [ "Chave de LLM definida.", REASON ].join(" "), flash[:notice]
+      assert_equal [ "Chave de modelo de IA definida.", REASON ].join(" "), flash[:notice]
       assert_nil flash[:alert]
     end
     assert_equal "chave-llm-demo-0122", Credential.find_by!(key: "memory.llm").value
@@ -178,7 +178,7 @@ class MemoryIntelMacTest < ActionDispatch::IntegrationTest
       assert_empty select.css("option[selected]").pluck("value").compact_blank
       assert select.has_attribute?("required")
       assert_equal REASON, css_select("##{select["aria-describedby"]}").sole.text
-      css_select("[name=embeddings_secret]").each { assert_equal "Chave do provedor dos embeddings", it["aria-label"] }
+      css_select("[name=embeddings_secret]").each { assert_equal "Chave do provedor dos vetores", it["aria-label"] }
     end
 
     def assert_whole_page

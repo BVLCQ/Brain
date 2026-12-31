@@ -18,7 +18,7 @@ class Task::BoardTest < ActiveSupport::TestCase
 
     assert_equal({ "abertas" => 3, "atrasadas" => 1, "vencem" => 1, "fazendo" => 1, "bloqueadas" => 1, "depois" => 1, "outros" => 1, "feitas" => 1 },
       board.kpis)
-    assert_equal [ "Abertas", "Atrasadas", "Vencem em 7 dias", "Fazendo", "Bloqueadas / aguardando", "Depois", "Aguardando outros", "Feitas 14d" ],
+    assert_equal [ "Abertas", "Minhas atrasadas", "Vencem em 7 dias", "Fazendo", "Bloqueadas / aguardando", "Depois", "Aguardando outros", "Feitas 14d" ],
       Task::Board::KPIS.map { board.kpi_label(it) }
   end
 

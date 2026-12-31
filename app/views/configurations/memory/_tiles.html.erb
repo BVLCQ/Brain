@@ -2,7 +2,7 @@
     records; the two that would wait for the memory server read into the frame below, so the page never waits, and a
     tile with nothing to show says so in words — never a blank (Memory::Overview computes every number). The setup's step
     gives a partial of its own (`status`) in their place, since there may be no server yet. %>
-<section class="stats stats-vertical border border-base-300 bg-base-100 sm:stats-horizontal sm:grid-cols-2 xl:grid-cols-4 w-full overflow-x-auto" tabindex="0" aria-label="<%= t(".label") %>" data-memory-tiles>
+<section class="stats stats-vertical border border-base-300 bg-base-100 sm:stats-horizontal sm:grid-flow-row sm:grid-cols-2 xl:grid-cols-4 w-full overflow-x-auto" tabindex="0" aria-label="<%= t(".label") %>" data-memory-tiles>
   <div class="stat" data-memory-tile="mode">
     <div class="stat-title"><%= t(".mode") %></div>
     <div class="stat-value text-2xl"><%= overview.mode.label %></div>

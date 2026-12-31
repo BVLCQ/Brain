@@ -130,7 +130,7 @@ class ExportsTest < ActionDispatch::IntegrationTest
     def read_document(box)
       assert_select "[data-document]", count: 1
       [ css_select("[data-document] #{box} li").map(&:text), css_select("[data-document-destination]").text,
-        css_select("[data-document-fields] dt").map(&:text).zip(css_select("[data-document-fields] dd").map { it.text.strip }).reject { it.first == "digest" } ]
+        css_select("[data-document-fields] dt").map(&:text).zip(css_select("[data-document-fields] dd").map { it.text.strip }).reject { it.first == "impressão digital do conteúdo" } ]
     end
 
     def read_export(export) = mcp_call("brain_doors", { action: "export_show", params: { id: export.code } }, token: mcp_token(:read)).first.dig("data", "drive")

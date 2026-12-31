@@ -33,7 +33,7 @@ class WinsPageTest < ActionDispatch::IntegrationTest
       assert_select "li[data-code=DEC-0902]"
       assert_select "li[data-code=DEC-0903]"
     end
-    assert_select "[data-recent]", text: "Últimos 30 dias: 4 entregas e entregáveis feitos · 1 tarefa fechada"
+    assert_select "[data-recent]", text: "Últimos 30 dias: 4 conquistas e entregáveis feitos · 1 tarefa fechada"
     assert_no_broken_text
   end
 
@@ -86,7 +86,7 @@ class WinsPageTest < ActionDispatch::IntegrationTest
       assert_equal %w[ WIN-0902 WIN-0901 ], css_select("article[data-win]").map { it["data-win"] }
       assert_select "[data-week-also] li[data-code=TASK-0906]", count: 0
       assert_select "[data-week-also] li[data-code=DEC-0902]"
-      assert_select "[data-recent]", text: "Últimos 30 dias: 4 entregas e entregáveis feitos · 0 tarefas fechadas"
+      assert_select "[data-recent]", text: "Últimos 30 dias: 4 conquistas e entregáveis feitos · 0 tarefas fechadas"
     end
   end
 

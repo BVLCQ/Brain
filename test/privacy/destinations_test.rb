@@ -163,7 +163,7 @@ class DestinationsTest < ActionDispatch::IntegrationTest
     assert_select "[data-place=computer]", text: /1 chamada em 30 dias/
     assert_select "[data-privacy-stayed]", text: "E 1 chamada a um programa desta máquina."
     assert_equal %w[ memory agents phones repositories programs ], css_select("[data-privacy-other]").map { it["data-privacy-other"] }
-    assert_select "[data-privacy-other=memory]", text: /no modo completo, ele manda sozinho ao provedor que você escolheu os textos que você deixou o LLM ler/
+    assert_select "[data-privacy-other=memory]", text: /no modo completo, ele manda sozinho ao provedor que você escolheu os textos que você deixou o modelo de IA ler/
     assert_no_match(/translation.missing/i, response.body)
   end
 

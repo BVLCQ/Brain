@@ -18,10 +18,10 @@ class MemoryLeavingTest < ActionDispatch::IntegrationTest
     vectors_outside
     get settings_memory_path
 
-    assert_select "[data-memory-mode=embed] p", text: "sem LLM, mas sai texto desta máquina: para api.openai.com, #{PART}"
+    assert_select "[data-memory-mode=embed] p", text: "sem modelo de IA, mas sai texto desta máquina: para api.openai.com, #{PART}"
     assert_select "[data-memory-mode=none] p", text: /\Anada sai/
     assert_select "[data-memory-mode=full] p", text: /e sai também: para api\.openai\.com, #{PART}/
-    assert_select "section[aria-labelledby=memory-egress] li", text: "embeddings: #{PART}, para api.openai.com"
+    assert_select "section[aria-labelledby=memory-egress] li", text: "vetores: #{PART}, para api.openai.com"
     assert_select "tr[data-slot=embeddings] .badge", text: "nuvem"
     assert_no_match(/Nada sai|\(local\)|Nada da memória/, response.body)
   end
@@ -54,11 +54,11 @@ class MemoryLeavingTest < ActionDispatch::IntegrationTest
   test "says in the notice of each change what leaves from then on" do
     server_started
     patch settings_memory_provider_path, params: { slot: "embeddings", provider: "openai", secret: "chave-demo-0407" } # secret-scan: allow
-    assert_equal "embeddings: provedor openai. #{OUT} O servidor está sendo aplicado no job ao lado.", flash[:notice]
+    assert_equal "vetores: provedor openai. #{OUT} O servidor está sendo aplicado no trabalho ao lado.", flash[:notice]
 
     Run.update_all(status: Run::STATUSES[:succeeded], finished_at: Time.current)
     patch settings_memory_mode_path, params: { mode: "embed" }
-    assert_equal "Memória no modo embed. #{OUT} O servidor está sendo aplicado no job ao lado.", flash[:notice]
+    assert_equal "Memória no modo embed. #{OUT} O servidor está sendo aplicado no trabalho ao lado.", flash[:notice]
 
     Run.update_all(status: Run::STATUSES[:succeeded], finished_at: Time.current)
     patch settings_memory_mode_path, params: { mode: "full", provider: "anthropic", secret: "chave-demo-0408" } # secret-scan: allow
@@ -94,7 +94,7 @@ class MemoryLeavingTest < ActionDispatch::IntegrationTest
     [ settings_privacy_path, settings_memory_path ].each do |path|
       get path
       assert_select "section p", text: "Nada sai agora: a extensão de memória está desligada. Com ela ligada, sai texto desta máquina para openai."
-      assert_select "section li", text: "embeddings: #{PART}, para api.openai.com"
+      assert_select "section li", text: "vetores: #{PART}, para api.openai.com"
     end
     get settings_memory_cost_path
     assert_select "p", text: /\A\s*Nada sai agora: a extensão de memória está desligada\./
@@ -106,7 +106,7 @@ class MemoryLeavingTest < ActionDispatch::IntegrationTest
 
     vectors_outside
     get settings_privacy_path
-    assert_select "section[aria-labelledby=privacy-memory] li", text: "embeddings: #{PART}, para api.openai.com"
+    assert_select "section[aria-labelledby=privacy-memory] li", text: "vetores: #{PART}, para api.openai.com"
     assert_select "section[aria-labelledby=privacy-memory] p", text: /Nada/, count: 0
   end
 
@@ -133,7 +133,7 @@ class MemoryLeavingTest < ActionDispatch::IntegrationTest
     get SetupMemory::PATH
 
     assert_select "[data-memory-tile=egress]", text: /texto\s+para openai; o que o provedor cobrar é pelo uso, sem teto/
-    assert_select "[data-memory-mode=embed] p", text: /\Asem LLM, mas sai texto desta máquina/
+    assert_select "[data-memory-mode=embed] p", text: /\Asem modelo de IA, mas sai texto desta máquina/
   end
 
   # Proven in review: with Docker off he goes back to this machine, and the server created with openai's vectors goes on.
@@ -141,7 +141,7 @@ class MemoryLeavingTest < ActionDispatch::IntegrationTest
     server_of_openai
     @memory_machine.answer(/ context inspect /, false)
     patch settings_memory_provider_path, params: { slot: "embeddings", provider: "local" }
-    assert_equal "embeddings: provedor local. #{until_recreated} O servidor está sendo aplicado no job ao lado.", flash[:notice]
+    assert_equal "vetores: provedor local. #{until_recreated} O servidor está sendo aplicado no trabalho ao lado.", flash[:notice]
     Run.last.execute_now
     assert Run.last.failed?
 

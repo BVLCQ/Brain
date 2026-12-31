@@ -203,7 +203,7 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
     get settings_connections_path
     assert_select "li[data-door=focus][data-door-state=available] [data-door-closed]", { text: "porta desligada" }, "the connector has what it needs, and he turned it off"
     assert_select "[data-door-closed]", count: 1
-    assert_select "li[data-door=focus]", text: /não grava propriedade privada num evento/
+    assert_select "li[data-door=focus]", text: /não grava uma marca escondida num evento/
     assert_includes response.body, SEPARED_NAME, "the separators come out whole, as data"
     assert_select "table[data-connection-tools] td", text: "2", count: 3
     assert_select "table[data-connection-tools] tr[data-tool*=Slack]", 0, "another connector's is none of Google's"
@@ -236,7 +236,7 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
 
     get settings_connections_path
 
-    assert_select "[data-probe-failed]", text: /não viu nenhuma ferramenta do Google.*escreva \/mcp.*sonde de novo/m
+    assert_select "[data-probe-failed]", text: /não viu nenhuma ferramenta do Google.*se o conector do Google aparece conectado.*sonde de novo/m
     assert_select "li[data-door-state=failed]", count: 2
     assert_select "table[data-connection-tools]", count: 0
     assert_no_match(/O conector não tem mais/, response.body)

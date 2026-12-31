@@ -126,7 +126,7 @@ class Doors::AgentRunTest < ActiveSupport::TestCase
     acting_as(:owner) { Extension.turn_on("focus", consent: %w[ focus ]) && Approval.grant(DoorSetting.find_by!(door: "focus"), via: "ui", payload: PAYLOAD) }
 
     error = acting_as(:owner) { assert_raises(Brain::Error::Validation) { Doors::AgentRun.call("docs", payload: "só um texto") } }
-    assert_equal "A porta corre com um conteúdo na forma que o Brain conhece (um documento do Drive, com título e conteúdo, ou o que uma extensão pede): nada foi iniciado.", error.message
+    assert_equal "A porta só leva um conteúdo na forma que o Brain conhece (um documento do Drive, com título e conteúdo, ou o que uma extensão pede): nada foi iniciado.", error.message
     acting_as(:owner) { assert_raises(Brain::Error::Validation) { Doors::AgentRun.call("docs", payload: PAYLOAD.merge("kind" => "drive_folder")) } }
     acting_as(:owner) { assert_raises(Brain::Error::Validation) { Doors::AgentRun.call("docs", payload: PAYLOAD.except("content")) } }
     acting_as(:owner) { assert_raises(Brain::Error::Validation) { Doors::AgentRun.call("docs", payload: PAYLOAD.merge("title" => "")) } }

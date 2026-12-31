@@ -37,7 +37,7 @@ class RunsBesideTest < ActionDispatch::IntegrationTest
     get dev_session_path
     { failed_demo: [ :run_retry_path, "retry" ], interrupted_demo: [ :run_resumption_path, "resume" ] }.each do |fixture, (path, action)|
       run = runs(fixture)
-      said = "Job de demonstração: já está em andamento."
+      said = "Trabalho de demonstração: já está em andamento."
       post public_send(path, run)
       assert_nil flash[:notice], "the card shows it"
 
@@ -53,7 +53,7 @@ class RunsBesideTest < ActionDispatch::IntegrationTest
     end
 
     post run_retry_path(runs(:succeeded_demo))
-    assert_equal "Job de demonstração: não está parado num erro, nada a tentar de novo.", flash[:notice]
+    assert_equal "Trabalho de demonstração: não está parado num erro, nada a tentar de novo.", flash[:notice]
   end
 
   test "one session has one agent: a second Responder e retomar, or another question of it, waits, before he is asked" do

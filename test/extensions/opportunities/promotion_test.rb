@@ -14,7 +14,7 @@ class Opportunities::PromotionTest < ActiveSupport::TestCase
     assert_equal [ "Encomendas de Natal por mensagem", "as encomendas de Natal chegam por telefone e se perdem no caderno do balcão" ],
       [ goal.title, goal.why ]
     assert_equal [ "goal", "em-andamento", nil, nil ], [ opportunity.promoted_level, opportunity.status, opportunity.project_code, opportunity.deliverable_code ]
-    assert_equal [ [ goal.code, "added", "#{goal.code} goal criado: Encomendas de Natal por mensagem", "promoção de OPP-0091: Encomendas de Natal por mensagem" ] ],
+    assert_equal [ [ goal.code, "added", "#{goal.code} objetivo criado: Encomendas de Natal por mensagem", "promoção de OPP-0091: Encomendas de Natal por mensagem" ] ],
       PlanChange.all.map { [ it.node_code, it.kind, it.diff, it.reason ] }
 
     event = opportunity.events.sole

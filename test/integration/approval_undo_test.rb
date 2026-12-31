@@ -115,7 +115,7 @@ class ApprovalUndoTest < ActionDispatch::IntegrationTest
 
   test "says what an approval was of in every shape its event has, and never an internal name" do
     { { command: "backup.let_go", approvable: "Event#12" } => "Aprovou “Apagar de vez um Brain guardado”",
-      { command: "runs.cancel", approvable: "run-12" } => "Aprovou “Cancelar o job”",
+      { command: "runs.cancel", approvable: "run-12" } => "Aprovou “Cancelar o trabalho”",
       { command: "opportunities.promote", approvable: "OPP-0901" } => "Aprovou “Promover a oportunidade ao plano” (OPP-0901)",
       { command: "batches.bake", approvable: "Event#12" } => "Aprovou “#{I18n.t("batches.commands.bake").truncate(60, omission: "…")}”",
       { command: "gone.command", approvable: "TASK-0901" } => "Aprovou uma ação (TASK-0901)",

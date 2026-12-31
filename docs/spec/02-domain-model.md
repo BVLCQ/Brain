@@ -148,7 +148,7 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     (`Task::PairSince`). `Task::MergeOrdersTest` holds it by walks of a fixed seed: what is offered is done, and the newest first leads
     back to the start with no part of a task lost.
   - **The undo of a job's start takes it out of the queue, and no more**: once it began, ended or was canceled, it is refused in words
-    that name Cancelar o job (`run_started`).
+    that name Cancelar o trabalho (`run_started`).
   - **Who undoes.** Undo is not a class of its own: the inverse's class decides, for whoever undoes (above). The owner
     undoes any event that takes an undo; an agent relaying him likewise; an agent alone undoes what its own facts
     allow, with its provenance, and meets `gate_required` on an inverse that is autonomous or an owner act; an

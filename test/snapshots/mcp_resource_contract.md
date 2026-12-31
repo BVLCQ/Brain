@@ -332,7 +332,7 @@ Pergunta ao Brain numa conversa: sem o id de uma conversa, começa uma nova (com
 
 ### `brain_memory.conversation_delete`
 
-Apaga uma conversa com o Brain: por alguns segundos o desfazer a traz de volta, depois o texto some de vez, sem cópia (P-14). É do dono: um agente só continua conversas (P-15).
+Apaga uma conversa com o Brain: por alguns segundos o desfazer a traz de volta, depois o texto some de vez, sem cópia. É do dono: um agente só continua conversas.
 
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
@@ -340,7 +340,7 @@ Apaga uma conversa com o Brain: por alguns segundos o desfazer a traz de volta, 
 
 ### `brain_memory.conversation_rename`
 
-Renomeia uma conversa com o Brain. É do dono: um agente só continua conversas (P-15).
+Renomeia uma conversa com o Brain. É do dono: um agente só continua conversas.
 
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
@@ -380,7 +380,7 @@ Liga ou desliga (enabled) os modelos mentais, as páginas de “Leitura atual”
 
 ### `brain_memory.mode_set`
 
-Muda o modo da memória (nenhuma, embed ou completo); no completo, com o provedor do LLM e a chave dele. O provedor dos embeddings pode vir junto, com a chave dele, e tem de ser da nuvem num Mac com processador Intel, onde os vetores locais são recusados. As chaves vão pelo stdin, nunca por flag, cada uma numa linha que começa pelo nome dela: secret=… para o LLM, embeddings_secret=… para os embeddings; uma linha sem nome é recusada. Escolher um provedor na nuvem é o consentimento (P-10). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele.
+Muda o modo da memória (nenhuma, embed ou completo); no completo, com o provedor do LLM e a chave dele. O provedor dos embeddings pode vir junto, com a chave dele, e tem de ser da nuvem num Mac com processador Intel, onde os vetores locais são recusados. As chaves vão pelo stdin, nunca por flag, cada uma numa linha que começa pelo nome dela: secret=… para o LLM, embeddings_secret=… para os embeddings; uma linha sem nome é recusada. Escolher um provedor na nuvem é o consentimento. O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele.
 
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
@@ -420,7 +420,7 @@ Só no modo completo, com os modelos mentais ligados: cria os modelos do catálo
 
 ### `brain_memory.provider_set`
 
-Muda o provedor de um slot (llm, embeddings, reranker, decider), com o modelo e a chave dele — a chave vai pelo stdin, nunca por flag. Trocar apaga a chave anterior (H-06). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele.
+Muda o provedor de um slot (llm, embeddings, reranker, decider), com o modelo e a chave dele — a chave vai pelo stdin, nunca por flag. Trocar apaga a chave anterior. O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele.
 
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
@@ -624,7 +624,7 @@ Muda título, status ou dono de um projeto. Mudança estrutural, com motivo; o q
 
 ### `brain_planning.set_deliverable`
 
-Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte. O que o dono marcou feito ou cancelado, ou desmarcou, só ele muda. Feito por um sinal forte (signal, como um PR mesclado) entra no que o agente fez sozinho, com Desfazer. O fechamento rico (D-02) é do agente: how, como foi; outcome, o resultado; win, a conquista que o feito trouxe (nenhum é campo do formulário do dono).
+Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte. O que o dono marcou feito ou cancelado, ou desmarcou, só ele muda. Feito por um sinal forte (signal, como um PR mesclado) entra no que o agente fez sozinho, com Desfazer. O fechamento rico é do agente: how, como foi; outcome, o resultado; win, a conquista que o feito trouxe (nenhum é campo do formulário do dono).
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
@@ -852,7 +852,7 @@ Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro.
 
 ### `brain_settings.area_add`
 
-Adiciona uma área (O-01). O id curto sai do nome se não vier; um nome que outra área já tem é recusado.
+Adiciona uma área. O id curto sai do nome se não vier; um nome que outra área já tem é recusado.
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
@@ -916,7 +916,7 @@ Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam qu
 
 ### `brain_settings.developer_mode_on`
 
-Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Portão de consentimento digitado: o dono digita ok; um agente que o retransmite cita o ok dele.
+Liga o modo desenvolvedor, que deixa rodar extensões nativas locais. Portão de consentimento digitado: o dono digita ok; um agente que o retransmite cita o ok dele.
 
 - escopo write · ato do dono · portão: o dono digita o ok
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
@@ -988,7 +988,7 @@ Devolve a uma página a tecla que o Brain dá a ela.
 
 ### `brain_settings.number_key_set`
 
-Dá a uma página uma tecla de número (0 a 9), ou nenhuma quando number não vem (O-09). Quem tinha a tecla fica sem.
+Dá a uma página uma tecla de número (0 a 9), ou nenhuma quando number não vem. Quem tinha a tecla fica sem.
 
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
@@ -1020,7 +1020,7 @@ Descarta a mudança proposta no perfil; o perfil fica como está. Ato do dono.
 
 ### `brain_settings.profile_propose`
 
-Propõe uma mudança no perfil, com a fonte de onde veio: ela espera no Perfil até o dono aplicar ou descartar (C-10). Uma nova substitui a que espera.
+Propõe uma mudança no perfil, com a fonte de onde veio: ela espera no Perfil até o dono aplicar ou descartar. Uma nova substitui a que espera.
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
@@ -1060,7 +1060,7 @@ Tira de um agente uma permissão que o dono deu com liberar sempre (rule, como s
 
 ### `brain_settings.shift_add`
 
-Acrescenta um turno (B-14) num dia ou numa série de dias (seg-sex, seg-sab, todos, ou 1 a 7), HH:MM no fuso da máquina; um turno que termina antes de começar passa da meia-noite. Turnos não se sobrepõem.
+Acrescenta um turno num dia ou numa série de dias (seg-sex, seg-sab, todos, ou 1 a 7), HH:MM no fuso da máquina; um turno que termina antes de começar passa da meia-noite. Turnos não se sobrepõem.
 
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
@@ -1084,7 +1084,7 @@ Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas
 
 ### `brain_settings.source_add`
 
-Põe uma fonte na lista de Fontes (G-03): tipo, nome curto (name), o que ler (target), numa linha das palavras do dono, janela (12h, 2d, 1w; no máximo 14 dias) e as ferramentas de leitura. Só o dono presente muda as fontes.
+Põe uma fonte na lista de Fontes: tipo, nome curto (name), o que ler (target), numa linha das palavras do dono, janela (12h, 2d, 1w; no máximo 14 dias) e as ferramentas de leitura. Só o dono presente muda as fontes.
 
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode

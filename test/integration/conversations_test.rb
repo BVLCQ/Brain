@@ -163,7 +163,7 @@ class ConversationsTest < ActionDispatch::IntegrationTest
     get new_conversation_path
     assert_select "form button[type=submit][aria-keyshortcuts='Meta+Enter Control+Enter']", "Perguntar"
     assert_select "form button[type=submit][name=reflect][value=true][aria-keyshortcuts=f][data-command=conversation-reflect]", "Refletir"
-    assert_select "p", text: /Refletir: o LLM da memória escreve a resposta/
+    assert_select "p", text: /Refletir: o modelo de IA da memória escreve a resposta/
 
     post conversations_path, params: { question: "o forno a lenha foi conferido?", reflect: "true" }
     conversation = Conversation.order(:id).last
@@ -172,7 +172,7 @@ class ConversationsTest < ActionDispatch::IntegrationTest
     assert_select "article[data-turn='1'] [data-answer=reflection][data-state=answered]" do
       assert_select ".badge", "[memória]"
       assert_select "[data-agent-text]", /conferiu o forno a lenha/
-      assert_select "p", "Resposta escrita pelo LLM da memória com o que o banco guarda: é pista, não fato. Confirme no documento antes de afirmar."
+      assert_select "p", "Resposta escrita pelo modelo de IA da memória com o que o banco guarda: é pista, não fato. Confirme no documento antes de afirmar."
       assert_select "section[data-leg]", count: 0
     end
 

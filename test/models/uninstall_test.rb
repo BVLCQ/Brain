@@ -349,7 +349,7 @@ class UninstallTest < ActiveSupport::TestCase
     assert_match(/remova também o serviço: um Brain que continua no ar/, refused.(items: %w[ memory ]))
     assert_match(/marque também o servidor de memória/, refused.(items: %w[ service ], delete_data: true, confirmation: name))
     assert_match(/use Configurações › Agentes/, refused.(items: %w[ agents ]))
-    Memory::Runtime.new.lock.hold { assert_match(/Um job está mexendo/, refused.(items: %w[ service memory ])) }
+    Memory::Runtime.new.lock.hold { assert_match(/Um trabalho está mexendo/, refused.(items: %w[ service memory ])) }
     @data_dir.join("master.key").delete
     assert_match(/não a apaga/, refused.(items: %w[ service memory ], delete_data: true, confirmation: name))
     assert_equal [ 1, [], true ], [ @docker.containers.size, @spawned, harnesses(:claude_code).reload.connected? ]

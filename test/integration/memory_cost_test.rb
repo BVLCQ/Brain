@@ -62,14 +62,14 @@ class MemoryCostTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#memory_cost [data-cost-state=measured][data-cost-complete=true]", text: /US\$ 0,30.*dezembro de 2026 · 1 chamada/m
     assert_select "[data-cost-total]", text: "US$ 0,30"
     assert_select "tr[data-cost-row=llm][data-cost-priced=yes]" do
-      assert_select "td", text: /extração.*LLM/m
+      assert_select "td", text: /extração.*modelo de IA/m
       assert_select ".font-mono", text: "claude-haiku-5-5"
       assert_select ".text-muted", text: /US\$ 0,10 por milhão de entrada e US\$ 0,50 por milhão de saída, lido em 21\/12\/2026/
       assert_select "a[href=?][target=_blank][rel=noopener]", ANTHROPIC, text: "a página do provedor"
       assert_select "td.text-muted", text: "1.250.000 de entrada, 340.000 de saída"
       assert_select "td.whitespace-nowrap", text: "US$ 0,30"
     end
-    assert_select "p.text-muted", text: "Sem teto: é só informação. Sai para LLM (anthropic)."
+    assert_select "p.text-muted", text: "Sem teto: é só informação. Sai para modelo de IA (anthropic)."
 
     get settings_memory_path
     assert_response :success
@@ -119,7 +119,7 @@ class MemoryCostTest < ActionDispatch::IntegrationTest
     # The month without a count of calls it could not read.
     assert_select "span.text-sm", text: "em dezembro de 2026"
     assert_no_match(/chamada/, response.body.scrub[/data-cost-meter.*<\/p>/m])
-    assert_select "turbo-frame#memory_cost p.text-muted", text: "Sem teto: é só informação. Sai para LLM (anthropic)."
+    assert_select "turbo-frame#memory_cost p.text-muted", text: "Sem teto: é só informação. Sai para modelo de IA (anthropic)."
     assert_select "turbo-frame#memory_cost table", count: 0
   end
 

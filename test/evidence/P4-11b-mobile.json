@@ -53,7 +53,7 @@
       "wait_for": "[data-summary-empty]"
     },
     {
-      "expect_text": "Ainda sem resumo. O agente escreve o resumo e os fatos na próxima rodada do Auto-sync."
+      "expect_text": "Ainda sem resumo. O agente escreve o resumo e os fatos na próxima rodada do Auto-sync, ou quando você pedir."
     },
     {
       "screenshot": "p4-11b-m-leitor-sem-resumo"

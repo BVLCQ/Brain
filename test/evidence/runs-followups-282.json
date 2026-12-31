@@ -11,7 +11,7 @@
     { "screenshot": "282-job-cancelado-com-erro" },
     { "click": "role=button[name='Atividade']" },
     { "wait_for": "#activity tbody tr", "timeout": 10000 },
-    { "expect_text": "Cancelou «Job de demonstração»" },
+    { "expect_text": "Cancelou «Trabalho de demonstração»" },
     { "click": "#activity-title" },
     { "screenshot": "282-gaveta-cancelado-com-erro" },
     { "click": "#activity tbody tr:first-child summary" },

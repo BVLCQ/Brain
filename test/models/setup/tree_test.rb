@@ -1,6 +1,6 @@
 require "test_helper"
 
-# The tree of Goals e projetos (P8-04h; B-13, D-04, D-06): what it leaves out, what it refuses and where it says so, the
+# The tree of Objetivos e projetos (P8-04h; B-13, D-04, D-06): what it leaves out, what it refuses and where it says so, the
 # lines its gate shows, and its creation, whole or not at all, by the owner's voice alone.
 class Setup::TreeTest < ActiveSupport::TestCase
   include DiskFixtures

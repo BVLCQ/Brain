@@ -201,14 +201,14 @@ class Health::ChecksTest < ActiveSupport::TestCase
     harness = connect_agent "claude-code"
     acting_as(:owner) { harness.update!(hook_installed: false) }
 
-    finding = assert_finding(Health::Checks.agents, "aviso", "Claude Code: o hook de lembrança não está na configuração do agente. " \
+    finding = assert_finding(Health::Checks.agents, "aviso", "Claude Code: o lembrete automático não está na configuração do agente. " \
       "Na tela Agentes, Desconectar e depois Conectar refazem o que é do Brain, ou dizem o que precisa de você.")
     assert_equal [ "drift", "agents" ], [ finding.reason, finding.link ]
   end
 
   test "words every part of one agent that drifted, and an agent whose config does not read beside one that is fine" do
     assert_finding Health::Checks.agents, "aviso", "Claude Code: o token dele foi revogado, o registro do Brain sumiu da configuração do agente, " \
-      "a CLI do Brain, que o registro chama, sumiu desta máquina e o hook de lembrança não está na configuração do agente. " \
+      "a CLI do Brain, que o registro chama, sumiu desta máquina e o lembrete automático não está na configuração do agente. " \
       "Na tela Agentes, Desconectar e depois Conectar refazem o que é do Brain, ou dizem o que precisa de você."
 
     connect_agent "claude-code"

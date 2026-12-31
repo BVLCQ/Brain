@@ -1,4 +1,4 @@
-# What he gives Goals e projetos for his agent to draft the tree from (B-13): his own words, or a file of his, by the way he
+# What he gives Objetivos e projetos for his agent to draft the tree from (B-13): his own words, or a file of his, by the way he
 # picked. It becomes an original (C-02) on the step's record, whatever becomes of the draft.
 class Setup::PlanRequest
   # The three ways to begin, as the page names them: only the first two ask the agent.

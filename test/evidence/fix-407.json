@@ -21,7 +21,7 @@
       "wait_for": "turbo-frame#memory_status_tiles [data-memory-tile=server]"
     },
     {
-      "expect_text": "sem LLM, mas sai texto desta máquina: para api.openai.com"
+      "expect_text": "sem modelo de IA, mas sai texto desta máquina: para api.openai.com"
     },
     {
       "click": "[data-memory-slot-change=embeddings] summary"

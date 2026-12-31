@@ -49,7 +49,7 @@
       "screenshot": "memoria-h-um-job-por-vez"
     },
     {
-      "click": "role=button[name='Cancelar o job']"
+      "click": "role=button[name='Cancelar o trabalho']"
     },
     {
       "wait_for": "dialog[open] [data-command=gate-submit]"

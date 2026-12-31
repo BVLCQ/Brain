@@ -31,7 +31,7 @@
       "value": "chave-demo-0001"
     },
     {
-      "expect_text": "Ligar não manda nada ao LLM para guardar"
+      "expect_text": "Ligar não manda nada ao modelo de IA para guardar"
     },
     {
       "screenshot": "p5-13-1-escolher-completo"
@@ -64,7 +64,7 @@
       "wait_for": "turbo-frame#memory_rebuild_preview [data-memory-rebuild-cost]"
     },
     {
-      "expect_text": "O LLM lê cada um dos documentos da memória"
+      "expect_text": "O modelo de IA lê cada um dos documentos da memória"
     },
     {
       "expect_text": "custo estimado"
@@ -157,7 +157,7 @@
       "expect_text": "Os modelos mentais foram desligados"
     },
     {
-      "expect_text": "ainda estão como o LLM os leu no modo completo"
+      "expect_text": "ainda estão como o modelo de IA os leu no modo completo"
     },
     {
       "screenshot": "p5-13-7-volta-para-embed"
@@ -175,7 +175,7 @@
       "wait_for": "turbo-frame#memory_rebuild_preview [data-memory-rebuild-cost]"
     },
     {
-      "expect_text": "sem custo de LLM neste modo"
+      "expect_text": "sem custo neste modo"
     },
     {
       "screenshot": "p5-13-8-mandar-tudo-inteiro"

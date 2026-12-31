@@ -19,7 +19,7 @@ pt-BR:
           operation: "Operação"
           model: "Modelo e preço"
           calls: "Chamadas"
-          tokens: "Tokens"
+          tokens: "Tokens (pedaços de palavra)"
           cost: "Custo"
         no_operation: "outras chamadas"
         none: "—"
@@ -34,9 +34,9 @@ pt-BR:
         no_cap: "Sem teto: é só informação. Sai para %{list}."
         nothing_leaves: "Nada sai desta máquina: o custo fica em zero."
         kinds:
-          llm: "LLM"
-          embedding: "embeddings"
-          rerank: "reranker"
+          llm: "modelo de IA"
+          embedding: "vetores"
+          rerank: "reordenação"
           decision: "decisor"
           decider: "decisor"
         operations:

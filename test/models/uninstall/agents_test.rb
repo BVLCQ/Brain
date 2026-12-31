@@ -150,7 +150,7 @@ class Uninstall::AgentsTest < ActiveSupport::TestCase
     connect_agent
     Run.create!(kind: "harness_test", status: Run::STATUSES[:queued], presence: "owner", actor_kind: "owner", arguments: { "harness" => harnesses(:claude_code).id })
 
-    assert_match(%r{\AClaude Code, em ~/\.claude: Claude Code já tem um job em andamento}, leave.sole.to_s)
+    assert_match(%r{\AClaude Code, em ~/\.claude: Claude Code já tem um trabalho em andamento}, leave.sole.to_s)
   end
 
   test "takes a skill the terminal wrote for an agent never connected, unless it may be another Brain's" do

@@ -22,7 +22,7 @@ class DoorRegisterTest < ActionDispatch::IntegrationTest
     assert_equal %w[ done failed unanswered ], states
     assert_select "[data-door-run=unanswered]", text: /sem resposta.*O agente começou e nunca respondeu: não se sabe o que ele fez/m
     assert_select "[data-door-run=failed]", text: /A resposta não bateu\..*O agente disse:.*o Drive recusou.*1 vez algo que esta porta não libera/m
-    assert_select "[data-door-run=done]", text: /pedido por você · levado pelo agente Claude Code · com o seu sim de \d\d\/\d\d\/\d{4} \d\d:\d\d · digest #{Approval.digest("certo").first(12)}…/
+    assert_select "[data-door-run=done]", text: /pedido por você · levado pelo agente Claude Code · com o seu sim de \d\d\/\d\d\/\d{4} \d\d:\d\d · impressão digital #{Approval.digest("certo").first(12)}…/
     assert_select "[data-door-register] button, [data-door-register] form", count: 0
 
     open_door "focus"

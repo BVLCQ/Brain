@@ -78,7 +78,7 @@ class UpdatePagesTest < ActionDispatch::IntegrationTest
     get settings_update_path
 
     assert_select "#novidades li[data-version='3.0.1'] p", text: /O Brain volta sozinho se uma atualização falhar\./
-    assert_select "#novidades li[data-version='3.0.1'] details[data-changelog]:not([open]) summary", text: "Changelog completo"
+    assert_select "#novidades li[data-version='3.0.1'] details[data-changelog]:not([open]) summary", text: "Todas as mudanças"
     assert_select "#novidades li[data-version='3.0.1'] details li", count: 2
     assert_select "#novidades li[data-version='3.0.1'] details li b", count: 0, message: "a release's text is never markup"
     assert_select "#novidades li[data-version='#{Brain::Constants::VERSION}'] .badge", text: "instalada"
@@ -137,7 +137,7 @@ class UpdatePagesTest < ActionDispatch::IntegrationTest
     job.start({ "version" => "3.0.1", "from" => "3.0.0" })
     job.finish(:failed, reason: :checksum)
     get settings_update_path
-    assert_select "[data-outcome=failed][data-reason=checksum]", text: /não confere com o checksum.*Nada mudou no seu Brain/
+    assert_select "[data-outcome=failed][data-reason=checksum]", text: /não confere com a impressão digital.*Nada mudou no seu Brain/
     assert_select "[data-update-job] li[data-step]"
 
     Update.job.path.delete

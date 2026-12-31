@@ -138,8 +138,8 @@ class KeyboardTest < ApplicationSystemTestCase
     end
   end
 
-  # Goals e projetos shows one of three ways at a time, and a way out of sight takes its keys with it (P8-04i).
-  test "gives Goals e projetos the keys of the way he picked, by the mouse or by its key, and no other" do
+  # Objetivos e projetos shows one of three ways at a time, and a way out of sight takes its keys with it (P8-04i).
+  test "gives Objetivos e projetos the keys of the way he picked, by the mouse or by its key, and no other" do
     ways = { "Descrever" => [ "d", %w[ p ] ], "Subir um arquivo" => [ "s", %w[ p ] ], "Fazer à mão" => [ "f", %w[ c n ] ] }
     visit setup_step_path("planejamento")
     focus_page

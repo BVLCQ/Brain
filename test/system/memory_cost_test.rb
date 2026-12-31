@@ -33,11 +33,11 @@ class MemoryCostTest < ApplicationSystemTestCase
     within "turbo-frame#memory_cost [data-cost-state=measured][data-cost-complete=false]" do
       assert_selector "[data-cost-total]", text: "US$ 0,30"
       assert_text "dezembro de 2026 · 3 chamadas"
-      assert_selector "tr[data-cost-row=llm][data-cost-priced=yes]", text: /extração\s+LLM[\s\S]*claude-haiku-5-5[\s\S]*lido em 21\/12\/2026[\s\S]*1\.250\.000 de entrada, 340\.000 de saída[\s\S]*US\$ 0,30/
-      assert_selector "tr[data-cost-row=embedding][data-cost-priced=yes]", text: /embeddings[\s\S]*nesta máquina, sem custo[\s\S]*US\$ 0,00/
+      assert_selector "tr[data-cost-row=llm][data-cost-priced=yes]", text: /extração\s+modelo de IA[\s\S]*claude-haiku-5-5[\s\S]*lido em 21\/12\/2026[\s\S]*1\.250\.000 de entrada, 340\.000 de saída[\s\S]*US\$ 0,30/
+      assert_selector "tr[data-cost-row=embedding][data-cost-priced=yes]", text: /vetores[\s\S]*nesta máquina, sem custo[\s\S]*US\$ 0,00/
       assert_selector "tr[data-cost-priced=no]", text: /modelo-novo[\s\S]*sem preço medido para este modelo[\s\S]*custo não estimado/
       assert_text "Custo não estimado em 1 linha, sem preço medido: o total não é o custo inteiro do mês."
-      assert_text "Sem teto: é só informação. Sai para LLM (anthropic)."
+      assert_text "Sem teto: é só informação. Sai para modelo de IA (anthropic)."
       assert_no_axe_violations
     end
     assert_selector "turbo-frame#memory_cost a[target=_blank][href='#{ANTHROPIC}']", text: "a página do provedor"

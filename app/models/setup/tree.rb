@@ -1,4 +1,4 @@
-# Goals e projetos, as one tree (B-13, D-04): goals, the projects of each and the deliverables of each project, from any
+# Objetivos e projetos, as one tree (B-13, D-04): goals, the projects of each and the deliverables of each project, from any
 # source, the owner's editor or a draft. It says what is wrong beside each line, shows itself as the lines of one
 # structural gate, and becomes the plan whole or not at all (ADR-0031, "one structural approval"). Its lines hold what he
 # gives a goal, a project and a deliverable, and nothing the model computes: another key is refused.

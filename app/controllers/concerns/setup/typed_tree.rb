@@ -1,4 +1,4 @@
-# The tree in Goals e projetos' editor as he sent it, for what acts on it: its creation, and a draft that joins it.
+# The tree in Objetivos e projetos' editor as he sent it, for what acts on it: its creation, and a draft that joins it.
 module Setup::TypedTree
   extend ActiveSupport::Concern
 

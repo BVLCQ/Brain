@@ -32,10 +32,10 @@ pt-BR:
         checked: "Conferida em %{at}."
         reads: "O Brain só olha: não instala nem muda nada."
       container:
-        unneeded: "A memória está desligada, então o Brain não usa container."
-        missing: "O programa de containers que a memória usa não está instalado nesta máquina."
-        stopped: "O programa de containers que a memória usa está parado."
-        running: "O programa de containers que a memória usa está rodando."
+        unneeded: "A memória está desligada, então o Brain não usa contêiner."
+        missing: "O programa de contêineres que a memória usa não está instalado nesta máquina."
+        stopped: "O programa de contêineres que a memória usa está parado."
+        running: "O programa de contêineres que a memória usa está rodando."
       systems:
         title: "Como fica no Linux e no Windows"
         here: "esta máquina"
@@ -62,7 +62,7 @@ pt-BR:
             linux: "Chrome, Chromium, Edge"
             wsl: "Edge, Chrome"
           container:
-            name: "Container da memória"
+            name: "Contêiner da memória"
             macos: "OrbStack"
             linux: "Docker"
             wsl: "Docker no WSL2"
@@ -90,6 +90,6 @@ pt-BR:
         title: "Conferir a máquina"
         steps:
           service: "Serviço de login"
-          container: "Container da memória"
+          container: "Contêiner da memória"
           disk: "Espaço em disco"
           clock: "Relógio e fuso"

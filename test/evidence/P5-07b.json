@@ -39,7 +39,7 @@
       "wait_for": "dialog#ask[open] button[name=reflect]"
     },
     {
-      "expect_text": "Refletir: o LLM da memória escreve a resposta"
+      "expect_text": "Refletir: o modelo de IA da memória escreve a resposta"
     },
     {
       "screenshot": "P5-07b-painel-com-refletir"

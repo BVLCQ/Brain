@@ -171,7 +171,7 @@ pt-BR:
         goal: "objetivo"
         project: "projeto"
         deliverable: "entregável"
-      not_promoted: "Ainda não foi promovida. Promover cria um nó no plano, passa pelo portão estrutural e a move para Em andamento."
+      not_promoted: "Ainda não foi promovida. Promover cria um objetivo, um projeto ou um entregável no plano, com a sua confirmação, e a move para Em andamento."
       closed: "Fechada: não se promove."
       no_evidence: "nenhuma ainda"
       actions:
@@ -250,7 +250,7 @@ pt-BR:
       rubric: "Mostra o que cada nota do ICE significa em cada eixo."
     irreversible:
       evidence: "a evidência só se acumula: cada fonte vista fica registrada"
-      promote: "o nó criado fica no plano; tirá-lo é remover o nó no Planejamento, enquanto ele não tiver histórico"
+      promote: "o que foi criado fica no plano; para tirar, remova-o no Planejamento, enquanto ele não tiver histórico"
     resources:
       rubric_ice: "A rubrica do ICE: o que cada nota quer dizer em cada eixo."
     promotion:
@@ -315,8 +315,8 @@ pt-BR:
           links_column: "Vínculo com o seu sucesso"
           levels:
             "5":
-              label: "5 · Muda resultado de goal ou várias áreas (>40h/mês)"
-              criterion: "Muda um resultado de goal ativo, ou afeta várias áreas ou muita gente"
+              label: "5 · Muda resultado de objetivo ou várias áreas (>40h/mês)"
+              criterion: "Muda um resultado de objetivo ativo, ou afeta várias áreas ou muita gente"
               anchor: "mais de 40h"
               link: "Redesenha processo em mais de uma área ou move custo, receita ou eficiência de forma mensurável (a, c). Outras pessoas usam sem depender do dono (d)."
             "4":
@@ -432,7 +432,7 @@ pt-BR:
     undo:
       irreversible:
         opportunity_evidenced: "a evidência só se acumula: cada fonte vista fica registrada"
-        opportunity_promoted: "o nó criado fica no plano; tirá-lo é remover o nó no Planejamento, enquanto ele não tiver histórico"
+        opportunity_promoted: "o que foi criado fica no plano; para tirar, remova-o no Planejamento, enquanto ele não tiver histórico"
   # The words of the commands' forms on the owner's page (P3-11b; Form::Definition reads `forms.<command>`), of the
   # toast after each one, and of the structural gate's dialog (Gate::Dialog).
   forms:
@@ -464,7 +464,7 @@ pt-BR:
           hint: "Declarado por você; o Brain nunca estima."
         goal:
           label: "Objetivo"
-          hint: "O goal do plano a que a oportunidade mira, antes de qualquer promoção."
+          hint: "O objetivo do plano que a oportunidade mira, antes de qualquer promoção."
         people:
           label: "Pessoas"
           hint: "Quem traz ou sofre o problema."
@@ -491,7 +491,7 @@ pt-BR:
           placeholder: "SRC-0002, reunião do balcão, planilha de dezembro"
         level:
           label: "Nível"
-          hint: "O nó que a promoção cria no plano: um goal novo, um projeto sob um goal ou um entregável sob um projeto."
+          hint: "O que a promoção cria no plano: um objetivo novo, um projeto num objetivo ou um entregável num projeto."
           options:
             goal: "Novo objetivo"
             project: "Projeto sob um objetivo"
@@ -562,4 +562,4 @@ pt-BR:
   gates:
     acts:
       opportunities:
-        promote: "Promover esta oportunidade ao plano: o nó criado fica no plano e a oportunidade vai para Em andamento"
+        promote: "Promover esta oportunidade ao plano: o que ela criar fica no plano, e a oportunidade vai para Em andamento"

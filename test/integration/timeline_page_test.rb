@@ -35,7 +35,7 @@ class TimelinePageTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     get timeline_path
 
-    assert_equal [ "Todos 9", "Tarefas fechadas 1", "Decisões 3", "Entregas 2", "Entregáveis feitos 2", "Reuniões 1" ], options(:kind)
+    assert_equal [ "Todos 9", "Tarefas fechadas 1", "Decisões 3", "Conquistas 2", "Entregáveis feitos 2", "Reuniões 1" ], options(:kind)
     assert_equal [ "Todos 9", "PROJ-91 · Reforma da loja 2", "PROJ-92 · Cardápio de Natal 1" ], options(:project)
     assert_equal [ "Todas 9", "Você (demo) 4", "Caio-demo 2", "Heitor-demo 1", "Marina-demo 2" ], options(:person)
     assert_select "[data-facet=person] a", text: /Sônia-demo/, count: 0

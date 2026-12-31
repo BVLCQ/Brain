@@ -20,7 +20,7 @@ class HomeTest < ApplicationSystemTestCase
     assert_operator brief.y + brief.height, :<=, needs.y, "Precisa de você comes under Seu dia"
     assert_operator numbers.y + numbers.height, :<=, goals.y
     assert_text "Hoje, seg 14/12. O que importa, o que espera você e como estão seus objetivos."
-    assert_equal [ "Minhas abertas", "Atrasadas", "Me devem" ], all("[data-numbers] .stat-title").map(&:text)
+    assert_equal [ "Minhas abertas", "Tarefas atrasadas", "Me devem" ], all("[data-numbers] .stat-title").map(&:text)
   end
 
   test "opens the first item of Precisa de você in full with its decision, and the others in one line each with theirs" do
@@ -34,7 +34,7 @@ class HomeTest < ApplicationSystemTestCase
       end
       within("li[data-need=PROP-0904]") do
         assert_no_button "Aceitar"
-        assert_link "Ver payload"
+        assert_link "Ver conteúdo"
       end
     end
   end

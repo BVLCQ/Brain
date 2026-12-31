@@ -4,7 +4,7 @@ import { Controller } from "@hotwired/stimulus"
 // data attributes (row_hotkey_data), and only the card navigable_list selects takes them, as the hotkey controller's
 // binding and aria-keyshortcuts, so `[`, `]`, d and o each press one visible control on the page. What a fold holds takes its
 // keys while it is open (Backup's Salvar), and what neither holds takes its keys while it is in sight: the part this
-// controller is on, hidden or shown by CSS alone (Goals e projetos' ways), changes size as it comes and goes. A morph puts back
+// controller is on, hidden or shown by CSS alone (Objetivos e projetos' ways), changes size as it comes and goes. A morph puts back
 // the markup the server sent, which has no key bound, and leaves what is selected as it was, so each one binds again. No keys on a phone (E-21): nothing is selected there, and a hotkey does not load.
 export default class extends Controller {
   connect() {

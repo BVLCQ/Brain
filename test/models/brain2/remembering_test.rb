@@ -69,7 +69,7 @@ class Brain2::RememberingTest < ActiveSupport::TestCase
     assert_empty @fake.llm_reads
     state, message, asked = switched
     assert_equal [ "aviso", 0 ], [ state, asked ]
-    assert_match(/\AA memória espera o seu sim para o LLM ler \d+ documentos? \(custo estimado: .*US\$ \d/, message)
+    assert_match(/\AA memória espera o seu sim para o modelo de IA ler \d+ documentos? \(custo estimado: .*US\$ \d/, message)
     feed
     assert_empty @fake.llm_reads, "nor by the switch"
     assert_equal [ :waits, I18n.t("brain2_switch.memory.page.waits") ], on_page

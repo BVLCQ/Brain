@@ -87,7 +87,7 @@ class Setup::SummaryTest < ActiveSupport::TestCase
     acting_as(:owner) { harness.start_test(url: ConnectedAgent::URL) }
     assert_equal [ :under_way, Run.last ], [ state(:agente), summary.following.sole ]
     Run.last.update_columns(status: Run::STATUSES[:failed])
-    assert_equal [ :attention, [ "Claude Code: o último job parou num erro. Veja o motivo" ] ], [ state(:agente), needs(:agente) ]
+    assert_equal [ :attention, [ "Claude Code: o último trabalho parou num erro. Veja o motivo" ] ], [ state(:agente), needs(:agente) ]
     assert_match "conectado", facts(:agente).first
     assert_equal [ "/configuracao/agente?agente=claude-code" ], paths(:agente)
   end
@@ -97,7 +97,7 @@ class Setup::SummaryTest < ActiveSupport::TestCase
     codex = Harness.create!(slug: "codex", name: "Codex", agent_kind: "codex")
     run = acting_as(:owner) { Run.start(:harness_connect, arguments: { "harness" => codex.id, "url" => ConnectedAgent::URL }) }
     run.update_columns(status: Run::STATUSES[:failed])
-    assert_equal [ [ "Codex: o último job parou num erro. Veja o motivo" ], [ "/configuracao/agente?agente=codex" ] ], [ needs(:agente), paths(:agente) ]
+    assert_equal [ [ "Codex: o último trabalho parou num erro. Veja o motivo" ], [ "/configuracao/agente?agente=codex" ] ], [ needs(:agente), paths(:agente) ]
     assert_equal "codex", Setup::AgentChoice.new("codex").key
     assert_equal "claude-code", Setup::AgentChoice.new.key, "without the address the step opens on the one that works"
   end
@@ -172,8 +172,8 @@ class Setup::SummaryTest < ActiveSupport::TestCase
   end
 
   # What Memória's own step says of each standing (memory_choice_test has the whole matrix).
-  { [ :queued, false ] => [ :under_way, "O job da memória está em andamento." ], [ :failed, false ] => [ :attention, "O último job da memória parou num erro." ],
-    [ :running, false ] => [ :attention, "O job da memória parou no meio." ], [ :canceled, false ] => [ :attention, "O último job da memória foi cancelado." ],
+  { [ :queued, false ] => [ :under_way, "O trabalho da memória está em andamento." ], [ :failed, false ] => [ :attention, "O último trabalho da memória parou num erro." ],
+    [ :running, false ] => [ :attention, "O trabalho da memória parou no meio." ], [ :canceled, false ] => [ :attention, "O último trabalho da memória foi cancelado." ],
     [ :succeeded, true ] => [ :settled, "O servidor respondeu agora." ], [ :succeeded, false ] => [ :attention, "Instalada, mas o servidor não respondeu agora." ]
   }.each do |(status, answers), (state, words)|
     test "with the memory's last job #{status} and its server #{answers ? "answering" : "silent"}, it is #{state}" do

@@ -320,7 +320,7 @@ class FormsTest < ApplicationSystemTestCase
 
     assert_selector "dialog[open] h2", text: "Nova pessoa"
     fill_in "Nome", with: "Gilberto Nunes"
-    fill_in "Aliases", with: "Gil, Giba"
+    fill_in "Apelidos", with: "Gil, Giba"
     fill_in "Papel", with: "padeiro"
     fill_in "Relação", with: "equipe"
     until_answered { press [ :control, :enter ] }

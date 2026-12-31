@@ -24,7 +24,7 @@ class ExtensionOffersTest < ActionDispatch::IntegrationTest
       assert_select "dialog#extension-offer" do
         assert_select "h2", text: "Instalar “Demo pedidos_demo” · v1.0.0 · local, não listada"
         assert_select "[data-offer-unlisted]", text: /ninguém conferiu esta extensão.*Se o catálogo retirar uma extensão com este mesmo nome, o Brain desliga esta também\. Ela não se atualiza sozinha/
-        assert_select "[data-offer-place]", text: /\ADa pasta \S+do dono\/pedidos_demo, neste computador\. digest \h{12}\z/
+        assert_select "[data-offer-place]", text: /\ADa pasta \S+do dono\/pedidos_demo, neste computador\. impressão digital \h{12}\z/
         assert_select "[data-store-box]", 4
         assert_select "[data-store-box=reads] li:first-child", text: "Atenção, lê o que é mais seu: as transcrições das reuniões"
         assert_select "[data-store-box=network] li", 2
@@ -103,7 +103,7 @@ class ExtensionOffersTest < ActionDispatch::IntegrationTest
       assert_select "#extension-source-hint", text: /o site dele fica sabendo o endereço da sua conexão e qual repositório você pediu/
       read(GIT)
       follow_redirect!
-      assert_select "[data-offer-place]", text: /Do repositório #{GIT}\. Pasta “extensao”\. commit #{sha} · digest \h{12}/
+      assert_select "[data-offer-place]", text: /Do repositório #{GIT}\. Pasta “extensao”\. commit #{sha} · impressão digital \h{12}/
       assert_select "[data-offer-passed]", 0, "what is outside its folder is no neighbour of its files"
       press
       assert_equal "git", Extension.find_by!(name: "pedidos_demo").source
@@ -269,7 +269,7 @@ class ExtensionOffersTest < ActionDispatch::IntegrationTest
       assert_select "dialog#extension-offer" do
         assert_select "h2", text: "Atualizar “Demo pedidos_demo” · v1.0.0 → v1.1.0"
         assert_select "[data-offer-unlisted]", 0
-        assert_select "[data-offer-place]", text: /\ADo catálogo, que aponta para o repositório #{REPO}\. commit \h{40} · digest \h{12}\z/
+        assert_select "[data-offer-place]", text: /\ADo catálogo, que aponta para o repositório #{REPO}\. commit \h{40} · impressão digital \h{12}\z/
         assert_select "[data-update-more] li:first-child", text: "Atenção, lê o que é mais seu: as transcrições das reuniões"
         assert_select "[data-update-more] li", text: "conectar-se a “outra.forno-demo.example”, só depois do seu “ok” em Ver a rede"
         assert_select "[data-update-less] li", text: "ler pessoas"

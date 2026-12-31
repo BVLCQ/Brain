@@ -15,7 +15,7 @@ class GoalTest < ActiveSupport::TestCase
     assert_equal [ Date.new(2027, 1, 1), "vender para cafés", "ativo" ], [ goal.horizon_on, goal.why, goal.status ]
     assert_equal [ goal, people(:marina_demo), "ativo" ], [ project.goal, project.owner, project.status ]
 
-    assert_equal [ [ "GOAL-1", "added", "GOAL-1 goal criado: Outro goal", "vender para cafés" ],
+    assert_equal [ [ "GOAL-1", "added", "GOAL-1 objetivo criado: Outro goal", "vender para cafés" ],
       [ "PROJ-1", "added", "PROJ-1 projeto criado sob GOAL-1: Segundo", "novo projeto sob GOAL-1" ] ],
       PlanChange.chronologically.map { [ it.node_code, it.kind, it.diff, it.reason ] }
     assert_equal %w[ goal_added project_added ], Event.order(:id).pluck(:action)
@@ -27,7 +27,7 @@ class GoalTest < ActiveSupport::TestCase
     acting_as(:relay) { Goal.add(title: "Outro goal", reason: "pedido da Marina-demo", evidence: "SRC-0001") }
     acting_as(:owner) { goals(:sem_sustos).revise(title: "Loja sem sustos") }
 
-    assert_equal [ "2026-12-14 · GOAL-1 goal criado: Outro goal · pedido da Marina-demo · evidência: SRC-0001 · aprovado: \"pode registrar\"",
+    assert_equal [ "2026-12-14 · GOAL-1 objetivo criado: Outro goal · pedido da Marina-demo · evidência: SRC-0001 · aprovado: \"pode registrar\"",
       "2026-12-14 · GOAL-91 editado · título: Primeiro ponto sem sustos → Loja sem sustos · edição de GOAL-91 · evidência: — · aprovado: \"na sessão do dono\"" ],
       PlanChange.chronologically.map(&:log_line)
   end
@@ -115,7 +115,7 @@ class GoalTest < ActiveSupport::TestCase
     assert_not Project.exists?(code: "PROJ-1")
     assert_not Deliverable.exists?(code: "PROJ-1.1")
     change = PlanChange.chronologically.last
-    assert_equal [ "removed", "GOAL-1 goal removido: Criado por engano (com 2 itens dentro: PROJ-1, PROJ-1.1)", "criado por engano" ],
+    assert_equal [ "removed", "GOAL-1 objetivo removido: Criado por engano (com 2 itens dentro: PROJ-1, PROJ-1.1)", "criado por engano" ],
       [ change.kind, change.diff, change.reason ]
     assert_equal [ "PROJ-1", "PROJ-1.1" ], Event.where(action: "goal_removed").sole.particulars["removed"]
 
@@ -130,7 +130,7 @@ class GoalTest < ActiveSupport::TestCase
     end
 
     assert_equal [ "PROJ-2" ], Goal.find_by_code!("GOAL-1").projects.pluck(:code)
-    assert_equal "PROJ-1 project removido: Errado", PlanChange.chronologically.last.diff
+    assert_equal "PROJ-1 projeto removido: Errado", PlanChange.chronologically.last.diff
   end
 
   # test_plan_remove.py::test_history_in_the_ledger_refuses: what happened stays; the way out of sight is a status.
@@ -258,7 +258,7 @@ class GoalTest < ActiveSupport::TestCase
     error = assert_raises(Brain::Error::Validation) { goals(:sem_sustos).removal }
     assert_match %r{goal_removed: GOAL-91 tem histórico}, error.message
 
-    assert_equal "GOAL-93 goal removido: Abrir o segundo ponto da Forno & Farinha (com 1 item dentro: PROJ-94)", goals(:segundo_ponto).removal.diff
+    assert_equal "GOAL-93 objetivo removido: Abrir o segundo ponto da Forno & Farinha (com 1 item dentro: PROJ-94)", goals(:segundo_ponto).removal.diff
     assert_equal [ "novo objetivo: “Feira”", "horizonte: 31/01/2027" ], Goal.addition(title: "Feira", horizon: "2027-01-31").lines.map(&:to_s)
     assert_empty Event.all
   end

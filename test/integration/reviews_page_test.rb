@@ -43,7 +43,7 @@ class ReviewsPageTest < ActionDispatch::IntegrationTest
       assert_select "input[type=checkbox]", count: 0
     end
     assert_select "li[data-review=PROP-0904]" do
-      assert_select "a[href=?][aria-label=?]", "/revisao?item=PROP-0904", "Ver payload de PROP-0904", text: "Ver payload"
+      assert_select "a[href=?][aria-label=?]", "/revisao?item=PROP-0904", "Ver conteúdo de PROP-0904", text: "Ver conteúdo"
       assert_select "form, input[type=checkbox]", count: 0
     end
     assert_select "li[data-review=PROP-0902]" do
@@ -164,7 +164,7 @@ class ReviewsPageTest < ActionDispatch::IntegrationTest
     get reviews_path(tipo: "duplicadas")
 
     assert_select "li[aria-current=true][data-review='DUPE:TASK-0001:TASK-0901'] article[data-gate=merge]" do
-      assert_select ".badge", text: "duplicata"
+      assert_select ".badge", text: "duplicada"
       assert_select ".b-code", count: 0
       assert_select "p", text: "título: forno, lenha"
       assert_select "[data-gate-rule]", text: "Unificar as duas tarefas, ou manter as duas."
@@ -196,7 +196,7 @@ class ReviewsPageTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     get reviews_path
 
-    assert_select "header p", text: "O único lugar de decisões: propostas, perguntas, duplicatas e envios."
+    assert_select "header p", text: "O único lugar de decisões: propostas, perguntas, duplicadas e envios."
     assert_select "[data-reviews-empty] h2", text: "Nada esperando você"
     assert_select "[data-reviews-empty] a[href=?]", Nav::DONE_ALONE_PATH
     assert_select "[data-review-filters], [data-review]", count: 0

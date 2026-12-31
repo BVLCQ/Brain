@@ -145,7 +145,7 @@ class ImportPagesTest < ActionDispatch::IntegrationTest
     runs.sole.execute_now
 
     get "#{PAGE}/relatorio"
-    assert_select "[data-import-verdict] [data-import-earlier]", text: /2 avanços declarados antes dos que valem hoje/
+    assert_select "[data-import-verdict] [data-import-earlier]", text: /2 registros de progresso declarados antes dos que valem hoje/
   end
 
   # The report is there only once all of it is (one transaction): a job still closing, or cut right after, did bring it.

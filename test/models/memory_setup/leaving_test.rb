@@ -41,14 +41,14 @@ class MemorySetup::LeavingTest < ActiveSupport::TestCase
     setup = chosen("none", "embeddings" => "openai", "llm" => "anthropic")
 
     assert_equal "Nada sai desta máquina.", setup.leaving.to_s
-    assert_match(/\Asem LLM, mas sai texto desta máquina: para api\.openai\.com/, setup.leaving(mode: "embed").description)
+    assert_match(/\Asem modelo de IA, mas sai texto desta máquina: para api\.openai\.com/, setup.leaving(mode: "embed").description)
     assert_no_match "anthropic", setup.leaving(mode: "embed").description
     assert_match "api.anthropic.com", setup.leaving(mode: "full").description
     assert_equal "nada sai: a recuperação usa busca, documento e original", chosen("full", "llm" => "openai").leaving(mode: "none").description
   end
 
   test "says full mode's text goes to the LLM he will choose while he has none, and what else would leave" do
-    assert_equal "o texto dos seus registros vai ao LLM escolhido, com a sua chave; o custo do mês aparece em Configurações › Memória, sem teto",
+    assert_equal "o texto dos seus registros vai ao modelo de IA escolhido, com a sua chave; o custo do mês aparece em Configurações › Memória, sem teto",
       chosen("embed").leaving(mode: "full").description
     assert_match "com a sua chave; e sai também: para api.openai.com, o texto", chosen("embed", "embeddings" => "openai").leaving(mode: "full").description
   end
@@ -73,7 +73,7 @@ class MemorySetup::LeavingTest < ActiveSupport::TestCase
     setup = chosen("full", "llm" => "custom")
 
     assert_equal "Nada sai desta máquina.", setup.leaving.to_s
-    assert_match(/\Anada sai: o LLM do endereço que você deu roda nesta máquina/, setup.leaving.description)
+    assert_match(/\Anada sai: o modelo de IA do endereço que você deu roda nesta máquina/, setup.leaving.description)
   end
 
   test "says what would leave, and that nothing does now, while the extension is off" do

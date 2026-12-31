@@ -55,12 +55,12 @@ pt-BR:
         running: "Um backup já está em andamento."
         not_due: "O próximo backup semanal é em %{at}."
       brief:
-        exists: "Já há um brief hoje."
+        exists: "Já há um resumo de hoje."
         body: "Sem novidades desde a última sincronização."
-        written: "Brief do dia escrito."
+        written: "Resumo do dia escrito."
       update:
         failed: "Não foi possível checar a atualização agora."
-        available: "Versão %{version} disponível; aplicar é com você, pelo ícone do app."
+        available: "Versão %{version} disponível; aplicar é com você, em Configurações › Atualização e Novidades."
         current: "Brain na versão mais nova."
         removed:
           one: "Desligada, porque o catálogo a retirou: a extensão %{names}."
@@ -82,7 +82,7 @@ pt-BR:
           memory: "Memória"
           exports: "Exportações"
           backup: "Backup"
-          brief: "Brief"
+          brief: "Resumo do dia"
           update: "Atualização"
         failures:
           timed_out: "O agente não respondeu a tempo. O que ele gravou fica; a próxima rodada segue de lá."
@@ -140,19 +140,19 @@ pt-BR:
         may: "O Auto-sync pode"
         never: "O Auto-sync nunca"
         may_items:
-          - "Ler só as fontes listadas em Fontes, cada uma na janela dela"
+          - "Ler só as fontes listadas em Fontes, cada uma na janela dela. Por enquanto, as que vêm por um conector do seu agente só são lidas quando você está com ele"
           - "Guardar originais e criar propostas e perguntas para a Revisão"
-          - "Fechar sozinho só o que tem sinal forte e pode ser desfeito (D-01), sempre com Desfazer"
-          - "Sincronizar a memória, escrever o brief e checar atualização"
-          - "Tirar da agenda os blocos de foco futuros de tarefas fechadas, só os que o Brain pôs e você não mudou, com Desfazer; desliga no Foco (P-11)"
-          - "Criar no seu Drive a pasta das oportunidades que ainda não têm uma, só enquanto vale o sim que você deixou, à parte; para parar, aperte Parar em Pastas no Drive (J-05)"
+          - "Fechar sozinho só o que tem sinal forte e pode ser desfeito, sempre com Desfazer"
+          - "Sincronizar a memória, escrever o resumo do dia e checar atualização"
+          - "Tirar da agenda os blocos de foco futuros de tarefas fechadas, só os que o Brain pôs e você não mudou, com Desfazer; você desliga isso no Foco"
+          - "Criar no seu Drive a pasta das oportunidades que ainda não têm uma, só enquanto vale o sim que você deixou, à parte; para parar, aperte Parar em Pastas no Drive"
         never_items:
-          - "Aprovar qualquer coisa ou responder uma pergunta (D-09)"
-          - "Pôr ou mudar blocos na sua agenda, enviar mensagem ou publicar (D-10)"
+          - "Aprovar qualquer coisa ou responder uma pergunta"
+          - "Pôr ou mudar blocos na sua agenda, enviar mensagem ou publicar"
           - "Adicionar ou mudar fontes e repositórios"
-          - "Usar terminal ou editar arquivos (F-08)"
+          - "Usar terminal ou editar arquivos"
           - "Instalar algo: o passo de serviços só repara"
-        note: "Regras fixas, não são chaves. A presença vem do token: a do Auto-sync é “sem ninguém”. Um passo recusado vira pergunta para depois."
+        note: "Regras fixas, que não se ligam nem se desligam. Por enquanto, numa rodada, o Brain ainda não libera os conectores para o agente: os blocos podem não sair da agenda, e as pastas podem não ser criadas. O que ele não pode fazer sem você vira pergunta para depois."
     auto_sync:
       enabled_on: "Auto-sync ligado: roda sozinho nos horários."
       enabled_off: "Auto-sync desligado: nada roda sozinho."

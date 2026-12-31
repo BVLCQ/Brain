@@ -1,6 +1,6 @@
 require "test_helper"
 
-# The agent's draft of Goals e projetos (P8-04i): one step with no tool on what he gave, its answer read as data, and a draft
+# The agent's draft of Objetivos e projetos (P8-04i): one step with no tool on what he gave, its answer read as data, and a draft
 # that waits on its run and writes nothing in the plan. In a fake home (FakeHarnessMachine), whose answer stands in for the agent.
 class Setup::PlanDraftTest < ActiveSupport::TestCase
   include ConnectedAgent, DiskFixtures

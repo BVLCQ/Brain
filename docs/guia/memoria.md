@@ -34,7 +34,8 @@ Studio. No Linux, o Docker e o LM Studio. São programas de outras empresas, que
 Em alguns Macs, o modelo não roda no próprio computador. O Brain avisa e oferece uma empresa da nuvem para essa parte.
 Nesse caso, o texto vai para ela.
 
-A tela **“Configurações”** › **“Memória”** troca o modo depois, mas não instala. Quem instala é esse passo.
+A tela **“Configurações”** › **“Memória”** troca o modo depois, mas não instala. Quem instala é esse passo
+ou, se a memória já está ligada e falta o programa dela, o conserto da memória em **“Configurações”** › **“Saúde”**.
 
 ## O modo completo
 

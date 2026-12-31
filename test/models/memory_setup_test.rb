@@ -431,7 +431,7 @@ class MemorySetupTest < ActiveSupport::TestCase
   test "refuses a provider outside the curated list" do
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { MemorySetup.current.configure(slots: { llm: { provider: "lmstudio" } }) } }
 
-    assert_match "lista de LLM", error.message
+    assert_match "oferece para modelo de IA", error.message
   end
 
   # --- the local decider's stop (P5-10c, ADR-0028)

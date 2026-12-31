@@ -86,8 +86,8 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
     assert_select "[data-last-round], [data-empty]", text: /O Auto-sync ainda não rodou\./
     assert_select "h2", text: "Última rodada"
     assert_select "h2", text: "Regras do Auto-sync"
-    assert_select "#routine-auto-sync-rules ~ * li, section[aria-labelledby='routine-auto-sync-rules'] li", text: /Aprovar qualquer coisa ou responder uma pergunta \(D-09\)/
-    assert_select "section[aria-labelledby='routine-auto-sync-rules'] li", text: /Ler só as fontes listadas em Fontes, cada uma na janela dela/
+    assert_select "#routine-auto-sync-rules ~ * li, section[aria-labelledby='routine-auto-sync-rules'] li", text: /Aprovar qualquer coisa ou responder uma pergunta/
+    assert_select "section[aria-labelledby='routine-auto-sync-rules'] li", text: /Ler só as fontes listadas em Fontes, cada uma na janela dela. Por enquanto, as que vêm por um conector do seu agente só são lidas quando você está com ele/
     assert_no_broken_text
   end
 

@@ -1,0 +1,74 @@
+{
+  "name": "fix-words-mobile",
+  "description": "The screens whose words changed most, on the bakery demo: Início and Tarefas (whose late tasks a number counts), Memória, Rotina, the import page and the setup's Objetivos e projetos.",
+  "seed": "bin/rails demo:reset, then: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { %w[ hindsight brain2_import ].each { Extension.turn_on(it) } }'",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/"
+    },
+    {
+      "expect_text": "Tarefas atrasadas"
+    },
+    {
+      "screenshot": "inicio"
+    },
+    {
+      "goto": "/tarefas"
+    },
+    {
+      "expect_text": "Minhas atrasadas"
+    },
+    {
+      "screenshot": "tarefas"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "turbo-frame#memory_status_tiles [data-memory-tile=server]"
+    },
+    {
+      "expect_text": "O modelo de IA (LLM) lê e escreve textos"
+    },
+    {
+      "screenshot": "memoria"
+    },
+    {
+      "goto": "/configuracoes/rotina"
+    },
+    {
+      "expect_text": "só são lidas quando você está com ele"
+    },
+    {
+      "screenshot": "rotina"
+    },
+    {
+      "goto": "/configuracoes/instancia/importar"
+    },
+    {
+      "expect_text": "uma fonte chega ligada se estava ligada no Brain 2"
+    },
+    {
+      "screenshot": "importar"
+    },
+    {
+      "goto": "/configuracao/planejamento"
+    },
+    {
+      "wait_for": "h1:has-text('Objetivos e projetos')"
+    },
+    {
+      "screenshot": "objetivos"
+    }
+  ]
+}

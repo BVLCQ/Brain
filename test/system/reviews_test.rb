@@ -102,7 +102,7 @@ class ReviewsTest < ApplicationSystemTestCase
   test "opens a door in place from its row's Ver payload, with its exact payload, no accept and only Rejeitar" do
     visit reviews_path
 
-    within("li[data-review=PROP-0904]") { click_link "Ver payload" }
+    within("li[data-review=PROP-0904]") { click_link "Ver conteúdo" }
 
     assert_current_path "/revisao?item=PROP-0904"
     within("li[aria-current=true][data-review=PROP-0904] article[data-gate=exact_payload]") do

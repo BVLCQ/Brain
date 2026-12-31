@@ -486,7 +486,7 @@ class EventUndoTest < ActionDispatch::IntegrationTest
 
     assert_no_difference("Event.count") { post event_undo_path(launched), headers: { "Referer" => tasks_url } }
     follow_redirect!
-    assert_select "#toasts .alert-error span", text: /\AO job já saiu da fila: começou, terminou ou foi cancelado\. Nada mudou:/
+    assert_select "#toasts .alert-error span", text: /\AO trabalho já saiu da fila: começou, terminou ou foi cancelado\. Nada mudou:/
 
     post event_undo_path(launched, format: :json), params: {}.to_json, headers: { "Content-Type" => "application/json" }
     assert_equal "validation", response.parsed_body.dig("error", "code")

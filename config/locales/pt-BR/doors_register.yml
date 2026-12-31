@@ -75,4 +75,4 @@ pt-BR:
           asked: "sem aprovação à parte: bastou o seu pedido"
           declared: "sem aprovação a cada vez: a porta declara que faz isto sozinha"
           unknown: "não se sabe com que aprovação"
-        digest: "digest %{digest}"
+        digest: "impressão digital %{digest}"

@@ -8,11 +8,11 @@ class MemoryKeyApplyTest < ActionDispatch::IntegrationTest
 
   OLD, NEW = "chave-vazada-demo-0393", "chave-nova-demo-0393" # secret-scan: allow
   STOPPED = %({"Service":"hindsight","State":"exited","Health":""})
-  APPLYING = "O servidor está sendo aplicado no job ao lado."
+  APPLYING = "O servidor está sendo aplicado no trabalho ao lado."
   WAITING = "Ela ainda não está em uso: a extensão Hindsight está desligada, e o servidor de memória continua com a chave de antes. Ligue a extensão, e o Brain leva a nova para ele."
   CHOICE_WAITS = "A extensão de memória está desligada: a escolha ficou guardada e passa a valer quando você ligar a extensão."
   INSTALL_WAITS = "A extensão de memória está desligada: a escolha ficou guardada, e passa a valer depois que você ligar a extensão e instalar a memória."
-  CAUGHT_UP = "o que mudou da memória enquanto ela estava desligada vai agora para o servidor, num job em Memória"
+  CAUGHT_UP = "o que mudou da memória enquanto ela estava desligada vai agora para o servidor, num trabalho em Memória"
 
   setup do
     @env = []
@@ -80,12 +80,12 @@ class MemoryKeyApplyTest < ActionDispatch::IntegrationTest
 
       just_before(Memory::SetupJobs, :apply) { job.update_columns(status: "na-fila", finished_at: nil) }
       bring.call
-      assert_equal "Chave de embeddings guardada, criptografada. #{I18n.t("configurations.memory_setup_jobs.busy")}", flash[:notice]
+      assert_equal "Chave de vetores guardada, criptografada. #{I18n.t("configurations.memory_setup_jobs.busy")}", flash[:notice]
       job.update_columns(status: "cancelado", finished_at: Time.current)
       Credential.delete_all
 
       bring.call
-      assert_equal "Chave de embeddings guardada, criptografada. #{APPLYING}", flash[:notice]
+      assert_equal "Chave de vetores guardada, criptografada. #{APPLYING}", flash[:notice]
       assert_equal [ "memory_apply", {} ], Run.last.then { [ it.kind, it.arguments ] }
       perform_enqueued_jobs
       assert_includes @env.last, NEW
@@ -133,7 +133,7 @@ class MemoryKeyApplyTest < ActionDispatch::IntegrationTest
     switch "desligar"
 
     assert_no_difference(-> { Run.count }) { paste "embeddings", NEW }
-    assert_equal "Chave de embeddings definida. #{WAITING}", flash[:notice]
+    assert_equal "Chave de vetores definida. #{WAITING}", flash[:notice]
 
     assert_no_difference(-> { Run.count }, "another extension is not its server's") { switch "ligar", of: "processes" }
     switch "ligar"

@@ -96,7 +96,7 @@ class HealthTest < ApplicationSystemTestCase
     visit settings_health_path
 
     within "[data-health-problems] article[data-check=agents]" do
-      assert_text /Claude Code: .*o hook de lembrança não está na configuração do agente\. /
+      assert_text /Claude Code: .*o lembrete automático não está na configuração do agente\. /
       assert_text "Na tela Agentes, Desconectar e depois Conectar refazem o que é do Brain"
       assert_no_text @harness_machine.root
       assert_link href: settings_agents_path

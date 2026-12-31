@@ -4,7 +4,7 @@
 # left blank) and `effort` the new effort (`reestimar`), so their forms always go through the dialog, which shows them.
 #
 # A door (a `framework` proposal, whose acceptance opens an issue in public) is never accepted through `confirm`: it is
-# approved on its exact payload, at its door (spec/04 §5), so this refuses it, and its item shows only "Ver payload".
+# approved on its exact payload, at its door (spec/04 §5), so this refuses it, and its item shows only "Ver conteúdo".
 class Proposals::AcceptancesController < ApplicationController
   include ReviewWrites
 

@@ -97,7 +97,7 @@ class ExtensionStoreTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select "dialog#extension-installation" do
         assert_select "h2", text: /\AInstalar “Demo pedidos_demo” · v1.0.0 · da comunidade\z/
-        assert_select "[data-store-pin]", text: "commit #{entry["sha"].first(12)} · digest #{entry["digest"].delete_prefix("sha256:").first(12)}"
+        assert_select "[data-store-pin]", text: "commit #{entry["sha"].first(12)} · impressão digital #{entry["digest"].delete_prefix("sha256:").first(12)}"
         assert_select "[data-store-box]", 4
         assert_select "[data-store-box=reads] li:first-child", text: "Atenção, lê o que é mais seu: as transcrições das reuniões"
         assert_select "[data-store-box=network] li", 2
