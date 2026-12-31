@@ -68,11 +68,23 @@ class Brain::NativeExtensions::WatchdogTest < ActiveSupport::TestCase
     end
   end
 
-  # What a Mac that sleeps does to both: neither runs, and the clock goes on. It sleeps for longer than the limit, and some 7 s of it all count:
-  # the other 17 are the room of a busy machine, as with 7 a slow hosted Mac was taken for a hang (#477).
+  # What a Mac that sleeps does to both: neither runs, and the clock goes on. They are held for longer than the grace, and the clock that counts
+  # the limit wakes a night later. The one beside wakes first and hears nothing yet. A short sleep against a short limit asked a busy hosted Mac to be quick, and it was taken for a hang (#477).
   test "takes a start that slept for no hang, on either side" do
-    code = "both = [ Process.pid, dog.instance_variable_get(:@beside).pid ]; fork { both.each { Process.kill(:STOP, it) }; sleep 26; both.each { Process.kill(:CONT, it) } }; sleep 28"
-    said, status = serve(24, 5, code, after: 6)
+    code = <<~RUBY
+      night = File.join(Dir.pwd, "night")
+      dog.define_singleton_method(:clock) { super() + (File.exist?(night) ? #{8.hours.to_i} : 0) }
+      server, beside = Process.pid, dog.instance_variable_get(:@beside).pid
+      fork do
+        [ server, beside ].each { Process.kill(:STOP, it); sleep 1 }
+        sleep 10
+        File.write(night, "")
+        [ beside, server ].each { Process.kill(:CONT, it); sleep 2 }
+      end
+      sleep 0.1 until File.exist?(night)
+      sleep 3
+    RUBY
+    said, status = serve(60, 8, code, after: 9)
 
     assert_predicate status, :success?, said
     assert_match(/pronto\nde pé/, said)
