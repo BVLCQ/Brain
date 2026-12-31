@@ -1,6 +1,6 @@
 # Accessibility report — WCAG 2.2, levels A and AA
 
-Date: 2026-12-30 · Tasks: P10-02a (the pages), P10-02c (the keys of one letter), P10-02b (the day, still to come) · Checklist: [P10-02](../plan/checklists/P10-02.md) ·
+Date: 2026-12-30 · Tasks: P10-02a (the pages), P10-02c (the keys of one letter), P10-02b (the day, §6) · Checklist: [P10-02](../plan/checklists/P10-02.md) ·
 Rulings: E-01, E-19
 
 ## 1. Verdict
@@ -59,7 +59,7 @@ The suite already ran axe on every page and found nothing. What was wrong is wha
 | 1.4.11 Non-text contrast | **does not pass** | outlines fixed here and in the suite; the edge of fields is Q-149 |
 | 1.4.12 Text spacing | pass | only titles cut with "…" get cut sooner, and each is whole on its own page |
 | 1.4.13 Content on hover or focus | pass | only the browser's own `title` |
-| 2.1.1 Keyboard, 2.1.2 No trap | pass | the walk; `keyboard_test`; the whole day is P10-02b |
+| 2.1.1 Keyboard, 2.1.2 No trap | fixed here | the walk; `keyboard_test`; the whole day, §6: the answers of a question could not be picked by the keys |
 | 2.1.4 Character key shortcuts | fixed (P10-02c) | "Teclas de uma letra", in Atalhos, turns off every key of one character, the extensions' too; what each pressed is still a control that Tab reaches (`letter_keys_test`, in integration and in the browser). They are quiet while he types |
 | 2.2.1 Timing adjustable | fixed here | `/parado` |
 | 2.2.2 Pause, stop, hide | pass | what moves is a job at work; reduced motion stops the rest |
@@ -96,8 +96,82 @@ The suite already ran axe on every page and found nothing. What was wrong is wha
 - **Safari and Firefox.** Every measure is Chromium's.
 - **The keys after some answers.** The helper acts only when Enter or a key made the press, on the page that the press brings. It leaves the keys where the browser does after a press of the mouse, after an
   answer that changes a part of the page and takes the pressed control away (a revoked token's row), and after the browser's own Voltar.
-- **A whole day** by the keyboard alone and by the mouse alone: P10-02b.
+- **A person's day.** The two walks of §6 were driven by a script that presses real keys and moves a real pointer in Chromium, and judged by what it met. No owner timed them.
 
 ## 6. The daily loop
 
-P10-02b writes here.
+The day as the guide tells it, on the bakery, in Chromium, on 2026-12-31. Each step starts on the page of its area, whose own way there is one key (`1` to `0`) or one click (two
+at 390 px: the menu and the page). Text that is typed is not counted, since it is the same both ways. "Tab ×9" is nine keys.
+
+### By the keyboard alone and by the mouse alone, 1440×900, after the fixes
+
+| Step | Keys | Which | Clicks | Which |
+|---|---|---|---|---|
+| Answer a question with another option | 6 | Tab ×3, ↓, `r`, `a` | 3 | the option, Responder, Aceitar |
+| Answer in his own words, on its page | 3 | its letter, ⌘↵, `a` | 3 | Outra coisa, Enviar, Aceitar |
+| Accept a proposal | 1 | `a` | 1 | Aceitar |
+| Refuse with the reason, and undo | 3 | `x`, ⌘↵, ⌘Z | 3 | Rejeitar, Aceitar, Desfazer |
+| Create a task | 2 | `n`, ⌘↵ | 2 | Nova tarefa, Criar |
+| Move a card, and undo | 3 | →, `]`, ⌘Z | 2 | the drag (or ▶), Desfazer |
+| Edit the title from the board | 3 | ↵, `e`, ⌘↵ | 3 | the card, Editar, Salvar |
+| Close with how it went, from the board | 3 | →, `d`, ⌘↵ | 2 | ✓, Concluir |
+| Reopen | 1 | `o` | 1 | Reabrir |
+| Filter by Fazendo | **6** | Shift+Tab ×5, ↵ | 1 | the number card |
+| From the board to Lista | **12** | Shift+Tab ×11, ↵ | 1 | Lista |
+| Project, deliverable, progress declared, undo | **22** | Tab ×9, ↵, Tab ×8, ↵, `g`, ⌘↵, ⌘Z | 5 | project, deliverable, Declarar, Salvar, Desfazer |
+| Move an opportunity, and undo | **8** | Tab ×4, ↵, its letter, ⌘↵, ⌘Z | 5 | Mover, the list and the stage, Mover, Desfazer |
+| Quick note, and undo | 3 | `n`, ⌘↵, ⌘Z | 3 | Nota rápida, Guardar, Desfazer |
+| Bring a file | 2 | ⌘↵, after its path is typed and the box reached by Tab | 2 | the box, Enviar; **the path is typed too** |
+| Ask the agent to read the inbox | 1 | `a` | 1 | Pedir ao agente agora |
+| New decision, and undo | 3 | `n`, ⌘↵, ⌘Z | 3 | Nova decisão, Registrar, Desfazer |
+| Register a win, and undo | 3 | `n`, ⌘↵, ⌘Z | 3 | Registrar, Registrar, Desfazer |
+| Jump to a record | 2 | ⌘K, ↵ | 2 | Ir para…, the row |
+| Ask Brain | **10** | ⌘K, ↓ ×6, ↵, ↵, Esc | 4 | Ir para…, Perguntar ao Brain, Perguntar, ✕ |
+| Undo from Atividade | 7 | `` ` ``, Tab ×4, ↵, Esc | 3 | Atividade, Desfazer, ✕ |
+| Dark theme | **27** | Tab ×15, ↵, Tab ×10, ↵ | 2 | Aparência, Escuro |
+| The page of Agentes | 6 | Tab ×5, ↵ | 1 | Agentes |
+| Plan the week, open a block's form and leave it, take the block out, undo | 7 | `r`, `j`, ↵, `e`, Esc, `x`, ⌘Z | 6 | Planejar, the block, Ajustar, Cancelar, Tirar, Desfazer |
+| Make a report and export it | 5 | `n`, Tab ×2, ↵, `e` | 2 | Gerar, Exportar |
+
+**Sums: 149 keys, 64 clicks.** Of the 149, 82 are Tab or ↓ that only walk, and 53 of those are in three steps: Lista, Planejamento and the theme.
+
+At 390×844 every step the mouse walked works, with no page wider than the screen. A press costs the same as on the wide screen, plus one: a form does not take the focus there, so that the
+phone's keyboard does not jump over it, and the field is a tap more. By design no key acts there (E-21).
+
+A door was not walked by hand, because a real one reaches a real agent. The project's own tests do it with the fake agent, and nothing is sent: each item opens by its key and is approved alone, on its exact words,
+by its button (`export_drive_test`, `focus_test`). Its key was not pressed on a door, only on other gates (`daily_loop_test`).
+
+### What the walks found
+
+| Weight | By | Fault | What became of it |
+|---|---|---|---|
+| High | both | Desfazer on a win just registered led to "não encontrado", with no menu | fixed: it leads to the wins |
+| High | keys | On a question, Outra coisa opened its box with the keys outside it: the first `a` he typed chose option A | fixed |
+| High | keys | With Atividade open over Revisão, `r` and `x` acted on the item under it | fixed: only the drawer's keys and the toast's act |
+| High | keys | In Foco, `j` went to block 2 and `x` took block 1 out; in Decisões, `s` replaced the open decision from another row | fixed: the key is quiet until ↵ picks the row |
+| High | keys | The options of a question in Revisão could not be picked: ↓ went to the next item | fixed |
+| Medium | keys | Every return to a list started at the first card, and every project he chose started again at the top of the page | fixed |
+| Medium | both | A form given up led to the record's page, not to the filtered board or the tab he opened it from | fixed |
+| Medium | keys | The board of opportunities had no j, k, ← → or ↵, though the contract says so | fixed |
+| Medium | both | "O agente vai processar…" with no agent connected, and then a card "concluído" | fixed: it says that nobody will read the inbox, and why |
+| Medium | both | A note he had taken back stayed under "Novos", and counted | fixed |
+| Medium | keys | The reason's dialog opened on ✕, so the first letters were lost; Editar wrote before the title | fixed |
+| Medium | keys | Atividade opened on ✕ the first time, and closing it lost his place | fixed |
+| Medium | both | A file comes in only by its typed path | **open**: [Q-151](../plan/QUESTIONS.md) |
+
+### Listed, not fixed
+
+Each would change a screen he picked, or is his to say. Worst first.
+
+| Weight | What | Recommendation |
+|---|---|---|
+| Medium | A saved form lands on its record: closing three tasks from the board is three trips back | save from the board, stay on the board, as a moved card does |
+| Medium | Esc on a form with text in it throws the text away and says nothing | ask once, when something was typed |
+| Medium | In the jump menu, "Perguntar ao Brain" is the last row, and a question with "?" and ↵ opens the first record found | with a "?", put it first |
+| Medium | Ir para finds records of "reforma", and Perguntar says "Não consta" of the same word | let its answer point to the records found by title |
+| Low | Lista, the filters and the themes are many Tabs away | a letter for Lista; issues 441 and 442 may settle the rest |
+| Low | Changing the theme loads the page again and loses the keys' place | change it with no reload |
+| Low | Esc goes back only where a Voltar is on screen, and a record's page has none (E-05 says "closes or goes back") | a Voltar on records |
+| Low | Accepting a proposal has no Desfazer in its toast; the way back is on the task's own line in Atividade | say so in the toast |
+| Low | Nova fonte with no source extension on shows an empty list, and "Falta o parâmetro kind."; Nova oportunidade with no area says "área ''" | say what to turn on, or create, first |
+| Low | On a card, ◀ ✓ ▶ are 24×24 px and 2 px apart: they pass 2.5.8, and are easy to miss by one | 4 px more between them |

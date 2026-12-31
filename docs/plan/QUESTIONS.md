@@ -69,6 +69,7 @@ Q-145 came up building full mode (P5-13), is the owner's, and blocks no row: it 
 Q-147 came up building the release for Intel Macs (P8-11), is the owner's, and blocks no row: it decides what becomes of them in November 2027.
 Q-148 came up building the switch from Brain 2 (P9-03a), is the owner's, and blocks no row: it decides whether Brain 2's memory server stops too.
 Q-149 came up in the accessibility review (P10-02a), is the owner's, and blocks no row: it decides whether the edge of a field gets darker.
+Q-151 came up in the walk of the day (P10-02b), is the owner's, and blocks no row: it decides whether a file can be brought without typing its path.
 On 2026-12-28 the owner was also shown what these built, to say only what he wanted changed, and he changed nothing: Q-44, Q-47,
 Q-48, Q-52, Q-59, Q-62, Q-65, Q-66, Q-73, Q-74, Q-75, Q-78, Q-91, Q-93, Q-99, Q-103, Q-105, Q-110, Q-113, Q-115 and Q-121.
 Each says so in its entry, and stands as built. The ones he was not shown (Q-33, Q-42, Q-43, Q-45, Q-46, Q-49 to Q-51, Q-53 to Q-58, Q-60,
@@ -1654,3 +1655,18 @@ changing the look.
 | **D** Darker edges only for who asks the system for more contrast | nobody else sees a change; who does not know that setting gains nothing, and AA is still not met |
 
 **Recommendation: B.** **Default until the owner answers: A**, since it is the look he approved. If B, C or D: a row of its own.
+
+### Q-151 How does he bring a file, with the mouse, without typing where it is? (2026-12-31)
+
+In Documentos a file comes in by its path, written one per line. Who works with the mouse has to find the file, copy its path from the system's file manager (Option on a Mac, Shift on Windows) and paste it.
+There is no button that opens the system's window to choose, and a file dropped on the box is not taken. It was left out in P3-12 until he says: a browser gives Brain what is in the file, and not where it is, so from
+there Brain can only keep a copy, and never move the original or refuse a folder of the system's.
+
+| Option | Trade-off |
+|---|---|
+| **A** As it is: the paths alone | nothing to build, and Mover works; the one step of the day that the mouse alone cannot do |
+| **B** A button "Escolher arquivos" and dropping on the box, both for copies only; the paths stay for who wants to move | what everybody expects of the page; Brain keeps a second copy, the original stays where it was, and the page says so ← **recommended** |
+| **C** The button alone, without the drop | a little less to build; who drops a file sees the browser open it, and leaves Brain |
+| **D** A folder that Brain watches: what he puts there comes in by itself | no page to open; one more thing running, and a file dropped by mistake is in Brain with nobody asked |
+
+**Recommendation: B.** **Default until the owner answers: A**, as P3-12 left it. If B, C or D: a row of its own.

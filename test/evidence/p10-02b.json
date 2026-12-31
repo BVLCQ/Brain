@@ -1,0 +1,81 @@
+{
+  "name": "p10-02b",
+  "description": "The keys on the board of opportunities; the reason's box, ready to write in; what Pedir ao agente agora says with no agent; and the wins, where Desfazer leads after a win is registered.",
+  "seed": "bin/rails demo:reset (the bakery; no agent is connected, so the inbox is asked for and nobody reads it; nothing is sent)",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/portfolio?aba=oportunidades"
+    },
+    {
+      "wait_for": "[data-opportunity]:focus"
+    },
+    {
+      "press": "ArrowRight"
+    },
+    {
+      "wait_for": "[data-opportunity]:focus"
+    },
+    {
+      "screenshot": "oportunidades-teclas"
+    },
+    {
+      "goto": "/revisao?item=PROP-0002"
+    },
+    {
+      "press": "x"
+    },
+    {
+      "wait_for": "#gate-dialog[open] [data-gate-reason]:focus"
+    },
+    {
+      "screenshot": "motivo"
+    },
+    {
+      "goto": "/documentos"
+    },
+    {
+      "click": "button[data-command=inbox-agent-run]"
+    },
+    {
+      "expect_text": "Ninguém vai ler a caixa de entrada agora: nenhum agente conectado em Agentes. Os originais continuam nela."
+    },
+    {
+      "screenshot": "caixa-sem-agente"
+    },
+    {
+      "goto": "/conquistas/nova"
+    },
+    {
+      "fill": "input[name='win[title]']",
+      "value": "Fornada sem perda"
+    },
+    {
+      "click": "dialog[open] [type=submit]"
+    },
+    {
+      "expect_text": "registrada"
+    },
+    {
+      "click": "#toasts button:has-text('Desfazer')"
+    },
+    {
+      "expect_url": "/conquistas"
+    },
+    {
+      "expect_text": "Desfeito: registrou a conquista"
+    },
+    {
+      "screenshot": "conquista-desfeita"
+    }
+  ]
+}
