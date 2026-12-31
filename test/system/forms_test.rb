@@ -92,6 +92,27 @@ class FormsTest < ApplicationSystemTestCase
     assert_equal "conferido por voz", tasks(:forno).reload.closure.how
   end
 
+  test "says so when the list cannot come, draws no page in its place, and goes on once it can" do
+    visit tasks_path
+    focus_page
+    press "n"
+    session = page.driver.browser.manage.cookie_named("_brain_session")
+    page.driver.browser.manage.delete_cookie("_brain_session")
+    box = find("input[role=combobox][aria-controls=task_people_listbox]")
+    status = box.find(:xpath, "ancestor::div[@data-controller='combobox']").find("[role=status]", visible: :all)
+
+    box.fill_in with: "mari"
+    assert_selector "dialog[open] [data-combobox-target=status]:not(.sr-only)", text: I18n.t("forms.combobox.refused"), count: 1
+    assert_no_selector "#task_people_listbox", visible: true
+    assert_equal "", find("#task_people_listbox", visible: :all)["innerHTML"].strip
+
+    page.driver.browser.manage.add_cookie(session)
+    box.fill_in with: "marin"
+    assert_selector "#task_people_listbox [role=option]", text: "Marina-demo"
+    assert_equal "", status.text(:all)
+    assert_includes status[:class], "sr-only"
+  end
+
   test "creates a person from the combobox without leaving the form, and picks them" do
     visit new_task_path
 

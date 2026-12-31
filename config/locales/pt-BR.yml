@@ -2898,6 +2898,7 @@ pt-BR:
       remove: "Remover %{label}"
       creating: "Criando a pessoa…"
       created: "%{name} entrou nas pessoas."
+      refused: "Não deu para buscar agora. Se continuar, copie o que escreveu e abra a página de novo."
     preview:
       blank:
         due: "sem prazo"

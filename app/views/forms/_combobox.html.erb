@@ -15,11 +15,11 @@
     <%= text_field_tag nil, nil, id:, class: "min-w-24 flex-1 bg-transparent outline-none", autocomplete: "off", placeholder: field.placeholder,
       role: "combobox", aria: { autocomplete: "list", expanded: "false", controls: "#{id}_listbox", describedby: described, invalid: field.error.present? || nil },
       data: { form_field: field.name, combobox_target: "input", action: "input->combobox#search focus->combobox#search keydown->combobox#keydown",
-        creating: t("forms.combobox.creating"), created: t("forms.combobox.created", name: "{name}") } %>
+        creating: t("forms.combobox.creating"), created: t("forms.combobox.created", name: "{name}"), refused: t("forms.combobox.refused") } %>
   </div>
   <ul id="<%= id %>_listbox" role="listbox" class="menu absolute z-50 mt-1 max-h-60 w-full flex-nowrap overflow-y-auto rounded-box border border-base-300 bg-base-100 p-1 shadow-lg"
     aria-label="<%= field.label %>" data-combobox-target="list" data-action="mousedown->combobox#hold click->combobox#pick" hidden></ul>
-  <p class="sr-only" role="status" aria-live="polite" data-combobox-target="status"></p>
+  <p class="sr-only mt-1 text-xs text-error" role="status" aria-live="polite" data-combobox-target="status"></p>
   <template data-remove-label="<%= t("forms.combobox.remove", label: "{label}") %>">
     <%= render "forms/chip", option: Form::Options::Option.new("", "", nil), field:, form: %>
   </template>

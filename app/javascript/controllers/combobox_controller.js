@@ -31,8 +31,10 @@ export default class extends Controller {
 
     try {
       const response = await fetch(`${this.urlValue}?${query}`, { headers: { Accept: "text/html" }, signal: this.request.signal })
-      // An answer that is not the list (his session ended, Brain is stopping) is a whole page: never drawn inside the field.
+      // An answer that is not the list (his session ended, Brain is stopping) is a whole page: never drawn inside the field, and he is told.
       this.listTarget.innerHTML = response.ok ? await response.text() : ""
+      if (!response.ok) this.#refuse(this.inputTarget.dataset.refused)
+      else if (this.refused) this.#say("")
       this.options.forEach((option, position) => { option.id = `${this.inputTarget.id}_option_${position}` })
       this.#dropChosen()
       this.#open(this.options.length > 0)
@@ -119,7 +121,7 @@ export default class extends Controller {
       this.#choose(payload.data.person.slug, payload.data.person.name)
       this.#say(this.inputTarget.dataset.created.replace("{name}", payload.data.person.name))
     } else {
-      this.#say(payload.error?.message ?? payload.message)
+      this.#refuse(payload.error?.message ?? payload.message)
     }
   }
 
@@ -172,8 +174,18 @@ export default class extends Controller {
     if (!open) this.inputTarget.removeAttribute("aria-activedescendant")
   }
 
-  #say(text) {
-    if (this.hasStatusTarget) this.statusTarget.textContent = text ?? ""
+  // For who cannot see the list change; a refusal, which nothing else on the field shows, for everybody.
+  #say(text, refused = false) {
+    if (!this.hasStatusTarget) return
+
+    this.refused = refused
+    this.statusTarget.textContent = text ?? ""
+    this.statusTarget.classList.toggle("sr-only", !refused)
+  }
+
+  #refuse(text) {
+    this.#say(text, true)
+    if (this.hasStatusTarget) this.statusTarget.scrollIntoView({ block: "nearest" })
   }
 
   // A form's "was it changed" reads the hidden fields; telling it keeps a chip added by a click as good as one typed.

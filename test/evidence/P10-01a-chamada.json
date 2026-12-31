@@ -1,0 +1,38 @@
+{
+  "name": "P10-01a-chamada",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "seed": "As P10-01a.json, but Hindsight::Provider stays and its check, facts, version, usage and recall each require a library that is not there; and the combobox's options answer 401 with a page.",
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "expect_text": "falhou ao responder"
+    },
+    {
+      "screenshot": "P10-01a-memoria-chamada"
+    },
+    {
+      "goto": "/tarefas/nova"
+    },
+    {
+      "fill": "input[role=combobox][aria-controls=task_people_listbox]",
+      "value": "mari"
+    },
+    {
+      "expect_text": "Não deu para buscar agora."
+    },
+    {
+      "screenshot": "P10-01a-combobox"
+    }
+  ]
+}
