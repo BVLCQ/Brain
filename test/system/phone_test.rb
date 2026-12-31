@@ -46,6 +46,7 @@ class PhoneTest < ApplicationSystemTestCase
     at_the_phone "/"
     assert_equal [ "Este celular ainda não entrou no Brain", "/celular" ], [ find("h1").text, current_path ]
     assert_accessible_in_both_themes
+    assert_field_edge_in_both_themes
     fill_in "Código do computador", with: "ZZZZZZZZ"
     click_on "Continuar"
     assert_selector "[role=alert]", text: "Este código não vale"
@@ -346,6 +347,15 @@ class PhoneTest < ApplicationSystemTestCase
       %i[ light dark ].each do |scheme|
         emulate_color_scheme scheme
         assert_no_axe_violations
+      end
+    end
+
+    # The page has its own `<style>`, so it draws the token by itself (P-22); ThemesTest holds the token at 3:1 on what is around it.
+    def assert_field_edge_in_both_themes
+      edges = PhonesHelper.colours.map { it[/--brain-field-edge: #(\h{6});/, 1].scan(/../).map(&:hex) }
+      %i[ light dark ].zip(edges).each do |scheme, edge|
+        emulate_color_scheme scheme
+        assert_equal "rgb(#{edge.join(", ")})", evaluate_script("getComputedStyle(document.querySelector('input:not([type=hidden])')).borderTopColor"), scheme
       end
     end
 

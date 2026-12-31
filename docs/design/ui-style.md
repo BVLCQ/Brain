@@ -53,7 +53,7 @@ Before building a component, read three things:
   sidebar's switch (the same command, `settings.theme_set`). The choice holds in every browser he opens Brain in. The
   `theme` controller shows the switch's icon and sets the new theme at once while the server keeps it.
 
-The colour values are Brain 2's tokens verbatim (`brainlib/assets/src/dashboard.css` `:root` and
+The colour values, but one (below), are Brain 2's tokens verbatim (`brainlib/assets/src/dashboard.css` `:root` and
 `html[data-theme=dark]`). Each maps to a daisyUI theme variable as follows:
 
 | Brain 2 token | Meaning | daisyUI variable | light | dark |
@@ -99,7 +99,13 @@ name) and the utilities registered in `tokens.css` through `@theme inline` (`--c
 | `--color-backdrop` | `--backdrop` (dialog dim, U14) | `rgba(10,12,16,.38)` | `rgba(0,0,0,.55)` | `.modal-backdrop` override only |
 | `--color-chip-strong` | `--chip2` (hovered or selected chip) | `#e3e6ec` | `#2a3140` | `bg-chip-strong` |
 
-Every value above was copied from Brain 2's `dashboard.css` (`:root` and `html[data-theme=dark]`) and checked against
+One is Brain 3's own, the owner's pick (P-22), since Brain 2's edge of a field was under 3:1 (WCAG 1.4.11):
+
+| Token | What | light | dark | Utilities |
+|---|---|---|---|---|
+| `--color-field-edge` | the edge of a field or a box at rest | `#7c8492` | `#6b7587` | `border-field-edge`, only for a box that is a field and draws its own edge (the answer, on a question's page in Revisão); `brain.css` draws it on daisyUI's |
+
+Every other value above was copied from Brain 2's `dashboard.css` (`:root` and `html[data-theme=dark]`) and checked against
 it. Re-check before changing one: the owner ruled that Brain 2's tokens win (U1).
 
 Soft backgrounds (Brain 2's `--okbg`, `--warnbg`, `--riskbg`, `--infobg`) are **not** separate tokens. Use daisyUI's
@@ -214,6 +220,8 @@ writes its components into layers nested under `utilities`, so a rule there wins
 - the plain `btn` is a panel with a line border (Brain 2's `.btn`); daisyUI's border follows the fill and the depth,
   which left a plain button on a dark card with no visible edge;
 - table heads and stat labels use `text-muted`; daisyUI's 60% mix of the text colour read 4.49:1 on white, under AA;
+- the edge of `input`, `select`, `textarea`, `file-input`, `checkbox` and `radio` at rest is `--color-field-edge`, and `muted` under the mouse, 3:1 or more; daisyUI's
+  fifth of the text's colour read 1.5:1. It is written in daisyUI's layer of variants, so `input-error` and the like win over it;
 - a ghost button on a filled red alert (a toast's Fechar) takes the alert's own text colour; daisyUI's, the page's, read 2.6:1 on
   red in light and 2.3:1 in dark;
 - a closed `[popover]` stays hidden even when its component sets a display (toasts);

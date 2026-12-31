@@ -29,7 +29,7 @@
   --color-error-content: #ffffff;
   --b-muted: #525a67;
   --b-line-soft: #eff1f5;
-  /* A borda de um campo na versão B da Q-149. Só o protótipo a usa, até o dono escolher (telas/campos.js). */
+  /* A borda de um campo, a escolha do dono (P-22). Só a comparação do protótipo a usa (telas/campos.js). */
   --b-field-edge: #7c8492;
   --b-sug-date: #6741d9;
   --b-sug-score: #c2255c;

@@ -281,11 +281,12 @@ How to change it:
 | P10-02a | 10 | Accessibility: every page and dialog reviewed against WCAG 2.2 AA in both themes, with the report and the fixes ([checklist](checklists/P10-02.md)) | code | — | P9-03d | E-01, E-19 |
 | P10-02b | 10 | Accessibility: the daily loop driven by the keyboard alone and by the mouse alone, and what that shows ([checklist](checklists/P10-02.md)) | code | — | P10-02a | E-01, E-19 |
 | P10-02c | 10 | Accessibility: a switch in Atalhos for the keys of one letter ([checklist](checklists/P10-02.md), part c) | code | — | P10-02a | E-05, E-19 |
+| P10-02d | 10 | Accessibility: the edge of fields and boxes at 3:1 in both themes ([checklist](checklists/P10-02.md), part d) | UI | `campos` B (P-22) | P10-02a | E-19, U1, P-22 |
 | P10-03 | 10 | User guide ([checklist](checklists/P10-03.md)) | docs | — | P9-03d | L-07, U5 |
 | P10-04a | 10 | Performance at scale, on generated data: Brain measured at 1,000, 5,000 and 20,000 tasks, and what grew with the total fixed ([checklist](checklists/P10-04.md)) | code | — | P9-03d | E-19 |
 | P10-04b | 10 | Performance at scale, at the owner's own counts, with the same command ([checklist](checklists/P10-04.md)) | code | — | P9-04 P10-04a | E-19 |
 | P10-05 | 10 | OWNER: retire Brain 2 locally | owner | — | P9-04 | A-04, A-05 |
-| P10-06 | 10 | Final report | docs | — | P0-08 P0-09 P1-17 P1-21 P3-16 P4-15 P5-11 P5-13 P5-13b P7-04b P7-07b P6-09 P8-06 P8-07 P8-10 P8-19 P10-01a P10-01b P10-02a P10-02b P10-02c P10-03 P10-04a P10-04b P10-05 | M-07 |
+| P10-06 | 10 | Final report | docs | — | P0-08 P0-09 P1-17 P1-21 P3-16 P4-15 P5-11 P5-13 P5-13b P7-04b P7-07b P6-09 P8-06 P8-07 P8-10 P8-19 P10-01a P10-01b P10-02a P10-02b P10-02c P10-02d P10-03 P10-04a P10-04b P10-05 | M-07 |
 
 ## Reconciliation with the Forgejo issues (2026-12-19)
 

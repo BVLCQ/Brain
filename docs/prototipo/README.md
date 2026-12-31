@@ -112,7 +112,7 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 | `wz-*`, 11 steps since `wz-chaves` merged into `wz-memoria` (configuracao.js) | #110 P8-04 |
 | `inst-falha` (configuracao.js) | #108 P8-02, #113 P8-07 |
 | `celular` (celular.js), pick A (P-21) | P8-16, P8-17, P8-18 |
-| `campos` (campos.js) — **waits for the owner's pick** | [Q-149](../plan/QUESTIONS.md); its row is written once he picks |
+| `campos` (campos.js), pick B (P-22) | P10-02d |
 
 ## `celular`, Brain on his phone: the owner picked A
 
@@ -145,9 +145,9 @@ the phone; no command on screen. What the phone may do is drawn as [Q-144](../pl
 
 **Changed with it:** Configurações has the section Celular, and the extensions' lists have the thirteenth official one.
 
-## Waiting for a pick: `campos`, the edge of a field
+## `campos`, the edge of a field: the owner picked B
 
-Q-149 (WCAG 2.2 AA, 1.4.11). Not a page of the app: Brain's forms, drawn in the four options. `#/campos/<cena>`: `tarefa`, `filtros`, `config`, `estados`.
+Q-149 (WCAG 2.2 AA, 1.4.11). On 2026-12-31, after using the four here, he picked **B** (P-22). Not a page of the app: Brain's forms, drawn in the four options. `#/campos/<cena>`: `tarefa`, `filtros`, `config`, `estados`.
 Changing the version, the theme or D's state changes the colours and nothing else: what was typed, the focus and the scroll stay.
 
 The contrast under each name is measured in the browser, on a real field at rest, against a card and against the page:

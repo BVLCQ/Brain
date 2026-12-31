@@ -36,7 +36,7 @@ module PhonesHelper
   end
 
   # What the pages with no stylesheet need of the two themes (layouts/phone), read where the colours live.
-  COLOURS = %w[ color-scheme --color-base-100 --color-base-200 --color-base-300 --color-base-content --color-primary --color-primary-content --color-error --brain-muted ].freeze
+  COLOURS = %w[ color-scheme --color-base-100 --color-base-200 --color-base-300 --color-base-content --color-primary --color-primary-content --color-error --brain-field-edge --brain-muted ].freeze
 
   def phone_colours
     light, dark = PhonesHelper.colours

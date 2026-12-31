@@ -36,7 +36,7 @@ module RouteSweep
 
   # A control that the keys can be on without it showing (WCAG 2.4.7, and 1.4.11's 3:1): each is focused in turn, and the outline it or its
   # field draws is compared with what is behind it. A text field may go without, since its caret shows. A combobox would open its list.
-  # And the example an empty field shows, which axe does not read, at the 4.5:1 of any text (1.4.3).
+  # Then the edge of every field at rest, at the same 3:1 (P-22), and the example an empty field shows, which axe does not read, at the 4.5:1 of any text (1.4.3).
   FAINT = <<~'JS'
     (() => {
       const pen = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true })
@@ -105,6 +105,16 @@ module RouteSweep
         const best = outline(drawn), sides = cut(drawn), html = it.outerHTML.replace(/\s+/g, " ").slice(0, 120)
         return [ ...(best < 3 ? [ `focus ${best.toFixed(2)}:1 ${html}` ] : []), ...(sides.length ? [ `outline cut ${sides.join(" ")} ${html}` ] : []) ]
       })) ]
+      document.activeElement.blur()
+
+      // The edge of each field at rest, or its fill where that is what shows it (a marked box), against what is around it.
+      const fields = [ ...scope.querySelectorAll("input:not([type=hidden], [type=submit], [type=button], .btn), select, textarea") ].filter((it) => it.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !it.disabled)
+      const pale = [ ...new Set(fields.map((it) => it.closest(".input, .select, .textarea, .file-input, form[data-question-composer]") ?? it)) ].filter((it) => !it.matches(".input-ghost, .sr-only")).flatMap((it) => {
+        const ground = behind(it.parentElement), fill = behind(it), { borderTopStyle, borderTopWidth, borderTopColor } = getComputedStyle(it)
+        const edge = borderTopStyle === "none" || parseFloat(borderTopWidth) < 1 ? 1 : contrast(over(rgba(borderTopColor), fill), ground)
+        const best = Math.max(edge, contrast(fill, ground))
+        return best < 3 ? [ `field ${best.toFixed(2)}:1 ${it.outerHTML.replace(/\s+/g, " ").slice(0, 160)}` ] : []
+      })
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter((it) => it !== still)
 
       const examples = [ ...scope.querySelectorAll("input[placeholder], textarea[placeholder]") ].filter((it) => it.placeholder && it.checkVisibility({ visibilityProperty: true }) && !it.disabled).flatMap((it) => {
@@ -112,7 +122,7 @@ module RouteSweep
         const ratio = contrast(over([ r, g, b, a * opacity ], ground), ground)
         return ratio < 4.5 ? [ `example ${ratio.toFixed(2)}:1 ${it.placeholder.slice(0, 60)}` ] : []
       })
-      return [ ...faint, ...examples ]
+      return [ ...faint, ...pale, ...examples ]
     })()
   JS
 
@@ -216,7 +226,7 @@ class RouteSweepTest < ApplicationSystemTestCase
       document.querySelector("main").insertAdjacentHTML("beforeend",
         '<button style="outline: none">Sem contorno</button><button style="outline-color: Canvas">Branco no branco</button>' +
         '<div style="overflow: hidden; width: 120px"><button style="width: 120px">Contorno cortado</button></div>' +
-        '<label>Campo <input placeholder="Quase nada" class="input"></label>' +
+        '<label>Campo <input placeholder="Quase nada" class="input"></label><textarea aria-label="Quase sem borda" style="background: Canvas; border: 1px solid Canvas"></textarea>' +
         '<h1>Outro</h1><h4>Pulo</h4><p>há NaNd</p><span class="badge"></span><p data-empty>Nada aqui. <span data-next-step> </span></p><img src="data:,">')
       document.querySelector("main").setAttribute("aria-label", "undefined")
       const pale = new CSSStyleSheet()
@@ -233,6 +243,7 @@ class RouteSweepTest < ApplicationSystemTestCase
     assert_equal [ "Sem contorno", "Branco no branco" ], page.evaluate_script(FAINT).grep(/\Afocus/).map { it[/>(.+?)</, 1] }
     assert_equal [ "Contorno cortado" ], page.evaluate_script(FAINT).grep(/\Aoutline cut left right top bottom/).map { it[/>(.+?)</, 1] }
     assert_includes page.evaluate_script(FAINT).grep(/\Aexample/).map { it[/:1 (.+)/, 1] }, "Quase nada"
+    assert_equal [ "Quase sem borda" ], page.evaluate_script(FAINT).grep(/\Afield/).map { it[/aria-label="(.+?)"/, 1] }
     assert axe_violations.any? { it.start_with?("image-alt ") }, "axe-core finds the image with no alt"
     assert_match "a probe's error", console_errors.join
     assert_empty console_errors, "the log is read once"

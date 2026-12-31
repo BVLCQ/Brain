@@ -1,0 +1,55 @@
+{
+  "name": "P10-02d",
+  "description": "The edge of fields and boxes at rest, stronger in both themes; cards and lines as they were (P-22).",
+  "seed": "bin/rails demo:reset",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "all_themes_on_mobile": true,
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/tarefas/nova"
+    },
+    {
+      "expect_text": "Prioridade"
+    },
+    {
+      "screenshot": "nova-tarefa"
+    },
+    {
+      "goto": "/configuracoes/instancia/desinstalar"
+    },
+    {
+      "expect_text": "Desinstalar"
+    },
+    {
+      "screenshot": "desinstalar"
+    },
+    {
+      "goto": "/configuracoes/rotina"
+    },
+    {
+      "expect_text": "Seus turnos e os horários do Auto-sync, "
+    },
+    {
+      "screenshot": "rotina"
+    },
+    {
+      "goto": "/revisao/ASK-0001"
+    },
+    {
+      "wait_for": "#question-reply"
+    },
+    {
+      "screenshot": "resposta"
+    }
+  ]
+}

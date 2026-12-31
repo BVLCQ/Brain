@@ -120,6 +120,9 @@ Brain 3 keeps.
     page and settles again after itself (#22): Turbo's `aria-busy` on `<html>` is watched across the audit, and its
     own finding is dropped only when a navigation really passed through and the flag cleared — one that never clears
     still fails. The settled waits sit above the bound a loaded runner guards (pitfall 30);
+  - a field that waits, at rest, whose edge (or fill) is under 3:1 against what is around it (P-22). The sweep opens no
+    form dialog and no collapsed part, which share the same rule; a page with its own `<style>` (`layouts/phone`) is
+    not in it and measures its field in its own test (`phone_test.rb`);
   - a console error, read from Chrome's log (`goog:loggingPrefs`), which a page's refused resource or policy writes
     too;
   - an empty state with no next step: every `data-empty` element (the `empty_state` helper) holds a non-blank

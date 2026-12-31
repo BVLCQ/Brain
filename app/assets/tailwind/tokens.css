@@ -34,6 +34,7 @@
 @theme inline {
   --color-muted: var(--brain-muted);
   --color-line-soft: var(--brain-line-soft);
+  --color-field-edge: var(--brain-field-edge);
   --color-sug-date: var(--brain-sug-date);
   --color-sug-score: var(--brain-sug-score);
   --color-chart-a: var(--brain-chart-a);

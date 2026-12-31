@@ -68,7 +68,7 @@ Q-144 came up planning the phone (N-14), is the owner's, and blocks no row but t
 Q-145 came up building full mode (P5-13), is the owner's, and blocks no row: it decides whether the memory's LLM starts to read by itself.
 Q-147 came up building the release for Intel Macs (P8-11), is the owner's, and blocks no row: it decides what becomes of them in November 2027.
 Q-148 came up building the switch from Brain 2 (P9-03a), is the owner's, and blocks no row: it decides whether Brain 2's memory server stops too.
-Q-149 came up in the accessibility review (P10-02a), is the owner's, and blocks no row: it decides whether the edge of a field gets darker.
+Q-149 (does the edge of a field get darker) came up in the accessibility review (P10-02a) and was answered on 2026-12-31 (under "Answered").
 Q-151 came up in the walk of the day (P10-02b), is the owner's, and blocks no row: it decides whether a file can be brought without typing its path.
 Q-152 came up measuring Brain at scale (P10-04a), is the owner's, and blocks no row: it decides whether a very long list is shown whole.
 On 2026-12-28 the owner was also shown what these built, to say only what he wanted changed, and he changed nothing: Q-44, Q-47,
@@ -199,6 +199,21 @@ They stand as accepted ADRs; a ruling still wins over any of them.
 on-demand copy is dropped), so there was nothing left to nod to.
 
 ## Answered
+
+### Q-149 Does the edge of a field get darker, so that everybody sees where to write? (2026-12-30)
+
+The thin line round a text field, a list, a checkbox or a round button is almost the colour of the card behind it: 1.5 to 1 in the light theme and 1.8 to 1 in the dark one.
+WCAG 2.2 AA (1.4.11) asks for 3 to 1. The colour is Brain 2's, which U1 keeps, and it is on every form, so changing it is
+changing the look.
+
+| Option | Trade-off |
+|---|---|
+| **A** As it is | the look you know; somebody with low vision may not see where an empty field is, and Brain does not meet AA in this one point |
+| **B** Only the edge of fields and boxes gets darker, in both themes, and cards and lines stay | meets AA; every form looks a little firmer ← **recommended** |
+| **C** The fields get a light grey fill, with the edge as it is | softer, but the fill alone does not reach 3 to 1, so it helps and does not meet AA |
+| **D** Darker edges only for who asks the system for more contrast | nobody else sees a change; who does not know that setting gains nothing, and AA is still not met |
+
+**Answer: B (owner, 2026-12-31):** "B, stronger border", picked in the clickable prototype (`campos`). It is P-22, built by P10-02d.
 
 ### Q-123 May Auto-sync make the folders of your opportunities on your Drive by itself? (2026-12-28)
 
@@ -1641,21 +1656,6 @@ takes memory of the computer.
 | **D** Brain offers to stop it a month after the switch, if you did not go back | rests in the end; a notice about something you may have forgotten |
 
 **Recommendation: A.** **Default until the owner answers: A, built in P9-03a.** If B or C: a step of the switch, with its way back, in P9-03d, which works on memory.
-
-### Q-149 Does the edge of a field get darker, so that everybody sees where to write? (2026-12-30)
-
-The thin line round a text field, a list, a checkbox or a round button is almost the colour of the card behind it: 1.5 to 1 in the light theme and 1.8 to 1 in the dark one.
-WCAG 2.2 AA (1.4.11) asks for 3 to 1. The colour is Brain 2's, which U1 keeps, and it is on every form, so changing it is
-changing the look.
-
-| Option | Trade-off |
-|---|---|
-| **A** As it is | the look you know; somebody with low vision may not see where an empty field is, and Brain does not meet AA in this one point |
-| **B** Only the edge of fields and boxes gets darker, in both themes, and cards and lines stay | meets AA; every form looks a little firmer ← **recommended** |
-| **C** The fields get a light grey fill, with the edge as it is | softer, but the fill alone does not reach 3 to 1, so it helps and does not meet AA |
-| **D** Darker edges only for who asks the system for more contrast | nobody else sees a change; who does not know that setting gains nothing, and AA is still not met |
-
-**Recommendation: B.** **Default until the owner answers: A**, since it is the look he approved. If B, C or D: a row of its own.
 
 ### Q-151 How does he bring a file, with the mouse, without typing where it is? (2026-12-31)
 

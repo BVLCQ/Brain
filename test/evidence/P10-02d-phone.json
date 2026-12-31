@@ -1,0 +1,25 @@
+{
+  "name": "P10-02d-phone",
+  "description": "The one field of the page where a phone comes in, whose page has its own style: the stronger edge, in both themes (P-22).",
+  "phone": true,
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "all_themes_on_mobile": true,
+  "video": false,
+  "steps": [
+    {
+      "goto": "/"
+    },
+    {
+      "expect_url": "/celular"
+    },
+    {
+      "screenshot": "celular"
+    }
+  ]
+}

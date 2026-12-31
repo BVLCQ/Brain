@@ -69,6 +69,15 @@ class ThemesTest < ActiveSupport::TestCase
     end
   end
 
+  test "draws the edge of a field at 3:1 (WCAG 1.4.11) on every surface one may sit on, in both themes" do
+    @themes.each do |name, theme|
+      %w[--color-base-100 --color-base-200 --color-base-300 --color-neutral].product(%w[--brain-field-edge --brain-muted]).each do |surface, edge|
+        ratio = contrast(theme.fetch(edge), theme.fetch(surface))
+        assert_operator ratio, :>=, 3, "#{name}: #{edge} on #{surface} is #{ratio.round(2)}:1"
+      end
+    end
+  end
+
   private
     def contrast(foreground, background)
       lighter, darker = [ luminance(foreground), luminance(background) ].sort.reverse

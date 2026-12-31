@@ -82,6 +82,7 @@ window.ESCOLHAS = {
   // Rodada 3, em 2026-12-15.
   "pergunta": "l",
   // O Brain no celular (N-14), em 2026-12-29.
-  "celular": "a"
-  // Espera a escolha do dono: "campos" (Q-149). Até lá, mostra a recomendada (B).
+  "celular": "a",
+  // A borda dos campos (Q-149), em 2026-12-31.
+  "campos": "b"
 };

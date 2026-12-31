@@ -1,12 +1,12 @@
 # Accessibility report — WCAG 2.2, levels A and AA
 
-Date: 2026-12-30 · Tasks: P10-02a (the pages), P10-02c (the keys of one letter), P10-02b (the day, §6) · Checklist: [P10-02](../plan/checklists/P10-02.md) ·
+Date: 2026-12-30 · Tasks: P10-02a (the pages), P10-02c (the keys of one letter), P10-02b (the day, §6), P10-02d (the edge of a field) · Checklist: [P10-02](../plan/checklists/P10-02.md) ·
 Rulings: E-01, E-19
 
 ## 1. Verdict
 
-**Brain does not meet WCAG 2.2 AA yet: one criterion is open, and the others that apply pass, as far as Chromium, axe and reading can tell.** The edge of a field is
-too light (1.4.11): darkening it changes the look of every form, so it is the owner's to say ([Q-149](../plan/QUESTIONS.md)). Nobody who uses a screen reader took part, and
+**Every criterion of WCAG 2.2 AA that applies passes, as far as Chromium, axe and reading can tell.** The last one open, the edge of a field (1.4.11), was the
+owner's to say, since it changes the look of every form: he picked the stronger one on 2026-12-31 (P-22). Nobody who uses a screen reader took part, and
 neither did Safari or Firefox; what only they can settle says "not proven".
 
 The suite already ran axe on every page and found nothing. What was wrong is what axe does not look at: where the keys are, and where they go.
@@ -20,7 +20,7 @@ The suite already ran axe on every page and found nothing. What was wrong is wha
 | Medium | In a long dialog the row of presses covered the foot of a text box, or of its outline | 2.4.11 | fixed in `_dialog` |
 | Medium | "O Brain está parado" reloaded itself every five seconds, under who was reading it | 2.2.1 | fixed: it asks, and moves only when Brain answers |
 | Medium | The example in an empty field read 3.3:1 in the light theme | 1.4.3 | fixed: `--color-muted` |
-| Medium | The edge of fields, checkboxes and round buttons is 1.5:1 in light and 1.8:1 in dark | 1.4.11 | **open**: Q-149 |
+| Medium | The edge of fields, checkboxes and round buttons is 1.5:1 in light and 1.8:1 in dark | 1.4.11 | fixed: `--brain-field-edge`, 3:1 or more on every surface, the owner's pick (P-22, P10-02d) |
 | Medium | A page's keys of one letter (n, e, d) act outside a field and have no switch; who dictates to the computer sets them off with a word | 2.1.4 | fixed: a switch in Atalhos (P10-02c) |
 | Low | The page of a form had the title of the page under it | 2.4.2 | fixed: the dialog's title comes first |
 | Low | At 320 px Revisão and the uninstall page scrolled sideways | 1.4.10 | fixed |
@@ -56,7 +56,7 @@ The suite already ran axe on every page and found nothing. What was wrong is wha
 | 1.4.4 Resize text | pass | at 320 px, which is 400% |
 | 1.4.5 Images of text | pass | none |
 | 1.4.10 Reflow | fixed here | the suite measures every page at 320 px; boards and tables scroll in their own strip |
-| 1.4.11 Non-text contrast | **does not pass** | outlines fixed here and in the suite; the edge of fields is Q-149 |
+| 1.4.11 Non-text contrast | fixed here | outlines and the edge of every field at rest, measured by the suite in both themes on every page the sweep opens, and on the page where a phone comes in; dialogs and collapsed parts share the same rule |
 | 1.4.12 Text spacing | pass | only titles cut with "…" get cut sooner, and each is whole on its own page |
 | 1.4.13 Content on hover or focus | pass | only the browser's own `title` |
 | 2.1.1 Keyboard, 2.1.2 No trap | fixed here | the walk; `keyboard_test`; the whole day, §6: the answers of a question could not be picked by the keys |

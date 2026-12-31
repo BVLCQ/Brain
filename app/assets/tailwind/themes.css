@@ -1,7 +1,7 @@
 /*
  * The two daisyUI themes, and the ONLY file with raw colour values (docs/design/ui-style.md §2, E-14, U1).
  *
- * Every value is Brain 2's token verbatim (brainlib/assets/src/dashboard.css, :root and html[data-theme=dark]), as
+ * Every value but --brain-field-edge, which the owner picked (P-22), is Brain 2's token verbatim (brainlib/assets/src/dashboard.css, :root and html[data-theme=dark]), as
  * ui-style.md §2 lists them; test/static/themes_test.rb holds the two together. Brain's own tokens are --brain-*,
  * and tokens.css turns them into utilities (text-muted, bg-sug-date…).
  *
@@ -41,6 +41,7 @@
   --color-error-content: #ffffff;
   --brain-muted: #525a67;
   --brain-line-soft: #eff1f5;
+  --brain-field-edge: #7c8492;
   --brain-sug-date: #6741d9;
   --brain-sug-score: #c2255c;
   --brain-chart-a: #40c057;
@@ -84,6 +85,7 @@
   --color-error-content: #0d0f13;
   --brain-muted: #8f99a8;
   --brain-line-soft: #1d232e;
+  --brain-field-edge: #6b7587;
   --brain-sug-date: #b197fc;
   --brain-sug-score: #f06595;
   --brain-chart-a: #51cf66;
