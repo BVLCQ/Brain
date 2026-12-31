@@ -26,7 +26,7 @@ class Cockpit
     @review_queue = review_queue
   end
 
-  # Minhas abertas (the owner's open tasks but the parked ones, Q-35), Atrasadas, and Me devem: the open tasks on the
+  # Minhas abertas (the owner's open tasks but the parked ones, Q-35), Minhas tarefas atrasadas, and Me devem: the open tasks on the
   # waiting list, whoever owns them. Each is what the filter of Tarefas it opens shows. Three of
   # Brain 2's fourteen counts (Counts), the page's own.
   def numbers

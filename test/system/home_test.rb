@@ -23,6 +23,38 @@ class HomeTest < ApplicationSystemTestCase
     assert_equal [ "Minhas abertas", "Minhas tarefas atrasadas", "Me devem" ], all("[data-numbers] .stat-title").map(&:text)
   end
 
+  # His column is narrow beside the day: the strip scrolls sideways when its titles do not wrap, and the last number leaves it.
+  test "shows the three numbers whole on a laptop, with wide letters too" do
+    [ 1440, 1280, 1100, 1024 ].each do |width|
+      current_window.resize_to(width, 900)
+      assert_equal width, evaluate_script("innerWidth")
+      [ "normal", "0.12em" ].each do |spacing|
+        room, needed, short, lines = evaluate_script(<<~JS, spacing)
+          ((spacing) => {
+            const letters = new CSSStyleSheet(), strip = document.querySelector("[data-numbers] .stats")
+            letters.replaceSync(`* { letter-spacing: ${spacing} !important; transition: none !important }`)
+            document.adoptedStyleSheets.push(letters)
+            const edge = strip.getBoundingClientRect().right
+            const short = [...strip.querySelectorAll(".stat-title, .stat-value")].filter((part) => {
+              const words = document.createRange()
+              words.selectNodeContents(part)
+              return words.getBoundingClientRect().right > edge
+            }).map((part) => part.textContent)
+            const lines = new Set([...strip.querySelectorAll(".stat-value")].map((part) => Math.round(part.getBoundingClientRect().top))).size
+            const found = [ strip.clientWidth, strip.scrollWidth, short, lines ]
+            document.adoptedStyleSheets.pop()
+            return found
+          })(arguments[0])
+        JS
+        assert_equal [], short, "#{width} px, letters #{spacing}"
+        assert_operator needed, :<=, room, "#{width} px, letters #{spacing}"
+        assert_equal 1, lines, "#{width} px, letters #{spacing}: the numbers on one line, under titles of one line or of three"
+      end
+    end
+  ensure
+    current_window.resize_to(*self.class::DESKTOP)
+  end
+
   test "opens the first item of Precisa de você in full with its decision, and the others in one line each with theirs" do
     within "[data-needs]" do
       assert_selector "article[data-expanded]", count: 1, text: proposals(:reestimar_forno_novo).summary
