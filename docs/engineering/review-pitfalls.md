@@ -1050,3 +1050,9 @@ runs the three probes before the push.
 349. **A test that watches a call the whole process makes.** Some thirty tests watch `File.rename` or make it fail, and the logger renames too, when
      the test log reaches its 100 MB: one of them went red in CI, in a change that did not touch it. The log is not rotated under tests
      any more; a watch still looks at the path it is given before it judges the call.
+350. **The mode does not say that a file can be replaced.** One locked in the Finder has 0644 and refuses the rename, and so may an access list or
+     the folder. Before the step that is dear to take back, try the very same rename on a second name of the same file.
+351. **One digest over two files.** It cannot say which of them changed, and on a machine where only one counts the page tells of a change that
+     does not reach him. Publish one for each, and compare the one that counts.
+352. **A default that is the owner's own port.** A program under test with no port recorded fell back to 8790, the installed Brain's, and asked it
+     `/up`. A test that starts a program writes its port down first, and refuses to start it without one.
