@@ -9,8 +9,7 @@
     { "wait_for": "[data-board]" },
     { "screenshot": "board" },
     { "click": "[data-kpi=feitas]" },
-    { "wait_for": "[data-filtered=feitas]" },
-    { "expect_text": "Mostrando só:" },
+    { "wait_for": "[data-kpi=feitas][data-chosen]" },
     { "wait_for": "[data-column=fechada] [data-card]" },
     { "screenshot": "filtered-feitas" }
   ]

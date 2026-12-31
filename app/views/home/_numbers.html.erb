@@ -4,7 +4,7 @@
 <nav aria-label="<%= t("home.numbers.label") %>" data-numbers>
   <div class="stats stats-vertical w-full border border-base-300 bg-base-100 sm:stats-horizontal">
     <% Cockpit::NUMBERS.each do |key| %>
-      <%= link_to home_number_path(key), class: "stat grid-rows-[1fr_auto] hover:bg-base-200 lg:max-xl:px-3", data: { number: key } do %>
+      <%= link_to home_number_path(key), class: "b-lift stat grid-rows-[1fr_auto] lg:max-xl:px-3", data: { number: key } do %>
         <span class="stat-title text-xs whitespace-normal"><%= t(key, scope: "cockpit.numbers") %></span>
         <span class="stat-value text-2xl <%= "text-error" if key == :mine_overdue && numbers[key].positive? %>"><%= numbers[key] %></span>
       <% end %>

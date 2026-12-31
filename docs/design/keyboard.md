@@ -115,6 +115,10 @@ so between 900 and 1279 px, where the keys are on and the board still scrolls si
 back to the first column. ↵ opens the item that has the focus. Where an item begins with a control that acts (an extension's card: its
 switch), ↵ presses it only once he has walked to that item: the one a page selects by itself, he did not choose.
 
+Tarefas' number cards have no letter: Tab reaches each, ↵ adds it to the chosen ones or takes it out, and the focus stays on it (P-29), or on the
+card he has gone on to by the time the page comes. The keys are then on the cards and not on the board: `j`, `k` and the arrows move nothing until Tab
+takes him into the board. A card is a link, so Space scrolls the page, as on any link.
+
 Back on Tarefas, Pessoas, Documentos or the board of opportunities, a list starts on the item he left it from (`returns`, P10-02b). A field inside a list keeps its own keys: a radio its arrows
 and Space, a text box all of them; only the jump menu's box walks its list. A page's key goes on acting from a radio or a checkbox, which take no letter.
 

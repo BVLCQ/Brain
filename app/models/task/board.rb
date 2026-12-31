@@ -1,7 +1,7 @@
 # Tarefas (E-20; Brain 2's core.js V.todo, todoKpiHit and todoOverview): the owner's list as five columns, the strip
 # of eight KPIs that also filter it, what others owe him with its age, and what he only watches. A KPI counts with the
 # same predicate its filter shows cards by (`hit?`), so a number never disagrees with the cards under it. It reads one
-# project, or all of them, filtered by one KPI or not, and materialises everything it returns: the view never queries.
+# project, or all of them, filtered by any of the KPIs or by none, and materialises everything it returns: the view never queries.
 class Task::Board
   KPIS = %w[ abertas atrasadas vencem fazendo bloqueadas depois outros feitas ].freeze
   # The columns by Brain 2's `data-col` keys, left to right.
@@ -19,33 +19,34 @@ class Task::Board
     :due_in, :overdue_days, :aging_days, :priority, :effort, :project, :closed)
   Column = Data.define(:key, :label, :cards)
 
-  attr_reader :project, :filter
+  attr_reader :project, :filters
 
-  # `filter` is one of the KPIS, the strip's card the owner picked; any other value shows everything.
-  def initialize(project: nil, filter: nil)
+  # `filters` are the strip's cards the owner chose, as the address says them ("vencem,fazendo") or as a list. They add up
+  # (P-29): a task shows when any of them counts it. What is not one of the KPIS is left out, and none shows everything.
+  def initialize(project: nil, filters: nil)
     @project = project && Project.find_node(project)
-    @filter = filter.to_s.presence_in(KPIS)
+    @filters = KPIS & Array(filters).flat_map { it.to_s.split(",") }
   end
 
-  # The owner's cards by column, only those the filter's KPI counts when there is one.
+  # The owner's cards by column, only those a chosen KPI counts when there is one.
   def columns
     COLUMNS.map do |key|
       Column.new(key:, label: I18n.t(key, scope: "tasks.board.columns"), cards: sorted(mine.select { column_of(it) == key && shown?(it) }))
     end
   end
 
-  # Each KPI's count, over everything whatever the filter: `outros` counts what others owe, the rest the owner's own list.
+  # Each KPI's count, over everything whatever is chosen: `outros` counts what others owe, the rest the owner's own list.
   def kpis
     KPIS.index_with { |key| key == "outros" ? waiting.size : mine.count { hit?(it, key) } }
   end
 
-  # Which parts of the page the filter keeps: the board (`columns`), what others owe (`waiting`) and what the owner
-  # watches (`watching`). `outros` keeps only what others owe, the other KPIs only the board, and no filter keeps all.
+  # Which parts of the page the filters keep: the board (`columns`), what others owe (`waiting`) and what the owner
+  # watches (`watching`). `outros` keeps what others owe, any other KPI the board, and no filter keeps all three.
   def shows?(part)
     case part
-    when :columns then filter != "outros"
-    when :waiting then filter.nil? || filter == "outros"
-    when :watching then filter.nil?
+    when :columns then filters.empty? || filters.without("outros").any?
+    when :waiting then filters.empty? || filters.include?("outros")
+    when :watching then filters.empty?
     else false
     end
   end
@@ -90,7 +91,7 @@ class Task::Board
   end
 
   def to_h
-    { project: project&.code, filter:, columns: columns.map(&:to_h), kpis:, waiting: waiting.map(&:to_h), watching: watching.map(&:to_h) }
+    { project: project&.code, filters:, columns: columns.map(&:to_h), kpis:, waiting: waiting.map(&:to_h), watching: watching.map(&:to_h) }
   end
 
   private
@@ -99,7 +100,7 @@ class Task::Board
     end
 
     def shown?(card)
-      filter.nil? || hit?(card, filter)
+      filters.empty? || filters.any? { hit?(card, it) }
     end
 
     # Brain 2's column predicates, in its order: put off, held, to do or doing (the model's, Task::Movable, which a move

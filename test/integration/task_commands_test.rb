@@ -126,9 +126,9 @@ class TaskCommandsTest < ActionDispatch::IntegrationTest
   test "moves a card from the board and comes back to it with a toast that offers Desfazer" do
     get "/dev/session"
 
-    post "/tarefas/TASK-0901/coluna", params: { task: { column: "fazendo" } }, headers: { "Referer" => "http://127.0.0.1/tarefas?filtro=abertas" }
+    post "/tarefas/TASK-0901/coluna", params: { task: { column: "fazendo" } }, headers: { "Referer" => "http://127.0.0.1/tarefas?filtro=abertas,feitas" }
 
-    assert_redirected_to "http://127.0.0.1/tarefas?filtro=abertas"
+    assert_redirected_to "http://127.0.0.1/tarefas?filtro=abertas,feitas"
     follow_redirect!
     assert_select "#toasts", text: /Tarefa TASK-0901 em Fazendo/
     assert_select "#toasts form[action^='/eventos/'] button", text: "Desfazer"

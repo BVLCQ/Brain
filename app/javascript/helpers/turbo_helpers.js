@@ -16,6 +16,11 @@ export function pageUnderWay() {
   return Boolean(Turbo.session?.navigator?.currentVisit) || formSubmissionUnderWay()
 }
 
+// The address of the page on its way, by a link or by Voltar, until it is drawn or fails.
+export function addressUnderWay() {
+  return Turbo.session?.navigator?.currentVisit?.location
+}
+
 // The answer is on the page once Turbo draws it (a refusal) or starts the visit that will (a redirect). When none will be
 // drawn (Brain did not answer, or the page came empty or cut), the submit ends here, and `brain:unanswered` says so: the
 // form stays as he left it (live_controller), and the next refresh is not taken for its answer. A stream (a gate's dialog)

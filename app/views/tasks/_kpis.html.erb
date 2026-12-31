@@ -1,13 +1,21 @@
-<%# The KPI strip (E-20), pick A of `tarefas`: Brain 2's eight cards, each counted with the predicate its filter shows
-    cards by (Task::Board#hit?), so the number never disagrees with what is under it. A card turns its filter on, or off
-    when it is the one on; Atrasadas is red while it is above zero. %>
-<nav class="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8" aria-label="<%= t("tasks.index.kpis") %>" data-kpis>
+<%# The KPI strip (E-20; the owner's pick A of `tarefas-quadros`, P-29): Brain 2's eight cards, each counted with the predicate its
+    filter shows cards by (Task::Board#hit?), so the number never disagrees with what is under it. A press adds a card to the chosen ones
+    or takes it out. The check says it to who sees and, by its name, to who listens; nothing else on the page says what is chosen. The
+    id holds the focus on the card, whose address changes with each press (focus_helpers), and `kpis` counts a press made before the page
+    of the last one is drawn. Atrasadas is red while it is above zero. %>
+<nav class="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8" aria-label="<%= t("tasks.index.kpis") %>" data-kpis data-controller="kpis"
+  data-action="pointerdown@window->kpis#hold pointerup@window->kpis#letGo">
   <% Task::Board::KPIS.each do |key| %>
-    <% on = board.filter == key %>
-    <%= link_to tasks_kpi_path(key), class: class_names("card card-border flex flex-col gap-1 bg-base-100 p-3 hover:bg-base-200", "border-primary": on),
-      aria: { current: ("true" if on) }, data: { kpi: key } do %>
+    <% chosen = board.filters.include?(key) %>
+    <%= link_to tasks_kpi_path(key), id: "tasks-kpi-#{key}", class: "b-lift card relative flex flex-col gap-1 border border-base-300 bg-base-100 p-3",
+      data: { kpi: key, keeps_focus: "", chosen: ("" if chosen), kpis_target: "card", action: "kpis#press" } do %>
       <span class="text-xs text-muted"><%= board.kpi_label(key) %></span>
       <span class="<%= class_names("text-2xl font-bold", "text-error": key == "atrasadas" && kpis[key].positive?) %>"><%= kpis[key] %></span>
+      <% if chosen %>
+        <span class="absolute right-3 bottom-4 flex size-5 items-center justify-center rounded-full bg-primary text-primary-content">
+          <%= icon("check", class: "size-3.5", label: t("tasks.index.chosen")) %>
+        </span>
+      <% end %>
     <% end %>
   <% end %>
 </nav>

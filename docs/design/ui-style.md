@@ -193,8 +193,10 @@ the evidence rule (AGENTS.md: three real uses) or a genuinely Brain-specific nee
 - **Boards** (Tarefas, Oportunidades): columns are `b-board` and `b-column`. A column header is a section label (the
   one place uppercase is allowed); cards inside are daisyUI `card`s with sentence-case titles.
 - **A row that opens one thing opens it anywhere** (`b-press-whole`: Revisão, Precisa de você): its one link takes a press on the whole row, and its
-  circle, its buttons and its other links keep their own. Under the mouse, a card on the page's ground gains a stronger edge and a
-  shadow; it never takes `base-200`, which is the ground's own colour.
+  circle, its buttons and its other links keep their own. Under the mouse and with the keys on it, a card on the page's ground gains a stronger edge and a
+  shadow, in both themes (`b-lift`, P-29); it never takes `base-200`, which is the ground's own colour. A number in a `stats` row draws the edge inside the row, and the
+  row has the shadow. What has no surface of its own (a row in a list or inside a white card) does take `base-200`. `test/static/hover_surface_test.rb` holds it, in each
+  tag of the pages and in the rules of `b-lift`; it does not see a white that another tag, a variable or a package's own styles give.
 - **Narrow screens** (E-21): below 900 px the sidebar goes off-canvas, boards scroll horizontally (a filtered board
   opens on its first column with cards), and so does the row of Configurações' sections, which opens on the current one. Below
   1024 px Tarefas' board, a package's board, the tables of a report and that row fade at the side that has more (`b-more-x`, with the `strip` controller, #396). A
@@ -234,6 +236,7 @@ The expected members, each built only when it is needed (P2-01 shipped `b-code` 
 
 - `b-code`: the code chip;
 - `b-line`: a line of a gate, whose wrapped text hangs under it; `b-theirs`: what somebody else wrote inside one (#72);
+- `b-lift`: a white box on the page's ground that is pressed whole, under the mouse, with the keys on it and chosen (`data-chosen`: a tint, the primary edge);
 - `b-prov`: provenance chip tuning;
 - `b-board`, `b-column`: the boards;
 - `b-week`: the focus week grid;
@@ -273,7 +276,8 @@ The expected members, each built only when it is needed (P2-01 shipped `b-code` 
 - `prefers-reduced-motion` turns off transitions and drag animations.
 - Every page has exactly one `h1` and headings in order. Dialogs trap focus and restore it on close: after the page that a press with the keys brings,
   a focus that was lost goes back to that same control, proven by all that it sends, or to the first field that a refusal is about, or else to a place where Enter acts on nothing: what the control was in, or the
-  title (`focus_helpers.js`). The mouse, a live refresh, a stream and a frame move nothing. A page's title says the dialog open over it first. Live job and
+  title (`focus_helpers.js`). The mouse, a live refresh, a stream and a frame move nothing. A list that takes the focus as it is drawn keeps it, but from a
+  control that holds his place by its id (`data-keeps-focus`): Tarefas' number cards, over the board (P-29). Gone on to another such control before the page came, he is on that one. A page's title says the dialog open over it first. Live job and
   toast regions are `aria-live="polite"`.
 - Controls with a key carry `aria-keyshortcuts` ([`keyboard.md`](keyboard.md)).
 

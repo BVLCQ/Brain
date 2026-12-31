@@ -1,0 +1,63 @@
+{
+  "name": "P2-16",
+  "description": "Tarefas' number cards: one under the mouse, which rests on the card it took out again; two chosen that add up; a choice with nothing in it.",
+  "seed": "bin/rails demo:reset",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/tarefas"
+    },
+    {
+      "wait_for": "[data-board]"
+    },
+    {
+      "click": "[data-kpi=abertas]"
+    },
+    {
+      "wait_for": "[data-kpi=abertas][data-chosen]"
+    },
+    {
+      "click": "[data-kpi=abertas]"
+    },
+    {
+      "wait_for": "[data-kpi=abertas]:not([data-chosen])"
+    },
+    {
+      "screenshot": "tarefas-mouse"
+    },
+    {
+      "click": "[data-kpi=vencem]"
+    },
+    {
+      "wait_for": "[data-kpi=vencem][data-chosen]"
+    },
+    {
+      "click": "[data-kpi=fazendo]"
+    },
+    {
+      "wait_for": "[data-kpi=vencem][data-chosen] ~ [data-kpi=fazendo][data-chosen]"
+    },
+    {
+      "screenshot": "tarefas-dois-quadros"
+    },
+    {
+      "goto": "/tarefas?filtro=atrasadas"
+    },
+    {
+      "expect_text": "Nada neste filtro."
+    },
+    {
+      "screenshot": "tarefas-nada"
+    }
+  ]
+}

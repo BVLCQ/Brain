@@ -23,6 +23,8 @@ end
 # the keys that walk the board, a task's fields beside its provenance, sentence-case card titles (L-09) and axe in both
 # themes.
 class TasksTest < ApplicationSystemTestCase
+  include DiskFixtures
+
   setup do
     travel_to Time.utc(2026, 12, 14, 15)
     reduce_motion
@@ -65,18 +67,211 @@ class TasksTest < ApplicationSystemTestCase
     assert_equal "DEPOIS", find("[data-column=depois] [data-column-label] span", match: :first).text
   end
 
-  test "filters by a KPI card and turns the filter off from the same card" do
+  test "adds a KPI card at each click and takes it out at the next, and the way back undoes the last one" do
+    acting_as_owner { tasks(:forno).edit(status: "fazendo") }
     visit tasks_path
 
-    find("[data-kpi=atrasadas]").click
-    assert_selector "[data-filtered=atrasadas]", text: "Mostrando só: Minhas atrasadas"
+    find("[data-kpi=vencem]").click
+    assert_selector "[data-kpi=vencem][data-chosen]"
+    assert_current_path "/tarefas?filtro=vencem"
     assert_selector "[data-board] [data-card]", count: 1
-    assert_selector "[data-card=TASK-0908]"
-    assert_current_path "/tarefas?filtro=atrasadas"
 
-    find("[data-kpi=atrasadas]").click
-    assert_no_selector "[data-filtered]"
+    find("[data-kpi=fazendo]").click
+    assert_selector "[data-kpi=fazendo][data-chosen]"
+    assert_selector "[data-kpi][data-chosen]", count: 2
+    assert_current_path "/tarefas?filtro=vencem,fazendo"
+    assert_equal %w[ TASK-0908 TASK-0901 ], all("[data-board] [data-card]").map { it["data-card"] }, "the task both cards count shows once"
+    assert_no_axe_violations
+
+    go_back
+    assert_selector "[data-kpi][data-chosen]", count: 1
+    assert_selector "[data-kpi=vencem][data-chosen]"
+
+    find("[data-kpi=vencem]").click
+    assert_no_selector "[data-kpi][data-chosen]"
     assert_selector "[data-board] [data-card]", count: 5
+  end
+
+  test "chooses two KPI cards with the keys, which stay on the card just pressed" do
+    visit tasks_path
+
+    find("[data-kpi=atrasadas]").send_keys :enter
+    assert_selector "[data-kpi=atrasadas][data-chosen]:focus"
+    send_keys :tab, :tab, :tab, :enter
+    assert_selector "[data-kpi=bloqueadas][data-chosen]:focus"
+    assert_current_path "/tarefas?filtro=atrasadas,bloqueadas"
+    send_keys :enter
+    assert_no_selector "[data-kpi=bloqueadas][data-chosen]"
+    assert_selector "[data-kpi=bloqueadas]:focus"
+    assert_selector "[data-kpi=atrasadas][data-chosen]"
+  end
+
+  # The answers wait until the test lets them go, so a press before the page is one on any machine.
+  test "counts each KPI card clicked before the page of the last one, and the way back is right" do
+    visit tasks_path
+    answers = hold_the_answers
+    %w[ fazendo vencem atrasadas vencem bloqueadas ].each { find("[data-kpi=#{it}]").click }
+    assert_no_selector "[data-kpi][data-chosen]"
+    answers.close
+
+    assert_chosen "atrasadas", "fazendo", "bloqueadas"
+    assert_current_path "/tarefas?filtro=atrasadas,fazendo,bloqueadas"
+    assert_equal "filtro=atrasadas,fazendo,bloqueadas", URI(current_url).query, "with its comma readable"
+
+    go_back
+    assert_chosen
+    assert_current_path "/tarefas"
+    assert_equal Task::Board::KPIS.map { "/tarefas?filtro=#{it}" }, all("[data-kpi]").map { it.native.dom_attribute("href") }
+    go_forward
+    assert_chosen "atrasadas", "fazendo", "bloqueadas"
+    find("[data-kpi=fazendo]").click
+    assert_chosen "atrasadas", "bloqueadas"
+  end
+
+  test "counts a KPI card clicked while the list is on its way, and stays in the list" do
+    visit tasks_path
+    answers = hold_the_answers
+    click_on "Lista"
+    find("[data-kpi=vencem]").click
+    answers.close
+
+    assert_chosen "vencem"
+    assert_current_path "/tarefas?filtro=vencem&vista=lista"
+  end
+
+  test "stays on Tarefas when a KPI card is clicked while a task's page is on its way" do
+    visit "/tarefas?filtro=vencem"
+    answer = Queue.new
+    just_before(Task::Page, :new) { answer.pop(timeout: 30) }
+    find("[data-card=TASK-0901] a", match: :first).click
+    find("[data-kpi=fazendo]").click
+
+    assert_chosen "vencem", "fazendo"
+    assert_current_path "/tarefas?filtro=vencem,fazendo"
+  ensure
+    answer&.close
+  end
+
+  test "counts a KPI card whose page is drawn under the mouse that is down on it" do
+    visit tasks_path
+    answers = hold_the_answers
+    find("[data-kpi=vencem]").click
+    mouse = page.driver.browser.action
+    mouse.move_to(find("[data-kpi=fazendo]").native).click_and_hold.perform
+    answers.close
+    assert_chosen "vencem"
+    mouse.release.perform
+
+    assert_chosen "vencem", "fazendo"
+  end
+
+  test "opens the address on a KPI card in a tab of its own, with a page on its way too, and changes nothing here" do
+    visit tasks_path
+    answers = hold_the_answers
+    find("[data-kpi=vencem]").click
+    tabs = [ -> { find("[data-kpi=fazendo]").click(RUBY_PLATFORM.include?("darwin") ? :meta : :control) }, -> { middle_click find("[data-kpi=fazendo]") } ].map { window_opened_by(&it) }
+    answers.close
+
+    assert_chosen "vencem"
+    assert_current_path "/tarefas?filtro=vencem"
+    tabs.each do |tab|
+      within_window(tab) { assert_current_path "/tarefas?filtro=fazendo" }
+      tab.close
+    end
+  end
+
+  test "leaves nothing of a KPI card whose page did not come" do
+    visit tasks_path
+    just_before(Task::Board, :new) { raise ActiveRecord::RecordNotFound }
+    find("[data-kpi=vencem]").click
+    assert_no_selector "[data-kpis]"
+
+    go_back
+    find("[data-kpi=fazendo]").click
+    assert_chosen "fazendo"
+    assert_current_path "/tarefas?filtro=fazendo"
+  end
+
+  test "counts each KPI card pressed with the keys before the page of the last one" do
+    visit tasks_path
+    answers = hold_the_answers
+    find("[data-kpi=vencem]").send_keys :enter
+    send_keys :tab, :enter
+    answers.close
+
+    assert_chosen "vencem", "fazendo"
+    assert_selector "[data-kpi=fazendo]:focus"
+  end
+
+  test "keeps the keys on the KPI card he has gone on to when the page comes" do
+    visit tasks_path
+    answers = hold_the_answers
+    find("[data-kpi=vencem]").send_keys :enter
+    send_keys :tab
+    answers.push true
+    assert_chosen "vencem"
+    assert_selector "[data-kpi=fazendo]:focus"
+
+    # Taken out again, the page of before is shown at once, while its answer is on its way.
+    send_keys [ :shift, :tab ], :enter
+    assert_selector "html[data-turbo-preview]", visible: :all
+    assert_selector "[data-kpi=vencem]:focus"
+    send_keys :tab, :enter
+    answers.close
+    assert_chosen "fazendo"
+    assert_selector "[data-kpi=fazendo]:focus"
+  end
+
+  # The key that comes as soon as the page is drawn, before any script of its own could wait: Enter there must not open a task of the board.
+  test "has the keys on the KPI card from the moment the page is drawn" do
+    visit tasks_path
+    execute_script("addEventListener('turbo:render', () => { window.at = document.activeElement.id })")
+    find("[data-kpi=vencem]").send_keys :enter
+
+    assert_chosen "vencem"
+    assert_equal "tasks-kpi-vencem", evaluate_script("window.at")
+  end
+
+  test "drags a card under two chosen KPIs and stays on them" do
+    visit "/tarefas?filtro=atrasadas,vencem"
+
+    find("[data-card=TASK-0901]").drag_to find("[data-column=fazendo]")
+
+    assert_selector "[data-column=fazendo] [data-card=TASK-0901]"
+    assert_current_path "/tarefas?filtro=atrasadas,vencem"
+    assert_selector "[data-kpi][data-chosen]", count: 2
+  end
+
+  # P-29 (issue 442): the page's own colour under the mouse took the card's edge away.
+  test "gives a number card a stronger edge and a shadow under the mouse and the keys, on its own white, in both themes" do
+    %w[ light dark ].each do |scheme|
+      emulate_color_scheme scheme
+      visit tasks_path
+      assert_page_settled
+      find("h1").hover
+      rest, ground = look_of("[data-kpi=abertas]"), page.evaluate_script("getComputedStyle(document.body).backgroundColor")
+
+      find("[data-kpi=abertas]").hover
+      under_the_mouse = look_of("[data-kpi=abertas]")
+      find("h1").hover
+      execute_script("document.querySelector('[data-kpi=abertas]').focus({ focusVisible: true })")
+
+      [ under_the_mouse, look_of("[data-kpi=abertas]") ].each do |look|
+        assert_equal rest["fill"], look["fill"], scheme
+        assert_not_equal ground, look["fill"], scheme
+        assert_not_equal rest["edge"], look["edge"], scheme
+        assert_not_equal rest["shadow"], look["shadow"], scheme
+      end
+
+      visit root_path
+      assert_page_settled
+      find("h1").hover
+      rest = look_of("[data-number=mine_open]")
+      find("[data-number=mine_open]").hover
+      look = look_of("[data-number=mine_open]")
+      assert_equal rest["fill"], look["fill"], scheme
+      assert_not_equal rest["shadow"], look["shadow"], scheme
+    end
   end
 
   test "walks the columns with the arrows and the cards with j and k, and opens one with Enter" do
@@ -155,6 +350,32 @@ class TasksTest < ApplicationSystemTestCase
   private
     def acting_as_owner(&)
       Current.set(presence: "owner", &)
+    end
+
+    # Every answer of Tarefas from now on waits for a push, or for the queue to close.
+    def hold_the_answers
+      Queue.new.tap do |answers|
+        hold = -> { just_before(Task::Board, :new) { hold.call unless answers.closed?; answers.pop(timeout: 30) } }
+        hold.call
+      end
+    end
+
+    def assert_chosen(*keys)
+      assert_selector "[data-kpi][data-chosen]", count: keys.size
+      keys.each { assert_selector "[data-kpi=#{it}][data-chosen]" }
+    end
+
+    def middle_click(card)
+      mouse = page.driver.browser.action
+      mouse.move_to(card.native).pointer_down(:middle).pointer_up(:middle).perform
+    end
+
+    # Where it ends: read while the edge is on its way, on a slow machine, it is still the one at rest.
+    def look_of(selector)
+      find(selector).evaluate_script(<<~JS)
+        (this.getAnimations().forEach((it) => it.finish()),
+          (({ backgroundColor, borderTopColor, boxShadow }) => ({ fill: backgroundColor, edge: borderTopColor, shadow: boxShadow }))(getComputedStyle(this)))
+      JS
     end
 end
 
@@ -253,15 +474,15 @@ class TasksMobileTest < MobileSystemTestCase
     assert_equal 0, find("[data-board]").evaluate_script("this.scrollLeft"), "unfiltered, the board starts at its first column"
 
     find("[data-kpi=bloqueadas]").click
-    assert_selector "[data-filtered=bloqueadas]"
+    assert_selector "[data-kpi=bloqueadas][data-chosen]"
     assert_selector "[data-board] [data-card]", count: 1
     assert_no_selector "[data-column=depois] [data-card], [data-column=aberta] [data-card], [data-column=fazendo] [data-card]"
     assert_selector "[data-column=aguardando] [data-card=TASK-0902]"
 
     assert_in_board_view "[data-column=aguardando]"
-    alert = find("[data-filtered]").rect
-    assert_operator alert.y, :>=, 0, "the filter's note stays on screen"
-    assert_operator alert.y + alert.height, :<=, 844
+    chosen = find("[data-kpi][data-chosen]").rect
+    assert_operator chosen.y, :>=, 0, "the chosen card stays on screen"
+    assert_operator chosen.y + chosen.height, :<=, 844
     assert_equal 0, page.evaluate_script("window.scrollY"), "the page itself did not move"
     assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390, "nothing runs off the side"
   end
@@ -289,7 +510,7 @@ class TasksTabletTest < ApplicationSystemTestCase
     assert_equal 0, find("[data-board]").evaluate_script("this.scrollLeft"), "unfiltered, the board starts at its first column"
 
     find("[data-kpi=bloqueadas]").click
-    assert_selector "[data-filtered=bloqueadas]"
+    assert_selector "[data-kpi=bloqueadas][data-chosen]"
     assert_selector "[data-column=aguardando][data-current-column] [data-card=TASK-0902][data-selected]"
     assert_no_selector "[data-column=depois][data-current-column]"
 

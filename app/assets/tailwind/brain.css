@@ -171,6 +171,62 @@
     white-space: normal;
   }
 
+  /* A white box on the page's own ground that is pressed whole (ui-style.md §5, P-29): under the mouse, and with the keys on it, its edge gets
+     stronger and it gains a shadow. It never takes base-200, the ground's colour, in which it would vanish. A chosen one keeps the primary
+     edge. A number inside a row of them draws its edge within, where the row would cut it, and the row has the shadow. This is written
+     here, and not among the components, because the edge at rest is a utility. */
+  :root {
+    --lift-shadow: 0 6px 14px -4px color-mix(in oklab, var(--brain-backdrop) 75%, transparent);
+  }
+
+  .b-lift {
+    --lift-edge: color-mix(in oklab, var(--color-base-content) 50%, transparent);
+    --lift-ring: 0 0 transparent;
+    transition: border-color 0.15s, box-shadow 0.15s;
+
+    &:is([data-chosen], label:has(:checked)) {
+      --lift-edge: var(--color-primary);
+    }
+
+    &[data-chosen] {
+      --lift-ring: 0 0 0 1px var(--color-primary);
+      background-color: color-mix(in oklab, var(--color-primary) 10%, var(--color-base-100));
+      border-color: var(--color-primary);
+      box-shadow: var(--lift-ring);
+    }
+
+    &:not(.stat):is(:focus-visible, :has(:focus-visible)) {
+      border-color: var(--lift-edge);
+      box-shadow: var(--lift-ring), var(--lift-shadow);
+    }
+
+    &.stat:focus-visible {
+      box-shadow: inset 0 0 0 1px var(--lift-edge);
+    }
+
+    @media (hover: hover) {
+      &:not(.stat):hover {
+        border-color: var(--lift-edge);
+        box-shadow: var(--lift-ring), var(--lift-shadow);
+      }
+
+      &.stat:hover {
+        border-radius: var(--radius-box);
+        box-shadow: inset 0 0 0 1px var(--lift-edge);
+      }
+    }
+  }
+
+  .stats:has(> .b-lift:focus-visible) {
+    box-shadow: var(--lift-shadow);
+  }
+
+  @media (hover: hover) {
+    .stats:has(> .b-lift:hover) {
+      box-shadow: var(--lift-shadow);
+    }
+  }
+
   /* A row of numbers has round corners, which would cut those of the outline. */
   .stats a.stat:focus-visible {
     border-radius: var(--radius-box);

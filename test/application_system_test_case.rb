@@ -36,6 +36,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   MOBILE = [ 390, 844 ].freeze
   # An iPad in landscape: keys on, since its Safari sends a Macintosh user agent, and a board that still scrolls sideways.
   TABLET = [ 1024, 768 ].freeze
+  # Blink's numbers for a pointer that hovers and is fine.
+  MOUSE = "primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4"
 
   # Icon buttons are named by aria-label (ui-style.md §9), so tests find them by the name a screen reader reads.
   Capybara.enable_aria_label = true
@@ -63,6 +65,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
         opts.add_argument("--no-sandbox")
         opts.add_argument("--disable-dev-shm-usage")
         opts.binary = ENV["CHROME_BIN"] if ENV["CHROME_BIN"].present?
+        # A container has no mouse, and its Chrome says so: no `@media (hover: hover)` rule applied there.
+        opts.add_argument("--blink-settings=#{MOUSE}") unless width < 500
       end
     end
   end

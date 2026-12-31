@@ -2,15 +2,18 @@
 # red, a suggested date in its own colour, a parked task with no urgency), how long an open task has waited, where a
 # task sits, and a task's history line. Every number here was computed by Task::Board or Task::Page; these only word it.
 module TasksHelper
-  # Tarefas with the filter and the view given, the other kept; a blank value drops it from the address.
-  def tasks_page_path(filter: @board&.filter, view: @view)
-    query = { filtro: filter, vista: (view unless view == TasksController::VIEWS.first) }.compact_blank
-    query.any? ? "#{tasks_path}?#{query.to_query}" : tasks_path
+  # Tarefas with the filters and the view given, the other kept; an empty one leaves the address. The filters are the KPIs' keys, so
+  # their comma stays readable.
+  def tasks_page_path(filters: @board.filters, view: @view)
+    query = { filtro: filters.join(","), vista: (view unless view == TasksController::VIEWS.first) }.compact_blank
+    query.any? ? "#{tasks_path}?#{query.to_query.gsub("%2C", ",")}" : tasks_path
   end
 
-  # A KPI card turns its filter on, or off when it is already on.
+  # A KPI card adds its filter to the chosen ones, or takes it out (P-29). The strip's order, whatever the order of the presses, so one
+  # choice has one address.
   def tasks_kpi_path(key)
-    tasks_page_path(filter: (key unless @board.filter == key))
+    chosen = @board.filters
+    tasks_page_path(filters: chosen.include?(key) ? chosen.without(key) : Task::Board::KPIS & [ *chosen, key ])
   end
 
   # When a card or a task is due: late in red, a suggested date in its own colour with "sugerido" (U15), a parked task's

@@ -43,15 +43,29 @@ export function keepHisPlace() {
   })
   document.addEventListener("brain:unanswered", answered)
 
+  // Between two controls that hold his place, the one he has gone on to while the answer came is where he is.
+  addEventListener("turbo:before-render", () => {
+    const { activeElement } = document
+    if (asked && pressed?.id && activeElement?.hasAttribute("data-keeps-focus")) pressed = placeOf(activeElement)
+  })
+
   addEventListener("turbo:render", () => {
+    if (!asked) return
+
+    // Only a control that holds his place by its id takes the focus back from a list: he chooses one of Tarefas' number cards after another,
+    // over a board that starts with the focus. It has it before his next key, in the page as he left it too, or that key would act on the board.
+    const held = byKeys && !keyboardOff() && !openModal() && holdsHisPlace(pressed)
+    if (held) goBackTo(pressed)
+
     // Turbo shows the page as he left it until the answer comes, and then draws it anew.
-    if (!asked || document.documentElement.hasAttribute("data-turbo-preview")) return
+    if (document.documentElement.hasAttribute("data-turbo-preview")) return
+    if (held && !(asked === "answer" && wrongField(document))) return answered()
 
     // Past the controllers of the new page: a list, or a dialog, that takes the focus itself has it.
     setTimeout(() => {
       const refusable = asked === "answer", place = pressed, modal = openModal()
       answered()
-      if (!byKeys || keyboardOff() || !lost()) return
+      if (!byKeys || keyboardOff() || !(lost() || !modal && holdsHisPlace(place))) return
 
       const wrong = refusable && (modal ? startingField(modal) : wrongField(document))
       if (wrong) wrong.focus()
@@ -99,6 +113,10 @@ function placeOf(control) {
   if (control.hasAttribute("data-keeps-focus")) return { page: location.pathname, id: control.dataset.keepsFocus || control.id }
 
   return { page: location.pathname, proof: sameAs(proof).length === 1 && proof, around: control.parentElement.closest("main [id]")?.id }
+}
+
+function holdsHisPlace(place) {
+  return Boolean(place?.id) && place.page === location.pathname && Boolean(document.getElementById(place.id)?.checkVisibility())
 }
 
 function goBackTo({ id, proof, around }) {

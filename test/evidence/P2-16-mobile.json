@@ -1,0 +1,49 @@
+{
+  "name": "P2-16-mobile",
+  "description": "Tarefas' number cards on a phone: two chosen that add up, and a choice with nothing in it.",
+  "seed": "bin/rails demo:reset",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "all_themes_on_mobile": true,
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/tarefas"
+    },
+    {
+      "wait_for": "[data-board]"
+    },
+    {
+      "click": "[data-kpi=vencem]"
+    },
+    {
+      "wait_for": "[data-kpi=vencem][data-chosen]"
+    },
+    {
+      "click": "[data-kpi=fazendo]"
+    },
+    {
+      "wait_for": "[data-kpi=vencem][data-chosen] ~ [data-kpi=fazendo][data-chosen]"
+    },
+    {
+      "screenshot": "tarefas-dois-quadros"
+    },
+    {
+      "goto": "/tarefas?filtro=atrasadas"
+    },
+    {
+      "expect_text": "Nada neste filtro."
+    },
+    {
+      "screenshot": "tarefas-nada"
+    }
+  ]
+}

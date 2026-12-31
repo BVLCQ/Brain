@@ -1331,13 +1331,12 @@ pt-BR:
       watching: "Observando — contexto, não cobra"
     index:
       purpose: "O que você deve, o que te devem e o que você observa."
-      kpis: "Filtros"
+      kpis: "Filtros que se somam: escolha um ou mais"
       views:
         label: "Vista"
         quadro: "Quadro"
         lista: "Lista"
-      filtered: "Mostrando só:"
-      clear: "Limpar filtro"
+      chosen: "escolhido"
       nothing: "Nada neste filtro."
       see_all: "Ver todas as tarefas"
       waiting:

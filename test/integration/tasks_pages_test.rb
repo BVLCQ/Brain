@@ -26,7 +26,7 @@ class TasksPagesTest < ActionDispatch::IntegrationTest
       assert_select ".text-error", text: "1"
     end
     assert_select "[data-kpi=abertas][href=?]", "/tarefas?filtro=abertas"
-    assert_select "[data-kpi][aria-current]", count: 0
+    assert_select "[data-kpi][data-chosen], [data-kpi] [role=img]", count: 0
 
     assert_equal [ "Depois 1", "A fazer 1", "Fazendo 1", "Bloqueada / aguardando 1", "Feita (14 dias) 1" ],
       css_select("[data-column-label]").map { it.text.squish }
@@ -56,12 +56,38 @@ class TasksPagesTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     get tasks_path(filtro: "atrasadas")
 
-    assert_select "[data-kpi=atrasadas][aria-current=true][href=?]", "/tarefas"
-    assert_select "[data-filtered=atrasadas]", text: /Mostrando só:\s+Minhas atrasadas/ do
-      assert_select "a[href=?]", "/tarefas", text: "Limpar filtro"
-    end
+    assert_equal %w[ atrasadas ], chosen_cards
+    assert_select "[data-kpi=atrasadas][href=?] [role=img][aria-label=escolhido]", "/tarefas"
+    assert_no_match(/Mostrando/, response.body)
     assert_equal %w[ TASK-0908 ], css_select("[data-board] [data-card]").map { it["data-card"] }
+    assert_select "[data-column=aberta] [data-column-empty]", text: "Nada neste filtro."
     assert_select "[data-waiting], [data-watching]", count: 0
+  end
+
+  test "adds the chosen KPI cards up, each task once, with an address for one more and for one less" do
+    acting_as(:owner) { tasks(:forno).edit(status: "fazendo") }
+    sign_in_as_owner
+    get "/tarefas?filtro=fazendo,vencem"
+
+    assert_equal %w[ vencem fazendo ], chosen_cards
+    assert_equal %w[ TASK-0908 TASK-0901 ], css_select("[data-board] [data-card]").map { it["data-card"] }
+    assert_select "[data-column=fazendo] [data-column-label]", text: /Fazendo\s+2/
+    assert_select "[data-kpi=vencem][href=?]", "/tarefas?filtro=fazendo"
+    assert_select "[data-kpi=abertas][href=?]", "/tarefas?filtro=abertas,vencem,fazendo"
+    assert_select "[data-views] a[href=?]", "/tarefas?filtro=vencem,fazendo&vista=lista", text: "Lista"
+
+    get "/tarefas?filtro=vencem,fazendo&vista=lista"
+    assert_equal %w[ TASK-0908 TASK-0901 ], css_select("[data-list] tr[data-card]").map { it["data-card"] }
+    assert_select "[data-kpi=vencem][href=?]", "/tarefas?filtro=fazendo&vista=lista"
+  end
+
+  test "shows the board and what others owe when both are chosen, and not what the owner watches" do
+    sign_in_as_owner
+    get "/tarefas?filtro=fazendo,outros"
+
+    assert_equal %w[ TASK-0908 ], css_select("[data-board] [data-card]").map { it["data-card"] }
+    assert_select "[data-waiting] li[data-card=TASK-0903]"
+    assert_select "[data-watching]", count: 0
   end
 
   test "shows only what others owe under Aguardando outros" do
@@ -85,11 +111,17 @@ class TasksPagesTest < ActionDispatch::IntegrationTest
 
   test "ignores a filter or a view it does not know" do
     sign_in_as_owner
-    get tasks_path(filtro: "<script>", vista: "mapa")
+    [ "filtro=%3Cscript%3E&vista=mapa", "filtro=", "filtro[x]=abertas", "filtro=#{"nada," * 500}" ].each do |query|
+      get "/tarefas?#{query}"
 
-    assert_response :success
-    assert_select "[data-filtered]", count: 0
-    assert_select "[data-board] [data-card]", count: 5
+      assert_response :success
+      assert_empty chosen_cards, query.first(40)
+      assert_select "[data-board] [data-card]", count: 5
+    end
+
+    get "/tarefas?filtro=fazendo,%3Cscript%3E,fazendo%2Cfazendo"
+    assert_equal %w[ fazendo ], chosen_cards
+    assert_select "[data-kpi=fazendo][href=?]", "/tarefas"
   end
 
   test "lists the same cards one row each, grouped by column, keeping the filter" do
@@ -232,7 +264,7 @@ class TasksPagesTest < ActionDispatch::IntegrationTest
         Task.open(title: owed, owner: "heitor-demo", list: "waiting")
       end
     end
-    read = -> { [ queries_in { get tasks_path }, queries_in { get tasks_path(vista: "lista") }, queries_in { get task_path("TASK-0901") } ] }
+    read = -> { [ queries_in { get tasks_path }, queries_in { get tasks_path(filtro: "abertas,outros") }, queries_in { get tasks_path(vista: "lista") }, queries_in { get task_path("TASK-0901") } ] }
 
     record.call([ "Assar broas", "Fatiar pão de forma" ], "Trazer o laudo da balança")
     before = read.call
@@ -242,6 +274,8 @@ class TasksPagesTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def chosen_cards = css_select("[data-kpi][data-chosen]").map { it["data-kpi"] }
+
     def sign_in_as_owner
       get dev_session_path
     end

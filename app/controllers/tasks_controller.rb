@@ -39,7 +39,7 @@ class TasksController < ApplicationController
     params: FIELDS.transform_values { it.except(:required, :default) }.merge(DUE_REASON, Brain::Commands::Declaration::PROVENANCE),
     example: { due: "20/12", effort: "1h30" }
 
-  # The board or the list (`?vista=lista`), filtered by one card of the KPI strip (`?filtro=atrasadas`).
+  # The board or the list (`?vista=lista`), filtered by the chosen cards of the KPI strip, which add up (`?filtro=vencem,fazendo`).
   def index
     load_board
   end
@@ -100,7 +100,7 @@ class TasksController < ApplicationController
     end
 
     def load_board
-      @board = Task::Board.new(filter: params[:filtro])
+      @board = Task::Board.new(filters: params[:filtro])
       @view = params[:vista].presence_in(VIEWS) || VIEWS.first
 
       @columns = @board.columns

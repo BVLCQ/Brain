@@ -18,6 +18,19 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Início"
   end
 
+  test "a task an agent opens lands under the chosen KPIs, which stay chosen" do
+    visit "/tarefas?filtro=abertas,feitas"
+    assert_selector "turbo-cable-stream-source[connected]", visible: :all
+    mark_the_page
+
+    task = Current.set(**AGENT) { Task.open(title: "Renovar o alvará da vigilância sanitária", **SOURCE) }
+
+    assert_selector "[data-column=aberta] [data-card=#{task.code}]"
+    assert_equal %w[ abertas feitas ], all("[data-kpi][data-chosen]").map { it["data-kpi"] }
+    assert_current_path "/tarefas?filtro=abertas,feitas"
+    assert_same_page
+  end
+
   test "a task an agent opens lands on Tarefas, its count and the open drawer without a reload" do
     visit tasks_path
     assert_selector "turbo-cable-stream-source[connected]", visible: :all

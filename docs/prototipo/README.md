@@ -252,7 +252,7 @@ precisamos permitir "multipla seleção" e não apenas 1 de cada vez." The edge 
 **Why A.** One gesture, which works on both screens. With "ou" a second card never empties the list.
 
 **In every version:** a band under the cards says how many tasks are listed, which cards are on, each with ✕, and Limpar filtros (`l`); a task in two
-cards counts once. The choice is in the address, and Quadro and Lista filter alike. Tab reaches a card, and ↵ or Space presses it.
+cards counts once. The choice is in the address, and Quadro and Lista filter alike. Tab reaches a card, and ↵ presses it (Space too, in the prototype only: the app's card is a link).
 
 **Cards that contradict.** In A, B and C nothing contradicts, since they add up; Abertas already holds four of the others, and the band says so. In D a
 card that would leave nothing says "não combina" and does not press; its number is "1 de 2" while the other group filters.

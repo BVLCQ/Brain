@@ -2,7 +2,7 @@
 <fieldset id="setup-ways" class="grid min-w-0 gap-3 md:grid-cols-3" data-live-keep>
   <legend class="sr-only"><%= t("setup.plan_requests.ways") %></legend>
   <% Setup::PlanRequest::WAYS.zip(%w[ d s f ]).each do |name, key| %>
-    <label class="card cursor-pointer border-2 border-base-300 bg-base-100 hover:bg-base-200 has-checked:border-primary" data-way="<%= name %>">
+    <label class="b-lift card cursor-pointer border-2 border-base-300 bg-base-100 has-checked:border-primary" data-way="<%= name %>">
       <span class="card-body gap-2 p-4">
         <span class="flex items-center gap-2 font-semibold">
           <%= radio_button_tag "plan_request[way]", name, name == way, id: "way-#{name}", form: "plan_request", autocomplete: "off", class: "radio radio-primary radio-sm",

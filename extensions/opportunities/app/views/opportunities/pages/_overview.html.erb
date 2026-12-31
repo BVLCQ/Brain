@@ -4,7 +4,7 @@
   <div class="flex flex-col gap-4" data-portfolio-overview>
     <div class="stats stats-vertical w-full border border-base-300 bg-base-100 lg:stats-horizontal" aria-label="<%= t("opportunities.overview.numbers.label") %>">
       <% overview.numbers.each do |number| %>
-        <%= link_to number.path, class: "stat hover:bg-base-200", data: { portfolio_number: number.key } do %>
+        <%= link_to number.path, class: "b-lift stat", data: { portfolio_number: number.key } do %>
           <span class="stat-title"><%= t(number.key, scope: "opportunities.overview.numbers") %></span>
           <span class="stat-value text-2xl">
             <%= number.key.in?(%i[ gain_hours hours_per_month ]) ? t("opportunities.overview.hours", hours: Opportunities::Format.hours(number.value)) : number.value %>

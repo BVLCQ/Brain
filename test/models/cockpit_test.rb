@@ -18,9 +18,9 @@ class CockpitTest < ActiveSupport::TestCase
       instance_exec(&change)
       numbers = Cockpit.new.numbers
       shown = numbers.to_h do |key, _|
-        board = Task::Board.new(filter: HomeHelper::NUMBER_FILTERS.fetch(key))
+        board = Task::Board.new(filters: HomeHelper::NUMBER_FILTERS.fetch(key))
         cards = key == :waiting_open ? board.waiting : board.columns.flat_map(&:cards)
-        assert_equal cards.size, board.kpis.fetch(board.filter), key.to_s
+        assert_equal cards.size, board.kpis.fetch(board.filters.sole), key.to_s
         [ key, cards.size ]
       end
 

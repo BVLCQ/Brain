@@ -40,6 +40,10 @@ prazo na sexta.
 **“Depois”**, **“A fazer”**, **“Fazendo”**, **“Bloqueada / aguardando”** e **“Feita (14 dias)”**. Arraste um cartão
 para mudar de coluna.
 
+Os quadros de número, no alto, filtram o que está embaixo. Clique em **“Vencem em 7 dias”** e depois em **“Fazendo”**:
+aparece o que está em qualquer um dos dois, e uma tarefa que está nos dois aparece uma vez só. Os escolhidos ficam
+marcados com ✓. Clique de novo em um quadro para tirá-lo.
+
 ### Terminar
 
 Abra a tarefa e aperte **“Concluir”**. Conte como foi, em uma frase. Meses depois, é essa frase que explica o que

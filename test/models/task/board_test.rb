@@ -121,19 +121,34 @@ class Task::BoardTest < ActiveSupport::TestCase
   end
 
   test "keeps to the cards one KPI counts when filtered by it, and counts every KPI over everything" do
-    board = Task::Board.new(filter: "atrasadas")
+    board = Task::Board.new(filters: "atrasadas")
 
-    assert_equal "atrasadas", board.filter
+    assert_equal %w[ atrasadas ], board.filters
     assert_equal [ [], [], %w[ TASK-0908 ], [], [] ], board.columns.map { it.cards.map(&:id) }
     assert_equal Task::Board.new.kpis, board.kpis
   end
 
   test "ignores a filter that is not one of the KPIs" do
-    [ nil, "", "todas", "<script>" ].each do |filter|
-      board = Task::Board.new(filter:)
+    [ nil, "", ",", "todas", "<script>", "Abertas", "abertas\u2028", [], { "x" => "abertas" }.to_s ].each do |filters|
+      board = Task::Board.new(filters:)
 
-      assert_nil board.filter
+      assert_empty board.filters, filters.inspect
       assert_equal 5, board.columns.sum { it.cards.size }
+    end
+  end
+
+  test "shows what any of the chosen KPIs counts, a task that two of them count once" do
+    acting_as(:owner) { tasks(:forno).edit(status: "fazendo") }
+    board = Task::Board.new(filters: "vencem,fazendo")
+
+    assert_equal [ 1, 2 ], board.kpis.values_at("vencem", "fazendo")
+    assert_equal %w[ TASK-0908 TASK-0901 ], board.columns.flat_map(&:cards).map(&:id)
+    assert_equal Task::Board.new.kpis, board.kpis
+  end
+
+  test "keeps the known KPIs of an address, each once and in the strip's order" do
+    [ "fazendo,vencem", "vencem,fazendo,vencem", "todas,fazendo,,vencem,<script>", %w[ fazendo vencem ], %w[ fazendo,vencem vencem ] ].each do |filters|
+      assert_equal %w[ vencem fazendo ], Task::Board.new(filters:).filters, filters.inspect
     end
   end
 
@@ -141,8 +156,9 @@ class Task::BoardTest < ActiveSupport::TestCase
     parts = %i[ columns waiting watching ]
 
     assert_equal [ true, true, true ], parts.map { Task::Board.new.shows?(it) }
-    assert_equal [ false, true, false ], parts.map { Task::Board.new(filter: "outros").shows?(it) }
-    assert_equal [ true, false, false ], parts.map { Task::Board.new(filter: "fazendo").shows?(it) }
+    assert_equal [ false, true, false ], parts.map { Task::Board.new(filters: "outros").shows?(it) }
+    assert_equal [ true, false, false ], parts.map { Task::Board.new(filters: "fazendo").shows?(it) }
+    assert_equal [ true, true, false ], parts.map { Task::Board.new(filters: "fazendo,outros").shows?(it) }
     assert_not Task::Board.new.shows?(:anything)
   end
 
