@@ -35,7 +35,7 @@ class Events::UndosController < ApplicationController
     @what = events.sort_by(&:id).reverse.map { helpers.activity_what(it) }.to_sentence
 
     respond_to do |format|
-      format.html { @not_returned.any? ? report_not_returned : redirect_back_or_to(root_path, status: :see_other, (@still_allowed || @of_another || @aside_left || @folders_aside ? :alert : :notice) => undone_line) }
+      format.html { @not_returned.any? ? report_not_returned : redirect_to(landing_path(events), status: :see_other, (@still_allowed || @of_another || @aside_left || @folders_aside ? :alert : :notice) => undone_line) }
       format.json
     end
   end
@@ -49,6 +49,13 @@ class Events::UndosController < ApplicationController
   end
 
   private
+    # Where he pressed, unless it is the page of a record that the undo took away (a win just registered): then the list it was in.
+    def landing_path(events)
+      page = url_from(request.referer) or return root_path
+      gone = events.select { it.code && it.eventable_id && it.reload_eventable.nil? }.map(&:code)
+      gone.include?(File.basename(URI(page).path)) ? File.dirname(URI(page).path) : page
+    end
+
     # A move taken back whose files could not all go to their places (P3-12c): the toast says how many and which
     # originals have their copies, and Documentos names each one, with why.
     def report_not_returned

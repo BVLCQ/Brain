@@ -58,6 +58,21 @@ class EventUndoTest < ActionDispatch::IntegrationTest
     assert_select "#toasts", text: /O registro que isto mudou não está mais no Brain. Nada mudou./
   end
 
+  test "leads to the list when the page he pressed on was of the record that the undo took away, and stays on any other" do
+    get dev_session_path
+    win = acting_as(:owner) { Win.record(title: "Fila do balcão pela metade") }
+    page = win_url(win)
+
+    post event_undo_path(win.events.sole), headers: { "Referer" => page }
+    assert_redirected_to wins_url
+    follow_redirect!
+    assert_select "#toasts", text: /Desfeito/
+
+    parked = acting_as(:owner) { tasks(:forno).park && tasks(:forno).events.last }
+    post event_undo_path(parked), headers: { "Referer" => task_url("TASK-0901") }
+    assert_redirected_to task_url("TASK-0901")
+  end
+
   test "lets an agent undo a fact with its provenance, and asks for it" do
     acting_as(:agent) { tasks(:forno).add_note("Pedir lenha.", prov: "observado", source: "SRC-0001") }
     noted = tasks(:forno).events.sole
