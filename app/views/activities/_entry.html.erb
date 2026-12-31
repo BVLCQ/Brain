@@ -1,6 +1,6 @@
 <%# One entry of the activity (E-10), a row of the owner's pick D of `atividade`: the drawer's table, the page's, and
     the live update an event sends once it commits (Event::Broadcastable). In the drawer's live list each row carries
-    the event's id, so an entry that arrives twice shows once, and one that was undone is replaced in place. Its columns
+    the event's id, so an entry that arrives twice shows once, and one that was undone is replaced in place; on the page, another id keeps his place in the list when he undoes one. Its columns
     are the time, who acted, what was done, the record's code, which opens it, and Desfazer when its event takes one
     (E-11), a link when that is an act of its own on another page (Event.undone_elsewhere), with what it would leave out said over it, "desfeito" once undone, or why it never is: the list answers that
     for all its entries at once (`undo_states`), a live entry for itself. The Desfazer of an approval, a door's still in
@@ -10,7 +10,7 @@
     one under the other, so nothing is past the edge (issue 389): when, who and the code, then what was done, then Desfazer. %>
 <% undo = local_assigns[:undo_states] ? undo_states.fetch(event.id) { event.undo_state } : event.undo_state %>
 <% evidence = local_assigns[:evidences] ? evidences[event.particulars["evidence_id"]] : event.evidence %>
-<%= tag.tr id: (dom_id(event) if local_assigns[:live]), class: "align-top max-shell:grid max-shell:grid-cols-[auto_minmax(0,1fr)_auto] max-shell:gap-x-3 max-shell:gap-y-1 max-shell:border-b max-shell:border-base-300 max-shell:px-1 max-shell:py-3 max-shell:last:border-b-0 max-shell:*:border-0 max-shell:*:p-0",
+<%= tag.tr id: dom_id(event, *(:page unless local_assigns[:live])), class: "align-top max-shell:grid max-shell:grid-cols-[auto_minmax(0,1fr)_auto] max-shell:gap-x-3 max-shell:gap-y-1 max-shell:border-b max-shell:border-base-300 max-shell:px-1 max-shell:py-3 max-shell:last:border-b-0 max-shell:*:border-0 max-shell:*:p-0",
   data: { activity_filter_target: "entry", actor: activity_filter(event) } do %>
   <td class="whitespace-nowrap font-mono text-xs text-muted"><%= activity_time(event) %></td>
   <td class="text-xs shell:min-w-28 max-shell:wrap-anywhere" data-activity-who><%= activity_actor(event) %></td>

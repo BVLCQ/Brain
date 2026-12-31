@@ -251,8 +251,8 @@ The expected members, each built only when it is needed (P2-01 shipped `b-code` 
 
 - WCAG 2.2 AA contrast in both themes. axe-core runs in the system tests, from the `axe-core-api` gem and loaded only in tests.
 - Visible focus: `focus-visible` outlines in `--color-primary`, never removed. One rule of `brain.css` draws them on every link, button and box, 2 px wide and 2 px
-  away, inside the edge where the box around would cut them (`.menu`, `.tabs`, `.steps`, `.breadcrumbs`, or `data-outline-inside`), and in the text's colour over a filled band or toast. A text
-  field has daisyUI's outline or its caret. The route sweep focuses each control of every page in both themes and measures 3:1. What was looked at, and what no test sees, is in
+  away, inside the edge where the box around would cut them (`.menu`, `.tabs`, `.steps`, `.breadcrumbs`, `.stats`, a plain button in a strip that scrolls, or `data-outline-inside`), and in the text's colour over a filled band or toast. A text
+  field has daisyUI's outline or its caret. The route sweep focuses each control of every page in both themes, measures 3:1 and asks that no box around cuts the outline. What was looked at, and what no test sees, is in
   [`accessibility.md`](../reports/accessibility.md).
 - A page fits 320 px, which is a computer's window at 400%: only a board or a table scrolls sideways, in its own strip.
 - Targets are at least 24×24 px. On the owner's phone, at its own door, they are at least 44×44: one rule of the shared controls in `brain.css`, under `:root[data-phone]`. A link inside a sentence is a word of it. PhoneWidthsTest
@@ -263,8 +263,9 @@ The expected members, each built only when it is needed (P2-01 shipped `b-code` 
   whatever the font draws, and the suite reads the box itself as a lower bound, so a page rendered without its built
   stylesheet is caught wherever it renders.
 - `prefers-reduced-motion` turns off transitions and drag animations.
-- Every page has exactly one `h1` and headings in order. Dialogs trap focus and restore it on close: after any page his press brings,
-  the focus is on what he pressed, on what took its place, or on the first field that a refusal is about (`focus_helpers.js`). A page's title says the dialog open over it first. Live job and
+- Every page has exactly one `h1` and headings in order. Dialogs trap focus and restore it on close: after the page that a press with the keys brings,
+  a focus that was lost goes back to that same control, proven by all that it sends, or to the first field that a refusal is about, or else to a place where Enter acts on nothing: what the control was in, or the
+  title (`focus_helpers.js`). The mouse, a live refresh, a stream and a frame move nothing. A page's title says the dialog open over it first. Live job and
   toast regions are `aria-live="polite"`.
 - Controls with a key carry `aria-keyshortcuts` ([`keyboard.md`](keyboard.md)).
 

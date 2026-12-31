@@ -14,6 +14,23 @@ class AccessibleNamesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # A name is escaped once: the browser shows what he typed.
+  test "titles a page by a name with & and quotes as he wrote it, in the demo too" do
+    name = %(Pão & café d'água "da casa" <br>)
+    task = acting_as(:owner) { Task.open(title: name) }
+
+    { task_path(task) => "", edit_task_path(task) => /\AEditar .+ · / }.each do |path, before|
+      get path
+      assert_match(/#{before}.*#{Regexp.escape(name)}\z/, css_select("head title").sole.text, path)
+    end
+
+    Rails.configuration.x.demo = true
+    get task_path(task)
+    assert_match(/\ADemonstração · .*#{Regexp.escape(name)}\z/, css_select("head title").sole.text)
+  ensure
+    Rails.configuration.x.demo = false
+  end
+
   test "names the card that a card's button acts on (2.4.4)" do
     acting_as(:owner) { extensions(:opportunities).turn_on }
 

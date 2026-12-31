@@ -40,7 +40,7 @@ get #isClickable() { return getComputedStyle(this.element).pointerEvents !== "no
 Consequences:
 
 - A shortcut **can never do something the screen cannot**. There are no JS-only actions.
-- **A held key presses once.** The repeats a keyboard sends while a key is down press nothing, so holding `x` in Revisão judges
+- **A held key presses once.** The repeats a keyboard sends while a key is down press nothing, ↵ on a button or a link included, so holding `x` in Revisão judges
   the pair on screen and not the ones after it, which nobody read. What only moves (`j`, `k`, the arrows) goes on repeating.
 - **Gates still apply.** A key that triggers a gated action opens the same confirmation the click opens.
 - **A gate never accepts on the key that opened it.** `a` is Aceitar on every confirm gate, so it is never a control's
@@ -91,7 +91,8 @@ A list starts on its first item, or on the item its page shows as picked ("O que
 row whose closure it shows, after ↵ too); the item the keys are on has an outline of its own, apart from the picked
 one's background. A filtered board starts on its first column with cards, the one it opens scrolled to,
 so between 900 and 1279 px, where the keys are on and the board still scrolls sideways, the selection never scrolls it
-back to the first column.
+back to the first column. ↵ opens the item that has the focus. Where an item begins with a control that acts (an extension's card: its
+switch), ↵ presses it only once he has walked to that item: the one a page selects by itself, he did not choose.
 
 ### On the focused item (examples; each page declares its own)
 
@@ -299,7 +300,7 @@ control (P-01), over this table and over `E-forms-map`. A page may not reuse a g
   exceptions are Esc and ⌘↵, which have meaning in forms.
 - **A form's dialog** (`forms/_dialog`) is the extensions' dialog with fields: Esc presses its visible Cancelar and
   ⌘↵ (Ctrl+↵) its submit button, from a field too. It opens with the focus on its first field that is not a combobox
-  (whose list would open with it), or on the first that is wrong when a save comes back refused. Cancelled, it gives the focus back to the control that opened it. A ↵ pressed again, or still held, from the control that opened it sends nothing: in a field, ↵
+  (whose list would open with it), or on the first that is wrong when a save comes back refused. Cancelled, it gives the focus back to the control that opened it, when he left by a key ([`ui-style.md`](ui-style.md) §8). A ↵ pressed again, or still held, from the control that opened it sends nothing: in a field, ↵
   submits only after another key, a press or some text (dictated, pasted) in the dialog, while ⌘↵ and the button always do. A gate opens with the focus off its
   approving button. A combobox in it keeps its own keys while its box has the focus
   (the second exception to "ignore typing", with Esc and ⌘↵): **↓ ↑** move through the options and open the list,

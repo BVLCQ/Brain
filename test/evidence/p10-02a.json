@@ -33,6 +33,42 @@
       "screenshot": "teclas-no-menu"
     },
     {
+      "goto": "/portfolio"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "press": "Tab"
+    },
+    {
+      "wait_for": ".stats a:focus"
+    },
+    {
+      "screenshot": "teclas-no-portfolio"
+    },
+    {
       "goto": "/tarefas?filtro=abertas"
     },
     {

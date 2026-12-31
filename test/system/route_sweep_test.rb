@@ -68,6 +68,27 @@ module RouteSweep
         return contrast(over(rgba(outlineColor), ground), ground)
       }
 
+      // The sides where a box around ends before the outline does. What scrolls ends where its content does, and boxes farther out cut nothing
+      // that he can scroll to.
+      const cut = (element) => {
+        const { outlineWidth, outlineOffset } = getComputedStyle(element), out = parseFloat(outlineWidth) + parseFloat(outlineOffset)
+        const at = element.getBoundingClientRect(), sides = new Set(), reached = {}
+        for (let it = element.parentElement; it && !it.matches("dialog, body"); it = it.parentElement) {
+          const box = it.getBoundingClientRect(), style = getComputedStyle(it)
+          for (const [ axis, start, end, size, border ] of [ [ "X", "left", "right", "Width", "Left" ], [ "Y", "top", "bottom", "Height", "Top" ] ]) {
+            const overflow = style[`overflow${axis}`], scrolls = /auto|scroll/.test(overflow)
+            if (overflow === "visible" || reached[axis]) continue
+
+            const from = box[start] + it[`client${border}`] - (scrolls ? it[`scroll${border}`] : 0)
+            if (at[start] - out < from - 0.5) sides.add(start)
+            if (at[end] + out > from + it[`${scrolls ? "scroll" : "client"}${size}`] + 0.5) sides.add(end)
+            reached[axis] = scrolls && it[`scroll${size}`] > it[`client${size}`]
+          }
+          if (style.position === "fixed") break
+        }
+        return [ ...sides ]
+      }
+
       // An outline that is still changing has the colour it started from.
       const still = new CSSStyleSheet()
       still.replaceSync("* { transition: none !important }")
@@ -80,8 +101,9 @@ module RouteSweep
         if (document.activeElement !== it) return []
         if (!it.matches(":focus-visible")) return [ `no focus to measure: ${it.outerHTML.slice(0, 120)}` ]
 
-        const best = Math.max(outline(it), ...[ it.closest(".collapse"), it.closest(".input") ].filter(Boolean).map(outline))
-        return best < 3 ? [ `focus ${best.toFixed(2)}:1 ${it.outerHTML.replace(/\s+/g, " ").slice(0, 120)}` ] : []
+        const drawn = [ it, it.closest(".collapse"), it.closest(".input") ].filter(Boolean).toSorted((one, other) => outline(other) - outline(one))[0]
+        const best = outline(drawn), sides = cut(drawn), html = it.outerHTML.replace(/\s+/g, " ").slice(0, 120)
+        return [ ...(best < 3 ? [ `focus ${best.toFixed(2)}:1 ${html}` ] : []), ...(sides.length ? [ `outline cut ${sides.join(" ")} ${html}` ] : []) ]
       })) ]
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter((it) => it !== still)
 
@@ -193,6 +215,7 @@ class RouteSweepTest < ApplicationSystemTestCase
     page.execute_script(<<~JS)
       document.querySelector("main").insertAdjacentHTML("beforeend",
         '<button style="outline: none">Sem contorno</button><button style="outline-color: Canvas">Branco no branco</button>' +
+        '<div style="overflow: hidden; width: 120px"><button style="width: 120px">Contorno cortado</button></div>' +
         '<label>Campo <input placeholder="Quase nada" class="input"></label>' +
         '<h1>Outro</h1><h4>Pulo</h4><p>há NaNd</p><span class="badge"></span><p data-empty>Nada aqui. <span data-next-step> </span></p><img src="data:,">')
       document.querySelector("main").setAttribute("aria-label", "undefined")
@@ -208,6 +231,7 @@ class RouteSweepTest < ApplicationSystemTestCase
     assert_equal [ "Nada aqui." ], mute_empty_states
     assert_equal [ "H4 after h1: Pulo" ], page.evaluate_script(SKIPPED_HEADINGS)
     assert_equal [ "Sem contorno", "Branco no branco" ], page.evaluate_script(FAINT).grep(/\Afocus/).map { it[/>(.+?)</, 1] }
+    assert_equal [ "Contorno cortado" ], page.evaluate_script(FAINT).grep(/\Aoutline cut left right top bottom/).map { it[/>(.+?)</, 1] }
     assert_includes page.evaluate_script(FAINT).grep(/\Aexample/).map { it[/:1 (.+)/, 1] }, "Quase nada"
     assert axe_violations.any? { it.start_with?("image-alt ") }, "axe-core finds the image with no alt"
     assert_match "a probe's error", console_errors.join

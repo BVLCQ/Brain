@@ -4,8 +4,8 @@ module DemoHelper
   # the page's own name, since a screen reader says the title first and the form has the focus (WCAG 2.4.2).
   def page_title
     over = (@gate || @form)&.title || content_for(:dialog_title)
-    title = [ over, content_for(:title) || t("app_name", default: "Brain") ].compact_blank.join(" · ")
-    Demo.inside? ? t("demo.page_title", title:) : title
+    title = safe_join([ over, content_for(:title) || t("app_name", default: "Brain") ].compact_blank, " · ")
+    Demo.inside? ? t("demo.page_title_html", title:) : title
   end
 
   # What the card's poll compares, so the page is drawn again when the demo's state or step changes.

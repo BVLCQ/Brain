@@ -131,6 +131,7 @@ class InstallableAppTest < ActionDispatch::IntegrationTest
     def assert_asks_for_brain_by_itself
       assert_select "head > meta[http-equiv=refresh]", count: 0
       assert_match %r{<noscript><meta http-equiv="refresh" content="5"></noscript>}, response.body
-      assert_match(/script nonce="[^"]+"[^>]*>.*fetch\("#{Regexp.escape(offline_path)}".*if \(answer\?\.ok\) location\.replace/m, response.body)
+      assert_match(/script nonce="[^"]+"[^>]*>.*fetch\("#{Regexp.escape(offline_path)}".*location\.replace\(wanted\)/m, response.body)
+      assert_no_match(/location\.reload/, response.body, "it would send again the form that led here")
     end
 end

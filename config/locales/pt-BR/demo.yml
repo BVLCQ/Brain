@@ -1,7 +1,7 @@
 # The throwaway demo (P-17, spec/08 §4).
 pt-BR:
   demo:
-    page_title: "Demonstração · %{title}"
+    page_title_html: "Demonstração · %{title}"
     band:
       name: "Aviso da demonstração"
       text: "Esta é a demonstração. Nada aqui é seu."

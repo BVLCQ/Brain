@@ -16,8 +16,8 @@ The suite already ran axe on every page and found nothing. What was wrong is wha
 
 | Weight | Fault | Criterion | What became of it |
 |---|---|---|---|
-| High | The keys' place did not show on the menus, on plain buttons (white outline on white) and on the number cards of Tarefas, on about 120 pages, in both themes | 2.4.7, 1.4.11 | fixed: one rule in `brain.css` |
-| High | After a form was given up, a save refused, a card moved or a chip or toast taken away, the keys were lost at the top of the page | 2.4.3, 3.3.1 | fixed: `focus_helpers.js` and the dialog, the chips and the toasts |
+| High | The keys' place did not show on the menus, on plain buttons (white outline on white) and on the number cards of Tarefas, on about 120 pages, in both themes; the number cards of Início and Portfólio cut the outline at their box | 2.4.7, 1.4.11 | fixed: one rule in `brain.css` |
+| High | After a form was given up, a save refused, a card moved or a chip or toast taken away, the keys were lost at the top of the page | 2.4.3, 3.3.1 | fixed for who presses with the keys: `focus_helpers.js` and the dialog, the chips and the toasts. §5 says what stays |
 | Medium | In a long dialog the row of presses covered the foot of a text box, or of its outline | 2.4.11 | fixed in `_dialog` |
 | Medium | "O Brain está parado" reloaded itself every five seconds, under who was reading it | 2.2.1 | fixed: it asks, and moves only when Brain answers |
 | Medium | The example in an empty field read 3.3:1 in the light theme | 1.4.3 | fixed: `--color-muted` |
@@ -34,7 +34,7 @@ The suite already ran axe on every page and found nothing. What was wrong is wha
 - **Pages:** 193 addresses of the demo with every official extension on, dialogs that have an address included, at 1440×900 and at 390×844, in both themes. Import, switch and the
   setup are among them. The phone's own door is measured by the suite (`phone_widths_test`, `phone_test`), and the static error pages were read.
 - **axe:** all its rules, the best practices too. No rule is switched off in the suite; the one thing it drops is Turbo's passing `aria-busy` on `<html>`, for a reason that still holds.
-- **Measured by script:** the contrast of every text, example, field's edge and outline; a walk by Tab through each page, asking of each stop whether its outline is there, whole and not covered;
+- **Measured by script:** the contrast of every text, example, field's edge and outline; a walk by Tab through each page, asking of each stop whether its outline is there and not covered. Whether it is whole, the route sweep asks of each control: no box around may end before the outline does;
   the width at 320 px; the text spacing of 1.4.12; the names of all controls.
 - **By hand in the browser:** forms, gates, refusals, the card, chips, toasts, the drawer and the jump menu by the keyboard; forced colours on five pages.
 
@@ -71,7 +71,7 @@ The suite already ran axe on every page and found nothing. What was wrong is wha
 | 2.4.4 Link purpose | fixed here | cards |
 | 2.4.5 Multiple ways | pass | the menu, the jump menu, the links between records |
 | 2.4.6 Headings and labels | pass | the names read |
-| 2.4.7 Focus visible | fixed here | the suite focuses every control |
+| 2.4.7 Focus visible | fixed here | the suite focuses every control, and asks that nothing cuts its outline |
 | 2.4.11 Focus not obscured | fixed here | long dialogs |
 | 2.5.1 Pointer gestures, 2.5.4 Motion | not applicable | none |
 | 2.5.2 Pointer cancellation | pass | acts are on the click |
@@ -82,7 +82,7 @@ The suite already ran axe on every page and found nothing. What was wrong is wha
 | 3.2.1, 3.2.2 On focus, on input | pass | no field sends or leaves by itself |
 | 3.2.3, 3.2.4 Consistent navigation and identification | pass | one menu (`lib/nav.rb`), one word per act |
 | 3.2.6 Consistent help | pass | `?` stands in the same corner of every page |
-| 3.3.1 Error identification | fixed here | the keys go to the field, and its error is read with it |
+| 3.3.1 Error identification | fixed here | the keys go to the first field that is wrong, and its error is read with it. When the only wrong field is one that searches as he types (people, projects), they do not: its list would open over the error, which is under the field and tied to it |
 | 3.3.2 Labels or instructions | pass | axe; hints are tied to their fields |
 | 3.3.3 Error suggestion | pass | a refused date shows examples |
 | 3.3.4 Error prevention | pass | gates, and Desfazer |
@@ -95,6 +95,8 @@ The suite already ran axe on every page and found nothing. What was wrong is wha
 
 - **A screen reader.** Nobody heard Brain through VoiceOver, NVDA or TalkBack. The first things to listen to: a toast after a save that opens another page, the combobox, and a job's progress.
 - **Safari and Firefox.** Every measure is Chromium's.
+- **The keys after some answers.** The helper acts only when Enter or a key made the press, on the page that the press brings. It leaves the keys where the browser does after a press of the mouse, after an
+  answer that changes a part of the page and takes the pressed control away (a revoked token's row), and after the browser's own Voltar.
 - **A whole day** by the keyboard alone and by the mouse alone: P10-02b.
 
 ## 6. The daily loop

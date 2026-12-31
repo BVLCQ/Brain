@@ -49,6 +49,11 @@ export default class extends Controller {
   navigate(event) {
     if (event.isComposing) return
 
+    // The item that has the focus is the one he is on, however the focus came to it.
+    if (event.target !== this.currentItem && this.itemTargets.includes(event.target)) {
+      this.selectItem(event.target, true)
+      this.reached = true
+    }
     const handler = isTyping(event.target) ? this.#fieldKeyHandlers[event.key] : this.#keyHandlers[event.key]
     handler?.call(this, event)
   }
@@ -96,6 +101,7 @@ export default class extends Controller {
     const item = items[Math.min(this.currentIndex, items.length - 1)]
     const focusLost = !document.activeElement || document.activeElement === document.body
 
+    this.reached = false
     item ? this.selectItem(item, !focusLost) : this.clear()
   }
 
@@ -140,9 +146,12 @@ export default class extends Controller {
     if (!(axis === "vertical" ? this.supportsVerticalNavigationValue : this.supportsHorizontalNavigationValue)) return
 
     direction === "next" ? this.#selectNext() : this.#selectPrevious()
+    this.reached = true
     if (this.preventHandledKeysValue || isTyping(event.target)) event.preventDefault()
   }
 
+  // An item whose first control acts (an extension's card: its switch) is pressed only once he has walked to it. The one that the page
+  // selected by itself, as it was drawn or as another left the list, he did not choose.
   // A control that Tab reached, of an item or beside them, is pressed itself, as the browser does it.
   #open(event) {
     const control = event.target.closest("a, button, summary")
@@ -151,7 +160,7 @@ export default class extends Controller {
     if (this.actionableItemsValue && this.currentItem && !event.shiftKey) {
       const first = this.currentItem.matches("a, button") ? this.currentItem : this.currentItem.querySelector("a, button")
       event.preventDefault()
-      first?.click()
+      if (first?.type !== "submit" || this.reached) first?.click()
     }
   }
 

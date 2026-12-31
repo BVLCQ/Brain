@@ -171,6 +171,11 @@
     white-space: normal;
   }
 
+  /* A row of numbers has round corners, which would cut those of the outline. */
+  .stats a.stat:focus-visible {
+    border-radius: var(--radius-box);
+  }
+
   /* A ghost button on a filled alert (a red toast's Fechar) takes the alert's own text colour, over which daisyUI writes the
      page's: that read 2.6:1 on red in light and 2.3:1 in dark. */
   :where(.alert-error:not(.alert-soft, .alert-outline, .alert-dash)) :where(.btn-ghost) {
@@ -190,8 +195,10 @@
     outline-offset: 2px;
   }
 
-  /* Inside its own edge where the box around it would cut it. Never on a button, whose fill may be the outline's own colour. */
-  :is(.menu, .tabs, .steps, .breadcrumbs, [data-outline-inside]) :is(a, button, summary):focus-visible:not(.btn, .collapse-title) {
+  /* Inside its own edge where the box around it would cut it (the route sweep looks at each). Never on a filled button, whose fill may be the
+     outline's own colour. */
+  :is(.menu, .tabs, .steps, .breadcrumbs, .stats, [data-outline-inside]) :is(a, button, summary):focus-visible:not(.btn, .collapse-title),
+  .overflow-x-auto .btn-ghost:focus-visible {
     outline-offset: -2px;
   }
 

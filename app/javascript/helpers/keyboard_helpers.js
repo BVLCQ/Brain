@@ -17,6 +17,17 @@ export function keyLabel(shortcuts) {
   return shortcut.replace(/^Meta\+/, "⌘").replace(/^Control\+/, "Ctrl+")
 }
 
+// A held Enter presses once, as a held key does (keyboard.md §1). The browser repeats the press of a button for as long as the key is down, and
+// each answer may leave the focus on another control. In a text of many lines it goes on breaking lines.
+export function pressOnceWhileHeld() {
+  addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || !event.repeat || event.target.closest?.("textarea, [contenteditable]:not([contenteditable=false])")) return
+
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }, true)
+}
+
 // A control's name as the cheat sheet lists it: its aria-label, or its [data-hotkey-label] text, or its own text.
 export function controlLabel(element) {
   const label = element.getAttribute("aria-label") || element.querySelector("[data-hotkey-label]")?.textContent || element.textContent

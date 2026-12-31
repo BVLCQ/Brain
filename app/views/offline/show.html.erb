@@ -1,14 +1,19 @@
 <%# Served by the service worker in place of any page the service cannot answer. It asks for Brain by itself, and goes back to the page he
     wanted once Brain answers; until then nothing moves under who reads it, or has the focus on it (WCAG 2.2.1). The script is in the page,
-    since the worker keeps no other. "Ligar o Brain" is a plain link, and it takes the focus: Enter presses it. It opens in a frame nobody
+    since the worker keeps no other; it leaves from another address, since the same one with a # would only scroll, and never by a reload, which
+    sends again the form that led here. "Ligar o Brain" is a plain link, and it takes the focus: Enter presses it. It opens in a frame nobody
     sees: a browser that does not know the address would leave the page for its own error. %>
 <% content_for :title, t(".title") %>
 <% content_for :head do %>
   <noscript><meta http-equiv="refresh" content="5"></noscript>
   <%= javascript_tag nonce: true do %>
+    const wanted = location.href
     setInterval(async () => {
       const answer = await fetch("<%= offline_path %>", { cache: "no-store", signal: AbortSignal.timeout(4_000) }).catch(() => null)
-      if (answer?.ok) location.replace(location.pathname + location.search)
+      if (!answer?.ok) return
+
+      history.replaceState(null, "", "<%= offline_path %>")
+      location.replace(wanted)
     }, 5_000)
   <% end %>
 <% end %>
