@@ -64,7 +64,8 @@ class LiveUpdatesTest < ActionDispatch::IntegrationTest
 
     get activity_path
     assert_select "main tbody#activity_list", count: 0
-    assert_select "main tr[id]", count: 0
+    assert_select "main tr[id^=event_]", count: 0
+    assert_select "main tr[id^=page_event_]", minimum: 1
     assert_select "main tbody tr", text: /Adiou.*TASK-0901/m
   end
 

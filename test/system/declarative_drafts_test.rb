@@ -666,7 +666,7 @@ class DeclarativeDraftsTest < ApplicationSystemTestCase
       open_record "PED-0002"
       refuse
       in_dialog { assert_equal "meio escrito", find("#package-dialog-field_recado").value }
-      assert evaluate_script("document.activeElement.matches('dialog[open] #package-dialog-field_cliente')"), "the focus lands on the form's first field"
+      assert evaluate_script("document.activeElement.matches('dialog[open] #package-dialog-field_tarefa')"), "the focus lands on the field that was refused"
       assert_open "PED-0002"
       assert_selector "a[aria-current=true]", text: "“Outro”", visible: :all
       in_dialog { click_link "Cancelar" }
