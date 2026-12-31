@@ -1056,3 +1056,6 @@ runs the three probes before the push.
      does not reach him. Publish one for each, and compare the one that counts.
 352. **A default that is the owner's own port.** A program under test with no port recorded fell back to 8790, the installed Brain's, and asked it
      `/up`. A test that starts a program writes its port down first, and refuses to start it without one.
+353. **A look for every field, and a page with a `<style>` of its own.** The rule in `brain.css` gave each field a stronger edge, and the page where
+     a phone comes in (`layouts/phone`), which loads no stylesheet, kept the faintest one of all. The route sweep leaves it out, so all was green.
+     A change to how every field, button or outline looks visits those layouts by hand, and measures them in their own test.
