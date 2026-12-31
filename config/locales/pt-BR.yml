@@ -2172,6 +2172,7 @@ pt-BR:
           hook_script_missing: "o script do lembrete automático sumiu da pasta do Brain"
           hook_script_changed: "o script do lembrete automático foi mudado à mão"
           hook_unreadable: "a configuração do agente, onde fica o lembrete automático, não se lê"
+          of_another: "outro Brain deste computador tomou a conexão dele, ou este não consegue provar que ela é daqui"
           leftover: "a última desconexão deixou arquivos do Brain; Desconectar de novo os tira"
           unreadable: "o Brain não conseguiu ler os arquivos dele"
       sources:

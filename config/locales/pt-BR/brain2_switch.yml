@@ -111,6 +111,7 @@ pt-BR:
       mend: "Arrume isso e use “Voltar para o Brain 2” de novo."
       ready: "O registro do Brain 2 em %{agent} continua guardado aqui e já pode voltar: use “Voltar para o Brain 2”."
       todo:
+        another: "Conecte-o a este Brain, em Agentes, e use “Voltar para o Brain 2” de novo."
         changed: "Desfaça essa mudança, ou desconecte-o em Agentes, e use “Voltar para o Brain 2” de novo."
         skill_changed: "Desfaça a mudança na skill, ou desconecte-o em Agentes, e use “Voltar para o Brain 2” de novo."
         old_taken: "Tire dele esse outro servidor, ou desconecte-o em Agentes, e use “Voltar para o Brain 2” de novo."
@@ -119,6 +120,7 @@ pt-BR:
         unread: "Confira o arquivo de configuração dele e use “Voltar para o Brain 2” de novo."
         gone: "Se ele voltar a este computador, use “Voltar para o Brain 2” de novo."
       why:
+        another: "a conexão dele é de outro Brain deste computador, ou este não consegue provar que é dele; para usá-lo aqui, conecte-o em Agentes"
         taken: "há nele um servidor chamado “brain” que não é deste Brain 2, ou que não diz de qual pasta é"
         changed: "o registro deste Brain foi mudado à mão"
         skill_changed: "a skill deste Brain foi mudada à mão, ou já há outra com o nome novo"

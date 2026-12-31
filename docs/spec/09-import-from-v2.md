@@ -240,8 +240,8 @@ named. A crontab that comes empty and was not left so is not written over. The b
 backup has the history as JSONL.
 
 **An entry of Brain 2's is kept exactly while it is not back in its agent.** The last step of the way back reads each file again: what is there leaves the journal, what is not stays, and the step and the page say which agent, why and what to
-do. While one is kept, "Voltar para o Brain 2" and the card on Instância stay, for that alone: no routine, line or Auto-sync is touched again. A new switch keeps it too. This Brain's own entry is known by the token file it reads, so an older
-database that forgot the agent changes nothing. The same goes for an icon and for the command of Brain 2's: kept exactly while another is in their place, or the system does not let them back. What is this
+do. While one is kept, "Voltar para o Brain 2" and the card on Instância stay, for that alone: no routine, line or Auto-sync is touched again. A new switch keeps it too. This Brain's own entry is known by the token file it reads and by the mark beside it, so an older
+database that forgot the agent changes nothing. An agent whose connection is another Brain 3's of this computer, or cannot be proved to be this one's, is left whole, there and back, and the gate, the step and the page say so. The same goes for an icon and for the command of Brain 2's: kept exactly while another is in their place, or the system does not let them back. What is this
 Brain's own and could not be undone (the `brain` or the icon that the switch made, or its icon's name) keeps the way back too, and is said as this Brain's.
 
 **Which one is on** is what the page says first, read from the disk and from this computer and not from what a job came to: Brain 2 turned on again by itself, or a switch that

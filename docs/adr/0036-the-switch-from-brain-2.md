@@ -57,6 +57,8 @@ the maps of Brain 2 ([`../reference/v2/`](../reference/v2/README.md)) do not set
     - *Fallback:* the whole way back open until every agent is back, which would say that Brain 2 is not on when it is.
 15. **Brain's own entry is known by the token file it reads, with or without a record of the agent.** An older database restored forgets that an agent was connected; its file does not. An entry that reads none of ours is said to be one that
     Brain does not recognise, never somebody else's.
+    Every Brain 3 of a computer names the same token file, so the entry says that it is a Brain 3's and the mark beside the token says whose ([ADR-0016](0016-the-readings-of-connecting-agents.md) item 26). An agent that
+    another one took, or whose mark and token prove nothing here, is left whole in the switch and in the way back, and said; Conectar here is the way out.
     - *Fallback:* left and said, for him to mend by hand.
 16. **What is kept goes with the data only by a yes of its own.** Desinstalar with "Apagar também meus dados" says what is kept of Brain 2 and refuses until he ticks that it goes too: an entry whose agent is gone for good has no
     other end, and uninstalling has to stay possible.

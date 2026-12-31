@@ -331,7 +331,8 @@ daily and reports drift.
   config that does not read), the CLI the server calls, the skill (gone, changed by hand, or stale), and the recall hook
   (P5-06, spec/05 §5: gone, changed, its script changed by hand or gone, or a settings file that does not read). An
   agent connected before Conectar installed hooks has the hook's flag clear, which reads as the hook gone too: Agentes
-  says so on its detail, and a Conectar again installs it. A Desconectar that left Brain's files is drift of its own.
+  says so on its detail, and a Conectar again installs it. A Desconectar that left Brain's files is drift of its own,
+  and so is a connection that another Brain of this computer took, or that this one cannot prove to be its own (ADR-0016 item 26).
 - **The words** name each agent and what drifted, never a path, as a warning whose link is Agentes, where Desconectar
   and then Conectar write Brain's part again, or say what needs the owner.
 - **Daily**: `Harness::DriftCheckJob` (`config/recurring.yml`, every day at 8am) runs Saúde's checks as the system.

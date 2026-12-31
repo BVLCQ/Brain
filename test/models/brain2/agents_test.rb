@@ -350,6 +350,37 @@ class Brain2::AgentsTest < ActiveSupport::TestCase
     end
   end
 
+  test "never takes the entry of another Brain 3 of this computer for its own, there or back, and says so" do
+    another_brain_takes "claude-code"
+    mine = claude
+    assert_includes plan.lines.map(&:to_s), "“Claude Code” fica como está: #{words(:why, :another)}."
+    run = switch!
+    assert_equal [ "concluido", "aviso", "Claude Code ficou como estava: #{words(:why, :another)}." ], [ run.status, step(run).state, step(run).message ]
+    assert_equal [ mine, %w[ brain brain ] ], [ claude, names.last(2) ], "the others go"
+    assert_equal [ [ :another ], false ], standing.then { [ it.left.map(&:left), it.incomplete? ] }
+
+    another_brain_takes "codex"
+    codex = home.select { |file, _| file.start_with?(".codex") }
+    back = go_back!
+    assert_includes step(back).message, "O registro do Brain 2 em Codex continua guardado aqui: #{words(:why, :another)}."
+    assert_equal [ mine, codex ], [ claude, home.select { |file, _| file.start_with?(".codex") } ]
+    assert_equal @as_before[".hermes/config.yaml"], home[".hermes/config.yaml"]
+
+    connect_agent("codex")
+    go_back!
+    assert_equal [ "brain3", true ], [ harness("codex").server_name, read(".codex/config.toml").include?(@brain2.to_s) ], "the way out it is told of works"
+  end
+
+  test "an agent that only another Brain 3 connected is left there, and the way back has nothing to say of it" do
+    another_brain_takes "claude-code"
+    Harness.find_by!(slug: "claude-code").destroy!
+    mine = claude
+    switch!
+    assert_equal mine, claude
+    assert_not_includes step(go_back!).message.to_s, "Claude Code"
+    assert_equal mine, claude
+  end
+
   test "says before his yes what goes, who is left with no Brain, and that an open agent has to be closed" do
     said = plan.lines.map(&:to_s)
     [ "Em 3 agentes, este Brain passa a se chamar “brain”, em vez de “brain3”.", "“Claude Code”, “Codex”, “Hermes”", "Sai de 4 agentes o registro do Brain 2, guardado à parte.",
@@ -576,6 +607,15 @@ class Brain2::AgentsTest < ActiveSupport::TestCase
     def words(kind, reason) = I18n.t(reason, scope: [ "brain2_switch.agents", kind ])
     def way_back = on_a_mac { acting_as(:owner) { Brain2::Switch.way_back } }
     def returns = Event.where(action: "run_brain2_put_back").order(:id)
+    # As the Conectar of a Brain 3 in another data folder of this computer leaves the agent's files.
+    def another_brain_takes(kind)
+      here, @health_machine.data_dir = @health_machine.data_dir, @workspace.join("outro-brain").tap(&:mkpath)
+      connect_agent(kind, url: "http://127.0.0.1:3901")
+    ensure
+      @health_machine.data_dir = here
+    end
+
+    def claude = home.select { |file, _| file.start_with?(".claude") }
     def names = CONNECTED.map { harness(it).server_name }
     def connected = CONNECTED.map { harness(it) }
     def harness(kind) = Harness.find_by!(slug: kind)

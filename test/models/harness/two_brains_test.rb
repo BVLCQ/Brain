@@ -33,6 +33,22 @@ class Harness::TwoBrainsTest < ActiveSupport::TestCase
     assert_empty harness.access_tokens.active
   end
 
+  test "Saúde says that the connection is another's, by a copy, by a stranger, and no more once Conectar takes it here" do
+    @harness_machine.install_cli
+    assert_empty harness.drift, "the original's own"
+    restore_the_copy_here
+    harness.update!(mcp_registered: true, cli_installed: true, skill_installed: true, hook_installed: true)
+    assert_equal [ :of_another ], harness.drift
+    finding = Health::Checks.agents
+    assert_equal [ "aviso", "agents" ], [ finding.level, finding.link ]
+    assert_includes finding.cause, "Codex: outro Brain deste computador tomou a conexão dele"
+
+    connect_agent("codex")
+    assert_empty harness.drift
+    Harness::TokenFile.new(slug: "codex", home: @harness_machine.home).write("token-do-outro-brain-da-padaria-demo") # secret-scan: allow
+    assert_equal [ :of_another ], harness.drift, "one whose token nobody here issued"
+  end
+
   test "the way out it is told of works: Conectar here takes the agent, and Desconectar then takes it all away" do
     restore_the_copy_here
 
