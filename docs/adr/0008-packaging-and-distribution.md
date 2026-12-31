@@ -249,3 +249,24 @@ B-18 decides that GitHub Actions signs. The readings:
    `security -i` reads the whole command from a pipe (read in Apple's published source, `SecurityTool/macOS/security.c`: a line of up to 4,096 bytes, quotes understood, the
    command's own exit code). The item trusts no program (`-T ""`), so macOS asks the owner at each read; by default whatever runs in his account could
    read it through `security` with no question. *Fallback:* the default trust.
+
+## Amendment (P8-21, interpretation, 2026-12-31): how trust passes from one signing key to another
+
+An installed Brain judges an update with the code it already has, so the way from one key to the next has to be in the first public release. The readings:
+
+1. **A paper signed once by the old key, in every release from then on.** *Not taken:* one release that carries both halves, which strands whoever missed it; two signatures on each release
+   for some months, which leaves two keys in GitHub. *Fallback:* each person installs again.
+2. **A text of its own, with one way to be written**: a first line that names what it is and its version, both keys whole, the signature, and nothing else in the file. The key also signs `SHA256SUMS`,
+   which a job with a third-party action writes, so `script/release sign` signs only lines that are checksums: otherwise whoever took that job over could have a paper to a key of their own signed.
+3. **One line of papers, not a graph.** Each begins where the last ended, and no key is named twice. Two ways out of one key would let a reader choose.
+4. **The memory is the version's own files.** A release's papers must begin with the installed Brain's, and its package must hold the key and the papers that led to it. *Not taken:* a file in the data folder
+   with the last key reached, which would outlive the version that reached it: after an update that goes back, or a restored backup, it would disagree with what runs, and it is one more file that decides whom to trust. The
+   price: a version that was put back holds its old key again, as every Brain that never updated does. *Fallback:* that file.
+5. **The tags say what is out there.** `sign` asks, for each `v*` tag, whether a Brain at that version would follow, from the key and papers in its tree. `KEYS_SINCE` in `lib/brain/updater/passages.rb` says where the line of
+   keys begins; it moves only after a key was lost or stolen, in a commit that says so. *Not taken:* asking the last release alone, which forgets who missed it.
+6. **`publish` has the check written again**, in its step, since it takes no code from the checkout beside the token that writes. The tests give both the same list of bad papers.
+7. **Each key has its own item in the Keychain**, and a change deletes none. What is there says where a change stopped. The number alone does not: after a key was lost or stolen the count begins again, and
+   the stolen key could be taken for a change half made. So an item holds, with the key, the line it was made for and the paper that leads to it, and `continuar` takes it up only when that paper leads from the project's own
+   key. *Not taken:* one item written over, which has a moment with neither key; the number alone, which signed the way to a stolen key in the review's trial.
+8. **A key that was left is still dangerous while some Brain holds it**: whoever has it can sign another way out for that Brain. So the old item can go from the Keychain as soon as a
+   version signed by the new key is out, and a stolen key has no safe passage.

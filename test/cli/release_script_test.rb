@@ -1,4 +1,5 @@
 require "test_helper"
+require "support/signing_keys"
 require "open3"
 require "stringio"
 require "tmpdir"
@@ -11,6 +12,8 @@ load Rails.root.join("script/release").to_s
 # release tarballs (P8-01, ADR-0008). No real network: WebMock stands in for Forgejo's and GitHub's APIs, a fake git
 # runner for the remotes, and an injected clock for the wait on the mirror.
 class ReleaseScriptTest < ActiveSupport::TestCase
+  include SigningKeys
+
   FORGEJO = "http://forgejo.test/api/v1"
   REPO = "apps/brain"
   TOKEN = "fj_secret_token_value" # secret-scan: allow
@@ -51,6 +54,8 @@ class ReleaseScriptTest < ActiveSupport::TestCase
     stub_github_runs("install.yml", [ workflow_run("success") ])
     stub_main_installs([ workflow_run("success") ])
   end
+
+  teardown { Array(@trees).each { FileUtils.remove_entry(it) } }
 
   test "accepts only 3.MINOR.PATCH in ASCII digits, refused in one line before touching a remote" do
     %w[3.0.0 3.12.4 3.0.10].each { |v| assert_nil Release.version_error(v, constant: v), v }
@@ -203,7 +208,7 @@ class ReleaseScriptTest < ActiveSupport::TestCase
       db/schema.rb db/migrate/20261201000000_create_tasks.rb lib/brain/constants.rb public/assets/application-abc123.css
       public/404.html extensions/hindsight/lib/hindsight/engine.rb vendor/bundle/ruby/4.0.0/gems/puma-8.1.4/lib/puma.rb
       vendor/bundle/ruby/4.0.0/specifications/puma-8.1.4.gemspec .bundle/config Gemfile Gemfile.lock Rakefile config.ru
-      mise.toml .ruby-version LICENSE CHANGELOG.md config/release_signing_key.pem
+      mise.toml .ruby-version LICENSE CHANGELOG.md config/release_signing_key.pem config/release_signing_passages.txt
     ]
     excluded = %w[
       test/models/task_test.rb docs/spec/08-install-and-operations.md .git/HEAD .gitignore app/assets/builds/.gitkeep
@@ -301,16 +306,65 @@ class ReleaseScriptTest < ActiveSupport::TestCase
       assert_raises(Release::Error, "signing a list that is not written") { Release.sign(dir, key_file) }
       Release.write_checksums(dir)
 
-      File.write(public_file = File.join(dir, "public.pem"), key.public_to_pem)
+      root = tree_with(key)
 
-      Release.sign(dir, key_file, public_file:)
+      Release.sign(dir, key_file, root:)
 
       Brain::Updater::Package.signature!(File.binread(File.join(dir, "SHA256SUMS")), File.read(File.join(dir, "SHA256SUMS.sig")), key.public_to_pem)
-      assert_raises(Release::Error) { Release.sign(dir, nil, public_file:) }
+      assert_raises(Release::Error) { Release.sign(dir, nil, root:) }
       File.write(key_file, "not a key")
-      assert_raises(Release::Error) { Release.sign(dir, key_file, public_file:) }
+      assert_raises(Release::Error) { Release.sign(dir, key_file, root:) }
       File.write(key_file, OpenSSL::PKey.generate_key("ED25519").public_to_pem)
-      assert_raises(Release::Error) { Release.sign(dir, key_file, public_file:) }
+      assert_raises(Release::Error) { Release.sign(dir, key_file, root:) }
+    end
+  end
+
+  # P8-21: the key of a release changes only by papers that every Brain already out can follow.
+  test "signs with a new key only when the tree's papers lead there from the key of every version already out" do
+    first, second, third = Array.new(3) { new_key }
+    root = tree_with(first, tag: "v3.0.0")
+    tree_with(second, papers: papers_through(first, second), root:, tag: "v3.1.0")
+
+    assert_equal %w[v3.0.0 v3.1.0], sign_in(tree_with(third, papers: papers_through(first, second, third), root:), third)
+    assert_equal %w[v3.0.0 v3.1.0], sign_in(tree_with(second, papers: papers_through(first, second), root:), second)
+
+    { "no papers" => [ second, "", "a Brain at v3.0.0 would refuse this release" ],
+      "papers that forget the first version" => [ third, papers_through(second, third), "a Brain at v3.0.0" ],
+      "papers that are not the ones v3.1.0 has" => [ third, papers_through(first, third), "a Brain at v3.1.0" ],
+      "papers that lead every key there, by another way than v3.1.0's" => [ third, papers_through(first, new_key, second, third), "do not go on from this Brain's own" ],
+      "papers that end at another key" => [ third, papers_through(first, second), "do not end at" ],
+      "back to a key that was left" => [ first, papers_through(first, second) + paper(second, first), "goes back to a key" ],
+      "one byte more" => [ second, "#{papers_through(first, second)} ", "is not written as one" ] }.each do |what, (key, papers, words)|
+      error = assert_raises(Release::Error, what) { sign_in(tree_with(key, papers:, root:), key) }
+      assert_includes error.message, words, what
+    end
+  end
+
+  test "asks nothing of a version that shipped no key, nor of a tag that is no version, and refuses where there is no history to ask" do
+    old, key = new_key, new_key
+    root = tree_with(nil, tag: "v3.0.0")
+    tree_with(old, root:, tag: "v3.1.0-rc1")
+    assert_empty sign_in(tree_with(key, root:), key)
+
+    FileUtils.rm_rf(File.join(root, ".git"))
+    assert_raises(Release::Error) { sign_in(root, key) }
+  end
+
+  # After a key that was lost or stolen: the versions before the new line of keys install again.
+  test "asks nothing of the versions from before the line of keys in use" do
+    root = tree_with(new_key, tag: "v3.0.0")
+    tree_with(key = new_key, root:, tag: "v3.1.0")
+
+    assert_raises(Release::Error) { sign_in(root, key) }
+    stub_const(Passages, :KEYS_SINCE, "3.1.0") { assert_equal %w[v3.1.0], sign_in(root, key) }
+  end
+
+  # What signs the list signs the papers: whoever could write the list would otherwise have a paper to a key of their own.
+  test "signs nothing that is not a list of checksums, a paper least of all" do
+    key = new_key
+    statement = papers_through(key, new_key).lines.first(3).join
+    [ statement, "", "\n", "#{"0" * 64}  a.tar.gz\n#{statement}", "#{"0" * 64}  a.tar.gz", "#{"0" * 64}  ../a\n", "#{"0" * 64} a.tar.gz\n" ].each do |list|
+      assert_match(/SHA256SUMS holds something/, assert_raises(Release::Error, list) { sign_in(tree_with(key), key, list:) }.message)
     end
   end
 
@@ -425,6 +479,39 @@ class ReleaseScriptTest < ActiveSupport::TestCase
   end
 
   private
+    # A project's folder with these files in it, committed under `tag` when it has one; `root` is one made before, that goes on.
+    def tree_with(key, papers: "", root: nil, tag: nil)
+      unless root
+        root = Dir.mktmpdir("release-tree-")
+        (@trees ||= []) << root
+        git(root, "init", "--quiet")
+        FileUtils.mkdir_p(File.join(root, "config"))
+      end
+      { Release::PUBLIC_KEY => key&.public_to_pem, Passages::FILE => papers.presence }.each do |path, text|
+        text ? File.binwrite(File.join(root, path), text) : FileUtils.rm_f(File.join(root, path))
+      end
+      if tag
+        git(root, "add", "--all")
+        git(root, "commit", "--quiet", "--allow-empty", "--no-verify", "--message", tag)
+        git(root, "tag", "--annotate", "--message", tag, tag)
+      end
+      root
+    end
+
+    def git(root, *arguments)
+      assert system("git", "-C", root, "-c", "user.name=Forno", "-c", "user.email=forno@example.com", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *arguments), arguments.first
+    end
+
+    def sign_in(root, key, list: "#{"0" * 64}  brain-3.0.0-linux-arm64.tar.gz\n")
+      Dir.mktmpdir do |dir|
+        File.write(File.join(dir, "SHA256SUMS"), list)
+        File.write(File.join(dir, "key.pem"), key.private_to_pem)
+        Release.sign(dir, File.join(dir, "key.pem"), root:)
+      ensure
+        assert_equal $!.nil?, File.exist?(File.join(dir, "SHA256SUMS.sig"))
+      end
+    end
+
     # A part's folder in the archive's share/licenses/, and the file, named as its source names it.
     INTEL_RUBY_LICENCES = %w[ruby/COPYING ruby/BSDL ruby/LEGAL openssl/LICENSE.txt libffi/LICENSE zlib/LICENSE libyaml/License jdx-ruby/LICENSE.txt].freeze
 

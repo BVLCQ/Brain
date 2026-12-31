@@ -3,34 +3,50 @@
 
 # The key that signs Brain's releases (B-18, spec/08 §5, ADR-0008), made by the owner, once, in his own terminal.
 #
-#   mise exec -- script/release-key             make the pair, where there is none
+#   mise exec -- script/release-key             make the pair, where there is none: before the first release, or before the first one
+#                                               of a new line, when a key was lost or stolen (Passages::KEYS_SINCE)
 #   mise exec -- script/release-key continuar   finish, from the Keychain's copy, what stopped half-way or lost its secret
-#   mise exec -- script/release-key trocar      make another in its place, only before the first release
+#   mise exec -- script/release-key trocar      make another in its place. Once there is a release, the old key signs the paper of
+#                                               passage that leads the installed Brains to the new one (P8-21)
 #
 # The private half is made in memory and goes only through a pipe: never on a command line, which every program of the machine
 # can read, never to a file and never to the screen. The order is what makes each stop safe. The Keychain is first, and is read
 # back, since GitHub never shows a secret again; then the secret; the public half is last, because an installed Brain asks for
 # signatures once it ships. release.yml publishes nothing while one of the two halves is missing or is not the other's pair.
 #
+# Each key that a release may have taken out has its own item in the Keychain: the second's name ends in -2. The project's papers
+# say which number is in force. The item of a key that took another's place holds the paper too, so it says itself which key it
+# comes after: with the next number and a paper from the project's key, it is a change that stopped half-way. Each item says too which
+# line of keys it was made for. A key of an old line, stolen perhaps, is never taken up. So a change deletes nothing, and `continuar`
+# finds its place by looking.
+#
 # It reads in the Mac's own old Ruby too (no `it`, no endless method), to say in words that it needs the project's.
 
 require "json"
 require "open3"
 require "openssl"
+require_relative "../lib/brain/updater/passages"
 
 module ReleaseKey
   class Stop < StandardError; end
 
+  Passages = Brain::Updater::Passages
   PROJECT = "BVLCQ/Brain"
   REPO = "github.com/#{PROJECT}"
   # The secret's name on GitHub.
   SECRET = "RELEASE_SIGNING_KEY" # secret-scan: allow
-  ITEM = %w[-a BVLCQ/Brain -s brain-release-signing-key].freeze
-  PUBLIC_NAME = "config/release_signing_key.pem"
+  ITEM = "brain-release-signing-key"
+  PUBLIC_NAME = Passages::KEY_FILE
   PUBLIC_FILE = File.expand_path("../#{PUBLIC_NAME}", __dir__)
+  PAPERS_NAME = Passages::FILE
+  PAPERS_FILE = File.expand_path("../#{PAPERS_NAME}", __dir__)
   COMMAND = "mise exec -- script/release-key"
   RESUME = "Nada do que já foi feito se perde. Para seguir de onde parou: #{COMMAND} continuar"
   OLD_RUBY = "Este é o Ruby #{RUBY_VERSION}, que não sabe fazer nem ler a chave: não mexi em nada. Rode com o do projeto: #{COMMAND}"
+  BEHIND = "Pode ser só a pasta do projeto que está atrasada: peça ao agente para trazer a versão de agora, e rode de novo."
+  LOST = "Se a pasta já está em dia e a chave se perdeu, não há passagem segura: quem já tem o Brain instala de novo, e os dados ficam. " \
+    "Diga ao agente: «a chave das versões se perdeu»."
+  NO_KEY = "O que está nas Chaves não é uma chave. Não mandei nada: chame o agente."
   NOT_FOUND = 44 # errSecItemNotFound, as `security` exits with it
 
   class << self
@@ -56,52 +72,201 @@ module ReleaseKey
 
     private
       def create
-        in_keychain = kept?
-        places = [ ("no projeto (#{PUBLIC_NAME})" if File.exist?(PUBLIC_FILE)), ("nas Chaves deste Mac" if in_keychain), ("no GitHub (segredo #{SECRET})" if secret?) ].compact
+        in_keychain = kept?(number)
+        places = [ ("no projeto (#{PUBLIC_NAME})" if project_key), ("nas Chaves deste Mac" if in_keychain), ("no GitHub (segredo #{SECRET})" if secret?) ].compact
         if places.any?
           raise Stop, [ "Já existe uma chave: #{places.join(', ')}. Não mexi em nada.",
             ("Para terminar o que parou no meio, ou devolver o segredo ao GitHub: #{COMMAND} continuar" if in_keychain),
-            "Para criar outra no lugar, só antes da primeira versão pública: #{COMMAND} trocar" ].compact.join("\n  ")
+            "Para criar outra no lugar: #{COMMAND} trocar" ].compact.join("\n  ")
         end
 
         refuse_after_release
-        store(generate)
-      end
-
-      def replace
-        refuse_after_release
+        refuse_leftovers
         key = generate
-        if kept? && !security("delete-generic-password", *ITEM).last.success?
-          raise Stop, "O Mac não deixou tirar a chave antiga das Chaves. Não mexi em nada."
-        end
-        store(key)
-      end
-
-      def resume
-        raise Stop, "Não há cópia da chave nas Chaves deste Mac, então não há o que continuar." unless kept?
-
-        key = read_back
-        refuse_after_release unless File.exist?(PUBLIC_FILE) && File.read(PUBLIC_FILE) == key.public_to_pem
+        keep(key, number)
         deliver(key)
       end
 
-      # Before a release, no Brain anywhere holds a key, so one can take the place of another. After it, each installed Brain
-      # would refuse whatever the new key signs, and passing from one to the other is work for the project, not for this command.
-      # A draft or a tag alone counts: publish may stop after the signing, and what it left can still go out with the old key.
+      def replace
+        refuse_begun
+        if released_in_line.any?
+          pass_on
+        else
+          # No Brain anywhere holds a key of this line yet, so one simply takes the place of the other.
+          refuse_change_begun
+          key = generate
+          if kept?(number) && !security("delete-generic-password", *item(number)).last.success?
+            raise Stop, "O Mac não deixou tirar a chave antiga das Chaves. Não mexi em nada."
+          end
+          keep(key, number)
+          deliver(key)
+        end
+      end
+
+      # The installed Brains hold the old key, so it signs, once, the paper that says which one comes after it.
+      def pass_on
+        @passing_from = number
+        raise Stop, "Já são #{Passages::MAX} trocas, e outra não cabe. Não mexi em nada: chame o agente." if papers.full?
+        raise Stop, "A chave que vale nesta pasta não está nas Chaves deste Mac, e só ela assina a passagem para outra. Não mexi em nada.\n  #{BEHIND}\n  #{LOST}" unless kept?(number)
+        refuse_change_begun
+
+        puts "Se outra pessoa pode ter a chave de agora, pare aqui, com Ctrl-C, e chame o agente: ela também assinaria uma passagem.",
+          "O Mac vai pedir a senha duas vezes: pela chave de agora, que assina a passagem, e pela nova."
+        old = read_project_key
+        new = generate
+        paper = Passages.new("").add(old, new).text
+        keep(new, number + 1, paper)
+        write_paper(paper)
+        deliver(new)
+      end
+
+      def resume
+        if kept?(number + 1)
+          raise Stop, "As Chaves deste Mac têm a chave seguinte (#{item_name(number + 1)}), e não a que vale nesta pasta (#{item_name(number)}). Não mexi em nada.\n  #{BEHIND}\n  " \
+            "Se a pasta já está em dia, não apague nada e chame o agente: a passagem já assinada está no item da chave seguinte." unless kept?(number)
+
+          puts "O Mac vai pedir a senha duas vezes: pela chave que ficou no meio de uma troca, e pela que vale agora."
+          new, paper = read_change
+          read_project_key
+          write_paper(paper)
+          deliver(new)
+        else
+          raise Stop, "Não há cópia da chave #{item_name(number)} nas Chaves deste Mac, então não há o que continuar.\n  #{BEHIND}" unless kept?(number)
+
+          text = read_item(number)
+          refuse_old_line(number) unless line_of(text) == Passages::KEYS_SINCE
+          key = key_of(text)
+          refuse_after_release unless project_key == key.public_to_pem || papers.keys.last == Passages.id(key)
+          deliver(key)
+        end
+      end
+
+      def papers
+        Passages.new(Passages.read(PAPERS_FILE))
+      rescue Passages::Invalid
+        raise Stop, "O arquivo das passagens (#{PAPERS_NAME}) não confere. Não mexi em nada: chame o agente."
+      end
+
+      # Which key the project's papers lead to: the first, or one more for each of them.
+      def number
+        [ papers.keys.size, 1 ].max
+      end
+
+      def item(number)
+        [ "-a", PROJECT, "-s", item_name(number) ]
+      end
+
+      def item_name(number)
+        number == 1 ? ITEM : "#{ITEM}-#{number}"
+      end
+
+      def project_key
+        File.read(PUBLIC_FILE) if File.exist?(PUBLIC_FILE)
+      end
+
+      # The one in force. A paper signed by any other would lead nobody, since the installed Brains hold the project's.
+      def read_project_key
+        key = key_of(read_item(number, refused: "Não mexi em nada. Pode rodar de novo o mesmo comando."))
+        unless key.public_to_pem == project_key
+          raise Stop, "A chave que está nas Chaves não é a do projeto (#{PUBLIC_NAME}). Não mexi em nada. Se uma troca parou no meio: #{COMMAND} continuar. " \
+            "Se não, a pasta do projeto pode estar atrasada: chame o agente."
+        end
+
+        key
+      end
+
+      # The key after the project's, and the paper that leads to it, when a change from this very key stopped half-way. A number alone says
+      # nothing: after a key was lost or stolen the count begins again, and an item left from before has the next number too.
+      def read_change
+        text = read_item(number + 1)
+        key = key_of(text)
+        paper = text[/^#{Passages::HEADING}\n.*\z/m].to_s
+        refuse_old_line(number + 1) unless project_key && leads?(paper, project_key, key)
+        raise Stop, "As Chaves têm trocas que esta pasta do projeto não tem. Não mexi em nada.\n  #{BEHIND}" if kept?(number + 2)
+
+        [ key, paper ]
+      end
+
+      def leads?(paper, old, new)
+        Passages.new(paper).keys == [ Passages.id(old), Passages.id(new) ]
+      rescue Passages::Invalid
+        false
+      end
+
+      def refuse_change_begun
+        if kept?(number + 1)
+          read_change
+          raise Stop, "Já há uma troca começada. Para terminar: #{COMMAND} continuar"
+        end
+      end
+
+      # Before the first key of a new line, whatever the old one left in the Keychain goes: it may be the key that was stolen.
+      def refuse_leftovers
+        if released.any?
+          left = (number + 1..Passages::MAX + 1).find { |other| kept?(other) }
+          refuse_old_line(left) if left
+        end
+      end
+
+      def refuse_old_line(number)
+        raise Stop, "O item #{item_name(number)}, nas Chaves deste Mac, não é da chave deste projeto nem de uma troca começada a partir dela. Não mexi em nada, e não o usei.\n  " \
+          "Se o projeto recomeçou com uma chave nova, porque a de antes se perdeu ou alguém pode tê-la, esse item é da antiga: apague-o no app Acesso às Chaves e rode de novo.\n  " \
+          "Se não foi isso, não apague nada. #{BEHIND}"
+      end
+
+      def write_paper(paper)
+        put(PAPERS_FILE, Passages.new(papers.text + paper).text)
+        puts "A chave antiga assinou a passagem para a nova, que todos podem ver, em #{PAPERS_NAME}."
+      rescue Passages::Invalid
+        raise Stop, "A passagem de uma chave para a outra não ficou certa, e não a guardei: chame o agente."
+      rescue SystemCallError
+        raise Stop, "Não consegui escrever #{PAPERS_NAME}. #{RESUME}"
+      end
+
+      # Whole or not at all: half a file of papers would stop every command that reads it.
+      def put(path, text)
+        File.binwrite("#{path}.partial", text)
+        File.rename("#{path}.partial", path)
+      ensure
+        File.delete("#{path}.partial") if File.exist?("#{path}.partial")
+      end
+
+      # Before a release, no Brain anywhere holds a key, so one can take the place of another. After it, each installed Brain refuses
+      # whatever another key signs, unless a paper from its own leads there, and only `trocar` makes one.
       def refuse_after_release
-        # A version's alone: the repository keeps other drafts too, like the evidence of an old pull request.
-        releases = list("release", "list", "--json", "tagName,isDraft", "--repo", REPO).select { |release| release["tagName"].start_with?("v") }
-        if (out = releases.find { |release| !release["isDraft"] })
-          raise Stop, "Já há versão pública do Brain (#{out['tagName']}). Os Brains instalados só aceitam a chave que veio com ela, e recusariam o que outra " \
+        if released_in_line.any?
+          raise Stop, "Já há versão pública do Brain (#{released_in_line.first}). Os Brains instalados só aceitam a chave que veio com ela, e recusariam o que outra " \
             "assinasse. Não mexi em nada. Peça ao agente: «já há versão pública do Brain; veja comigo a chave que as assina»."
         end
 
+        refuse_begun
+      end
+
+      # A draft or a tag alone counts: publish may stop after the signing, and what it left can still go out with the old key.
+      def refuse_begun
         tags = list("api", "--hostname", "github.com", "repos/#{PROJECT}/git/matching-refs/tags/v").map { |tag| tag["ref"].delete_prefix("refs/tags/") }
-        begun = (releases.map { |release| release["tagName"] } + tags).uniq
+        begun = (releases.map { |release| release["tagName"] } + tags).uniq - released
         if begun.any?
           raise Stop, "Há versão começada que não foi publicada: #{begun.join(', ')}. Enquanto ela puder sair, não mexo na chave. " \
             "Peça ao agente: «veja se #{begun.join(', ')} saiu para alguém; se não, apague o rascunho e a marca, no Forgejo e no GitHub». Depois rode de novo."
         end
+      end
+
+      def released
+        releases.reject { |release| release["isDraft"] }.map { |release| release["tagName"] }
+      end
+
+      # Those whose Brains hold a key of the line in use. What is not a version's number counts, to be on the safe side.
+      def released_in_line
+        released.select do |tag|
+          version = tag.delete_prefix("v")
+          !Gem::Version.correct?(version) || Gem::Version.new(version) >= Gem::Version.new(Passages::KEYS_SINCE)
+        end
+      end
+
+      # A version's alone: the repository keeps other drafts too, like the evidence of an old pull request. `gh` shows 30 unless told.
+      def releases
+        @releases ||= list("release", "list", "--limit", "1000", "--json", "tagName,isDraft", "--repo", REPO).select { |release| release["tagName"].start_with?("v") }
       end
 
       def generate
@@ -112,48 +277,64 @@ module ReleaseKey
 
       # `security -i` reads its command from the pipe, so the key is no argument of a program. `-T ""` trusts no program with the
       # item, `security` included: without it, whatever runs in his account could read the key and he would not be asked.
-      def store(key)
+      def keep(key, number, paper = "")
+        text = "#{key.private_to_pem}since #{Passages::KEYS_SINCE}\n#{paper}"
         puts "Criei a chave que assina as versões do Brain. Ela não aparece aqui."
-        security("-i", input: "add-generic-password #{ITEM.join(' ')} -T \"\" -w #{[ key.private_to_pem ].pack('m0')}\n")
-        raise Stop, "O Mac não guardou a chave nas Chaves, e ela não foi para lugar nenhum. Pode rodar de novo." unless kept?
+        security("-i", input: "add-generic-password #{item(number).join(' ')} -T \"\" -w #{[ text ].pack('m0')}\n")
+        raise Stop, "O Mac não guardou a chave nas Chaves, e ela não foi para lugar nenhum. Pode rodar de novo." unless kept?(number)
 
-        raise Stop, "A cópia nas Chaves não é a chave que criei. Não a mandei ao GitHub: chame o agente." unless read_back.private_to_pem == key.private_to_pem
-
-        deliver(key)
+        raise Stop, "A cópia nas Chaves não é a chave que criei. Não a mandei ao GitHub: chame o agente." unless read_item(number) == text
       end
 
-      def read_back
-        puts "O Mac vai pedir a senha deste computador, para eu conferir a cópia nas Chaves. Digite e clique em Permitir.",
+      # What the item holds: the key, the line it was made for, and the paper that leads to it when it took another's place.
+      def read_item(number, refused: RESUME)
+        puts "O Mac vai pedir a senha deste computador, para eu ler a cópia nas Chaves (#{item_name(number)}). Digite e clique em Permitir.",
           "Não clique em Sempre Permitir: depois disso, qualquer programa deste Mac poderia ler a chave sem perguntar."
-        text, status = security("find-generic-password", *ITEM, "-w")
-        raise Stop, "O Mac não me deixou ler a cópia nas Chaves. #{RESUME}" unless status.success?
+        text, status = security("find-generic-password", *item(number), "-w")
+        raise Stop, "O Mac não me deixou ler a cópia nas Chaves. #{refused}" unless status.success?
 
-        key = OpenSSL::PKey.read(text.strip.unpack1("m0"))
+        text.strip.unpack1("m0")
+      rescue ArgumentError
+        raise Stop, NO_KEY
+      end
+
+      # An item made before the lines were written down is of the first one.
+      def line_of(text)
+        text[/^since (\S+)$/, 1] || "3.0.0"
+      end
+
+      def key_of(text)
+        key = OpenSSL::PKey.read(text, "")
         raise Stop, "O que está nas Chaves não é a chave das versões. Não mandei nada: chame o agente." unless key.oid == "ED25519"
 
         key
-      rescue ArgumentError, OpenSSL::PKey::PKeyError
-        raise Stop, "O que está nas Chaves não é uma chave. Não mandei nada: chame o agente."
+      rescue OpenSSL::PKey::PKeyError
+        raise Stop, NO_KEY
       end
 
       def deliver(key)
-        puts "1 de 3: a cópia está nas Chaves deste Mac, no item brain-release-signing-key."
+        puts "1 de 3: a cópia está nas Chaves deste Mac, no item #{item_name(number)}."
         unless gh("secret", "set", SECRET, "--repo", REPO, input: key.private_to_pem).last.success?
           raise Stop, "O GitHub não aceitou o segredo. #{RESUME}"
         end
 
         puts "2 de 3: o GitHub tem a chave, no segredo #{SECRET}."
-        File.write(PUBLIC_FILE, key.public_to_pem)
-        puts "3 de 3: a metade pública, que todos podem ver, está em #{PUBLIC_NAME}."
-        puts "", "Pronto. Agora diga ao agente: «a chave das versões está criada». Ele leva esse arquivo para o projeto.",
-          "Não apague o item das Chaves. O GitHub não mostra um segredo de volta: se o de lá também se perder, ninguém mais assina com",
-          "esta chave, e os Brains instalados recusam as versões seguintes."
+        put(PUBLIC_FILE, key.public_to_pem)
+        puts "3 de 3: a metade pública, que todos podem ver, está em #{PUBLIC_NAME}.", ""
+        if papers.none?
+          puts "Pronto. Agora diga ao agente: «a chave das versões está criada». Ele leva esse arquivo para o projeto."
+        else
+          puts "Pronto. Agora diga ao agente: «a chave das versões foi trocada». Ele leva a passagem e a metade pública para o projeto, e até lá",
+            "nenhuma versão sai. O item #{item_name(number - 1)}, da chave antiga, pode ser apagado das Chaves quando a primeira versão com a nova sair."
+        end
+        puts "Não apague o item #{item_name(number)} das Chaves. O GitHub não mostra um segredo de volta: se o de lá também se perder, ninguém mais",
+          "assina com esta chave, e os Brains instalados recusam as versões seguintes."
       rescue SystemCallError
         raise Stop, "Não consegui escrever #{PUBLIC_NAME}. #{RESUME}"
       end
 
-      def kept?
-        status = security("find-generic-password", *ITEM).last
+      def kept?(number)
+        status = security("find-generic-password", *item(number)).last
         raise Stop, "Não consegui olhar as Chaves deste Mac. Não mexi em nada." unless status.success? || status.exitstatus == NOT_FOUND
 
         status.success?
@@ -161,8 +342,10 @@ module ReleaseKey
 
       # Asked of the Mac again, since Ctrl-C may fall while the copy is being made.
       def after_interrupt
-        if kept?
+        if kept?(number + 1) || (kept?(number) && @passing_from != number)
           "Há uma cópia da chave nas Chaves deste Mac. Para terminar com ela: #{COMMAND} continuar"
+        elsif @passing_from
+          "A troca não tinha começado, e a chave de agora continua valendo. Pode rodar de novo o mesmo comando."
         else
           "Não há cópia da chave nas Chaves deste Mac. Pode rodar de novo o mesmo comando."
         end

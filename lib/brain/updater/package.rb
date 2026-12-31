@@ -8,6 +8,7 @@ require "pathname"
 require "rubygems/package"
 require "securerandom"
 require "zlib"
+require_relative "passages"
 
 module Brain
   module Updater
@@ -58,18 +59,31 @@ module Brain
 
         # Unpacks `tarball` into `versions/<name>`, through a folder of its own that is renamed into place, so a package
         # that fails half-way leaves no version behind. A folder of that name already there is kept (renamed aside, never
-        # written over). Answers the release's folder.
-        def unpack(tarball, versions:, name:, version:, sha256:, ruby: RUBY_VERSION)
+        # written over). `vouched_by` is what the release must hold for the next one to be judged by. Answers the release's folder.
+        def unpack(tarball, versions:, name:, version:, sha256:, ruby: RUBY_VERSION, vouched_by: nil)
           versions = Pathname(versions)
           versions.mkpath
           staging = versions.join(".unpack.#{SecureRandom.hex(4)}")
           staging.mkdir(0o700)
           extract(tarball, staging, name)
           check_release!(staging.join(name), version:, ruby:)
+          raise Refused.new(:package, "the release does not hold the key and the papers that vouched for it") unless keeps_trust?(staging.join(name), vouched_by)
           staging.join(name, ".brain-sha256").write("#{sha256}\n")
           settle(staging.join(name), versions.join(name))
         ensure
           FileUtils.rm_rf(staging) if staging
+        end
+
+        # Whether the release's own files hold the key that signed it and the papers that led there, `{ key:, papers: }`. Once it
+        # runs they are all Brain remembers of its keys, so one that held another key would take back a key that was left, or strand
+        # him. Nil asks nothing: no key vouched, or one that no release ships.
+        def keeps_trust?(release, vouched_by)
+          return true if vouched_by.nil?
+
+          Passages.id(release.join(Passages::KEY_FILE).binread) == Passages.id(vouched_by[:key]) &&
+            Passages.read(release.join(Passages::FILE)) == vouched_by[:papers].b
+        rescue SystemCallError, Passages::Invalid
+          false
         end
 
         # The release's Ruby pin, from its mise.toml; nil when it has none.

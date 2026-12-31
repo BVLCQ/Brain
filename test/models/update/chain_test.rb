@@ -1,11 +1,12 @@
 require "test_helper"
+require "support/signing_keys"
 
 # P8-05's proof, with two fake releases and no real network or machine: a release whose checksum or signature does not
 # hold is refused and nothing of it is unpacked or switched; a release that downloads and checks fine but is broken is
 # switched back, the databases as they were. The feed and the assets are WebMock stubs of the public mirror's; the
 # detached updater runs in this process on a scratch installation.
 class Update::ChainTest < ActiveSupport::TestCase
-  include TaskTestHelper, ActiveJob::TestHelper, NativeFixtures
+  include TaskTestHelper, ActiveJob::TestHelper, NativeFixtures, SigningKeys
 
   FEED = "https://api.github.com/repos/BVLCQ/Brain/releases"
   ASSETS = "https://github.com/BVLCQ/Brain/releases/download"
@@ -185,7 +186,7 @@ class Update::ChainTest < ActiveSupport::TestCase
     assert_nil Update::Source.public_key
     key = OpenSSL::PKey.generate_key("ED25519")
     Update::Source.shipped_key.write(key.public_to_pem)
-    good = FakeRelease.new("3.0.1")
+    good = FakeRelease.new("3.0.1", key:)
     stub_feed(release("3.0.1"))
     serve(good)
     Update::Check.run
@@ -197,6 +198,92 @@ class Update::ChainTest < ActiveSupport::TestCase
     serve(good, signature: "#{[ key.sign(nil, good.sums) ].pack("m0")}\n")
     Update::Check.run
     Update.job.path.delete
+    apply_as_owner
+
+    assert_equal "succeeded", Update.job.read["status"]
+  end
+
+  # P8-21: the papers of passage, from the Brain's side.
+  test "a Brain that holds the first of three keys, and missed releases, reaches one signed by the third" do
+    first, second, third = Array.new(3) { new_key }
+    papers = papers_through(first, second, third)
+    hold first
+    # A folder of that version left by somebody else, with the package's own checksum written in it and no key.
+    good = offer("3.0.7", by: third, papers:)
+    @installation.install(FakeRelease.new("3.0.7"))
+    @installation.app_dir.join("versions", good.name, ".brain-sha256").write(good.sha256)
+
+    apply_as_owner
+
+    assert_equal [ "succeeded", "brain-3.0.7-#{Update.platform}" ], [ Update.job.read["status"], @installation.current_name ]
+    assert_equal [ third.public_to_pem, papers ], [ Update::Source.public_key, Update::Source.shipped_key.dirname.join(Passages::NAME).binread ]
+
+    # From here on only the third is taken: not the keys that were left, by a signature or by a paper of theirs, or of the third's.
+    Update.version_source = -> { "3.0.7" }
+    { "signed by the first" => [ first, papers ], "signed by the first, with no papers" => [ first, "" ],
+      "a paper of the second's to another" => [ stranger = new_key, papers_through(first, second, stranger) ],
+      "a paper of the third's back to the first" => [ first, papers + paper(third, first) ],
+      "signed by the third, with the papers gone" => [ third, "" ] }.each do |what, (key, text)|
+      offer("3.0.8", by: key, papers: text)
+      assert_refused :signature, what, still: good.name
+    end
+    offer("3.0.8", by: third, papers:)
+    apply_as_owner
+    assert_equal "brain-3.0.8-#{Update.platform}", @installation.current_name
+  end
+
+  test "refuses what the papers do not lead to, and the papers alone let nothing in" do
+    first, second, stranger = Array.new(3) { new_key }
+    papers = papers_through(first, second)
+    hold first
+
+    broken_papers(first, second).slice("signed by another key", "a loop", "two papers from one key", "too many papers", "UTF-16").each do |what, text|
+      offer("3.0.1", by: second, papers: text)
+      assert_refused(text.bytesize > Passages::MAX_BYTES ? :download : :signature, what)
+    end
+    { "papers for a key it does not hold" => [ second, papers_through(stranger, second) ], "no papers" => [ second, "" ],
+      "good papers, signed by nobody they name" => [ stranger, papers ], "good papers, signed by the key they leave" => [ first, papers ] }.each do |what, (key, text)|
+      offer("3.0.1", by: key, papers: text)
+      assert_refused :signature, what
+    end
+  end
+
+  # What it ships is all the next update is judged by.
+  test "refuses a release signed by the right key whose own files hold another key, none, or other papers" do
+    first, second = new_key, new_key
+    papers = papers_through(first, second)
+    hold first
+
+    { "the key that was left" => { key: first, papers: }, "no key" => { papers: }, "no papers" => { key: second },
+      "other papers" => { key: second, papers: papers_through(new_key, second) } }.each do |what, ships|
+      offer("3.0.1", by: second, papers:, ships:)
+      assert_refused :package, what
+      assert_not @installation.app_dir.join("versions", "brain-3.0.1-#{Update.platform}").exist?, what
+    end
+  end
+
+  test "a new version that fails takes its key back with it: the old one follows the same papers the next time" do
+    first, second = new_key, new_key
+    papers = papers_through(first, second)
+    hold first
+    offer("3.0.1", by: second, papers:, breaks: :health)
+    apply_as_owner
+    assert_equal [ "rolled_back", first.public_to_pem ], [ Update.job.read["status"], Update::Source.public_key ]
+    assert_nothing_changed
+
+    offer("3.0.2", by: second, papers:)
+    Update.job.path.delete
+    apply_as_owner
+
+    assert_equal [ "succeeded", second.public_to_pem ], [ Update.job.read["status"], Update::Source.public_key ]
+  end
+
+  test "follows the papers from a key he named too, whatever papers the running version has, and asks nothing of what the release ships" do
+    first, second, third = Array.new(3) { new_key }
+    hold second, papers: papers_through(first, second)
+    write_key(first)
+    offer("3.0.1", by: third, papers: papers_through(first, second, third), ships: {})
+
     apply_as_owner
 
     assert_equal "succeeded", Update.job.read["status"]
@@ -347,10 +434,11 @@ class Update::ChainTest < ActiveSupport::TestCase
   end
 
   private
-    def release(version, platform: Update.platform, draft: false, prerelease: false, signed: false, changelog: nil)
+    def release(version, platform: Update.platform, draft: false, prerelease: false, signed: false, changelog: nil, papers: false)
       base = "#{ASSETS}/v#{version}"
       assets = { "brain-#{version}-#{platform}.tar.gz" => "#{base}/brain-#{version}-#{platform}.tar.gz", "SHA256SUMS" => "#{base}/SHA256SUMS" }
       assets["SHA256SUMS.sig"] = "#{base}/SHA256SUMS.sig" if signed
+      assets[Passages::NAME] = "#{base}/#{Passages::NAME}" if papers
       assets["CHANGELOG.md"] = "#{base}/CHANGELOG.md" if changelog
       { "tag_name" => "v#{version}", "draft" => draft, "prerelease" => prerelease,
         "assets" => assets.map { |name, url| { "name" => name, "browser_download_url" => url } } }
@@ -361,7 +449,7 @@ class Update::ChainTest < ActiveSupport::TestCase
     end
 
     # The assets GitHub serves behind a redirect to its CDN, as it does.
-    def serve(release, sums: release.sums, signature: nil)
+    def serve(release, sums: release.sums, signature: nil, papers: "")
       base = "#{ASSETS}/v#{release.version}"
       cdn = "https://release-assets.githubusercontent.com/#{release.version}"
       bytes = release.tarball
@@ -369,6 +457,33 @@ class Update::ChainTest < ActiveSupport::TestCase
       stub_request(:get, "#{cdn}/package").to_return(body: bytes)
       stub_request(:get, "#{base}/SHA256SUMS").to_return(body: sums)
       stub_request(:get, "#{base}/SHA256SUMS.sig").to_return(body: signature.to_s)
+      stub_request(:get, "#{base}/#{Passages::NAME}").to_return(body: papers)
+    end
+
+    # The running version's own files hold this key, as an installed Brain's do: `current` moves, and what it holds with it.
+    def hold(key, papers: nil)
+      Update::Source.shipped_key = @installation.app_dir.join("current", Passages::KEY_FILE)
+      Update::Source.shipped_key.dirname.mkpath
+      Update::Source.shipped_key.write(key.public_to_pem)
+      Update::Source.shipped_key.dirname.join(Passages::NAME).binwrite(papers) if papers
+    end
+
+    # A version in the feed, signed by `by` and with these papers beside it; its package `ships` the same, unless told.
+    def offer(version, by:, papers:, ships: { key: by, papers: }, breaks: nil)
+      FakeRelease.new(version, breaks:, **ships).tap do |release|
+        stub_feed(release(version, signed: true, papers: papers.present?))
+        serve(release, signature: [ by.sign(nil, release.sums) ].pack("m0"), papers:)
+        Update::Check.run
+      end
+    end
+
+    def assert_refused(reason, what, still: "brain-3.0.0-#{Update.platform}")
+      Update.job.path.delete if Update.job.path.exist?
+      apply_as_owner
+      assert_equal [ "failed", reason.to_s, still ], [ *Update.job.read.values_at("status", "reason"), @installation.current_name ], what
+      assert_empty Update.directory.join("downloads").children, what
+    ensure
+      Update.job.path.delete if Update.job.path.exist?
     end
 
     # `owner.name` answers `value` for the block (modules only).

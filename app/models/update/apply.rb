@@ -59,7 +59,7 @@ class Update::Apply
 
     plan = { "version" => found["version"], "name" => Update.release_name(found["version"]), "from" => Update.installed_version,
       "package" => found["package"], "package_url" => found["package_url"], "sums_url" => found["sums_url"],
-      "signature_url" => found["signature_url"] }
+      "signature_url" => found["signature_url"], "passages_url" => found["passages_url"] }
     Update.job.start(plan)
     begin
       Event.create! action: "update_started", eventable_type: self.class.name, particulars: { from: plan["from"], to: plan["version"] },
@@ -79,8 +79,8 @@ class Update::Apply
   def perform
     job = Update.job
     plan = job.read.fetch("plan")
-    package = fetch_package(job, plan)
-    release = unpack(job, plan, package)
+    package, vouched_by = fetch_package(job, plan)
+    release = unpack(job, plan, package, vouched_by)
     # Native local extensions (spec/11 §8): their state saved, each pre-checked on the new release, and the next start
     # left to the Core alone. Nothing of it stops the update.
     Extension::Natives.prepare_update(job, release)
@@ -106,19 +106,20 @@ class Update::Apply
     end
 
     # The package and its list of checksums, downloaded (download), then checked (verify). Nothing is trusted from the
-    # check's state: the list is fetched again, with the package.
+    # check's state: the list is fetched again, with the package. Answers the package, and what its version must go on trusting.
     def fetch_package(job, plan)
       job.step(:download, :running)
       @download_dir = Update.directory.join("downloads", SecureRandom.hex(4)).tap { it.mkpath(mode: 0o700) }
       sums = download(plan["sums_url"], "SHA256SUMS", limit: 1.megabyte).binread.force_encoding(Encoding::UTF_8)
       signature = (download(plan["signature_url"], "SHA256SUMS.sig", limit: 1.kilobyte).binread if plan["signature_url"])
+      papers = plan["passages_url"] ? download(plan["passages_url"], Brain::Updater::Passages::NAME, limit: Brain::Updater::Passages::MAX_BYTES).binread : ""
       tarball = download(plan["package_url"], plan["package"], limit: MAX_PACKAGE)
       job.step(:download, :done)
 
       job.step(:verify, :running)
-      verify(plan, sums, signature, tarball)
+      key = verify(plan, sums, signature, papers, tarball)
       job.step(:verify, :done)
-      tarball
+      [ tarball, ({ key:, papers: } if Update::Source.shipped_key_vouches?) ]
     end
 
     def download(url, name, limit:)
@@ -133,19 +134,21 @@ class Update::Apply
       path
     end
 
-    def verify(plan, sums, signature, tarball)
-      key = Update::Source.public_key
+    # The papers only say which key to ask for: the release's own signature by it is what lets the release in.
+    def verify(plan, sums, signature, papers, tarball)
+      key = Update::Source.key_for(papers)
       Brain::Updater::Package.signature!(sums, signature, key) if key
       Brain::Updater::Package.checksum!(tarball, plan["package"], Brain::Updater::Package.sums(sums))
+      key
     end
 
-    def unpack(job, plan, tarball)
+    def unpack(job, plan, tarball, vouched_by)
       job.step(:unpack, :running)
       versions = Update.app_dir.join("versions")
       sha256 = Brain::Updater::Package.sha256(tarball)
       release = versions.join(plan["name"])
-      unless release.join(".brain-sha256").file? && release.join(".brain-sha256").read.strip == sha256 && release.join("bin/rails").file?
-        release = Brain::Updater::Package.unpack(tarball, versions:, name: plan["name"], version: plan["version"], sha256:)
+      unless release.join(".brain-sha256").file? && release.join(".brain-sha256").read.strip == sha256 && release.join("bin/rails").file? && Brain::Updater::Package.keeps_trust?(release, vouched_by)
+        release = Brain::Updater::Package.unpack(tarball, versions:, name: plan["name"], version: plan["version"], sha256:, vouched_by:)
       end
       job.step(:unpack, :done)
       release

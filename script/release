@@ -12,7 +12,9 @@
 #                                                       own, or needs a newer macOS than MACOSX_DEPLOYMENT_TARGET
 #   script/release sign DIR                             SHA256SUMS.sig, the Ed25519 signature of DIR/SHA256SUMS (base64),
 #                                                       with the private key in the file BRAIN_RELEASE_SIGNING_KEY names,
-#                                                       which must be the pair of config/release_signing_key.pem
+#                                                       which must be the pair of config/release_signing_key.pem, and
+#                                                       the key every version already tagged is led to by the papers of
+#                                                       passage in config/release_signing_passages.txt
 #
 # Tagging refuses, in one line and before anything is pushed, a version that is not 3.MINOR.PATCH (ASCII digits), one
 # that differs from Brain::Constants::VERSION, a tag that already exists on Forgejo or GitHub, and a `main` that is not
@@ -39,6 +41,7 @@ require "rubygems/package"
 require "tmpdir"
 require "uri"
 require "zlib"
+require_relative "../lib/brain/updater/passages"
 
 module Release
   class Error < StandardError; end
@@ -50,7 +53,9 @@ module Release
   MIRROR_GIT = "https://github.com/#{MIRROR}.git".freeze
   GITHUB_API = "https://api.github.com"
   GITHUB_GATES = { "ci-macos.yml" => "CI macOS", "install.yml" => "Install" }.freeze
-  PUBLIC_KEY = "config/release_signing_key.pem"
+  PUBLIC_KEY = Brain::Updater::Passages::KEY_FILE
+  # One line of SHA256SUMS. The key that signs the list signs the papers of passage too, so it is given nothing but checksums.
+  CHECKSUM = /\A\h{64}  [A-Za-z0-9][A-Za-z0-9._-]*\n\z/
   WAIT_TIMEOUT = 15 * 60
   WAIT_INTERVAL = 15
 
@@ -183,20 +188,43 @@ module Release
     # The signature the app checks when it holds the matching public key (Update::Source, spec/08 §5): Ed25519 over the
     # bytes of SHA256SUMS, written base64. The key is the owner's (script/release-key), a secret of release.yml's signing step
     # alone (B-18). One that is not the pair of the public half this tree ships would make a release every Brain refuses.
-    def sign(dir, key_file, public_file: File.join(ROOT, PUBLIC_KEY))
+    # Answers the versions already out whose Brains can follow to this key.
+    def sign(dir, key_file, root: ROOT)
       raise Error, "sign needs BRAIN_RELEASE_SIGNING_KEY, the file with the Ed25519 private key." if key_file.to_s.empty? || !File.file?(key_file)
 
       sums = File.join(dir, "SHA256SUMS")
       raise Error, "#{sums} is missing: write the checksums first." unless File.file?(sums)
 
+      list = File.binread(sums)
+      raise Error, "SHA256SUMS holds something that is not a checksum: it is not signed." if list.empty? || !list.lines.all?(CHECKSUM)
+
+      public_file = File.join(root, PUBLIC_KEY)
       key = OpenSSL::PKey.read(File.read(key_file))
       raise Error, "the signing key is not an Ed25519 key." unless key.oid == "ED25519"
       raise Error, "#{PUBLIC_KEY} is not in this tree: the public half ships with the release." unless File.file?(public_file)
       raise Error, "the signing key is not the pair of #{PUBLIC_KEY} in this tree." unless File.read(public_file).strip == key.public_to_pem.strip
 
-      File.write(File.join(dir, "SHA256SUMS.sig"), "#{[ key.sign(nil, File.binread(sums)) ].pack("m0")}\n")
+      followed = check_passages(root, key.public_to_pem)
+      File.write(File.join(dir, "SHA256SUMS.sig"), "#{[ key.sign(nil, list) ].pack("m0")}\n")
+      followed
     rescue OpenSSL::PKey::PKeyError
       raise Error, "the signing key cannot be read, or it is not a private key."
+    end
+
+    # Each version already tagged, asked as a Brain that runs it will be: from the key and the papers in that version's own tree,
+    # do this tree's papers lead to the key that signs now? One left behind could never update again.
+    def check_passages(root, key)
+      papers = Brain::Updater::Passages.new(Brain::Updater::Passages.read(File.join(root, Brain::Updater::Passages::FILE)))
+      raise Error, "the papers of passage in this tree do not end at #{PUBLIC_KEY}." unless papers.none? || papers.keys.last == Brain::Updater::Passages.id(key)
+
+      tags_with_a_key(root).each do |tag|
+        asked = papers.follow(at_tag(root, tag, PUBLIC_KEY), own: at_tag(root, tag, Brain::Updater::Passages::FILE))
+        raise Error, "a Brain at #{tag} would refuse this release: no paper of passage leads from its key to this one." unless asked == key
+      rescue Brain::Updater::Passages::Invalid => e
+        raise Error, "a Brain at #{tag} would refuse this release: #{e.message}."
+      end
+    rescue Brain::Updater::Passages::Invalid => e
+      raise Error, "#{Brain::Updater::Passages::FILE}: #{e.message}."
     end
 
     def write_sizes(dir)
@@ -232,8 +260,9 @@ module Release
         out.puts "release: #{check_links(directory(argv[1]), target: env["MACOSX_DEPLOYMENT_TARGET"])} compiled files load only what macOS has"
         0
       when "sign"
-        sign(directory(argv[1]), env["BRAIN_RELEASE_SIGNING_KEY"])
+        followed = sign(directory(argv[1]), env["BRAIN_RELEASE_SIGNING_KEY"])
         out.puts "release: wrote #{File.join(argv[1], 'SHA256SUMS.sig')}"
+        out.puts "release: the versions already out that reach this key: #{followed.any? ? followed.join(', ') : 'none is out with a key'}"
         0
       when "wait"
         tagger(argv[1], env, out:, git:, clock:, sleeper:).wait
@@ -249,6 +278,25 @@ module Release
     end
 
     private
+      def tags_with_a_key(root)
+        git(root, "tag", "--list", "v3.*").split.select do |tag|
+          version = tag.delete_prefix("v")
+          VERSION_SHAPE.match?(version) && Gem::Version.new(version) >= Gem::Version.new(Brain::Updater::Passages::KEYS_SINCE) && !at_tag(root, tag, PUBLIC_KEY).empty?
+        end
+      end
+
+      # A file as a tag has it; empty when that version has none.
+      def at_tag(root, tag, path)
+        git(root, "ls-tree", "--name-only", "refs/tags/#{tag}", "--", path).empty? ? "" : git(root, "show", "refs/tags/#{tag}:#{path}")
+      end
+
+      def git(root, *arguments)
+        out, status = Open3.capture2("git", "-C", root, *arguments, binmode: true)
+        raise Error, "git #{arguments.first} failed in #{root}." unless status.success?
+
+        out
+      end
+
       def tagger(version, env, **options)
         Tagger.new(version: version.to_s, constant: constant_version, env:, **options)
       end

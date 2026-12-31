@@ -50,8 +50,10 @@ idempotent: running it again checks and repairs.
      a key, `config/credentials.yml.enc` or an `.env` file: the installer makes the instance's own credentials (step
      4). Start it through `bin/rails`, never `vendor/bundle/bin/*`, whose binstubs hold the builder's paths.
    - `ruby-<pin>-macos-x86_64.tar.gz`, the Ruby an Intel Mac installs (`script/release-ruby`), with the licences of what is in it;
-   - `SHA256SUMS`, in the format `shasum -a 256 -c` reads, for every other asset, `CHANGELOG.md` included (P8-05);
+   - `SHA256SUMS`, in the format `shasum -a 256 -c` reads, for every other asset, `CHANGELOG.md` included (P8-05), but its own signature and
+     the papers of passage below, which carry theirs;
    - `SHA256SUMS.sig`, which `release.yml`'s `sign` job makes with `script/release sign` (B-18, §5);
+   - `release_signing_passages.txt`, once the signing key has changed: the papers that lead from each earlier key to the one in force (§5);
    - `SIZES.json`, each tarball's compressed and unpacked size, also shown as a table in the release notes.
    The installer unpacks it under the app folder, `${XDG_DATA_HOME:-~/.local/share}/brain-app/` (on macOS
    `~/.local/share/brain-app/`), as `versions/brain-<version>-<platform>/`, and points `current` at it, so an update
@@ -573,14 +575,15 @@ them, the live job's steps, how the last update ended, and Novidades.
   on a Brain that `script/install` set up (a checkout has no `versions/` to switch). It is a live job (E-12) kept in
   `<data>/update/job.json`, not a table: the update restores databases, and a row would be restored with them. The page
   shows the steps resolving to ✓ or ✗, polls while it runs, and never locks; leaving the page leaves the job running.
-  1. **Download** the platform's tarball, `SHA256SUMS` and, when it exists, `SHA256SUMS.sig`, into `<data>/update/downloads/`.
+  1. **Download** the platform's tarball, `SHA256SUMS` and, when they exist, `SHA256SUMS.sig` and `release_signing_passages.txt`, into `<data>/update/downloads/`.
   2. **Verify** `SHA256SUMS`' signature when a public key is configured (`BRAIN_UPDATE_PUBLIC_KEY`, a PEM file, else
      `config/release_signing_key.pem` of the running version, so each release's key vouches for the next): Ed25519 over the
-     bytes of `SHA256SUMS`, raw or base64; with a key configured, a missing or bad signature refuses the release. Then the
-     tarball's SHA-256 against that list. Any failure refuses the release with nothing unpacked and nothing changed.
+     bytes of `SHA256SUMS`, raw or base64; with a key configured, a missing or bad signature refuses the release. When the key changed, the papers of passage say
+     which key to ask for (below). Then the tarball's SHA-256 against that list. Any failure refuses the release with nothing unpacked and nothing changed.
   3. **Unpack** beside the current version, into `versions/.unpack.<id>` and renamed to `versions/<name>`: one top-level
-     folder, no entry outside it, no link that leaves it, a `bin/rails`, the version the release names, and the Ruby this
-     Brain runs (a release that pins another Ruby is refused, plainly: installing a Ruby is not an update's job). A folder of
+     folder, no entry outside it, no link that leaves it, a `bin/rails`, the version the release names, the Ruby this
+     Brain runs (a release that pins another Ruby is refused, plainly: installing a Ruby is not an update's job), and the
+     key and papers that vouched for it, since they are all the new version will judge the next one by. A folder of
      that name already there is renamed aside, never written over.
   4. The rest is `bin/brain-updater`, started detached (in its own systemd unit under systemd) from the running version,
      which has to outlive the Brain it stops. The same program switches a restore ([`06`](06-doors.md) §6), and holds
@@ -683,10 +686,33 @@ them, the live job's steps, how the last update ended, and Novidades.
   - **`mise exec -- script/release-key`** makes the pair, once, in the owner's terminal. The private half goes through pipes to his Keychain and to
     the secret, in that order, and the public half to the project last; it is never shown, written to a file or put on a command line. With a
     key already in the project, the Keychain or the secret, it refuses. `continuar` finishes from the Keychain's copy what stopped half-way, or gives GitHub
-    back a lost secret. `trocar` makes another key. None of the three brings in a new key once the mirror has a release, a draft or a `v*` tag: installed Brains hold
-    the old one, and what was begun may still go out with it. For a release that never went out, the refusal gives the owner the words to ask the agent to clear it.
-  - **The Keychain's copy matters** because GitHub never shows a secret again: were the secret lost too, no one could sign for the Brains already installed. Installed Brains accept only what the key they hold signs, so a new key
-    reaches them only in a release the old one signed. macOS asks for his password each time the copy is read.
+    back a lost secret. `trocar` makes another key: before the first release it only takes the old one's place; after it, the old one signs the passage (below). Neither the
+    command alone nor `trocar` begins while a draft or a `v*` tag has not gone out, since it may still go out with the old key: the refusal gives the owner the words to ask the agent
+    to clear it. `continuar` does not ask: a change already begun is finished, and a tag made in the middle of it stops in `sign`, or goes out with the old key, which installed Brains take.
+  - **The Keychain's copy matters** because GitHub never shows a secret again: were the secret lost too, no one could sign for the Brains already installed. Installed Brains accept only what the key they hold signs, or one that a paper
+    of passage leads to from it. macOS asks for his password each time the copy is read.
+- **Passing from one key to another** (P8-21). A **paper of passage** says which key is left and which one comes after it, both whole, and is signed once, by the private half
+  of the one that is left. `config/release_signing_passages.txt` holds all of them, oldest first, and goes in every release from then on, in the package and beside it.
+  - **What an installed Brain does**: from the key it holds it walks paper by paper to the last key, and asks for the release's signature by that one. So it reaches a release
+    signed by the third key while it holds the first, whatever releases it missed. The papers alone let nothing in.
+  - **What it refuses**, whole and with nothing changed: a file that is not exactly papers, one after the other (a byte changed, another line end, something before or after); a paper that
+    the key it leaves did not sign; one that does not leave the key the last one went to, so two from one key too; one that goes to a key already named, so a loop too; more than 32, or a file over
+    their size; papers that do not name the key it holds; and a release signed by a later key that brings none.
+  - **A key that was left is never taken again.** The release's papers must begin with the Brain's own, byte for byte, and no key may be named twice. So neither an old key, nor the one in
+    force, can lead back.
+  - **What it remembers** is only what the version that runs ships: its key and its papers. The package is refused unless it holds the very key that signed it and the very papers that led there.
+    An update that fails and goes back brings back the old version with its old key, and the next one is reached by the same papers. A key named in `BRAIN_UPDATE_PUBLIC_KEY` follows
+    papers too, and is his to keep up to date: nothing of it is remembered.
+  - **On the way out**, `script/release sign` signs with a new key only when the tree's papers lead to it from the key and the papers of every version already tagged, read in each tag's own tree, and
+    signs no `SHA256SUMS` that holds anything but checksums, since the same key signs the papers. `publish` walks the papers from the first key, checks the
+    signature by the last, and compares the key and the papers in each package.
+  - **When to change it**: there is no date. The owner changes the key when he wants the old one out of use **and nobody else can have it**, for example before he passes this Mac on. He types
+    `mise exec -- script/release-key trocar`, gives the Mac's password twice (the old key, then the new one), and tells the agent "a chave das versões foi trocada". Stopped half-way,
+    `continuar` goes on with the same new key, and only with it: the new key's item in the Keychain holds its paper, which must lead there from the project's own key. The steps, with what he sees, are in [P8-21's checklist](../plan/checklists/P8-21.md).
+  - **If the key was lost or stolen, there is no safe passage.** Lost, nobody can sign the paper; stolen, the thief can sign one too. Then `trocar` is not used: a new key starts a new line, from the version in `KEYS_SINCE` (`lib/brain/updater/passages.rb`), and **each person
+    installs Brain again** with the installer's one command (§2), over what is there; their data stay. Until then their Brain refuses the new versions and, if the key was stolen, would take one signed by the thief.
+    The order of a new line is in the checklist, and begins by deleting **every** `brain-release-signing-key*` item from the Keychain. `script/release-key` makes the first key of the new line only once nothing of the
+    old one is left there, in the project or in the secret, and never takes up an item made for another line: it names the item and says what to do.
 - **The login service's file is the installer's alone.** An update leaves the launchd agent, the systemd unit and `service.env` as the last
   installation wrote them, and they go on naming `current`; what a new version changes in them comes by installing again, until P8-22.
 - **Limits.** The package download stops at 1 GB and the feed at 5 MB as the bytes arrive, not after.

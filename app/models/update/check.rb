@@ -65,7 +65,8 @@ class Update::Check
     def describe(release)
       name = "#{Update.release_name(release.version)}.tar.gz"
       { "version" => release.version, "tag" => release.tag, "package" => name, "package_url" => release.assets.fetch(name),
-        "sums_url" => release.assets.fetch("SHA256SUMS"), "signature_url" => release.assets["SHA256SUMS.sig"] }
+        "sums_url" => release.assets.fetch("SHA256SUMS"), "signature_url" => release.assets["SHA256SUMS.sig"],
+        "passages_url" => release.assets[Brain::Updater::Passages::NAME] }
     end
 
     # The release's CHANGELOG.md, read only when the release's own SHA256SUMS vouches for it.

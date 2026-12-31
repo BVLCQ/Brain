@@ -1,10 +1,13 @@
 require "test_helper"
 require "open3"
 require "yaml"
+require "support/signing_keys"
 
 # The release workflow (P8-01, ADR-0008) is the repository's first job that may write: it publishes the tarballs the
 # installer and the update check download. GitHub jobs never run on a PR here (A-12), so its shape is held statically.
 class ReleaseWorkflowTest < ActiveSupport::TestCase
+  include SigningKeys
+
   PATH = Rails.root.join(".github/workflows/release.yml")
   RUNNERS = {
     "macos-arm64" => "macos-15",
@@ -226,13 +229,99 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
   test "signs a tag with the pair of the tree's public half, leaves no key behind, and publish's own check accepts it" do
     in_a_tree do |tree, key|
       assert_signing tree, "refs/tags/v3.0.0", key.private_to_pem, passes: true
-      said, passed = run_step(@publish, "Verify the signature, as an installed Brain will", tree)
-      assert passed, said
+      assert_publishes tree
 
       tree.join("dist/SHA256SUMS").write("another list")
-      said, passed = run_step(@publish, "Verify the signature, as an installed Brain will", tree)
-      assert_not passed
-      assert_includes said, "nothing is published"
+      assert_no_publishing tree, "nothing is published", "another list"
+    end
+  end
+
+  # P8-21: the new key goes out with the papers that lead to it, and only so.
+  test "signs with a new key when the papers lead there from the version already out, and publish walks them as the oldest Brain will" do
+    in_a_tree do |tree, old|
+      new = new_key
+      tag_as_out(tree, "v3.0.0")
+      ship tree, new, papers_through(old, new)
+      assert_signing tree, "refs/tags/v3.1.0", new.private_to_pem, passes: true, says: "reach this key: v3.0.0"
+      assert_publishes tree
+
+      ship tree, new, ""
+      assert_signing tree, "refs/tags/v3.1.0", new.private_to_pem, passes: false, says: "a Brain at v3.0.0 would refuse"
+      ship tree, old, papers_through(old, new)
+      assert_signing tree, "refs/tags/v3.1.0", old.private_to_pem, passes: false, says: "do not end at"
+    end
+  end
+
+  test "publish refuses the same papers an installed Brain refuses, and a package that brings another key or papers" do
+    in_a_tree do |tree, old|
+      new = new_key
+      ship tree, new, good = papers_through(old, new_key, new)
+      signed_by new, tree
+      assert_publishes tree
+
+      broken_papers(old, new).each do |what, text|
+        ship tree, new, text
+        signed_by new, tree
+        assert_no_publishing tree, "nothing is published", what
+      end
+      ship tree, new, papers_through(old, new_key)
+      signed_by new, tree
+      assert_no_publishing tree, "do not end at the key", "papers to another key"
+
+      other_kind = OpenSSL::PKey.generate_key("ED448")
+      ship tree, other_kind, ""
+      signed_by other_kind, tree
+      assert_no_publishing tree, "The key is not Ed25519", "a key of another kind, that signs as well"
+
+      ship tree, new, good
+      signed_by old, tree
+      assert_no_publishing tree, "not of these checksums", "signed by the key that was left"
+      signed_by new, tree
+      { "another key" => [ old, good ], "other papers" => [ new, papers_through(old, new) ], "no papers" => [ new, "" ] }.each do |what, (key, papers)|
+        package tree, key, papers
+        assert_no_publishing tree, "does not bring the same", what
+      end
+      ship tree, new, ""
+      signed_by new, tree
+      package tree, new, good
+      assert_no_publishing tree, "that nobody checked", "papers that are not beside the signature"
+    end
+  end
+
+  # A tag that runs the workflow is there already, made by the checkout out of its commit alone.
+  test "brings the versions already out into the signing job, over the tag the checkout made" do
+    in_a_tree do |tree, _key|
+      tag_as_out(tree, "v3.0.0")
+      Dir.mktmpdir do |dir|
+        at = Pathname(dir).join("checkout")
+        git tree, "clone", "--quiet", "--no-tags", tree.to_s, at.to_s
+        git at, "tag", "v3.0.0"
+        said, passed = run_step(@sign, "Fetch the versions already out", at, "HOME" => dir)
+
+        assert passed, said
+        assert_equal "tag", Open3.capture2("git", "-C", at.to_s, "cat-file", "-t", "refs/tags/v3.0.0").first.strip
+      end
+    end
+    names = @sign["steps"].map { it["name"] }
+    assert_operator names.index("Fetch the versions already out"), :<, names.index("Sign the checksums")
+  end
+
+  test "uploads the papers of passage beside the signature when there are any" do
+    in_a_tree do |tree, key|
+      gh = tree.join("bin/gh").tap { it.dirname.mkpath }
+      gh.write("#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
+      gh.chmod(0o755)
+      with_papers, without = [ papers_through(new_key, key), "" ].map do |papers|
+        ship tree, key, papers
+        signed_by key, tree
+        said, passed = run_step(@publish, "Upload the assets", tree, "TAG" => "v3.1.0", "PATH" => "#{gh.dirname}:#{ENV["PATH"]}")
+        assert passed, said
+        said.lines(chomp: true)
+      end
+
+      assert_equal [ "signature/release_signing_passages.txt" ], with_papers - without
+      assert_equal %w[release upload v3.1.0], without.first(3)
+      assert_not_includes without, ""
     end
   end
 
@@ -265,12 +354,54 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
     def in_a_tree
       Dir.mktmpdir do |dir|
         tree, key = Pathname(dir), OpenSSL::PKey.generate_key("ED25519")
-        %w[script config dist sums/dist temp].each { tree.join(it).mkpath }
-        FileUtils.cp Rails.root.join("script/release"), tree.join("script")
-        tree.join("config/release_signing_key.pem").write(key.public_to_pem)
+        %w[script config dist sums/dist temp lib/brain/updater].each { tree.join(it).mkpath }
+        %w[script/release lib/brain/updater/passages.rb].each { FileUtils.cp Rails.root.join(it), tree.join(it) }
+        git tree, "init", "--quiet"
+        ship tree, key, ""
         %w[dist sums/dist].each { tree.join(it, "SHA256SUMS").write("#{"0" * 64}  brain-3.0.0-linux-arm64.tar.gz\n") }
         yield tree, key
       end
+    end
+
+    # The tree's own key and papers, and a package made of it.
+    def ship(tree, key, papers)
+      { Passages::KEY_FILE => key.public_to_pem, Passages::FILE => papers }.each { |path, text| text.empty? ? FileUtils.rm_f(tree.join(path)) : tree.join(path).binwrite(text) }
+      package tree, key, papers
+    end
+
+    def package(tree, key, papers)
+      release = FakeRelease.new("3.0.0", platform: "linux-arm64", key:, papers:)
+      tree.join("dist", release.tarball_name).binwrite(release.tarball)
+    end
+
+    # What the signing job hands to publish, whatever it would have said of it.
+    def signed_by(key, tree)
+      signature = tree.join("signature")
+      FileUtils.rm_rf(signature)
+      signature.mkpath
+      [ Passages::KEY_FILE, Passages::FILE ].map { tree.join(it) }.select(&:exist?).each { FileUtils.cp it, signature }
+      signature.join("SHA256SUMS.sig").write("#{[ key.sign(nil, tree.join("dist/SHA256SUMS").binread) ].pack("m0")}\n")
+    end
+
+    def tag_as_out(tree, tag)
+      git tree, "add", "config"
+      git tree, "commit", "--quiet", "--no-verify", "--message", tag
+      git tree, "tag", "--annotate", "--message", tag, tag
+    end
+
+    def git(tree, *arguments)
+      assert system("git", "-C", tree.to_s, "-c", "user.name=Forno", "-c", "user.email=forno@example.com", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *arguments), arguments.first
+    end
+
+    def assert_publishes(tree)
+      said, passed = run_step(@publish, "Verify the signature, as an installed Brain will", tree)
+      assert passed, said
+    end
+
+    def assert_no_publishing(tree, words, what)
+      said, passed = run_step(@publish, "Verify the signature, as an installed Brain will", tree)
+      assert_not passed, what
+      assert_includes said, words, what
     end
 
     def assert_signing(tree, ref, secret, passes:, says: "")
@@ -280,7 +411,8 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
 
       assert_equal passes, passed, said
       assert_includes said, says
-      assert_equal (passes ? %w[SHA256SUMS.sig release_signing_key.pem] : []), signature.glob("*").map { it.basename.to_s }.sort
+      papers = tree.join(Passages::FILE).exist? ? [ Passages::NAME ] : []
+      assert_equal (passes ? [ "SHA256SUMS.sig", "release_signing_key.pem", *papers ] : []), signature.glob("*").map { it.basename.to_s }.sort
       assert_empty tree.join("temp").children, "the key stayed on the runner"
       secret.lines(chomp: true).reject { it.start_with?("-----") }.each { assert_not_includes said, it }
     end

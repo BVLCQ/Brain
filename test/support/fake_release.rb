@@ -5,14 +5,15 @@ require "zlib"
 # A Brain release as the release workflow publishes it (spec/08 §2 step 3), built in the test: one tarball with one
 # top-level folder, a `bin/rails` that is a small Ruby script standing in for Rails (it migrates the databases by
 # adding a row to each, and answers `brain:update:health`), and the release's SHA256SUMS, signed or not. A release is broken by
-# naming how: its migration fails after writing, its Core health fails, or it never answers /up.
+# naming how: its migration fails after writing, its Core health fails, or it never answers /up. `key` and `papers` are the
+# public key and the papers of passage it ships, for the release after it.
 #
 # Nothing here is the owner's: every folder is a scratch one, and no request leaves the process.
 class FakeRelease
   attr_reader :version, :platform
 
-  def initialize(version, platform: Update.platform, ruby: RUBY_VERSION, breaks: nil, changelog: nil)
-    @version, @platform, @ruby, @breaks, @changelog = version, platform, ruby, breaks, changelog
+  def initialize(version, platform: Update.platform, ruby: RUBY_VERSION, breaks: nil, changelog: nil, key: nil, papers: "")
+    @version, @platform, @ruby, @breaks, @changelog, @key, @papers = version, platform, ruby, breaks, changelog, key, papers
   end
 
   def name = "brain-#{version}-#{platform}"
@@ -24,8 +25,10 @@ class FakeRelease
       "bin/brain-updater" => [ "#!/usr/bin/env ruby\n", 0o755 ],
       "mise.toml" => [ "[tools]\nruby = \"#{@ruby}\"\n", 0o644 ],
       "lib/brain/constants.rb" => [ "module Brain\n  module Constants\n    VERSION = \"#{version}\"\n  end\nend\n", 0o644 ],
-      ".marks" => [ @breaks.to_s, 0o644 ]
-    }
+      ".marks" => [ @breaks.to_s, 0o644 ],
+      Brain::Updater::Passages::KEY_FILE => ([ @key.public_to_pem, 0o644 ] if @key),
+      Brain::Updater::Passages::FILE => ([ @papers, 0o644 ] if @papers.present?)
+    }.compact
   end
 
   # gzip stamps its header with a time; a fixed one keeps the bytes, and so the checksum, the same however often the

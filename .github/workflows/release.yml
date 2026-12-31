@@ -190,7 +190,8 @@ jobs:
 
   # The one job that sees the signing key (B-18), and it cannot write. Its Ruby is an image pinned by digest, and its actions
   # GitHub's own: mise-action would run in the same machine before the key arrives, and could wait for it. A tag with no key,
-  # or with one that is not the pair of the public half in its tree, stops here, before there is a draft.
+  # or with one that is not the pair of the public half in its tree, stops here, before there is a draft. So does one whose
+  # papers of passage do not lead to its key from the key of every version already out (P8-21).
   sign:
     name: sign
     needs: assets
@@ -205,6 +206,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # The checkout brings only the commit it signs, and what an installed Brain holds is in the tag it came from. In a container
+      # the folder is another user's, which git refuses to read until told. The tag that runs this is there already, so `+`.
+      - name: Fetch the versions already out
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$PWD"
+          git fetch --quiet --depth 1 origin '+refs/tags/v*:refs/tags/v*'
 
       # Never over the checkout: these files come from a job where mise-action ran, and one named script/release would be
       # handed the key.
@@ -236,6 +246,7 @@ jobs:
           BRAIN_RELEASE_SIGNING_KEY="$key" script/release sign sums/dist
           mkdir -p signature
           cp sums/dist/SHA256SUMS.sig config/release_signing_key.pem signature/
+          if [ -f config/release_signing_passages.txt ]; then cp config/release_signing_passages.txt signature/; fi
 
       # A dispatch's signature is thrown away: anyone may download a public run's artifacts, and it would vouch for a
       # package nobody released.
@@ -287,14 +298,46 @@ jobs:
           name: release-signature
           path: signature
 
+      # From the first key there was, as the oldest installed Brain will: through each paper of passage to the key in force
+      # (Brain::Updater::Passages, written again here since this job takes no code from the checkout), then the signature by
+      # it, then that each package brings the same key and papers, since they are all its Brain will have for the next one.
       - name: Verify the signature, as an installed Brain will
         run: |
           set -euo pipefail
           ruby -ropenssl -e '
+            stop = ->(why) { abort "::error::#{why}, so nothing is published." }
             key = OpenSSL::PKey.read(File.read("signature/release_signing_key.pem"))
+            stop.("The key is not Ed25519") unless key.oid == "ED25519"
+
+            papers = File.exist?("signature/release_signing_passages.txt") ? File.binread("signature/release_signing_passages.txt") : ""
+            lines = "brain-release-signing-key-passage v1\nfrom ([A-Za-z0-9+/]{59}=)\nto ([A-Za-z0-9+/]{59}=)\n"
+            keys = []
+            while papers != ""
+              paper = Regexp.new("\\A(#{lines})signature ([A-Za-z0-9+/]{86}==)\n").match(papers) or stop.("A paper of passage is not written as one")
+              from, to = paper[2], paper[3]
+              keys << from if keys.empty?
+              stop.("The papers of passage are not one line of keys") if keys.last != from || keys.include?(to) || keys.size > 32
+              signed = OpenSSL::PKey.read(from.unpack1("m0")).verify(nil, paper[4].unpack1("m0"), paper[1])
+              stop.("A paper of passage is not signed by the key it leaves") unless signed
+              keys << to
+              papers = paper.post_match
+            end
+            stop.("The papers of passage do not end at the key") unless keys.empty? || keys.last == [ key.public_to_der ].pack("m0")
+
             signed = key.verify(nil, File.read("signature/SHA256SUMS.sig").strip.unpack1("m0"), File.binread("dist/SHA256SUMS"))
-            abort "::error::The signature is not of these checksums, so nothing is published." unless signed
+            stop.("The signature is not of these checksums") unless signed
           '
+          for tarball in dist/brain-*.tar.gz; do
+            for name in release_signing_key.pem release_signing_passages.txt; do
+              if [ -f "signature/$name" ] || [ "$name" = release_signing_key.pem ]; then
+                tar -xOzf "$tarball" "$(basename "$tarball" .tar.gz)/config/$name" | cmp - "signature/$name" ||
+                  { echo "::error::$tarball does not bring the same $name, so nothing is published."; exit 1; }
+              elif tar -tzf "$tarball" "$(basename "$tarball" .tar.gz)/config/$name" > /dev/null 2>&1; then
+                echo "::error::$tarball brings a $name that nobody checked, so nothing is published."
+                exit 1
+              fi
+            done
+          done
 
       - name: Create the draft release
         env:
@@ -308,7 +351,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: gh release upload "$TAG" dist/brain-*.tar.gz dist/ruby-*.tar.gz dist/SIZES.json dist/CHANGELOG.md dist/SHA256SUMS signature/SHA256SUMS.sig
+        run: |
+          set -euo pipefail
+          papers=signature/release_signing_passages.txt
+          if [ ! -f "$papers" ]; then papers=""; fi
+          gh release upload "$TAG" dist/brain-*.tar.gz dist/ruby-*.tar.gz dist/SIZES.json dist/CHANGELOG.md dist/SHA256SUMS signature/SHA256SUMS.sig ${papers:+"$papers"}
 
       - name: Publish the release
         env:

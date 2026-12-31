@@ -407,6 +407,8 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
 
 - Versions are `3.MINOR.PATCH`. The changelog (`CHANGELOG.md`) opens every version with **one sentence for
   non-technical readers**, which becomes the Novidades entry (B-15), followed by the technical notes.
+- **A dispatch of `release.yml` on that `main`, green in `sign`, comes before the tag.** `script/release <version>` does not look at the signing key nor at its papers of passage, and `sign` does: a tag it stops has to be
+  deleted on Forgejo and on GitHub, and until then `script/release-key trocar` refuses.
 - `script/release <version>` cuts a release from the owner's checkout, with `FORGEJO_API_URL`, `FORGEJO_TOKEN` and
   `FORGEJO_REPOSITORY` set (the token is read, never printed). It refuses, in one line and before it pushes anything:
   - a version that is not `3.MINOR.PATCH` in ASCII digits, or that differs from `Brain::Constants::VERSION`;
@@ -422,8 +424,8 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
   `script/release build --platform <platform> --out dist --tag v<version>`, on a machine of that platform with the
   Ruby `mise.toml` pins, and smokes the tarball with no compiler. A read-only `assets` job writes `SIZES.json`
   (`script/release sizes`) and `SHA256SUMS` (`script/release checksums`). A read-only `sign` job, the only one that sees
-  the owner's key, signs that list (`script/release sign`, B-18), or stops the release. `publish`, the one job that may write and
-  that runs no checkout, no mise and no third-party action, verifies the checksums and the signature, creates a draft GitHub Release
+  the owner's key, signs that list (`script/release sign`, B-18), or stops the release: also when a version already tagged could not follow to that key (P8-21). `publish`, the one job that may write and
+  that runs no checkout, no mise and no third-party action, verifies the checksums, the papers of passage and the signature, creates a draft GitHub Release
   with the sizes and GitHub's generated notes (until P8-05 brings the `CHANGELOG.md` convention), uploads every
   asset, and only then makes it public. That is the release the app's update check reads
   ([`../spec/08-install-and-operations.md`](../spec/08-install-and-operations.md) §5). A red release job publishes
