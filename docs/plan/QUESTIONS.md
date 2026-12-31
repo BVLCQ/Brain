@@ -504,6 +504,8 @@ Hindsight server itself: the `memory.*` purposes are the slots behind it.
 no seu computador, nunca com um de fora; cada extensão só alcança os endereços que declara, e nenhum quando está
 desligada". The owner answered "Confirmo".
 
+**Changed on 2026-12-31 (P-25):** asked again, he chose "Quero poder usar um servidor de memória fora do computador".
+
 ### Q-32 How is an extension's access to `Outbound` scoped? (2026-12-15)
 
 | Option | Trade-off |

@@ -101,6 +101,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P3-16c | Editar uma nota rápida | a nota ainda na caixa de entrada muda e volta com Desfazer |
 | P3-16d | O Desfazer diz o que faz | os três comandos que põem um job na fila e o Reabrir de uma tarefa unificada dizem a verdade sobre o Desfazer |
 | P3-16e | Atualização e Saúde viram comandos | a lista de exceções acaba; paridade e presença verdes |
+| P3-17 | Navegar pelos documentos no Brain | todo original se acha sem abrir o Finder |
 
 ## Fase 4 — Agentes
 
@@ -143,6 +144,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P5-11 | Relatório da fase 5 | números de recall e tempos de instalação |
 | P5-12 | Memória no Mac com processador Intel | só o que funciona nele é oferecido, com o porquê |
 | P5-13 | O modo completo da memória, de verdade | os fatos são extraídos, o preço aparece antes, e "Leitura atual" pode ser ligada |
+| P5-14 | Servidor de memória fora do computador | testa antes de usar; diz o que vai para lá; volta ao deste computador |
 
 ## Fase 6 — Portas
 

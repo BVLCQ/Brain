@@ -45,6 +45,11 @@
     limparTela: function (tela) { var t = E.ler(), v = E.registro(t, tela); delete v.alt; delete v.quando; E.gravar(t); },
     notaTela: function (tela, nota) { var t = E.ler(); E.registro(t, tela).nota = nota; E.gravar(t); },
     responder: function (id, resposta, nota) { var t = E.ler(); t.decisoes = t.decisoes || {}; t.decisoes[id] = { resposta: resposta, nota: nota || "", quando: E.hoje() }; E.gravar(t); },
+    // A resposta que vale para uma decisão: a do dono neste navegador, senão a já registrada (escolhas.js).
+    daDecisao: function (id) {
+      var r = (window.DECISOES_REGISTRADAS || {})[id], v = (E.ler().decisoes || {})[id];
+      return v && !(r && v.resposta === r.resposta) ? Object.assign({ fonte: "voce" }, v) : r ? Object.assign({ fonte: "registrada" }, r) : null;
+    },
     // A escolha que vale para uma tela: a do dono neste navegador, senão a já registrada pelo builder (escolhas.js).
     daTela: function (tela) {
       var d = Proto.telas[tela], chaves = d ? Proto.chavesDaRodada(d) : [];

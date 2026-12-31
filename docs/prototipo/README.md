@@ -262,7 +262,7 @@ card that would leave nothing says "não combina" and does not press; its number
 ## Waiting for a pick: `memoria-servidor`, a memory server that is not Brain's
 
 Asked by the owner on 2026-12-31: "Quero poder usar um servidor de memória fora do computador". It changes P-03, under which Brain talks only to the server it
-runs on this computer; the amendment is written in `decisions.md` with the pick, not here.
+runs on this computer; the ruling is P-25, and how the page looks is this pick.
 
 | Version | Where the choice sits | How the two are compared | Best for | Costs |
 |---|---|---|---|---|

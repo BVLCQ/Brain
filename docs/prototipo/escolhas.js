@@ -91,3 +91,16 @@ window.ESCOLHAS = {
   // "memoria-servidor" e "documentos-navegar".
   // Até lá, cada uma mostra a recomendada (A).
 };
+
+// As respostas do dono às decisões que não são telas (_escolher.js, DECISOES), já escritas em docs/product/decisions.md.
+// Sem isto a página só conhecia as deste navegador, e pedia de novo o que ele já tinha respondido.
+window.DECISOES_REGISTRADAS = {
+  "memoria": { resposta: "Quero poder usar um servidor de memória fora do computador", quando: "31/12/2026", regra: "P-25" },
+  "autonomia": { resposta: "Aceito", quando: "31/12/2026", regra: "P-04 e P-27" },
+  "agenda": { resposta: "O Brain remove sozinho, mesmo quando eu não estou", quando: "31/12/2026", regra: "P-11 e P-27",
+    nota: "Só os blocos que ainda não passaram. Tudo aquilo que já passou, mantém." },
+  "arquivos": { resposta: "Aceito", quando: "31/12/2026", regra: "P-26",
+    nota: "Evita duplicidades, mas eu preciso de uma forma fácil de navegar pelos documentos no Brain." },
+  "teclas": { resposta: "Aceito", quando: "31/12/2026", regra: "P-06 e P-27",
+    nota: "Eu posso escolher qual é o número de cada extensão e de cada página, sem restrições." }
+};
