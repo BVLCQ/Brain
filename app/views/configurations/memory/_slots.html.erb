@@ -33,7 +33,7 @@
             <% local_off = MemorySetup.unsupported(slot, "local") %>
             <% chosen = setup.provider_of(slot) unless MemorySetup.unsupported(slot, setup.provider_of(slot)) %>
             <tr class="max-shell:grid max-shell:grid-cols-[minmax(0,1fr)_auto] max-shell:gap-x-3 max-shell:gap-y-1 max-shell:border-b max-shell:border-base-300 max-shell:py-3 max-shell:last:border-b-0 max-shell:*:border-0 max-shell:*:p-0" data-slot="<%= slot %>">
-              <td class="font-medium"><%= t(slot, scope: "memory_setup.slots").upcase_first %></td>
+              <td class="font-medium max-shell:wrap-anywhere"><%= t(slot, scope: "memory_setup.slots").upcase_first %></td>
               <% if setup.runs?(slot) %>
                 <td class="max-shell:order-1 max-shell:col-span-full">
                   <span class="shell:hidden"><%= t(".columns.provider") %>:</span> <%= memory_provider_label(slot, setup.provider_of(slot)) %>
