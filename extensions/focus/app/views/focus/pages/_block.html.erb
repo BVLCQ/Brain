@@ -13,8 +13,8 @@
     <% if page.editable? %>
       <div class="flex flex-wrap gap-2">
         <% of = { plan: page.plan.code, block: block.number, seal: page.plan.digest } %>
-        <%= hotkey_link_to extension_command_form_path("focus/move", **of.except(:seal)), key: "e", class: "btn btn-sm", data: { command: "focus-move" } do %><%= t("focus.page.actions.move") %><% end %>
-        <%= hotkey_button_to t("focus.page.actions.take_out"), extension_command_path("focus/take_out"), key: "x", method: :post, params: of, class: "btn btn-ghost btn-sm", data: { command: "focus-take-out" } %>
+        <%= hotkey_link_to extension_command_form_path("focus/move", **of.except(:seal)), key: "e", class: "btn btn-sm", data: { command: "focus-move", hotkey_about: "focus-block-#{block.number}" } do %><%= t("focus.page.actions.move") %><% end %>
+        <%= hotkey_button_to t("focus.page.actions.take_out"), extension_command_path("focus/take_out"), key: "x", method: :post, params: of, class: "btn btn-ghost btn-sm", data: { command: "focus-take-out", hotkey_about: "focus-block-#{block.number}" } %>
       </div>
     <% end %>
   </div>

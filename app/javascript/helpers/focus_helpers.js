@@ -1,12 +1,16 @@
 import { keyboardOff, openModal } from "helpers/keyboard_helpers"
 
+// The last link he pressed to another page: where he was, and where it led. None from a form or a gate, whose page is no place to go back to.
+let trip = null
+
 const lost = () => !document.activeElement || document.activeElement === document.body
 
 // The page that a press with the keys brings takes away what was pressed, and the browser leaves the focus at the top of the page. Once it is
 // drawn, the focus goes back to that same control, and only when it is certain that it is the same (`proofOf`). Else it goes to a place where
 // Enter does nothing: what the control was in, or the page's title (WCAG 2.4.3). A save that was refused takes it to the first field that is
-// wrong, whose error is read with it. It moves only a focus that was lost, on the same address, in the page his own press asked for: a press of
-// the mouse, a live refresh, and an answer that comes as a stream or in a frame move nothing.
+// wrong, whose error is read with it. A link that the new page shows as the picked one (a project of Planejamento, a page of Configurações)
+// keeps it too, so the next one is a Tab away. It moves only a focus that was lost, in the page his own press asked for: a press of the mouse,
+// a live refresh, and an answer that comes as a stream or in a frame move nothing.
 export function keepHisPlace() {
   let pressed = null, asked = null, pointer = false, byKeys = false
 
@@ -25,7 +29,12 @@ export function keepHisPlace() {
     asked = null
     if (!openModal()) pressed = null
   }
-  addEventListener("turbo:click", ({ target }) => staysInAFrame(target) ? answered() : asked = "page")
+  addEventListener("turbo:click", ({ target, detail: { url } }) => {
+    if (staysInAFrame(target)) return answered()
+
+    asked = "page"
+    trip = document.querySelector("#form-dialog, #gate-dialog") ? null : { from: location.href, to: url }
+  })
   addEventListener("turbo:submit-start", ({ target, detail: { formSubmission: { submitter } } }) => {
     staysInAFrame(submitter?.hasAttribute("data-turbo-frame") ? submitter : target) ? answered() : asked = "answer"
   })
@@ -46,15 +55,25 @@ export function keepHisPlace() {
 
       const wrong = refusable && (modal ? startingField(modal) : wrongField(document))
       if (wrong) wrong.focus()
-      else if (!modal && place?.page === location.pathname) goBackTo(place)
+      else if (!modal && place) place.page === location.pathname ? goBackTo(place) : pickedOf(place)?.focus()
     })
   })
 }
 
+// The page he opened this one from, by a link.
+export function cameFrom() {
+  return trip?.to === location.href ? trip.from : null
+}
+
 // Where a dialog begins: the first field that a refusal marks, or else the first of its form. Never a combobox, whose list would open with
-// it, over the words of the refusal.
+// it, over the words of the refusal. A gate's is the reason, unless the dialog scrolls: it would take him past what he has to read.
 export function startingField(dialog) {
-  return wrongField(dialog) ?? firstOf(dialog, "[data-form-field]:not([type=hidden], [role=combobox])")
+  return wrongField(dialog) ?? firstOf(dialog, "[data-form-field]:not([type=hidden], [role=combobox])") ?? (scrolls(dialog) ? null : firstOf(dialog, "[data-gate-reason]"))
+}
+
+function scrolls(dialog) {
+  const box = dialog.querySelector(".modal-box")
+  return box.scrollHeight > box.clientHeight
 }
 
 // Whether what a link or a form brings is drawn in a frame of the page, and not as the page.
@@ -88,6 +107,11 @@ function goBackTo({ proof, around }) {
 
   const title = document.querySelector("main h1")
   if (title) standOn(title, { preventScroll: true })
+}
+
+function pickedOf({ proof }) {
+  const [ same, another ] = sameAs(proof)
+  return !another && same?.closest("main") && same.ariaCurrent ? same : null
 }
 
 // What a control does, and by what name: its link's address, or all that its form would send. Two rows' Desfazer differ in it, and so do a

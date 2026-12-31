@@ -36,6 +36,21 @@ end
 class FocusTest < ApplicationSystemTestCase
   include FocusWeek
 
+  test "e and x act on no block but the picked one, however far the keys have walked" do
+    planned
+    assert_selector "[data-focus-block='1']:focus"
+    press "j"
+    assert_selector "[data-focus-block='2']:focus"
+    execute_script("addEventListener('click', () => window.pressed = true)")
+    press "x"
+    press "e"
+    assert_not evaluate_script("window.pressed")
+
+    press "k"
+    press "e"
+    assert_selector "dialog[open]"
+  end
+
   test "plans with r, walks the blocks with j and opens one with Enter, moves it with e and takes it out with x" do
     visit "/foco"
     find("main h1").click

@@ -61,7 +61,7 @@
 
     <% unless superseded %>
       <div class="flex gap-2">
-        <%= hotkey_link_to new_decision_supersession_path(decision.id), key: "s", class: "btn btn-sm" do %><%= t("forms.decisions.supersede.open") %><% end %>
+        <%= hotkey_link_to new_decision_supersession_path(decision.id), key: "s", class: "btn btn-sm", data: { hotkey_about: "decision-row-#{decision.id}" } do %><%= t("forms.decisions.supersede.open") %><% end %>
       </div>
     <% end %>
   </div>

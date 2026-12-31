@@ -3,7 +3,7 @@
 <% if columns.any? { it.cards.any? } %>
   <div class="mb-4 overflow-x-auto rounded-box border border-base-300 bg-base-100" data-list>
     <table class="table table-sm" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
-      data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">
+      data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected" data-navigable-list-returns-value="true">
       <thead>
         <tr>
           <th scope="col"><%= t("tasks.index.list.code") %></th>

@@ -20,7 +20,7 @@
     <% else %>
       <ul class="flex flex-col" aria-label="<%= t(".list") %>" data-controller="navigable-list"
         data-action="keydown->navigable-list#navigate" data-navigable-list-actionable-items-value="true"
-        data-navigable-list-selection-attribute-value="data-selected">
+        data-navigable-list-selection-attribute-value="data-selected" data-navigable-list-returns-value="true">
         <% rows.each do |row| %>
           <li id="inbox-<%= row.code %>" class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2 data-selected:bg-base-200" tabindex="-1"
             data-document="<%= row.code %>" data-navigable-list-target="item">

@@ -9,7 +9,7 @@
 <div class="b-more-x mb-4 overflow-x-auto" data-controller="strip" data-action="scroll->strip#mark" data-board>
   <div class="grid min-w-[62rem] grid-cols-5 gap-3 xl:min-w-0" data-controller="navigable-list drag-and-drop card-keys"
     data-navigable-list-supports-vertical-navigation-value="false"
-    data-navigable-list-has-nested-navigation-value="true" data-navigable-list-selection-attribute-value="data-current-column"
+    data-navigable-list-has-nested-navigation-value="true" data-navigable-list-selection-attribute-value="data-current-column" data-navigable-list-returns-value="true"
     data-drag-and-drop-hover-class="outline-2 outline-primary"
     data-action="dragstart->drag-and-drop#dragStart dragover->drag-and-drop#dragOver drop->drag-and-drop#drop dragend->drag-and-drop#dragEnd">
     <% columns.each do |column| %>
@@ -21,7 +21,7 @@
         </h2>
         <div class="flex flex-col gap-2" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
           data-navigable-list-supports-horizontal-navigation-value="false" data-navigable-list-actionable-items-value="true"
-          data-navigable-list-auto-select-value="false" data-navigable-list-selection-attribute-value="data-selected" data-drag-and-drop-cards>
+          data-navigable-list-auto-select-value="false" data-navigable-list-selection-attribute-value="data-selected" data-navigable-list-returns-value="true" data-drag-and-drop-cards>
           <% if column.cards.any? %>
             <%= render partial: "tasks/card", collection: column.cards, locals: { column: column.key } %>
           <% else %>

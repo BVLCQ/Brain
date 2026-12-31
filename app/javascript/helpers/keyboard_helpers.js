@@ -75,6 +75,11 @@ export function shellMenuOverlays(checkbox) {
   return checkbox.checked && window.matchMedia("(width < 56.25rem)").matches
 }
 
+// The activity drawer while it is open: it lies over the page, whatever its width.
+export function openActivity() {
+  return document.querySelector("#activity-toggle:checked")?.closest("#activity") ?? null
+}
+
 // Whether a drawer is open (the activity drawer, a panel from the bottom held by its checkbox, or the sidebar below
 // 900 px): Esc closes it, and only that (keyboard.md §1: "close the dialog, menu or drawer; otherwise go back").
 export function openDrawer() {
@@ -83,8 +88,9 @@ export function openDrawer() {
 
 // Whether a key goes to a field the owner is typing in. A field of a closed dialog is not one: closing a dialog the
 // owner opened by its key (⌘K from the page) leaves the focus in its field until the browser moves it (daisyUI's modal
-// hides with visibility and a fade, not display: none), and a key pressed in that moment must press its control.
+// hides with visibility and a fade, not display: none), and a key pressed in that moment must press its control. A checkbox and a radio take
+// no letter: he picks an answer and presses the key of Responder.
 export function isTyping(target) {
-  const field = target instanceof Element && target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])")
+  const field = target instanceof Element && target.closest("input:not([type=checkbox], [type=radio]), textarea, select, [contenteditable]:not([contenteditable=false])")
   return !!field && !field.closest("dialog:not([open])") && field.checkVisibility()
 }

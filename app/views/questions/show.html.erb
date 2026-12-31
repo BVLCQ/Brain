@@ -165,10 +165,10 @@
             </li>
           <% end %>
           <li data-option="free">
-            <details class="group" data-free-answer>
+            <details class="group" data-controller="composer" data-free-answer>
               <% free = options.size %>
               <%= tag.summary class: "flex cursor-pointer list-none items-baseline gap-3 rounded-field px-3 py-2 hover:bg-base-200 [&::-webkit-details-marker]:hidden",
-                **hotkey_options(question_option_key(free)) do %>
+                **hotkey_options(question_option_key(free), data: { action: "click->composer#begin" }) do %>
                 <span class="w-4 shrink-0 font-mono text-sm text-muted" aria-hidden="true"><%= question_option_letter(free) %></span>
                 <span class="flex min-w-0 flex-1 flex-col">
                   <span><%= t(".free") %></span>

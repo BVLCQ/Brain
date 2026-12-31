@@ -91,7 +91,7 @@ Configurações › Atalhos has one switch, "Teclas de uma letra", on as Brain c
 | `1`–`7` | areas, by default: 1 Início · 2 Tarefas · 3 Revisão · 4 Planejamento · 5 Portfólio · 6 Documentos · 7 Pessoas (E-05). Every page's number is a default the owner can change (O-09); `8`, `9` and `0` go to extension pages by default, as `QUESTIONS.md` reads Q-21 (the owner accepted this on 2026-12-15, P-06): the next free one, in the order the extensions were turned on; a page keeps its key while others go off, and none is left once all three are taken; a key the owner set wins and never moves (`lib/nav.rb`, P2-12). The owner sets, clears or resets any page's key on Configurações › Atalhos (P3-13), and the key he sets is the sidebar entry's key, so it presses that visible control |
 | `?` | cheat sheet |
 | `` ` `` | activity drawer |
-| `n` | the page's "new" (Início: nota rápida; Tarefas: nova tarefa; Decisões: nova decisão…) |
+| `n` | the page's "new" (Documentos: nota rápida; Tarefas: nova tarefa; Decisões: nova decisão…) |
 | `Esc` | close the dialog, menu or drawer; otherwise go back |
 | ⌘Z (Ctrl+Z) | presses the Desfazer of the newest toast that has one, when not typing (E-11); with no such toast it does nothing, since a key presses a visible control |
 | ⌘↵ (Ctrl+↵) | save or submit the current form |
@@ -114,6 +114,15 @@ so between 900 and 1279 px, where the keys are on and the board still scrolls si
 back to the first column. ↵ opens the item that has the focus. Where an item begins with a control that acts (an extension's card: its
 switch), ↵ presses it only once he has walked to that item: the one a page selects by itself, he did not choose.
 
+Back on Tarefas, Pessoas, Documentos or the board of opportunities, a list starts on the item he left it from (`returns`, P10-02b). A field inside a list keeps its own keys: a radio its arrows
+and Space, a text box all of them; only the jump menu's box walks its list. A page's key goes on acting from a radio or a checkbox, which take no letter.
+
+**A key acts on what he sees and on the item he is at.** Under the activity drawer no key of the page acts. A control beside a list that is about one of its items names it (`hotkey_about`: Foco's Ajustar
+and Tirar, a decision's Substituir), and its key is quiet while the keys are on another one: ↵ picks that one first.
+
+A form he gives up, by Cancelar, ✕ or Esc, leads back to the page he opened it from. In a field that already has words the caret starts after them, and a gate that asks for the reason opens in its box, when the whole
+dialog is in sight.
+
 ### On the focused item (examples; each page declares its own)
 
 | Key | Tarefas | Revisão | Planejamento |
@@ -131,7 +140,7 @@ switch), ↵ presses it only once he has walked to that item: the one a page sel
 Revisão's `a`, `e`, `x` and `r` act on the open item only while it is the selected one, so `j` then `a` never accepts an
 item the keys have left (P3-08). A question's page (the owner's pick L of `pergunta`, P3-08) has `a` to `h` for its
 answers, each pressing the answer of its letter (the one after the options is Outra coisa, which opens the owner's own
-words; answers past the eighth stay a click), `x` (Descartar) and, once answered, `u` (Desfazer a resposta). In its
+words; its box takes the focus with it; answers past the eighth stay a click), `x` (Descartar) and, once answered, `u` (Desfazer a resposta). In its
 composer ↵ sends the message and Shift+↵ breaks the line; the free answer's field sends on ⌘↵ (Ctrl+↵) only.
 
 A task's page (P3-03) has `e` (Editar) and `t` (Prazo); `d` stays Concluir's, which P3-07 builds, because the owner's

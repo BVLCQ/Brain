@@ -29,7 +29,7 @@
         </tr>
       </thead>
       <tbody data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
-        data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">
+        data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected" data-navigable-list-returns-value="true">
         <% rows.each do |row| %>
           <tr id="original-<%= row.code %>" class="hover:bg-base-200 data-selected:bg-base-200" tabindex="-1" data-document="<%= row.code %>" data-navigable-list-target="item">
             <td><%= document_kind_chip(row.kind) %></td>

@@ -3,7 +3,12 @@ import { keyboardOff, isTyping } from "helpers/keyboard_helpers"
 
 // A list the keys walk (keyboard.md §3, Fizzy's navigable_list): j/k and ↓/↑ go to the next and previous item,
 // ←/→ to the previous and next column of a board (a list of lists), ↵ opens the item and Space selects it. From
-// a text field (the jump menu's), only the arrows and ↵ move it, so letters still type. Not on mobile (E-21).
+// the list's own field (the jump menu's), only the arrows and ↵ move it, so letters still type. Any other field in it keeps all its keys, and
+// a radio its arrows, which pick the next answer. Not on mobile (E-21).
+//
+// With `returns`, he comes back to the item he left the page from, and not to the first: a board he works through, card by card.
+const left = new Map()
+
 export default class extends Controller {
   static targets = [ "item", "input", "start" ]
   static values = {
@@ -15,7 +20,8 @@ export default class extends Controller {
     hasNestedNavigation: { type: Boolean, default: false },
     preventHandledKeys: { type: Boolean, default: false },
     autoSelect: { type: Boolean, default: true },
-    autoScroll: { type: Boolean, default: true }
+    autoScroll: { type: Boolean, default: true },
+    returns: { type: Boolean, default: false }
   }
 
   static get shouldLoad() {
@@ -28,6 +34,7 @@ export default class extends Controller {
   connect() {
     if (this.hasNestedNavigationValue) this.element.addEventListener("keydown", this.#navigateBoard)
     document.addEventListener("turbo:morph", this.#reselect)
+    this.page = location.pathname
 
     if (this.autoSelectValue) this.hasNestedNavigationValue ? queueMicrotask(() => this.reset()) : this.reset()
   }
@@ -35,6 +42,7 @@ export default class extends Controller {
   disconnect() {
     this.element.removeEventListener("keydown", this.#navigateBoard)
     document.removeEventListener("turbo:morph", this.#reselect)
+    if (this.returnsValue && !this.hasNestedNavigationValue && this.currentItem) left.set(this.page, this.currentItem.id)
   }
 
   // Actions
@@ -43,7 +51,7 @@ export default class extends Controller {
   // cards (the strip controller's start target), which the board has already scrolled to, or the item the page shows as
   // picked (a start target of the list's own).
   reset() {
-    this.#setCurrentFrom(this.#startItem ?? this.#visibleItems[0])
+    this.#setCurrentFrom(this.#startItem ?? this.#leftItem ?? this.#visibleItems[0])
   }
 
   navigate(event) {
@@ -54,8 +62,7 @@ export default class extends Controller {
       this.selectItem(event.target, true)
       this.reached = true
     }
-    const handler = isTyping(event.target) ? this.#fieldKeyHandlers[event.key] : this.#keyHandlers[event.key]
-    handler?.call(this, event)
+    this.#handlersFor(event.target)[event.key]?.call(this, event)
   }
 
   select({ target }) {
@@ -67,7 +74,7 @@ export default class extends Controller {
   }
 
   selectFirst() {
-    this.#setCurrentFrom(this.#visibleItems[0])
+    this.#setCurrentFrom(this.#leftItem ?? this.#visibleItems[0])
   }
 
   // On a board, leaving a column clears its card, and the column's first card then takes the focus from the column.
@@ -176,6 +183,18 @@ export default class extends Controller {
     }
   }
 
+  // The item he left from, of this list or, on a board, in one of its columns.
+  get #leftItem() {
+    const item = this.returnsValue ? document.getElementById(left.get(location.pathname)) : null
+    return item ? this.#visibleItems.find((candidate) => candidate.contains(item)) : null
+  }
+
+  #handlersFor(target) {
+    if (this.inputTargets.includes(target)) return this.#fieldKeyHandlers
+    if (isTyping(target)) return {}
+    return target.matches("[type=radio]") ? this.#radioKeyHandlers : target.matches("[type=checkbox]") ? this.#checkboxKeyHandlers : this.#keyHandlers
+  }
+
   get #startItem() {
     return this.#visibleItems.find((item) => item.matches("[data-strip-target~=start]") || this.startTargets.includes(item))
   }
@@ -198,4 +217,9 @@ export default class extends Controller {
     ArrowLeft(event) { this.#move(event, "previous", "horizontal") },
     " "(event) { this.#toggle(event) }
   }
+
+  // Space is the box's own.
+  #checkboxKeyHandlers = { ...this.#keyHandlers, " ": null }
+
+  #radioKeyHandlers = { ...this.#checkboxKeyHandlers, ArrowDown: null, ArrowUp: null, ArrowRight: null, ArrowLeft: null }
 }

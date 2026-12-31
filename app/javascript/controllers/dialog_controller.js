@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { startingField } from "helpers/focus_helpers"
+import { cameFrom, startingField } from "helpers/focus_helpers"
 import { keyboardOff } from "helpers/keyboard_helpers"
 
 // A dialog the server opens over its page (Configurações › Extensões: what turning an extension on or off does). It is
@@ -8,8 +8,9 @@ import { keyboardOff } from "helpers/keyboard_helpers"
 // fields, where keys otherwise stay with the field (keyboard.md §4's exceptions). It closes before Turbo caches the
 // page, so a visit back opens it again from the server's answer. A form's opens on its first field, and never on a combobox,
 // whose list would open with it. Left alone, the browser picks the ✕, where ↵ throws the form away. The ↵ that opened it, held or
-// pressed again, sends nothing: in a field it counts once he has done anything else there. A gate opens on no field, and never
-// on the button that approves. One that comes back refused opens on what is wrong.
+// pressed again, sends nothing: in a field it counts once he has done anything else there. A gate opens on the reason it asks for, when all
+// of it is in view, else on no field, and never on the button that approves. One that comes back refused opens on what is wrong.
+// Given up, a form leads to the page he opened it from, as he had it (a filtered board, another tab), and not to the one the server drew under it.
 //
 // Every dialog but a form's is a gate: it asks for a yes to what it shows. No key gives that yes until the dialog has been drawn for a
 // second (READING), whatever the key: ⌘↵, a gate's `a`, ↵ or Space on the button, ↵ in its field. ⌘↵ sends the form that opened it, so the
@@ -19,7 +20,7 @@ import { keyboardOff } from "helpers/keyboard_helpers"
 const READING = 1000
 
 export default class extends Controller {
-  static targets = [ "dismiss", "submit" ]
+  static targets = [ "dismiss", "leave", "submit" ]
   static values = { form: Boolean }
 
   connect() {
@@ -27,7 +28,8 @@ export default class extends Controller {
     if (this.element.open) return
 
     this.element.showModal()
-    if (!keyboardOff()) startingField(this.element)?.focus()
+    if ("formDialog" in this.element.dataset) this.#leadBack()
+    if (!keyboardOff()) this.#begin(startingField(this.element))
   }
 
   disconnect() {
@@ -79,5 +81,16 @@ export default class extends Controller {
   #stopReading() {
     cancelAnimationFrame(this.painting)
     clearTimeout(this.reading)
+  }
+
+  #leadBack() {
+    const from = cameFrom()
+    if (from) [ ...this.dismissTargets, ...this.leaveTargets ].forEach((link) => { link.href = from })
+  }
+
+  // After what is written there, where he goes on: the browser puts the caret before it.
+  #begin(field) {
+    field?.focus()
+    if (field?.matches("input[type=text], textarea")) field.setSelectionRange(field.value.length, field.value.length)
   }
 }

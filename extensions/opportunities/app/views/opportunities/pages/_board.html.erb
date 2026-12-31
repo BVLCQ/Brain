@@ -1,6 +1,7 @@
 <%# Oportunidades, the owner's pick A of `oportunidades` ("Quadro com faixa lateral"): the seven stages side by side,
     scrolling sideways when they do not fit (E-21), and em-espera and descartada in the row below with their reasons.
-    ?area= filters by an area; ?etapa= marks the stage the funnel opened. Moving a card is P3-11's. %>
+    ?area= filters by an area; ?etapa= marks the stage the funnel opened, where the keys start. ←/→ walk the stages, j/k the cards of one and ↵
+    opens the card (navigable_list), as on the board of Tarefas. %>
 <% if board.any? %>
   <% if (area = board.area) %>
     <div class="mb-3 flex flex-wrap items-center gap-2" data-board-filter="<%= area.slug %>">
@@ -11,17 +12,23 @@
   <% end %>
 
   <div class="overflow-x-auto pb-2" data-board>
-    <div class="grid auto-cols-[15rem] grid-flow-col gap-3">
+    <div class="grid auto-cols-[15rem] grid-flow-col gap-3" data-controller="navigable-list" data-navigable-list-supports-vertical-navigation-value="false"
+      data-navigable-list-has-nested-navigation-value="true" data-navigable-list-selection-attribute-value="data-current-column" data-navigable-list-returns-value="true">
       <% board.columns.each do |column| %>
         <section id="etapa-<%= column.status %>" class="<%= class_names("flex min-h-40 flex-col gap-2 rounded-box border bg-base-200 p-2", column.marked ? "border-primary" : "border-base-300") %>"
-          aria-labelledby="stage-<%= column.status %>-title" data-stage="<%= column.status %>" <%= "data-marked" if column.marked %>>
+          aria-labelledby="stage-<%= column.status %>-title" data-stage="<%= column.status %>" <%= "data-marked" if column.marked %>
+          data-navigable-list-target="<%= column.marked ? "item start" : "item" %>" tabindex="-1">
           <h2 id="stage-<%= column.status %>-title" class="flex items-center gap-1 px-1 text-xs uppercase tracking-wider text-muted">
             <span class="flex-1"><%= t(column.status, scope: "opportunities.stages") %></span>
             <span class="badge badge-xs badge-ghost"><%= column.opportunities.size %></span>
           </h2>
           <% if column.opportunities.any? %>
+            <div class="flex flex-col gap-2" data-controller="navigable-list" data-action="keydown->navigable-list#navigate" data-navigable-list-supports-horizontal-navigation-value="false"
+              data-navigable-list-actionable-items-value="true" data-navigable-list-auto-select-value="false" data-navigable-list-selection-attribute-value="data-selected"
+              data-navigable-list-returns-value="true">
             <% column.opportunities.each do |opportunity| %>
-              <article class="card card-sm border border-base-300 bg-base-100" data-opportunity="<%= opportunity.code %>">
+              <article id="opportunity-card-<%= opportunity.code %>" class="card card-sm border border-base-300 bg-base-100 data-selected:border-primary" aria-labelledby="card-<%= opportunity.code %>"
+                data-opportunity="<%= opportunity.code %>" data-navigable-list-target="item" tabindex="-1">
                 <div class="card-body gap-2">
                   <div class="flex items-center gap-2">
                     <%= render "opportunities/pages/code", code: opportunity.code %>
@@ -47,6 +54,7 @@
                 </div>
               </article>
             <% end %>
+            </div>
           <% else %>
             <p class="px-1 text-xs text-muted"><%= t("opportunities.board.empty_column") %></p>
           <% end %>

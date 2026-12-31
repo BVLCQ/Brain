@@ -56,7 +56,7 @@
       <label class="flex flex-col gap-1">
         <span class="text-sm"><%= t("gates.dialog.reason") %></span>
         <%= text_area_tag dialog.reason_field, nil, rows: 2, maxlength: dialog.reason_max, required: true, autocomplete: "off",
-          class: class_names("textarea w-full", "textarea-error": dialog.error_for("reason")), id: "#{dialog.id}-reason",
+          class: class_names("textarea w-full", "textarea-error": dialog.error_for("reason")), id: "#{dialog.id}-reason", data: { gate_reason: true },
           aria: { invalid: dialog.error_for("reason").present?, describedby: ("#{dialog.id}-reason-error" if dialog.error_for("reason")) } %>
         <% if (error = dialog.error_for("reason")) %>
           <span id="<%= dialog.id %>-reason-error" class="text-xs text-error" data-gate-error="reason"><%= error %></span>

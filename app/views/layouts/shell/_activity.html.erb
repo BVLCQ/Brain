@@ -23,7 +23,7 @@
 
       <%= render "activities/filter" %>
 
-      <%= turbo_frame_tag "activity_entries", src: activity_path, loading: :lazy, target: "_top", class: "min-h-0" do %>
+      <%= turbo_frame_tag "activity_entries", src: activity_path, loading: :lazy, target: "_top", class: "min-h-0", data: { action: "turbo:frame-load->activity#listed" } do %>
         <span class="loading loading-spinner loading-sm" role="status" aria-label="<%= t(".loading") %>"></span>
       <% end %>
 
