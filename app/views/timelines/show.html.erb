@@ -49,7 +49,7 @@
                     <% if (phone = @page.phone_of(item)) %>
                       <span class="wrap-anywhere" data-phone><%= t(".from_a_phone", device: phone) %></span><span aria-hidden="true">·</span>
                     <% end %>
-                    <span class="badge badge-ghost badge-sm text-xs"><%= item.kind %></span>
+                    <span class="badge badge-ghost badge-sm text-xs"><%= t(@page.kind_of(item), scope: "timelines.show.badges") %></span>
                     <% if item.project %>
                       <span aria-hidden="true">·</span><span><%= item.project %></span>
                     <% end %>

@@ -15,7 +15,7 @@ class Configurations::MemoryKeysController < Configurations::BaseController
     raise Brain::Error::Usage.new(t("configurations.memory_keys.blank"), field: "secret") if secret.empty?
 
     job = change_memory_key(slot, secret)
-    summary = [ t("configurations.memory_keys.done", slot: t(slot, scope: "memory_setup.slots")),
+    summary = [ t("configurations.memory_keys.done", of_slot: t(slot, scope: "memory_setup.slots_of")),
       (job ? t("configurations.memory_modes.update.applying") : told_waiting(slot)) ].compact.join(" ")
 
     respond_to do |format|

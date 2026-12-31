@@ -431,7 +431,15 @@ class MemorySetupTest < ActiveSupport::TestCase
   test "refuses a provider outside the curated list" do
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { MemorySetup.current.configure(slots: { llm: { provider: "lmstudio" } }) } }
 
-    assert_match "oferece para modelo de IA", error.message
+    assert_match "oferece para o modelo de IA", error.message
+  end
+
+  test "says to whom the decider's words go, when the owner has not typed the consent" do
+    choice = { decider: { provider: "openai", key: DECIDER_KEY } }
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { MemorySetup.current.configure(slots: choice) } }
+
+    assert_equal "Com o provedor escolhido para o decisor, vai para api.openai.com o código, o título e as pessoas de duas tarefas, " \
+      "para julgar se uma é duplicada da outra. Para consentir, digite ok: nada foi salvo.", error.message
   end
 
   # --- the local decider's stop (P5-10c, ADR-0028)

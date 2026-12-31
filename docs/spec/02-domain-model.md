@@ -1132,7 +1132,7 @@ difference is listed, with its reason, in `test/import/allowed_differences.yml`;
 | `People`, `Person::Page` | Pessoas, Pessoa | per person `owes_me` (every open task they own, the watched ones included), `i_owe`, `decisions`, up to 25 `artifacts`, `projects`, `last_interaction` (the latest meeting, or else document), `mentions`; sorted by (last interaction, mentions), newest first. The page adds the lines with their age |
 | `Decision::Log` | Decisões | by (date, code), newest first; a superseded row carries `superseded_by`, its successor `supersedes` |
 | `Win::Weeks` | Conquistas | 8 ISO `weeks`, newest first, labelled `semana 48 · 23/11–29/11`, each with `deliveries deliverables closed decisions` · `last_30d` · `closed_30d` |
-| `Timeline` | Linha do tempo | `past`, the last 90 days, newest first (`date kind id title project who`) · `future`, due within 45 days, the late included (`… overdue`) · `back` · `ahead` |
+| `Timeline` | Linha do tempo | `past`, the last 90 days, newest first (`date kind id title project who`), whose `kind` is the word a program is served, as Brain 2 said it (`ação fechada`, `entrega`), while the page prints its own (`timelines.show.badges`) · `future`, due within 45 days, the late included (`… overdue`) · `back` · `ahead` |
 | `LinkedFiles` | a node's files | one row per document (`id name kind date filename ext deliverable projects tabs`, Resumo · Original); a deliverable sees only its own, a project all of its own, a goal its projects' (L-05) |
 
 The portfolio's queries live in its extensions and use the public API only ([`11`](11-extensions.md) §5):

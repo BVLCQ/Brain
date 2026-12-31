@@ -57,7 +57,7 @@ module Opportunities
       Opportunity::Rubric::AXES.map do |name|
         score = opportunity.public_send(name)
         level = Opportunity::Rubric.axis(name)[:levels].find { it[:n] == score } if score
-        Axis.new(name: Opportunity::Rubric.axis(name)[:name], score:, label: level&.fetch(:label))
+        Axis.new(name: Opportunity::Rubric.axis(name)[:name], score:, label: (Opportunity::Rubric.shown_label(name, level) if level))
       end
     end
 

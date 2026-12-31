@@ -40,9 +40,9 @@ class ImportKeysTest < ActionDispatch::IntegrationTest
       pages << response.body
     end
 
-    [ "Entra HINDSIGHT_API_LLM_API_KEY: a chave de modelo de IA. fireworks passa a ser o provedor escolhido. Nada sai agora", "api.fireworks.ai", "Não entra HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY: aqui o provedor escolhido para vetores é outro",
+    [ "Entra HINDSIGHT_API_LLM_API_KEY: a chave do modelo de IA. fireworks passa a ser o provedor escolhido. Nada sai agora", "api.fireworks.ai", "Não entra HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY: aqui o provedor escolhido para os vetores é outro",
       "Não entra 1 nome do Google", "GOOGLE_CLIENT_SECRET", "Só o brain.toml diz que ela é desse provedor", "3 linhas têm nomes que o Brain não conhece: elas não entram", "1 linha do arquivo não deu para entender", "Não tem Desfazer" ].each { assert_includes @lines.gsub(/[“”]/, ""), it }
-    assert_select "#toasts", text: /Chave de modelo de IA guardada, criptografada/
+    assert_select "#toasts", text: /Chave do modelo de IA guardada, criptografada/
     assert_equal [ [ "memory.llm", VALUE ] ], Credential.all.map { [ it.key, it.value ] }
     assert_equal [ "embed", "fireworks", "local" ], MemorySetup.current.then { [ it.mode, it.provider_of("llm"), it.provider_of("embeddings") ] }
     assert_equal "brain2.keys", Approval.last.command
@@ -155,7 +155,7 @@ class ImportKeysTest < ActionDispatch::IntegrationTest
     ask
 
     assert_select "[data-import-keys-none]", text: /Nenhuma chave entra/
-    assert_select "[data-import-keys-names]", text: /já há uma chave de modelo de IA aqui, e fica a daqui/
+    assert_select "[data-import-keys-names]", text: /já há uma chave do modelo de IA aqui, e fica a daqui/
     assert_select "input[name='gate[ticket]']", 0
     assert_equal "daqui-demo", Credential.sole.value
   end
@@ -183,7 +183,7 @@ class ImportKeysTest < ActionDispatch::IntegrationTest
     end
     write_keys "#{EMBEDDINGS}=#{VALUE}\n", memory: "embeddings_provider = \"assinatura-demo\"\n"
     ask
-    assert_select "[data-import-keys-names]", text: /não oferece para vetores o provedor/
+    assert_select "[data-import-keys-names]", text: /não oferece para os vetores o provedor/
     assert_not Credential.exists?
   end
 

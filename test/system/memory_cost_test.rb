@@ -37,7 +37,7 @@ class MemoryCostTest < ApplicationSystemTestCase
       assert_selector "tr[data-cost-row=embedding][data-cost-priced=yes]", text: /vetores[\s\S]*nesta máquina, sem custo[\s\S]*US\$ 0,00/
       assert_selector "tr[data-cost-priced=no]", text: /modelo-novo[\s\S]*sem preço medido para este modelo[\s\S]*custo não estimado/
       assert_text "Custo não estimado em 1 linha, sem preço medido: o total não é o custo inteiro do mês."
-      assert_text "Sem teto: é só informação. Sai para modelo de IA (anthropic)."
+      assert_text "Sem teto: é só informação. Sai para o modelo de IA (anthropic)."
       assert_no_axe_violations
     end
     assert_selector "turbo-frame#memory_cost a[target=_blank][href='#{ANTHROPIC}']", text: "a página do provedor"

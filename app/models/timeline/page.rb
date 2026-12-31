@@ -50,6 +50,12 @@ class Timeline::Page
     item.people.map { label(:person, it) }
   end
 
+  # Which of KINDS an item is. Its own `kind` is the word a program is served.
+  def kind_of(item)
+    @kinds ||= KINDS.index_by { I18n.t(it, scope: "timeline.kinds") }
+    @kinds[item.kind]
+  end
+
   # The phone he did it from, by the name it has today: the last event that wrote what the item says (ADR-0035 item 10).
   def phone_of(item)
     phones[item.id]
@@ -100,11 +106,6 @@ class Timeline::Page
       when :project then item.project == value
       when :person then item.people.include?(value)
       end
-    end
-
-    def kind_of(item)
-      @kinds ||= KINDS.index_by { I18n.t(it, scope: "timeline.kinds") }
-      @kinds[item.kind]
     end
 
     # A project's title and a person's name; a kind is named by the page.

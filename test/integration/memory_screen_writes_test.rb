@@ -120,7 +120,7 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to settings_memory_path
     follow_redirect!
-    assert_match "modelo de IA: provedor openai", response.body
+    assert_match "Modelo de IA: provedor openai", response.body
     assert_equal "chave-openai-demo-0010", Credential.find_by!(key: "memory.llm").value
     assert_match %r{keys_cleared}, MemorySetup.current.events.where(action: "memory_setup_changed").order(:id).last.particulars.to_json
     assert_equal "memory_apply", Run.order(:id).last.kind
@@ -384,7 +384,7 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to settings_memory_path
     follow_redirect!
-    assert_match "Testando vetores", response.body
+    assert_match "Testando os vetores", response.body
     assert_equal "memory_slot_test", Run.order(:id).last.kind
 
     post settings_memory_slot_test_path, params: { slot: "llm" }

@@ -6,8 +6,8 @@ class TimelineTest < ActiveSupport::TestCase
   include TaskTestHelper
 
   test "lists what happened, newest first" do
-    assert_equal [ [ "2026-12-12", "conquista", "WIN-0902" ], [ "2026-12-10", "reunião", "SRC-0901" ], [ "2026-12-10", "decisão", "DEC-0902" ],
-      [ "2026-12-09", "conquista", "WIN-0901" ], [ "2026-12-09", "tarefa fechada", "TASK-0906" ], [ "2026-12-09", "entregável", "PROJ-92.1" ],
+    assert_equal [ [ "2026-12-12", "entrega", "WIN-0902" ], [ "2026-12-10", "reunião", "SRC-0901" ], [ "2026-12-10", "decisão", "DEC-0902" ],
+      [ "2026-12-09", "entrega", "WIN-0901" ], [ "2026-12-09", "ação fechada", "TASK-0906" ], [ "2026-12-09", "entregável", "PROJ-92.1" ],
       [ "2026-12-08", "decisão", "DEC-0903" ], [ "2026-12-05", "entregável", "PROJ-91.1" ], [ "2026-11-30", "decisão", "DEC-0901" ] ],
       Timeline.new.past.map { [ it.date.iso8601, it.kind, it.id ] }
   end

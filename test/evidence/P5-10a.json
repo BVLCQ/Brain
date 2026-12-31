@@ -110,7 +110,7 @@
       "click": "form[data-memory-provider-form=llm] button.btn-primary"
     },
     {
-      "expect_text": "modelo de IA: provedor openai"
+      "expect_text": "Modelo de IA: provedor openai"
     },
     {
       "click": "role=button[name='Cancelar o trabalho']"

@@ -24,12 +24,13 @@ class NoCommandStringsTest < ActiveSupport::TestCase
     /\b[\w.-]+\/(?:[\w.-]+\/)*[\w-]+\.(?:rb|ya?ml|json|md|js|css|erb|sh|sqlite3|log|txt|toml)\b/, # app/models/task.rb
     /\b[a-z_][\w.-]*\/(?=[\s,;:)]|\z| ?%\{)/,                                                # a folder: vault/, config/%{file}
     /(?:^|\s)[$#] [a-z]/,                                                                      # a shell prompt
-    /(?:^|[\s(“"])\/[a-z][a-z-]*(?=[\s,.;:)”"]|\z)/                                           # an agent's own command (/mcp)
+    /(?:^|[\s(“"«'‘])\/[a-z][a-z-]*(?=[\s,.;:)”"»'’?!]|\z)/                                   # an agent's own command (/mcp)
   )
 
-  # A ruling, a question or a task of the plan, by its code (D-01, Q-28, P10-02c): the owner reads what it says, not its
-  # number. The codes of his own records (TASK-0901, SRC-0905, GOAL-1) have three letters or more.
-  PLAN_CODE = /(?<![\p{L}\p{N}-])(?:ADR-\d{4}|[A-Z]{1,2}\d{0,2}-\d{2}[a-z]?)(?![\p{L}\p{N}-])/
+  # A ruling, a question or a task of the plan, by its code (D-01, Q-144, P8-04h2), or a page of the spec (spec/06, §7):
+  # the owner reads what it says, not its number. His own records' codes (TASK-0901, FB-0001, PROJ-91.1) have three
+  # letters or more, or four digits.
+  PLAN_CODE = /(?<![\p{L}\p{N}-])(?:ADR-\d{4}|[A-Z]{1,2}\d{0,2}-\d{2,3}(?:[a-z]\d?)?)(?![\p{L}\p{N}-])|\bspec\/\d|§ ?\d/
 
   test "keeps command lines out of every locale value" do
     offences = locale_values.filter_map do |key, value|
@@ -45,8 +46,9 @@ class NoCommandStringsTest < ActiveSupport::TestCase
   end
 
   test "tells a code of the plan from a code of his records" do
-    [ "sempre com Desfazer (D-01)", "um remoto não é permitido (Q-28).", "P10-02c", "no P3-06", "ADR-0009" ].each { assert_match PLAN_CODE, it }
-    [ "TASK-0901", "GOAL-1", "PROJ-1.2", "SRC-0905", "SHA-256", "UTF-8", "2026-10-20", "BRAIN-12", "seg-sex 09-18" ].each { assert_no_match PLAN_CODE, it }
+    [ "sempre com Desfazer (D-01)", "um remoto não é permitido (Q-28).", "P10-02c", "no P3-06", "ADR-0009",
+      "Q-144", "veja Q-123.", "P8-04h2", "Liga uma porta (spec/06)", "o registro (spec/01 §7)", "§7" ].each { assert_match PLAN_CODE, it }
+    [ "TASK-0901", "GOAL-1", "PROJ-1.2", "PROJ-91.1", "SRC-0905", "FB-0001", "SHA-256", "UTF-8", "2026-10-20", "BRAIN-12", "seg-sex 09-18" ].each { assert_no_match PLAN_CODE, it }
   end
 
   test "keeps command lines out of every view" do
@@ -75,7 +77,8 @@ class NoCommandStringsTest < ActiveSupport::TestCase
     [ "Rode brain task close TASK-0001", "use bin/rails db:prepare", "passe --json", "abra `brain doctor`",
       "veja ~/Library/Application Support/Brain", "rode ./script/install", "o arquivo config/brain.yml",
       "a pasta não tem um vault/ — confira", "leia config/%{file}", "$ rails server", "/Users/voce/Brain",
-      "docker compose up", "escreva /mcp e veja", "/mcp" ].each do |sample|
+      "docker compose up", "escreva /mcp e veja", "/mcp", "escreva «/mcp»", "escreva '/mcp'", "escreva ‘/mcp’", "já usou /mcp?",
+      "use /mcp!" ].each do |sample|
       assert command?(sample), "missed #{sample}"
     end
   end

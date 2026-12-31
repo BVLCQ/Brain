@@ -16,12 +16,12 @@
     {"expect_text": "Não tem Desfazer"},
     {"screenshot": "p9-02-encontradas"},
     {"click": "dialog[open] button[type=submit].btn-primary"},
-    {"expect_text": "Chave de modelo de IA guardada"},
+    {"expect_text": "Chave do modelo de IA guardada"},
     {"screenshot": "p9-02-guardada"},
     {"fill": "#import-folder", "value": "/tmp/brain-p9-02-demo/padaria"},
     {"click": "[data-command=brain2-keys]"},
     {"wait_for": "[data-import-keys-none]"},
-    {"expect_text": "já há uma chave de modelo de IA aqui"},
+    {"expect_text": "já há uma chave do modelo de IA aqui"},
     {"screenshot": "p9-02-nenhuma"}
   ]
 }

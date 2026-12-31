@@ -237,7 +237,7 @@ pt-BR:
         before: "Antes: %{text}"
         after: "Depois: %{text}"
         either: "%{one}, ou: %{other} (o Brain não sabe qual dos dois está lá)"
-        sources: "Ele e a pasta de oportunidades entram em Fontes, e o Auto-sync, se estiver ligado, relê os dois pelo seu agente. Você os tira de lá quando quiser, e o Brain não os põe de volta"
+        sources: "Ele e a pasta de oportunidades entram em Fontes. Por enquanto, o seu agente só os relê quando você está com ele. Você os tira de lá quando quiser, e o Brain não os põe de volta"
         only_as_left: "Só se ele estiver como o Brain o deixou: na mesma pasta, com o mesmo nome e o mesmo texto, sem comentário nem sugestão. Se alguém mudou isso, ele fica. O Brain compara o texto: não vê uma imagem que você pôs, nem uma mudança só de formato"
         still_a_source: "Se ele estiver em Fontes, continua lá: tire-o você, se não o quiser mais"
         for_30_days: "O Google guarda o que está na lixeira por 30 dias, e de lá você o restaura"

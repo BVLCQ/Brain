@@ -78,11 +78,11 @@ class SettingsWritesSystemTest < ApplicationSystemTestCase
 
     visit settings_memory_path
     within("form[data-memory-key=llm]") do
-      fill_in "Nova chave de modelo de IA", with: "chave-demo-nunca-na-tela"
+      fill_in "Nova chave do modelo de IA", with: "chave-demo-nunca-na-tela"
       click_button "Trocar"
     end
 
-    assert_selector "#toasts", text: "Chave de modelo de IA definida."
+    assert_selector "#toasts", text: "Chave do modelo de IA definida."
     assert_selector "tr[data-slot=llm] [data-secret=set]", text: "definida"
     assert_equal "", find("form[data-memory-key=llm] input[type=password]").value
     assert_no_text "chave-demo-nunca-na-tela"

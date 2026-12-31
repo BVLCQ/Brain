@@ -128,13 +128,13 @@ class MemoryScreenTest < ApplicationSystemTestCase
       assert_text "Trocar o provedor apaga a chave anterior, e ela não volta."
       assert_text "Com um provedor fora desta máquina, sai para ele o texto dos seus documentos"
       assert_text "Escolher é o seu de acordo"
-      select "openai", from: "Provedor de modelo de IA"
-      fill_in "Nova chave de modelo de IA", with: "chave-openai-0009"
+      select "openai", from: "Provedor do modelo de IA"
+      fill_in "Nova chave do modelo de IA", with: "chave-openai-0009"
       click_button "Trocar", class: "btn-primary"
     end
 
     assert_selector "tr[data-slot=llm]", text: /openai/
-    assert_text "modelo de IA: provedor openai"
+    assert_text "Modelo de IA: provedor openai"
     assert_text "Aplicar a memória"
     assert_no_text "chave-openai-0009"
     assert_no_text "chave-anthropic-antes-0008"
@@ -147,7 +147,7 @@ class MemoryScreenTest < ApplicationSystemTestCase
       click_button "Testar"
     end
 
-    assert_text "Testando vetores"
+    assert_text "Testando os vetores"
     assert_selector "section[aria-labelledby]", text: "Testar uma parte da memória"
     assert_text "Chamar o servidor de memória"
     assert_text "Testar a parte"

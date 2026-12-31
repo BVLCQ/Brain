@@ -156,7 +156,7 @@ class MemoryIntelMacTest < ActionDispatch::IntegrationTest
     on("intel_mac") do
       assert_no_difference(-> { Run.count }) { patch settings_memory_key_path("llm"), params: { credential: { secret: "chave-llm-demo-0122" } } } # secret-scan: allow
       assert_response :see_other
-      assert_equal [ "Chave de modelo de IA definida.", REASON ].join(" "), flash[:notice]
+      assert_equal [ "Chave do modelo de IA definida.", REASON ].join(" "), flash[:notice]
       assert_nil flash[:alert]
     end
     assert_equal "chave-llm-demo-0122", Credential.find_by!(key: "memory.llm").value

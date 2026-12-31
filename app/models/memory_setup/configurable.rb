@@ -227,7 +227,7 @@ module MemorySetup::Configurable
       typed = Current.relaying? ? Current.quote : consent
 
       if (slot = TYPED_CONSENT.find { needs_consent?(target, switched, it) }) && typed.to_s.squish.downcase != CONSENT_WORD
-        refuse_change :consent, I18n.t("memory_setup.refusals.consent_typed", slot: I18n.t(slot, scope: "memory_setup.slots"),
+        refuse_change :consent, I18n.t("memory_setup.refusals.consent_typed", the_slot: I18n.t(slot, scope: "memory_setup.slots_the"),
           what: I18n.t(slot, scope: "memory_setup.sends"), hosts: target.hosts_of(slot).to_sentence, word: CONSENT_WORD)
       end
     end

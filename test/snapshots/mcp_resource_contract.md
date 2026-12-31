@@ -932,7 +932,7 @@ Desliga uma porta; qualquer presença pode desligar, menos o backup, que protege
 
 ### `brain_settings.door_on`
 
-Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato, ou, nas pastas de oportunidades, por um sim à parte que ele deixa valendo (e ali um nome que o Brain deu muda quando ele pede, sem portão); só o backup, depois de ligado, roda sozinho toda semana.
+Liga uma porta: o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato, ou, nas pastas de oportunidades, por um sim à parte que ele deixa valendo (e ali um nome que o Brain deu muda quando ele pede, sem portão); só o backup, depois de ligado, roda sozinho toda semana.
 
 - escopo write · ato do dono · portão: confirmar
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
@@ -940,7 +940,7 @@ Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação.
 
 ### `brain_settings.egress`
 
-Lista o registro de saídas (spec/01 §7): as 100 linhas mais novas, da mais nova para a mais antiga — nunca o registro inteiro. Cada chamada do Brain e cada execução de porta, com quando, para quê, o destino, o tamanho e que tipo de dado — nunca o conteúdo. Uma execução de porta traz a porta, o agente, as ferramentas, o digest e o tipo do payload aprovado, a aprovação sob a qual correu e o sim de quem aprovou.
+Lista o registro de saídas: as 100 linhas mais novas, da mais nova para a mais antiga — nunca o registro inteiro. Cada chamada do Brain e cada execução de porta, com quando, para quê, o destino, o tamanho e que tipo de dado — nunca o conteúdo. Uma execução de porta traz a porta, o agente, as ferramentas, o digest e o tipo do payload aprovado, a aprovação sob a qual correu e o sim de quem aprovou.
 
 - escopo read · leitura · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode

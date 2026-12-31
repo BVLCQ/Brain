@@ -42,8 +42,8 @@ class Configurations::ImportKeysController < Configurations::ImportsController
 
     # The server gets them once they are kept.
     def answer_gated_act
-      slots = found.slots.map { t(it, scope: "memory_setup.slots") }.to_sentence
-      flash[:notice] = [ t("imports.keys.done", count: found.slots.size, slots:), next_step ].compact.join(" ")
+      of_slots = found.slots.map { t(it, scope: "memory_setup.slots_of") }.to_sentence
+      flash[:notice] = [ t("imports.keys.done", count: found.slots.size, of_slots:), next_step ].compact.join(" ")
     end
 
     # A memory job that began since the act looked keeps this one out: the keys are stored all the same, and he is told.

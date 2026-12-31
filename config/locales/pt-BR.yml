@@ -302,14 +302,14 @@ pt-BR:
         memory_setup:
           attributes:
             providers:
-              unknown: "Esse provedor não é um dos que o Brain oferece para %{slot}."
+              unknown: "Esse provedor não é um dos que o Brain oferece para %{the_slot}."
             base_urls:
-              invalid: "O endereço de %{slot} precisa ser http ou https, sem usuário nem senha."
-              https_required: "O endereço de %{slot} fica fora desta máquina e da rede local, então precisa de https."
-              custom_required: "O provedor personalizado de %{slot} precisa de um endereço."
-              custom_only: "Só o provedor personalizado de %{slot} leva endereço próprio."
+              invalid: "O endereço %{of_slot} precisa ser http ou https, sem usuário nem senha."
+              https_required: "O endereço %{of_slot} fica fora desta máquina e da rede local, então precisa de https."
+              custom_required: "O provedor personalizado %{of_slot} precisa de um endereço."
+              custom_only: "Só o provedor personalizado %{of_slot} leva endereço próprio."
             slot_models:
-              custom_required: "O provedor personalizado de %{slot} precisa de um modelo."
+              custom_required: "O provedor personalizado %{of_slot} precisa de um modelo."
   access_tokens:
     refusals:
       voice: "Só você, na sua sessão, cria ou revoga um token: um agente não cria nem amplia o próprio acesso."
@@ -444,7 +444,7 @@ pt-BR:
         owner_event_alone: "o evento %{event}"
         part_of_merge: "%{action}: isto faz parte da unificação de duas tarefas e só se desfaz com ela: %{changes}. Nada mudou: desfaça aquele evento, e as duas voltam juntas"
         pair_changed: "%{action}: %{code} mudou depois disso, e desfazer agora deixaria a unificação pela metade: %{changes}. Nada mudou: desfaça antes cada mudança, da mais nova para a mais antiga, e depois isto"
-        run_started: "%{action}: o job já saiu da fila (começou, terminou ou foi cancelado), e desfazer só tira o que ainda espera a vez; nada mudou. O que falta dele para em runs.cancel, e o que ele já fez se desfaz por conta própria, onde há como"
+        run_started: "%{action}: o trabalho já saiu da fila (começou, terminou ou foi cancelado), e desfazer só tira o que ainda espera a vez; nada mudou. O que falta dele para em runs.cancel, e o que ele já fez se desfaz por conta própria, onde há como"
         superseded: "%{action}: o registro mudou depois disso; desfazer escreveria por cima da mudança mais nova"
         still_leaving: "%{action}: o arquivo de %{code} ainda está saindo do lugar; nada mudou, tente de novo em um instante"
         coming_back: "%{action}: o arquivo de %{code} já está sendo devolvido ao lugar por outro desfazer; nada mudou"
@@ -872,6 +872,17 @@ pt-BR:
       embeddings: "vetores"
       reranker: "reordenação"
       decider: "decisor"
+    # The same names inside a sentence.
+    slots_the:
+      llm: "o modelo de IA"
+      embeddings: "os vetores"
+      reranker: "a reordenação"
+      decider: "o decisor"
+    slots_of:
+      llm: "do modelo de IA"
+      embeddings: "dos vetores"
+      reranker: "da reordenação"
+      decider: "do decisor"
     sends:
       llm: "o texto dos seus documentos, para extrair fatos, consolidar e refletir"
       embeddings: "o texto dos seus documentos e das perguntas, para gerar os vetores da busca"
@@ -911,7 +922,7 @@ pt-BR:
       mental_models_full_only: "Os modelos mentais rodam só no modo completo, porque cada página escrita usa a chave do modelo de IA: nada foi salvo."
       decider_local_unsupported: "O decisor local roda só num Mac com Apple Silicon (MLX). Neste computador, escolha um decisor hospedado: nada foi salvo."
       decider_local_unpinned: "Esta versão do Brain ainda não fixou os pacotes do decisor local, e o Brain não instala nada que não fixou. Por enquanto, escolha um decisor hospedado: nada foi salvo."
-      consent_typed: "O provedor de %{slot} envia para %{hosts} %{what}. Para consentir, digite %{word}: nada foi salvo."
+      consent_typed: "Com o provedor escolhido para %{the_slot}, vai para %{hosts} %{what}. Para consentir, digite %{word}: nada foi salvo."
   outbound:
     refusals:
       purpose_off: "Nada saiu: as configurações não permitem enviar para %{host} (%{purpose})."
@@ -1683,8 +1694,8 @@ pt-BR:
       file_changed: "%{action}: o conteúdo é o de %{code}, mas o arquivo dele na pasta do Brain foi mudado à mão; nada foi gravado por cima. Guarde esse arquivo em outro lugar e envie de novo"
       not_stored: "%{action}: o disco recusou a gravação e nada foi guardado; envie de novo quando houver espaço"
       reason_required: "%{action}: motivo obrigatório"
-      not_in_inbox: "%{action}: %{code} não está na inbox (%{status})"
-      already_in_inbox: "%{action}: %{code} já está na inbox"
+      not_in_inbox: "%{action}: %{code} não está na caixa de entrada (%{status})"
+      already_in_inbox: "%{action}: %{code} já está na caixa de entrada"
       note_text_blank: "%{action}: a nota está vazia; escreva o que quer anotar"
       note_owner_only: "%{action}: mudar o que está escrito em %{code} é do dono, na sessão dele ou repassado com a fala dele"
       not_a_note: "%{action}: %{code} não é uma nota rápida; só uma nota escrita no Brain se edita, e um arquivo fica como chegou"
@@ -2336,9 +2347,9 @@ pt-BR:
       deliverable_invalid: "%{action}: deliverable: '%{value}' não é entregável (PROJ-#.#)"
       project_invalid: "%{action}: projects: '%{value}' não é projeto (PROJ-#)"
       deliverable_unknown: "%{action}: deliverable: '%{value}' não é entregável do plano (PROJ-#.#)"
-      project_unknown: "%{action}: projects: '%{value}' não existe no plano (criar goal/projeto/entregável passa pelo gate)"
-      original_processed: "%{action}: %{original} já foi processado — devolva o original à inbox antes"
-      original_not_in_inbox: "%{action}: %{original} já saiu da inbox (processado ou descartado) — devolva o original à inbox antes"
+      project_unknown: "%{action}: projects: '%{value}' não existe no plano (criar objetivo, projeto ou entregável pede a aprovação do dono)"
+      original_processed: "%{action}: %{original} já foi processado — devolva o original à caixa de entrada antes"
+      original_not_in_inbox: "%{action}: %{original} já saiu da caixa de entrada (processado ou descartado) — devolva o original à caixa de entrada antes"
   proposals:
     create:
       proposed: "%{code} proposta: espera o dono em Revisão."
@@ -2615,16 +2626,17 @@ pt-BR:
   cockpit:
     numbers:
       mine_open: "Minhas abertas"
-      mine_overdue: "Tarefas atrasadas"
+      mine_overdue: "Minhas atrasadas"
       waiting_open: "Me devem"
   timeline:
+    # What a program is served, as Brain 2 said it: the page's own words are timelines.show.badges.
     kinds:
-      task: "tarefa"
-      task_opened: "tarefa aberta"
-      task_closed: "tarefa fechada"
-      task_dropped: "tarefa descartada"
+      task: "ação"
+      task_opened: "ação aberta"
+      task_closed: "ação fechada"
+      task_dropped: "ação descartada"
       deliverable: "entregável"
-      win: "conquista"
+      win: "entrega"
       decision: "decisão"
       plan: "plano"
       meeting: "reunião"
@@ -2641,7 +2653,7 @@ pt-BR:
       goal: "objetivo"
       project: "projeto"
     roles:
-      task_owner: "dono de tarefa"
+      task_owner: "dono de ação"
       involved: "envolvido"
       decided: "decidiu"
       cited: "citado"
@@ -2702,10 +2714,10 @@ pt-BR:
       revised: "edição de %{code}"
       removed: "remoção de %{code}"
     refusals:
-      structural: "%{action}: mudar a estrutura do plano (goal ou projeto) exige a aprovação do dono, na sessão dele ou repassada com a fala dele"
+      structural: "%{action}: mudar a estrutura do plano (objetivo ou projeto) exige a aprovação do dono, na sessão dele ou repassada com a fala dele"
       title_invalid: "%{action}: título: use uma linha só, não vazia"
       status_invalid: "%{action}: status: use %{statuses}"
-      has_history: "%{action}: %{code} tem histórico (tarefas, decisões, entregas, documentos ou eventos o citam) — apagar perderia esse histórico. Para tirá-lo de vista, mude o status para finalizado, congelado ou depois"
+      has_history: "%{action}: %{code} tem histórico (tarefas, decisões, conquistas, documentos ou eventos o citam) — apagar perderia esse histórico. Para tirá-lo de vista, mude o status para finalizado, congelado ou depois"
       pct_invalid: "%{action}: pct deve ser inteiro 0–100"
       nothing_declared: "%{action}: %{code} não tem esse progresso declarado"
     writes:
@@ -2940,7 +2952,7 @@ pt-BR:
             placeholder: "Como a página mostra (opcional)"
           watch:
             label: "Vigiar"
-            hint: "Só playbook ou one-pager do Drive: ele entra em Fontes, e o seu agente o relê quando muda."
+            hint: "Só playbook ou one-pager do Drive: ele entra em Fontes, e o seu agente o relê, se mudou, quando você está com ele."
             options:
               "true": "sim — reler quando o documento mudar"
               "false": "não"
@@ -3391,10 +3403,10 @@ pt-BR:
         icones: "Ícones"
         avisos: "Avisos"
         vazio: "Vazio"
-        job: "Job ao vivo"
+        job: "Trabalho ao vivo"
     sections:
       job:
-        explain: "Um job mostra cada passo no lugar, nunca num diálogo que trava a tela. Este começa o trabalho de demonstração: três passos, o segundo para num erro na primeira tentativa."
+        explain: "Um trabalho mostra cada passo no lugar, nunca num diálogo que trava a tela. O botão começa o trabalho de demonstração: três passos, o segundo para num erro na primeira tentativa."
         start: "Iniciar o trabalho de demonstração"
       tipografia:
         numbers: "26 · Números grandes"
@@ -3801,6 +3813,13 @@ pt-BR:
         deliverable: "Entregáveis feitos"
         meeting: "Reuniões"
         plan: "Mudanças no plano"
+      badges:
+        task_closed: "tarefa fechada"
+        decision: "decisão"
+        win: "conquista"
+        deliverable: "entregável"
+        meeting: "reunião"
+        plan: "plano"
       no_options:
         kind: "Nenhum tipo com esses filtros"
         project: "Nenhum projeto nesses eventos"
@@ -4398,8 +4417,8 @@ pt-BR:
         models_refresh: "a página reescrita substitui a anterior, e o que o LLM custou não volta"
       runs:
         retry: "a nova tentativa roda de novo o passo que parou; o que ele fizer tem o seu próprio desfazer"
-        resume: "retomar roda o job do passo em que parou; o que cada passo fizer tem o seu próprio desfazer"
-        cancel: "um job cancelado fica cancelado: os passos feitos ficam feitos, e outro job começa do início"
+        resume: "retomar roda o trabalho do passo em que parou; o que cada passo fizer tem o seu próprio desfazer"
+        cancel: "um trabalho cancelado fica cancelado: os passos feitos ficam feitos, e outro trabalho começa do início"
     no_ui:
       commands:
         list: "o catálogo é para agentes: não tem página"
@@ -4543,9 +4562,9 @@ pt-BR:
         source_remove: "Tira uma fonte da lista: ela não é mais lida."
         repository_add: "Passa a acompanhar um clone ou worktree desta máquina pela pasta dele; nunca a pasta pessoal, a raiz do disco, as pastas do Brain, as do sistema nem as ocultas da pasta pessoal. O Brain só busca: nunca mescla nem envia."
         repository_remove: "Para de acompanhar um repositório."
-        door_on: "Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato, ou, nas pastas de oportunidades, por um sim à parte que ele deixa valendo (e ali um nome que o Brain deu muda quando ele pede, sem portão); só o backup, depois de ligado, roda sozinho toda semana."
+        door_on: "Liga uma porta: o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato, ou, nas pastas de oportunidades, por um sim à parte que ele deixa valendo (e ali um nome que o Brain deu muda quando ele pede, sem portão); só o backup, depois de ligado, roda sozinho toda semana."
         door_off: "Desliga uma porta; qualquer presença pode desligar, menos o backup, que protege os dados do dono e só ele desliga (ou quem repassa a fala dele)."
-        egress: "Lista o registro de saídas (spec/01 §7): as 100 linhas mais novas, da mais nova para a mais antiga — nunca o registro inteiro. Cada chamada do Brain e cada execução de porta, com quando, para quê, o destino, o tamanho e que tipo de dado — nunca o conteúdo. Uma execução de porta traz a porta, o agente, as ferramentas, o digest e o tipo do payload aprovado, a aprovação sob a qual correu e o sim de quem aprovou."
+        egress: "Lista o registro de saídas: as 100 linhas mais novas, da mais nova para a mais antiga — nunca o registro inteiro. Cada chamada do Brain e cada execução de porta, com quando, para quê, o destino, o tamanho e que tipo de dado — nunca o conteúdo. Uma execução de porta traz a porta, o agente, as ferramentas, o digest e o tipo do payload aprovado, a aprovação sob a qual correu e o sim de quem aprovou."
         phones: "Lista os celulares que o dono autorizou: nome, tipo, se entram, desde quando, o último uso e quando saem sozinhos. Nunca o código, o número nem o endereço. Autorizar, mudar o nome e ligar o acesso são do dono, no computador."
         theme_set: "Troca o tema: auto (segue o sistema), brain (claro) ou brain-dark (escuro)."
       probes:
@@ -4768,7 +4787,7 @@ pt-BR:
       waited_halfway: "Este pedido ficou mais de uma hora parado, por exemplo com o Brain desligado ou o computador dormindo, e o Brain não continua sozinho depois de tanto tempo. Confira o que ele já fez e, se ainda quiser, tente de novo."
       unknown_step: "Esta versão do Brain não sabe fazer este passo."
     refusals:
-      unknown_kind: "%{action}: esta versão do Brain não conhece este job."
+      unknown_kind: "%{action}: esta versão do Brain não conhece este trabalho."
       in_person: "«%{title}» é só seu, na sua sessão: um agente não começa, não tenta de novo nem retoma este trabalho, nem retransmitindo você."
     summaries:
       shown: "%{title}: %{state}."
@@ -5452,10 +5471,10 @@ pt-BR:
         not_chosen: "nenhum provedor escolhido"
         no_key: "não usa chave"
         keys_note: "O modelo de IA (LLM) lê e escreve textos; os vetores (embeddings) acham pelo sentido, e não só pela palavra; a reordenação (reranker) põe na frente o que melhor responde; o decisor julga se duas tarefas são a mesma. Uma chave nunca aparece aqui: a tela só diz se ela está definida ou ausente."
-        key_field: "Nova chave de %{slot}"
+        key_field: "Nova chave %{of_slot}"
         key_save: "Trocar"
         key_placeholder: "Chave (só para nuvem)"
-        provider_field: "Provedor de %{slot}"
+        provider_field: "Provedor %{of_slot}"
         provider_prompt: "Escolha um provedor"
         test: "Testar"
         change: "Trocar provedor"
@@ -5549,7 +5568,7 @@ pt-BR:
         done: "%{slot}: provedor %{provider}. %{leaving} %{job}"
     memory_slot_tests:
       create:
-        started: "Testando %{slot}."
+        started: "Testando %{the_slot}."
     memory_syncs:
       create:
         started: "Sincronizando os bancos."
@@ -5646,7 +5665,7 @@ pt-BR:
       busy: "Um trabalho da memória já está rodando: espere ele terminar, ou cancele-o, e tente de novo."
       # The same, when the job at work is one he canceled: its step goes on until it ends.
       ending: "O trabalho anterior ainda está terminando o passo em que estava. Espere um pouco e tente de novo."
-      not_running: "Este modo não usa %{slot}: nada a testar."
+      not_running: "Este modo não usa %{the_slot}: nada a testar."
       nothing_to_apply: "A memória está no modo nenhuma: nada a aplicar ao servidor."
       nothing_to_sync: "A memória está no modo nenhuma: nada a sincronizar."
       nothing_to_rebuild: "A memória está no modo nenhuma: nada a reconstruir."
@@ -5858,7 +5877,7 @@ pt-BR:
         turned_off: "Teclas de uma letra desligadas."
         unchanged: "Nada mudou nas teclas de uma letra."
     memory_keys:
-      done: "Chave de %{slot} definida."
+      done: "Chave %{of_slot} definida."
       waiting: "Ela ainda não está em uso: a extensão %{extension} está desligada, e o servidor de memória continua com a chave de antes. Ligue a extensão, e o Brain leva a nova para ele."
       blank: "Cole a chave antes de salvar."
     routines:

@@ -61,7 +61,7 @@
       <% if @leaving.any? && !@leaving.provided %>
         <%= @leaving %>
       <% elsif @leaving.any? %>
-        <%= t("settings.memory.cost.no_cap", list: safe_join(@leaving.parts.map { "#{t(it.slot, scope: "memory_setup.slots")} (#{it.called})" }, ", ")) %>
+        <%= t("settings.memory.cost.no_cap", list: safe_join(@leaving.parts.map { "#{t(it.slot, scope: "memory_setup.slots_the")} (#{it.called})" }, ", ")) %>
       <% elsif @leaving.nothing? %>
         <%= t("settings.memory.cost.nothing_leaves") %>
       <% end %>

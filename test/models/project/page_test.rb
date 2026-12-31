@@ -34,7 +34,7 @@ class Project::PageTest < ActiveSupport::TestCase
   test "names the people of the project with their roles, the busiest first" do
     people = Project::Page.new("PROJ-91").people
 
-    assert_equal [ [ "voce", [ "dono de tarefa", "dono do projeto" ], 2 ], [ "caio-demo", [ "dono de tarefa", "citado" ], 2 ], [ "marina-demo", [ "citado" ], 1 ] ],
+    assert_equal [ [ "voce", [ "dono de ação", "dono do projeto" ], 2 ], [ "caio-demo", [ "dono de ação", "citado" ], 2 ], [ "marina-demo", [ "citado" ], 1 ] ],
       people.map { it.to_h.values_at(:id, :roles, :count) }
   end
 
@@ -49,8 +49,8 @@ class Project::PageTest < ActiveSupport::TestCase
   test "tells its story newest first: meetings, decisions, wins, deliverables done and tasks opened and closed" do
     acting_as(:owner) { Win.record(title: "Forno antigo vendido", ref: "TASK-0902", occurred_on: Date.new(2026, 12, 11)) }
 
-    assert_equal [ [ "2026-12-11", "conquista", "WIN-0001", nil ], [ "2026-12-10", "tarefa aberta", "TASK-0903", "Caio-demo" ],
-      [ "2026-12-10", "reunião", "SRC-0901", nil ], [ "2026-12-05", "entregável", "PROJ-91.1", nil ], [ "2026-12-02", "tarefa aberta", "TASK-0902", "Você (demo)" ] ],
+    assert_equal [ [ "2026-12-11", "entrega", "WIN-0001", nil ], [ "2026-12-10", "ação aberta", "TASK-0903", "Caio-demo" ],
+      [ "2026-12-10", "reunião", "SRC-0901", nil ], [ "2026-12-05", "entregável", "PROJ-91.1", nil ], [ "2026-12-02", "ação aberta", "TASK-0902", "Você (demo)" ] ],
       Project::Page.new("PROJ-91").timeline.map { [ it.date.iso8601, it.kind, it.id, it.who ] }
   end
 
@@ -67,7 +67,7 @@ class Project::PageTest < ActiveSupport::TestCase
     page = Project::Page.new("PROJ-91")
 
     assert_includes page.actions[:closed], task.code
-    dropped = page.timeline.find { it.id == task.code && it.kind == "tarefa descartada" }
+    dropped = page.timeline.find { it.id == task.code && it.kind == "ação descartada" }
     assert_equal [ Date.new(2026, 12, 11), task.code ], [ dropped.date, dropped.id ],
       "the imported drop's day dates the task, as Brain 2's own drop would"
   end

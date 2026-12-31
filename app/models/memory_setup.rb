@@ -177,13 +177,13 @@ class MemorySetup < ApplicationRecord
       if !keyed_by?(providers, SLOTS)
         errors.add(:providers, :invalid)
       elsif (slot = providers.find { |slot, name| name.present? && Catalog.vendor(slot, name).nil? }&.first)
-        errors.add(:providers, :unknown, slot: slot_label(slot))
+        errors.add(:providers, :unknown, the_slot: slot_in(:the, slot))
       end
     end
 
     def endpoints_by_slot
       if !keyed_by?(base_urls, SLOTS) || !keyed_by?(slot_models, SLOTS - %w[ llm ]) || !texts?(slot_models)
-        errors.add(:base_urls, :invalid, slot: "")
+        errors.add(:base_urls, :invalid, of_slot: "")
       elsif providers.is_a?(Hash) && models.is_a?(Hash)
         SLOTS.each { endpoint_of_slot(it) }
       end
@@ -193,17 +193,17 @@ class MemorySetup < ApplicationRecord
       if vendor(slot)&.custom?
         custom_endpoint(slot)
       elsif base_urls[slot].present?
-        errors.add(:base_urls, :custom_only, slot: slot_label(slot))
+        errors.add(:base_urls, :custom_only, of_slot: slot_in(:of, slot))
       end
     end
 
     def custom_endpoint(slot)
       if (problem = endpoint_problem(base_urls[slot]))
-        errors.add(:base_urls, problem, slot: slot_label(slot))
+        errors.add(:base_urls, problem, of_slot: slot_in(:of, slot))
       end
 
       if model_of(slot).blank?
-        errors.add(:slot_models, :custom_required, slot: slot_label(slot))
+        errors.add(:slot_models, :custom_required, of_slot: slot_in(:of, slot))
       end
     end
 
@@ -250,7 +250,8 @@ class MemorySetup < ApplicationRecord
       value.values.all? { it.nil? || (it.is_a?(String) && !it.match?(CONTROL)) }
     end
 
-    def slot_label(slot)
-      I18n.t(slot, scope: "memory_setup.slots")
+    # A slot's name inside a sentence: "o modelo de IA", "do modelo de IA".
+    def slot_in(form, slot)
+      I18n.t(slot, scope: "memory_setup.slots_#{form}")
     end
 end

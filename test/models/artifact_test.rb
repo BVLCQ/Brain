@@ -41,7 +41,7 @@ class ArtifactTest < ActiveSupport::TestCase
   # Brain 2's schema._plan_node: a plan node an artifact names must exist.
   test "refuses a project or a deliverable the plan does not have" do
     error = assert_raises(Brain::Error::Validation) { write(projects: [ "PROJ-91", "P9" ]) }
-    assert_equal "artifact_written: projects: 'PROJ-9' não existe no plano (criar goal/projeto/entregável passa pelo gate)", error.message
+    assert_equal "artifact_written: projects: 'PROJ-9' não existe no plano (criar objetivo, projeto ou entregável pede a aprovação do dono)", error.message
 
     error = assert_raises(Brain::Error::Validation) { write(deliverable: "PROJ-91.9") }
     assert_equal "artifact_written: deliverable: 'PROJ-91.9' não é entregável do plano (PROJ-#.#)", error.message
@@ -145,7 +145,7 @@ class ArtifactTest < ActiveSupport::TestCase
   test "refuses to remove the artifact of a processed original" do
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { artifacts(:planta).remove } }
 
-    assert_equal "artifact_removed: SRC-0902 já foi processado — devolva o original à inbox antes", error.message
+    assert_equal "artifact_removed: SRC-0902 já foi processado — devolva o original à caixa de entrada antes", error.message
     assert Artifact.exists?(artifacts(:planta).id)
   end
 

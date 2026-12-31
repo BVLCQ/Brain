@@ -124,6 +124,8 @@ class PortfolioPagesTest < ActionDispatch::IntegrationTest
       assert_select "[data-rubric-axis=impact] li[data-chosen=true]", text: /\A3 · /
       assert_select "[data-rubric-axis=ease] li[data-chosen=true]", text: /\A5 · /
       assert_select "[data-rubric-axis] li", count: 15
+      # The page's word; an agent's rubric keeps Brain 2's (ReadToolsOracleTest).
+      assert_select "[data-rubric-axis=impact] li[data-level='5']", text: "5 · Muda resultado de objetivo ou várias áreas (>40h/mês)"
     end
   end
 

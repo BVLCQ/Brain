@@ -21,7 +21,7 @@ class Configurations::MemoryProvidersController < Configurations::BaseController
 
     setup = change_memory(slots: { slot => choice })
     provider = setup.provider_of(slot).presence
-    summary = t("configurations.memory_providers.update.done", slot: I18n.t(slot, scope: "memory_setup.slots"), provider: told_provider(setup, slot), leaving: setup.leaving, job: told_next(setup)).strip
+    summary = t("configurations.memory_providers.update.done", slot: I18n.t(slot, scope: "memory_setup.slots").upcase_first, provider: told_provider(setup, slot), leaving: setup.leaving, job: told_next(setup)).strip
 
     respond_to do |format|
       format.html { redirect_to back_to(settings_memory_path), status: :see_other, notice: summary }

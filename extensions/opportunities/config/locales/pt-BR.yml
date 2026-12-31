@@ -82,6 +82,10 @@ pt-BR:
       hint: "Clique num ponto para ver as notas dele. Rosa: ICE sugerido."
       notes: "Notas"
       rubric: "O que cada nota quer dizer"
+      # The page's own word for a level whose text in the rubric is served to agents as Brain 2 said it.
+      levels:
+        impact:
+          "5": "5 · Muda resultado de objetivo ou várias áreas (>40h/mês)"
       formula: "%{name}: %{question}"
       quadrants:
         quick_win: "ganho rápido"
@@ -273,7 +277,7 @@ pt-BR:
       processes_off: "%{action}: o processo só aparece com a extensão Processos ligada"
       process_missing: "%{action}: o processo %{value} não existe"
       hours_invalid: "%{action}: horas por mês poupadas: use um número a partir de zero, declarado (o Brain não estima)"
-      goal_missing: "%{action}: o goal %{value} não existe no plano"
+      goal_missing: "%{action}: o objetivo %{value} não existe no plano"
       source_required: "%{action}: a evidência precisa da fonte"
       ice_invalid: "%{action}: %{axis} deve ser inteiro de 1 a 5 (recebido %{value}) — o que cada nota significa está na rubrica do ICE"
       score_is_his: "%{action}: o dono já confirmou as notas de %{code}. Para pedir: proposals.propose com kind \"outro\", summary \"%{sentence}\" e o motivo em evidence; se ele aceitar, repita este comando. Ou repasse a fala literal dele (quote)"
@@ -282,8 +286,8 @@ pt-BR:
       nothing_suggested: "%{action}: %{code} não tem ICE sugerido para confirmar"
       promotion_gate: "%{action}: promover %{code} muda a estrutura do plano e exige a aprovação do dono, na sessão dele ou repassada com a fala dele"
       level_invalid: "%{action}: diga o nível da promoção — %{levels}"
-      goal_takes_no_target: "%{action}: a promoção a goal cria um goal novo: não leve goal nem projeto"
-      project_takes_goal: "%{action}: a promoção a projeto pede só o goal de destino"
+      goal_takes_no_target: "%{action}: a promoção a objetivo cria um objetivo novo: não leve objetivo (goal) nem projeto (project)"
+      project_takes_goal: "%{action}: a promoção a projeto pede só o objetivo de destino"
       deliverable_takes_project: "%{action}: a promoção a entregável pede só o projeto de destino"
       target_missing: "%{action}: %{value} não existe no plano (%{level})"
       already_promoted: "%{action}: %{code} já foi promovida (%{where})"
@@ -315,8 +319,8 @@ pt-BR:
           links_column: "Vínculo com o seu sucesso"
           levels:
             "5":
-              label: "5 · Muda resultado de objetivo ou várias áreas (>40h/mês)"
-              criterion: "Muda um resultado de objetivo ativo, ou afeta várias áreas ou muita gente"
+              label: "5 · Muda resultado de goal ou várias áreas (>40h/mês)"
+              criterion: "Muda um resultado de goal ativo, ou afeta várias áreas ou muita gente"
               anchor: "mais de 40h"
               link: "Redesenha processo em mais de uma área ou move custo, receita ou eficiência de forma mensurável (a, c). Outras pessoas usam sem depender do dono (d)."
             "4":

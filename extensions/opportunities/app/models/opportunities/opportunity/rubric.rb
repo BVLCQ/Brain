@@ -24,6 +24,11 @@ module Opportunities
         rules: rubric[:rules], levels: levels.map { |n| { n:, **rubric[:levels].fetch(n.to_s.to_sym).slice(:label, :criterion, :anchor, :link) } } }
     end
 
+    # A level's label on the page: the rubric's own, but where it says "goal", which is "objetivo" to the owner.
+    def shown_label(name, level)
+      I18n.t("opportunities.matrix.levels.#{name}.#{level[:n]}", default: level[:label])
+    end
+
     # Value and label pairs for a dropdown: the empty choice first, then 5 to 1.
     def options(name)
       [ [ "", text[:choose] ] ] + axis(name)[:levels].map { [ it[:n].to_s, it[:label] ] }

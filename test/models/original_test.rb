@@ -133,7 +133,7 @@ class OriginalTest < ActiveSupport::TestCase
   test "discards only from the inbox" do
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { originals(:planta_reforma).discard(reason: "x") } }
 
-    assert_equal "original_discarded: SRC-0902 não está na inbox (processed)", error.message
+    assert_equal "original_discarded: SRC-0902 não está na caixa de entrada (processed)", error.message
   end
 
   test "marks an original processed once it has its artifact" do
@@ -171,7 +171,7 @@ class OriginalTest < ActiveSupport::TestCase
   test "refuses to return an original that is already in the inbox" do
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { originals(:slack_forno).return_to_inbox } }
 
-    assert_equal "original_returned: SRC-0904 já está na inbox", error.message
+    assert_equal "original_returned: SRC-0904 já está na caixa de entrada", error.message
   end
 
   test "lists the inbox originals still waiting for their artifact" do

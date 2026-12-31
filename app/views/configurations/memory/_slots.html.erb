@@ -51,7 +51,7 @@
                   <% if vendor&.key %>
                     <%= form_with url: settings_memory_key_path(slot), method: :patch, scope: :credential, namespace: "memoria_key_#{slot}", class: "join mt-1", data: { memory_key: slot } do |form| %>
                       <%= form.password_field :secret, value: nil, autocomplete: "off", required: true, maxlength: 4_000, class: "input input-xs join-item w-36",
-                        aria: { label: t(".key_field", slot: t(slot, scope: "memory_setup.slots")) } %>
+                        aria: { label: t(".key_field", of_slot: t(slot, scope: "memory_setup.slots_of")) } %>
                       <%= hidden_field_tag :return_to, return_to, id: nil if return_to %>
                       <%= form.button t(".key_save"), name: nil, class: "btn btn-xs join-item", data: { command: "memory-key" } %>
                     <% end %>
@@ -77,15 +77,15 @@
                       <%= hidden_field_tag :return_to, return_to, id: nil if return_to %>
                       <% if local_off %>
                         <%= form.select :provider, providers, { selected: chosen, disabled: "local", prompt: t(".provider_prompt") }, required: true,
-                          class: "select select-sm w-full", aria: { label: t(".provider_field", slot: t(slot, scope: "memory_setup.slots")), describedby: "memory-local-#{slot}" } %>
+                          class: "select select-sm w-full", aria: { label: t(".provider_field", of_slot: t(slot, scope: "memory_setup.slots_of")), describedby: "memory-local-#{slot}" } %>
                         <p id="memory-local-<%= slot %>" class="text-xs"><%= local_off %></p>
                       <% else %>
                         <%= form.select :provider, providers, { selected: setup.provider_of(slot) },
-                          class: "select select-sm w-full", "aria-label": t(".provider_field", slot: t(slot, scope: "memory_setup.slots")) %>
+                          class: "select select-sm w-full", "aria-label": t(".provider_field", of_slot: t(slot, scope: "memory_setup.slots_of")) %>
                       <% end %>
                       <% if vendor&.key || (local_off && slot == "embeddings") %>
                         <%= form.password_field :secret, value: nil, autocomplete: "off", maxlength: 4_000,
-                          class: "input input-sm w-full", placeholder: t(".key_placeholder"), "aria-label": t(".key_field", slot: t(slot, scope: "memory_setup.slots")) %>
+                          class: "input input-sm w-full", placeholder: t(".key_placeholder"), "aria-label": t(".key_field", of_slot: t(slot, scope: "memory_setup.slots_of")) %>
                       <% end %>
                       <%# What the part sends, before his yes (P-10), in every mode: chosen now, it leaves the day a mode that runs it is on. %>
                       <p class="text-xs"><%= t(".change_sends", what: t(slot, scope: "memory_setup.sends")) %>

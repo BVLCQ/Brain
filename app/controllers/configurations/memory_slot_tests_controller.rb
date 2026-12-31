@@ -11,8 +11,8 @@ class Configurations::MemorySlotTestsController < Configurations::BaseController
 
   def create
     run = Memory::SetupJobs.start_slot_test(params[:slot])
-    slot = I18n.t(params[:slot], scope: "memory_setup.slots")
-    summary = t("configurations.memory_slot_tests.create.started", slot:)
+    the_slot = I18n.t(params[:slot], scope: "memory_setup.slots_the")
+    summary = t("configurations.memory_slot_tests.create.started", the_slot:)
 
     respond_to do |format|
       format.html { redirect_to settings_memory_path, status: :see_other, notice: summary }

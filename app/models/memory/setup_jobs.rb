@@ -47,7 +47,7 @@ class Memory::SetupJobs
       setup = MemorySetup.current
       unless setup.runs?(slot)
         raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.not_running",
-          slot: I18n.t(slot, scope: "memory_setup.slots")), field: "slot")
+          the_slot: I18n.t(slot, scope: "memory_setup.slots_the")), field: "slot")
       end
 
       refuse_when_busy

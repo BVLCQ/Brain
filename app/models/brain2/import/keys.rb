@@ -88,7 +88,8 @@ class Brain2::Import::Keys
       provider = there.vendor(slot)&.custom? ? there.hosts_of(slot).to_sentence : key["provider"].to_s
       becomes = key["becomes"] == "chosen" && !there.leaves_machine?(slot) ? "chosen_here" : key["becomes"]
 
-      say("becomes.#{becomes}", key: Gate::Line.id(key["name"]), slot: Gate::Line.say("memory_setup.slots.#{slot}"),
+      say("becomes.#{becomes}", key: Gate::Line.id(key["name"]), the_slot: Gate::Line.say("memory_setup.slots_the.#{slot}"),
+        of_slot: Gate::Line.say("memory_setup.slots_of.#{slot}"),
         provider: Gate::Line.id(provider), what: Gate::Line.say("memory_setup.sends.#{slot}"), hosts: Gate::Line.id(there.hosts_of(slot).to_sentence))
     end
 

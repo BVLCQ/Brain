@@ -442,7 +442,7 @@ class RunTest < ActiveSupport::TestCase
       refusal = assert_raises(Event::Undoable::Refused) { acting_as(:owner) { launched.undo } }
       assert_equal count, Event.count
       assert_equal :run_started, refusal.key, name
-      assert_match(/\Arun_launched: o job já saiu da fila .* runs\.cancel/, refusal.message, name)
+      assert_match(/\Arun_launched: o trabalho já saiu da fila .* runs\.cancel/, refusal.message, name)
     end
   end
 

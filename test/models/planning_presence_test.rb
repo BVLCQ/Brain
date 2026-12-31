@@ -65,7 +65,7 @@ class PlanningPresenceTest < ActiveSupport::TestCase
   test "words the gate's refusal for the agent" do
     error = assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { projects(:acordos).revise(status: "finalizado") } }
 
-    assert_equal "project_revised: mudar a estrutura do plano (goal ou projeto) exige a aprovação do dono, na sessão dele ou repassada com a fala dele",
+    assert_equal "project_revised: mudar a estrutura do plano (objetivo ou projeto) exige a aprovação do dono, na sessão dele ou repassada com a fala dele",
       error.message
     assert_equal [ "gate_required", 403, 4 ], [ error.code, error.status, error.exit_code ]
   end

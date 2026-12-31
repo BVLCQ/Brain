@@ -31,7 +31,7 @@ class MemoryKeyApplyTest < ActionDispatch::IntegrationTest
 
         paste slot, NEW
 
-        assert_equal "Chave de #{I18n.t(slot, scope: "memory_setup.slots")} definida. #{APPLYING}", flash[:notice]
+        assert_equal "Chave #{I18n.t(slot, scope: "memory_setup.slots_of")} definida. #{APPLYING}", flash[:notice]
         assert_equal [ "memory_apply", {} ], Run.last&.then { [ it.kind, it.arguments ] }
         perform_enqueued_jobs
         assert_predicate Run.last, :succeeded?
@@ -80,12 +80,12 @@ class MemoryKeyApplyTest < ActionDispatch::IntegrationTest
 
       just_before(Memory::SetupJobs, :apply) { job.update_columns(status: "na-fila", finished_at: nil) }
       bring.call
-      assert_equal "Chave de vetores guardada, criptografada. #{I18n.t("configurations.memory_setup_jobs.busy")}", flash[:notice]
+      assert_equal "Chave dos vetores guardada, criptografada. #{I18n.t("configurations.memory_setup_jobs.busy")}", flash[:notice]
       job.update_columns(status: "cancelado", finished_at: Time.current)
       Credential.delete_all
 
       bring.call
-      assert_equal "Chave de vetores guardada, criptografada. #{APPLYING}", flash[:notice]
+      assert_equal "Chave dos vetores guardada, criptografada. #{APPLYING}", flash[:notice]
       assert_equal [ "memory_apply", {} ], Run.last.then { [ it.kind, it.arguments ] }
       perform_enqueued_jobs
       assert_includes @env.last, NEW
@@ -133,7 +133,7 @@ class MemoryKeyApplyTest < ActionDispatch::IntegrationTest
     switch "desligar"
 
     assert_no_difference(-> { Run.count }) { paste "embeddings", NEW }
-    assert_equal "Chave de vetores definida. #{WAITING}", flash[:notice]
+    assert_equal "Chave dos vetores definida. #{WAITING}", flash[:notice]
 
     assert_no_difference(-> { Run.count }, "another extension is not its server's") { switch "ligar", of: "processes" }
     switch "ligar"
@@ -282,7 +282,7 @@ class MemoryKeyApplyTest < ActionDispatch::IntegrationTest
 
     def assert_only_set(slot)
       assert_no_difference(-> { Run.count }) { paste slot, NEW }
-      assert_equal "Chave de #{I18n.t(slot, scope: "memory_setup.slots")} definida.", flash[:notice]
+      assert_equal "Chave #{I18n.t(slot, scope: "memory_setup.slots_of")} definida.", flash[:notice]
       assert_equal NEW, kept(slot)
     end
 end

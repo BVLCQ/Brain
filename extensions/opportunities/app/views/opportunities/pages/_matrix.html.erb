@@ -81,7 +81,7 @@
             <p class="text-xs text-muted"><%= t("opportunities.matrix.formula", name: axis[:name], question: axis[:question]) %></p>
             <ol class="flex flex-col rounded-box border border-base-300">
               <% axis[:levels].each do |level| %>
-                <%= tag.li level[:label], class: class_names("border-t border-line-soft px-2 py-1 text-sm first:border-t-0", "bg-base-200 font-semibold": level[:n] == score),
+                <%= tag.li Opportunities::Opportunity::Rubric.shown_label(name, level), class: class_names("border-t border-line-soft px-2 py-1 text-sm first:border-t-0", "bg-base-200 font-semibold": level[:n] == score),
                   aria: { current: ("true" if level[:n] == score) }, data: { level: level[:n], chosen: level[:n] == score } %>
               <% end %>
             </ol>

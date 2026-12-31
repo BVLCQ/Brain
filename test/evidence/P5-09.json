@@ -25,7 +25,7 @@
       "expect_text": "O servidor de memória não respondeu: o custo do mês não foi lido."
     },
     {
-      "expect_text": "Sem teto: é só informação. Sai para modelo de IA (anthropic)."
+      "expect_text": "Sem teto: é só informação. Sai para o modelo de IA (anthropic)."
     },
     {
       "screenshot": "P5-09-custo-do-mes-fora-do-ar"

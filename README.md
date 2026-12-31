@@ -5,8 +5,8 @@ you, the decisions you made and why, your goals and how far along they are, the 
 the meetings, notes and documents all of it came from. Your coding agents (Claude Code, Codex, Cursor, Hermes and
 others) use the same actions through a CLI and an MCP server.
 
-Brain observes and organises. It never writes in your name anywhere else, except through a few narrow, approved,
-undoable doors: focus blocks in your calendar, exports to a folder or Drive, an opportunity's folder and documents in
+Brain observes and organises. It never writes in your name anywhere else, except through a few narrow doors that you
+approve, each with an undo or a notice that it has none: focus blocks in your calendar, exports to a folder or Drive, an opportunity's folder and documents in
 Drive, and backups.
 
 ## Status
@@ -46,10 +46,26 @@ bin/ci         # the whole gate: style, security, owner-data gate, tests, system
 
 ## Privacy
 
-Everything stays on your machine. What Brain sends goes through one gateway that logs every request: memory
-providers you consented to, and GitHub for updates and the extension catalog. Google is reached only by your own agent, with
-its own connector, for the doors you approve. Every example in this repository uses a fictional bakery, never
-real people or companies.
+Your records stay on your machine unless you choose otherwise. Configurações › Privacidade lists what may leave, and
+why.
+
+Brain's own calls go through one gateway that logs each one: the memory provider you chose (its list of models, and the
+hosted decider), GitHub for updates and for the extensions you install, the public extension catalog, a repository whose
+address you type, the installers of the memory's programs, and the addresses you allowed an extension. The same log has
+each run of a door.
+
+Some traffic is not in that log:
+
+- in full mode, or with cloud embeddings or reranking, the memory server sends your texts to the provider by itself;
+- your coding agent sends what it reads to its maker, and it reaches Google, for the doors you approve and for your
+  sources, with its own connector;
+- git fetches the repositories you follow;
+- a phone you authorised receives the pages you open on it;
+- Docker, LM Studio and the like download their own parts;
+- a native extension, in developer mode, can connect by itself;
+- a synced folder you chose for exports or backups is copied out by the service that syncs it.
+
+Every example in this repository uses a fictional bakery, never real people or companies.
 
 ## License
 

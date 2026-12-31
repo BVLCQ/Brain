@@ -27,6 +27,9 @@ class TimelinePageTest < ActionDispatch::IntegrationTest
       assert_select ".badge", text: "decisão"
     end
     assert_select "li[data-item=SRC-0901]", text: /PROJ-91/
+    # The page's words are his; a program is served Brain 2's (TimelineTest).
+    assert_select "li[data-item=TASK-0906] .badge", text: "tarefa fechada"
+    assert_select "li[data-item=WIN-0902] .badge", text: "conquista"
     assert_select "a", text: "Limpar filtros", count: 0
     assert_no_broken_text
   end
