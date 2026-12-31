@@ -1,0 +1,18 @@
+<%# The search, "Mudadas por você" and "Voltar ao começo", which sends the switches this page shows as changed and no other, with those it says
+    are of an extension that is off or gone. %>
+<% changed, absent = limits.changed, limits.absent %>
+<% resets = changed.map(&:key) + absent %>
+<div class="flex flex-wrap items-center gap-2" id="limits-bar">
+  <label class="input input-sm w-full sm:w-72">
+    <%= icon "magnifying-glass", class: "size-4 shrink-0" %>
+    <%= search_field_tag nil, nil, id: "limits-search", class: "grow text-sm", placeholder: t(".search"), autocomplete: "off",
+      **hotkey_options("/", does: :focus, aria: { label: t(".search") }, data: { limits_filter_target: "search", action: "input->limits-filter#filter keydown.esc->limits-filter#clear" }) %>
+  </label>
+  <%= tag.button t(".changed", count: changed.size), type: "button", id: "limits-changed", class: "btn btn-sm text-sm", disabled: changed.none?, aria: { pressed: false },
+    data: { command: "agent-limits-changed", limits_filter_target: "changed", action: "click->limits-filter#toggleChanged" } %>
+  <%= button_to t(".reset"), settings_agent_limits_reset_path, params: { shown: resets }, form: { class: "contents" }, disabled: resets.none?,
+    **hotkey_options(("r" if resets.any?), id: "limits-reset", class: "btn btn-ghost btn-sm text-sm", data: { command: ("agent-limits-reset" if resets.any?), action: "click->limits-filter#showUnchanged" }) %>
+  <p class="text-sm text-muted sm:ml-auto" id="limits-count" role="status"><%= t("configurations.agent_limits.show.count", on: limits.on, total: limits.total) %></p>
+  <% if absent.any? %><p class="w-full text-sm text-muted" id="limits-absent"><%= t(".absent", count: absent.size) %></p><% end %>
+  <p class="w-full text-sm text-muted" id="limits-whole-waits" data-limits-filter-target="waits" hidden><%= t(".whole_waits") %></p>
+</div>

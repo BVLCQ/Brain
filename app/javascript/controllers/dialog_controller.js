@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { cameFrom, startingField } from "helpers/focus_helpers"
 import { keyboardOff } from "helpers/keyboard_helpers"
+import { onceRead, pressedByKey } from "helpers/reading_helpers"
 
 // A dialog the server opens over its page (Configurações › Extensões: what turning an extension on or off does). It is
 // modal as soon as it is on the page, so only its own controls take keys (keyboard.md §4). Esc presses its visible
@@ -13,12 +14,9 @@ import { keyboardOff } from "helpers/keyboard_helpers"
 // Given up, a form leads to the page he opened it from, as he had it (a filtered board, another tab), and not to the one the server drew under it.
 //
 // Every dialog but a form's is a gate: it asks for a yes to what it shows. No key gives that yes until the dialog has been drawn for a
-// second (READING), whatever the key: ⌘↵, a gate's `a`, ↵ or Space on the button, ↵ in its field. ⌘↵ sends the form that opened it, so the
-// second of two quick presses would approve what nobody read (keyboard.md §1). A second is more than a double press takes, and
-// little for who reads. One too early does nothing, and he presses again; one still held never counts (pressOnceWhileHeld). The
+// second (reading_helpers), whatever the key: ⌘↵, a gate's `a`, ↵ or Space on the button, ↵ in its field. ⌘↵ sends the form that opened it, so the
+// second of two quick presses would approve what nobody read (keyboard.md §1). One too early does nothing, and he presses again; one still held never counts (pressOnceWhileHeld). The
 // mouse, which has to find the button, does not wait.
-const READING = 1000
-
 export default class extends Controller {
   static targets = [ "dismiss", "leave", "submit" ]
   static values = { form: Boolean }
@@ -42,14 +40,11 @@ export default class extends Controller {
     if (this.formValue) return this.#leadBack()
 
     this.element.removeAttribute("data-dialog-read")
-    this.painting = requestAnimationFrame(() => {
-      this.reading = setTimeout(() => this.element.setAttribute("data-dialog-read", ""), READING)
-    })
+    this.giveUp = onceRead(() => this.element.setAttribute("data-dialog-read", ""))
   }
 
-  // Every key's yes ends as a click of the button, which only the mouse and the finger count (`detail`).
   hold(event) {
-    if (this.formValue || event.detail > 0 || this.element.hasAttribute("data-dialog-read")) return
+    if (this.formValue || !pressedByKey(event) || this.element.hasAttribute("data-dialog-read")) return
     if (event.target.closest("button, input")?.type !== "submit") return
 
     event.preventDefault()
@@ -79,8 +74,7 @@ export default class extends Controller {
   }
 
   #stopReading() {
-    cancelAnimationFrame(this.painting)
-    clearTimeout(this.reading)
+    this.giveUp?.()
   }
 
   #leadBack() {

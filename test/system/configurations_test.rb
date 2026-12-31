@@ -121,4 +121,12 @@ class ConfigurationsMobileTest < MobileSystemTestCase
     assert_selector "h1", text: "Memória"
     assert_no_axe_violations
   end
+
+  test "Visão geral stays as wide as the phone with a word that has no break" do
+    Profile.create!(name: "Pão" + "o" * 90, role: "sócio-padeiro")
+    visit settings_path
+
+    assert_selector "[data-setting=profile]", text: "Pãooo"
+    assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, 390
+  end
 end

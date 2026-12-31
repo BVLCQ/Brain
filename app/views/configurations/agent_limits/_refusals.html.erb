@@ -1,0 +1,55 @@
+<%# What an agent brought with his words and a switch that was off refused: closed, the last one that waits, with Permitir; open, all of them. The
+    words and the titles are somebody else's, and marked so. `p` is of the one the closed list shows, and that one changes with the press, so no
+    key permits it before it could be read (read_first). %>
+<section class="card border border-base-300 bg-base-100" id="limits-refusals" aria-label="<%= t(".title") %>">
+  <% if refusals.none? %>
+    <p class="px-4 py-3 text-sm text-muted"><%= t(".none", days: refusals.class::DAYS) %></p>
+  <% else %>
+    <% listed = refusals.listed %>
+    <div class="group/refusals px-4 py-2">
+      <% heading = capture do %>
+        <h2><span class="font-semibold"><%= limits.refused || t(".settled") %></span>
+          <span class="block text-sm font-normal text-muted sm:ml-2 sm:inline"><%= t(".days", days: refusals.class::DAYS) %><% if listed.many? %><span class="group-has-[details[open]]/refusals:hidden"> · <%= t(".open") %></span><% end %></span></h2>
+      <% end %>
+      <% if listed.many? %>
+        <details id="limits-refusals-all">
+          <summary class="flex min-h-8 cursor-pointer items-center gap-2">
+            <%= icon "chevron-right", class: "size-4 shrink-0 transition-transform group-has-[details[open]]/refusals:rotate-90" %>
+            <%= heading %>
+          </summary>
+        </details>
+      <% else %>
+        <div class="flex min-h-8 items-center"><%= heading %></div>
+      <% end %>
+      <ul class="<%= class_names("pl-6": listed.many?) %>">
+        <% listed.each do |refusal| %>
+          <% featured = refusals.featured?(refusal) %>
+          <li class="<%= class_names("flex-wrap items-center gap-x-3 gap-y-2 border-line-soft py-2 group-has-[details[open]]/refusals:not-first:border-t", featured ? "flex" : "hidden group-has-[details[open]]/refusals:flex") %>"
+            id="<%= refusal.id %>" data-refusal="<%= refusal.switch&.key %>">
+            <div class="min-w-60 flex-1">
+              <p class="wrap-break-word">
+                <%= refusal.his_alone? ? t(".wanted_his") : t(".wanted", act: refusal.act) %><% if refusal.record %><%= refusal.in_a_parent? ? t(".in") : ":" %> <%= record_code refusal.record %> <%= theirs refusal.title if refusal.title.present? %><% end %>
+              </p>
+              <p class="wrap-break-word text-sm text-muted"><%= t(".when", day: relative_day(refusal.event.created_at.in_time_zone(Current.zone).to_date), time: refusal.event.created_at.in_time_zone(Current.zone).strftime("%H:%M")) %>
+                · <%= activity_actor(refusal.event) %> · <% if refusal.said.present? %><%= t(".said") %> <%= theirs refusal.said %><% else %><%= t(".unsaid") %><% end %></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <% if refusal.permitted %>
+                <span class="flex items-center gap-1 text-sm text-success"><%= icon "check", class: "size-4 shrink-0" %><%= t(".permitted") %></span>
+              <% elsif refusal.permittable? %>
+                <%= button_to t(".permit"), settings_agent_limits_permission_path, params: { switch: refusal.switch.key }, form: { class: "contents" },
+                  **hotkey_options(("p" if featured), class: "btn btn-sm text-sm", aria: { label: t(".permit_one", name: refusal.switch.name) },
+                    data: { keeps_focus: "#{refusal.id}-do",
+                      **(featured ? { command: "agent-limit-permit", controller: "read-first", action: "click->read-first#hold:capture" } : { command: "agent-limit-permit-row" }) }) %>
+              <% else %>
+                <span class="text-sm text-muted"><%= refusal.his_alone? ? t(".his_alone") : t(".gone") %></span>
+              <% end %>
+              <%= link_to t(".do"), refusal.path, id: "#{refusal.id}-do", class: "btn btn-ghost btn-sm text-sm" %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+      <% if refusals.unlisted.positive? %><p class="hidden pb-2 pl-6 text-sm text-muted group-has-[details[open]]/refusals:block"><%= t(".more", count: refusals.unlisted) %></p><% end %>
+    </div>
+  <% end %>
+</section>

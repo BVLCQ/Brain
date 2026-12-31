@@ -139,7 +139,7 @@ How to change it:
 | P4-14 | 4 | The extension matrix in CI ([checklist](checklists/P4-14.md)) | code | — | P3-02 P1-07 P4-12 | N-07, N-10 |
 | P4-15 | 4 | End to end and the report | code | — | P4-01 P4-02 P4-03 P4-04 P4-04a P4-04b P4-05 P4-06 P4-07 P4-08 P4-09 P4-10 P4-12 P4-13a P4-13b P4-13c P4-13d P4-13e P4-13f P4-13h P4-14 P4-07b P4-08d P4-09b P4-11b P4-16 P4-16b | G-01 |
 | P4-16 | 4 | Limites do que um agente traz em seu nome: a switch for each thing, in a section of its own (version A, P-24): the policy, the refusal and the page with its switches ([checklist](checklists/P4-16.md)) | UI | — | P4-08d | D-14, D-06, P-01, P-24 |
-| P4-16b | 4 | Limites dos agentes, the rest of version A: search (which finds what has no switch too), "Mudadas por você" with Voltar and Voltar ao começo, and the last refusals with Permitir and Fazer no Brain ([checklist](checklists/P4-16.md), what b holds) | UI | — | P4-16 | D-14, D-06, P-01, P-24 |
+| P4-16b | 4 | Limites dos agentes, the rest of version A: search (which finds what has no switch too), "Mudadas por você" with Voltar and Voltar ao começo, and what was refused in the last seven days with Permitir and Fazer no Brain, counted on Visão geral and Agentes ([checklist](checklists/P4-16.md), what b holds) | UI | — | P4-16 | D-14, D-06, P-01, P-24 |
 | P5-01 | 5 | The runtime contract | code | — | P3-06 P0-05 P1-05 | B-04, B-10, H-03 |
 | P5-02 | 5 | Client | code | — | P1-16 | J-07 |
 | P5-03 | 5 | Banks, routing and sync | code | — | P5-02 | H-01, H-02, H-04 |

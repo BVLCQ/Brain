@@ -6,14 +6,15 @@
 #   hotkey_button_to t(".close"), task_closure_path(@task), key: "d", class: "btn btn-sm"
 #   tag.button t(".jump"), **hotkey_options("mod+k", data: { action: "jump#open" })
 module HotkeysHelper
-  # Keys beyond one letter or digit: the Stimulus key filters that press the control (the names `question` and
-  # `backtick` are mapped in controllers/application.js) and the aria-keyshortcuts value. `mod+k` is ⌘K on a Mac and
+  # Keys beyond one letter or digit: the Stimulus key filters that press the control (the names `question`,
+  # `slash` and `backtick` are mapped in controllers/application.js) and the aria-keyshortcuts value. `mod+k` is ⌘K on a Mac and
   # Ctrl+K elsewhere (E-04), `mod+z` ⌘Z and Ctrl+Z (Desfazer, E-11), and `mod+enter` ⌘↵ and Ctrl+↵ (save or submit); both are bound, and the cheat sheet shows
   # the one of the owner's system. `[` and `]` move the board's selected card a column left or right (Tarefas, P3-07).
   KEYS = {
     "mod+k" => [ %w[ meta+k ctrl+k ], "Meta+K Control+K" ],
     "?" => [ %w[ shift+question question ], "?" ],
     "`" => [ %w[ backtick ], "`" ],
+    "/" => [ %w[ slash shift+slash ], "/" ],
     "mod+z" => [ %w[ meta+z ctrl+z ], "Meta+Z Control+Z" ],
     "mod+enter" => [ %w[ meta+enter ctrl+enter ], "Meta+Enter Control+Enter" ],
     "esc" => [ %w[ esc ], "Escape" ],
@@ -42,11 +43,12 @@ module HotkeysHelper
 
   # The control's options with the key merged into its own data-controller, data-action and aria. A control with no
   # key (a nav entry the owner left without a number, O-09) keeps its options as they are, and so does one whose key is off.
-  def hotkey_options(key, data: {}, aria: {}, **options)
+  # What the key does with the control is a press; a box to write in takes the focus (`does: :focus`).
+  def hotkey_options(key, data: {}, aria: {}, does: :click, **options)
     return options.merge(data:, aria:) unless key && key_acts?(key)
 
     filters, shortcuts = hotkey_binding(key)
-    keydowns = filters.map { "keydown.#{it}@document->hotkey#click" }
+    keydowns = filters.map { "keydown.#{it}@document->hotkey##{does}" }
 
     options.merge(
       data: data.merge(controller: token_list(data[:controller], "hotkey"), action: [ *keydowns, data[:action] ].compact.join(" ")),

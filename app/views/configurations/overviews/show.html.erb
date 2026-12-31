@@ -48,8 +48,8 @@
               <li data-setting="<%= line.setting.key %>">
                 <%= link_to line.setting.path, class: "link-hover flex items-center gap-2 py-1" do %>
                   <%= settings_level_dot(line.level) %>
-                  <span class="font-medium"><%= t(line.setting.label) %></span>
-                  <span class="truncate text-sm text-muted">· <%= line.summary %></span>
+                  <span class="max-w-2/3 shrink-0 wrap-anywhere font-medium"><%= t(line.setting.label) %></span>
+                  <span class="min-w-0 wrap-anywhere text-sm text-muted">· <%= line.summary %></span>
                 <% end %>
               </li>
             <% end %>

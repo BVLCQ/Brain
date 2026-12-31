@@ -89,7 +89,8 @@ class Configurations::Overview
 
     def agent_limits
       limits = Configurations::AgentLimits.new
-      [ "ok", summary(:agent_limits, :on, count: limits.on, total: limits.total) ]
+      line = summary(:agent_limits, :on, count: limits.on, total: limits.total)
+      [ "ok", limits.refused ? summary(:agent_limits, :with_refused, line:, refused: limits.refused) : line ]
     end
 
     def memory

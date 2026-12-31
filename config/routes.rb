@@ -121,8 +121,12 @@ Rails.application.routes.draw do
       resource :authorization, only: %i[ new create ], path: "autorizar", path_names: { new: "confirmar" },
         controller: "agent_authorizations"
     end
-    # Limites dos agentes (D-14, P-24): the switches of what an agent may bring in his name, one or a whole subject at a time, his alone.
-    resource :agent_limits, only: %i[ show update ], path: "limites"
+    # Limites dos agentes (D-14, P-24): the switches of what an agent may bring in his name, one or a whole subject at a time, his alone;
+    # Voltar, of one or of all he changed, and Permitir, on what one that was off refused (P4-16b).
+    resource :agent_limits, only: %i[ show update ], path: "limites" do
+      resource :reset, only: :create, path: "comeco", controller: "agent_limit_resets"
+      resource :permission, only: :create, path: "permissao", controller: "agent_limit_permissions"
+    end
     # Celular (N-14, ADR-0035): the way's switch, the pairing and his phones, each write his at the computer and never a command.
     resource :phones, only: :show, path: "celular" do
       resource :way, only: %i[ create destroy ], path: "caminho", controller: "phone_ways"

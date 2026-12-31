@@ -43,6 +43,13 @@ tem **“Desfazer”**, e só você muda, no computador.
 Há uma resposta sua que deixa o agente usar um comando sem perguntar de novo. Ela tem chave própria, que começa desligada:
 **“Liberar um comando para o agente, sempre”**.
 
+Quando um agente ouve não, o pedido aparece no alto da página por sete dias. **“Permitir”** liga a chave daquele pedido, mas não faz o
+que ele queria: peça de novo ao agente. **“Fazer no Brain”** leva você à tela onde você mesmo faz.
+
+Para achar uma chave, escreva em **“Procurar uma chave”**: a busca também mostra o que não tem chave, e por quê. **“Mudadas por você · 2”**
+deixa só as duas que você mudou, e **“Voltar ao começo”** desfaz todas de uma vez. Enquanto a página mostra só uma parte das chaves de um
+assunto, a chave do assunto inteiro não funciona.
+
 No fim da página está o que nenhum agente faz, nem com o seu sim, e o que ele faz sozinho, sem precisar dele.
 
 ### Outro agente

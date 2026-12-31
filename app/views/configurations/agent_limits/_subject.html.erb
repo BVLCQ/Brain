@@ -1,11 +1,12 @@
-<%# One subject: its switch turns all of it on, or off once all of it is on; its rows open under it. The first one starts open. %>
+<%# One subject: its switch turns all of it on, or off once all of it is on; its rows open under it. The first one starts open. A row whose switch
+    he changed says so, with Voltar. With some of its rows out of sight, by the search or Mudadas, its own switch waits (limits_filter). %>
 <% state = subject.state %>
-<div class="relative border-t border-base-300 px-4 py-2 first:border-t-0" id="limits-<%= subject.key %>" data-limits-subject="<%= subject.key %>">
+<div class="relative border-base-300 px-4 py-2" id="limits-<%= subject.key %>" data-limits-subject="<%= subject.key %>" data-limits-filter-target="part">
   <div class="absolute right-4 top-2 z-1 flex min-h-8 items-center">
     <%= button_to settings_agent_limits_path, method: :patch, params: { subject: subject.key, on: (state != true).to_s, shown: subject.switches.map(&:key) }, id: "limits-#{subject.key}-switch",
-      class: "toggle toggle-sm toggle-primary shrink-0 aria-[checked=mixed]:grid-cols-[0.5fr_1fr_0.5fr]", form: { class: "contents" }, role: "checkbox",
+      class: "toggle toggle-sm toggle-primary shrink-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-[checked=mixed]:grid-cols-[0.5fr_1fr_0.5fr]", form: { class: "contents" }, role: "checkbox",
       aria: { checked: state, label: t("configurations.agent_limits.show.whole", subject: subject.title, on: subject.on, total: subject.total) },
-      data: { command: "agent-limit", keeps_focus: true, navigable_list_target: "item" } do %><% end %>
+      data: { command: "agent-limit", keeps_focus: "", navigable_list_target: "item", limits_filter_target: "whole", action: "click->limits-filter#holdWhole:capture" } do %><% end %>
   </div>
   <details class="group" <%= "open" if subject_iteration.first? %>>
     <summary class="flex min-h-8 cursor-pointer items-center gap-2 pr-14">
@@ -15,14 +16,21 @@
     </summary>
     <div class="pb-2 pl-6">
       <% if subject.note %><p class="text-sm text-muted"><%= subject.note %></p><% end %>
-      <ul>
+      <ul class="[&>li:not([hidden])~li]:border-t">
         <% subject.switches.each do |switch| %>
-          <% on, id = limits.on?(switch), "limit-#{switch.key.parameterize}" %>
-          <li class="flex items-start gap-3 border-t border-line-soft py-2 first:border-t-0" id="<%= id %>" data-limit="<%= switch.key %>">
+          <% on, changed, id = limits.on?(switch), limits.changed?(switch), "limit-#{switch.key.parameterize}" %>
+          <%= tag.li id:, class: "flex items-start gap-3 border-line-soft py-2", data: { limit: switch.key, changed: ("" if changed), words: subject.words(switch), limits_filter_target: "row" } do %>
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <label class="cursor-pointer font-medium" for="<%= id %>-switch" id="<%= id %>-name"><%= switch.name %></label>
                 <% unless switch.starts_on? %><span class="badge badge-sm badge-soft badge-warning whitespace-nowrap"><%= t(switch.stake, scope: "agent_limits.stakes") %></span><% end %>
+                <% if changed %>
+                  <span class="inline-flex items-center whitespace-nowrap">
+                    <span class="badge badge-sm badge-soft badge-primary"><%= t("configurations.agent_limits.show.changed") %></span>
+                    <%= button_to t("configurations.agent_limits.show.reset"), settings_agent_limits_reset_path, params: { switch: switch.key }, class: "btn btn-ghost btn-xs text-xs",
+                      form: { class: "contents" }, aria: { label: t("configurations.agent_limits.show.reset_one", name: switch.name) }, data: { command: "agent-limit-reset", keeps_focus: "#{id}-switch" } %>
+                  </span>
+                <% end %>
               </div>
               <p class="text-sm" id="<%= id %>-means">
                 <span class="<%= class_names("text-muted": !on) %>"><%= t("configurations.agent_limits.show.when_on", what: switch.when_on) %></span>
@@ -32,9 +40,9 @@
             <span class="flex min-h-8 items-center">
               <%= button_to settings_agent_limits_path, method: :patch, params: { switch: switch.key, on: (!on).to_s }, id: "#{id}-switch", class: "toggle toggle-sm toggle-primary shrink-0",
                 form: { class: "contents" }, role: "switch", aria: { checked: on, labelledby: "#{id}-name", describedby: "#{id}-means" },
-                data: { command: "agent-limit", keeps_focus: true, navigable_list_target: "item" } do %><% end %>
+                data: { command: "agent-limit", keeps_focus: "", navigable_list_target: "item" } do %><% end %>
             </span>
-          </li>
+          <% end %>
         <% end %>
       </ul>
     </div>

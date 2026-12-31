@@ -443,6 +443,21 @@ overrule:
    driver's, not a ruling: the drawing the owner picked did not show him that an answer could do this, and he may overrule it.** If overruled:
    the answer that grants a rule is his alone, with no switch, as authorizing an agent is; or it answers to the switch of any answer.
 
+## Amendment (D-14, the rest of the page, P4-16b, 2026-12-31)
+
+What was refused, and the way back to how the switches start. The interpretations, which the owner can overrule:
+
+1. **Permitir turns the switch on and does nothing else.** What was refused is not kept to be done later: the agent asks again, and that yes is
+   judged as any other. If overruled: the refused call is kept whole, with its payload, and becomes something to approve.
+2. **What the agent says he said is shown as its claim** ("segundo ele, você disse …"), since a refused yes is no word of his.
+3. **A refusal waits until its switch is on, for seven days.** The count is of those that wait, and Atividade keeps them all. One of an act
+   that no switch covers is listed and counted, with no Permitir.
+4. **Voltar ao começo sends the switches the page showed as changed.** One changed since stays, and the answer says so. It is one act, with one
+   Desfazer, which gives back his choices. It also puts back what he had changed of an extension that is off or gone, which the page counts apart
+   ("Há mais 1 chave que você mudou…"): kept, it would come back on with the extension.
+5. **While the search or "Mudadas por você" hides a switch of a subject, the subject's own switch waits**, and the page says why. The drawing let it
+   turn all of them, those he did not see too. If overruled: it acts under a search as it does without one.
+
 ## Amendment (P3-16d, interpretation, 2026-12-29)
 
 What the catalog, the CLI, MCP and the toast say of an undo is one thing. The interpretation, which the owner can overrule:

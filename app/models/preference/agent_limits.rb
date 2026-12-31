@@ -31,10 +31,17 @@ module Preference::AgentLimits
 
   # Turns these switches on or off ({ key => on }); `name` is what he pressed, one switch or a subject, as the activity says it. A
   # change that changes nothing records nothing; the activity says which way it went (activities.variants,
-  # preference_agent_limits_changed by `on`).
+  # preference_agent_limits_changed by `on`) where all went the same way, or that they went back to how they start (`start`).
   def change_agent_limits(changes, name:, prov: nil, source: nil)
     refuse_unless_in_person(:agent_limits_changed, :agent_limits_in_person)
     write_agent_limits(changes, name:, prov:, source:)
+  end
+
+  # Puts these back the way each starts, which is one act, however many they are ("Voltar", "Voltar ao começo"). One kept for a switch that
+  # is not here now, of an extension that is off or gone, goes too: else it would come back on with the extension.
+  def reset_agent_limits(keys, name:, prov: nil, source: nil)
+    refuse_unless_in_person(:agent_limits_changed, :agent_limits_in_person)
+    write_agent_limits(starts(keys), name:, prov:, source:, start: true)
   end
 
   # As a restore is to leave them, all of them: the system's own step (Backup::Restore::Closing), nobody else's.
@@ -60,7 +67,7 @@ module Preference::AgentLimits
   end
 
   private
-    def write_agent_limits(changes, name:, prov:, source:)
+    def write_agent_limits(changes, name:, prov:, source:, start: nil)
       transaction do
         # Two presses at once each change their own switch.
         reload if persisted?
@@ -71,7 +78,8 @@ module Preference::AgentLimits
           kept = agent_limits.merge(after).reject { |key, on| starts([ key ])[key] == on }
           save! if new_record?
           update!(export_defaults: export_defaults.except(KEY).merge({ KEY => kept }.compact_blank))
-          track_event :agent_limits_changed, prov:, source:, particulars: { name:, on: after.values.last, before: now.slice(*after.keys), after: }
+          on = after.values.first if after.values.uniq.size == 1
+          track_event :agent_limits_changed, prov:, source:, particulars: { name:, start:, on:, before: now.slice(*after.keys), after: }.compact
         end
       end
     end

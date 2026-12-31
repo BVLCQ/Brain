@@ -1,5 +1,5 @@
 # Limites dos agentes (D-14, P4-16): each switch of Autonomy::Limits in the owner's words. `on` and `off` go after "Ligada:" and "Desligada:", and the
-# agent that is refused reads `off` as what the owner does instead.
+# agent that is refused reads `off` as what the owner does instead. What was refused, the search and what he changed: P4-16b.
 pt-BR:
   autonomy:
     refusals:
@@ -14,6 +14,8 @@ pt-BR:
       preference_agent_yes_refused: "ouviu não ao trazer o seu sim para “%{name}”"
     variants:
       preference_agent_limits_changed:
+        start:
+          "true": "voltou os limites dos agentes ao começo: %{name}"
         "on":
           "true": "deixou os agentes trazerem o seu sim: %{name}"
           "false": "não deixa mais os agentes trazerem o seu sim: %{name}"
@@ -25,6 +27,7 @@ pt-BR:
             zero: "nenhuma de %{total} ligada: nenhum agente traz um sim seu"
             one: "1 de %{total} ligada"
             other: "%{count} de %{total} ligadas"
+          with_refused: "%{line} · %{refused}"
   configurations:
     agent_limits:
       show:
@@ -39,6 +42,41 @@ pt-BR:
         whole: "%{subject}, o grupo todo: %{on} de %{total} ligadas"
         when_on: "Ligada: %{what}."
         when_off: "Desligada: %{what}."
+        changed: "você mudou"
+        reset: "Voltar"
+        reset_one: "Voltar ao começo: %{name}"
+        nothing: "Nada com “%{query}”. Tente o nome da tela, como Tarefas ou Drive."
+        unchanged: "Tudo está como no começo: nenhuma chave mudou."
+        show_all: "Ver todas"
+      bar:
+        search: "Procurar uma chave"
+        changed: "Mudadas por você · %{count}"
+        reset: "Voltar ao começo"
+        absent:
+          one: "Há mais 1 chave que você mudou, de uma extensão desligada ou removida. “Voltar ao começo” também a desfaz."
+          other: "Há mais %{count} chaves que você mudou, de extensões desligadas ou removidas. “Voltar ao começo” também as desfaz."
+        whole_waits: "A chave de um assunto inteiro só funciona com todas as chaves dele à vista."
+      refusals:
+        title: "O que ouviu não"
+        none: "Nenhum pedido ouviu não nos últimos %{days} dias. Quando um limite barrar o agente, ele aparece aqui, com Permitir."
+        settled: "Nada barrado agora"
+        days: "últimos %{days} dias"
+        open: "abra para ver todos"
+        wanted: "Quis %{act}"
+        in: " em"
+        wanted_his: "Quis fazer o que só você faz"
+        when: "%{day}, %{time}"
+        said: "segundo ele, você disse"
+        unsaid: "não disse as suas palavras"
+        permit: "Permitir"
+        permit_one: "Permitir: %{name}"
+        permitted: "permitido: peça de novo"
+        his_alone: "não há chave: só você faz"
+        gone: "esta chave não existe mais: a extensão foi desligada ou removida"
+        do: "Fazer no Brain"
+        more:
+          one: "Mais 1 pedido está em Atividade."
+          other: "Mais %{count} pedidos estão em Atividade."
       update:
         turned_on:
           one: "Ligada: %{name}."
@@ -46,6 +84,17 @@ pt-BR:
         turned_off:
           one: "Desligada: %{name}."
           other: "%{name}: %{count} chaves desligadas."
+    agent_limit_resets:
+      create:
+        one_on: "%{name}: de volta ao começo, ligada."
+        one_off: "%{name}: de volta ao começo, desligada."
+        all: "Tudo de volta ao começo."
+        all_but:
+          one: "De volta ao começo, menos 1 chave que mudou depois que você abriu a página."
+          other: "De volta ao começo, menos %{count} chaves que mudaram depois que você abriu a página."
+    agent_limit_permissions:
+      create:
+        permitted: "Permitido: %{name}. O que ele quis não foi feito: agora peça de novo ao agente."
     agents:
       show:
         limits: "Quando você diz sim numa conversa, o agente traz esse sim para o Brain. %{summary}."
@@ -53,6 +102,9 @@ pt-BR:
   agent_limits:
     all: "todas as chaves"
     his_alone: "o que só você faz"
+    refused:
+      one: "1 pedido ouviu não"
+      other: "%{count} pedidos ouviram não"
     groups:
       tasks: "Tarefas"
       review: "Revisão"

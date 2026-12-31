@@ -51,9 +51,10 @@ Consequences:
 - **No key approves a gate before it could be read.** ⌘↵ sends the form that opens a gate, and it is the gate's as well, so letters kept
   apart are not enough: two quick presses merged two people with the plan never read (P10-02c's review). Every dialog that asks for a yes
   takes no key for it (⌘↵, `a`, ↵ or Space on the button, ↵ in its field) until it has been on the screen for **one second**
-  (`READING`, `dialog_controller`), whatever opened it, and again when it comes back refused. A second is more than a double press
+  (`reading_helpers`), whatever opened it, and again when it comes back refused. A second is more than a double press
   takes. A press before that does nothing and loses nothing; a held key never counts. The mouse does not wait. A form's dialog asks
-  for nothing yet, so its ⌘↵ is immediate. Desinstalar is a page, not a dialog, and no key is its button's.
+  for nothing yet, so its ⌘↵ is immediate. **A key that passes to the next item's control when it acts** (`p`, Permitir, on Limites dos agentes)
+  waits the same second on each one (`read_first_controller`). Desinstalar is a page, not a dialog, and no key is its button's.
 - One helper (`hotkey_button_to`, `hotkey_link_to`) writes both `data-action` and `aria-keyshortcuts`, so the
   declaration exists once.
 
@@ -281,6 +282,8 @@ Tirar o acesso de todos. Each opens a question in its place, where `s` does it (
 
 Limites dos agentes (P4-16) gives no key to its switches, one per row and one per subject: j/k walk those in view, the subjects' and the
 open ones' rows, and Space or ↵ presses the one reached. The focus stays on a switch after it is pressed. A subject opens with ↵ or Space on its title, a Tab away.
+The rest of it (P4-16b) has `/` (the search, which `Esc` clears), `r` (Voltar ao começo, while he has changed something) and `p` (Permitir, of the last
+refusal that a switch would let through, the one the closed list shows, and only once it has been there a second, §1). The others' Permitir, each row's Voltar and Mudadas por você are a Tab away.
 
 Fontes (P3-13) has `n` (Nova fonte), and Portas has `l` (Ligar a porta, which opens the confirm gate, whose Aceitar is
 `a`) or `d` (Desligar a porta) for the door it shows; on Exportações (P6-08), `t` (Trocar, of the folder typed) and `b` (Usar a pasta

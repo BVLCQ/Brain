@@ -1,7 +1,9 @@
-<%# Limites dos agentes (D-14), the owner's pick A of `cfg-limites` ("Por assunto", P-24): the switches of what an agent may bring in his name, in
-    subjects that open and close, each with a switch for all of it; then what no agent does and what one does alone, which have none. %>
+<%# Limites dos agentes (D-14), the owner's pick A of `cfg-limites` ("Por assunto", P-24): what was refused last; the search and what he changed;
+    the switches of what an agent may bring in his name, in subjects that open and close, each with a switch for all of it; then what no agent does
+    and what one does alone, which have none, and which the search finds too. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+<p class="text-sm text-muted"><%= t(".rule") %></p>
 <% if @limits.agentless? %>
   <div class="alert alert-info alert-soft">
     <span><%= t(".agentless") %></span>
@@ -9,36 +11,45 @@
   </div>
 <% end %>
 
-<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-muted">
-  <p><%= t(".rule") %></p>
-  <p id="limits-count"><%= t(".count", on: @limits.on, total: @limits.total) %></p>
-</div>
+<%= render "configurations/agent_limits/refusals", limits: @limits, refusals: @limits.refusals %>
 
-<section class="card border border-base-300 bg-base-100" aria-label="<%= t(".subjects") %>" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
-  data-navigable-list-actionable-items-value="true" data-navigable-list-supports-horizontal-navigation-value="false" data-navigable-list-selection-attribute-value="data-selected">
-  <%= render partial: "configurations/agent_limits/subject", collection: @limits.subjects, locals: { limits: @limits } %>
-</section>
+<div class="contents" data-controller="limits-filter" data-action="turbo:morph@document->limits-filter#apply turbo:before-cache@document->limits-filter#remember" data-limits-filter-nothing-value="<%= t(".nothing", query: "{query}") %>"
+  data-limits-filter-unchanged-value="<%= t(".unchanged") %>">
+  <%= render "configurations/agent_limits/bar", limits: @limits %>
 
-<% { yours: @limits.yours, alone: Configurations::AgentLimits::ALONE.map { [ it, nil ] } }.each do |block, rows| %>
-  <section class="card border border-base-300 bg-base-100" aria-labelledby="limits-<%= block %>">
-    <details class="group px-4 py-2" data-limits-block="<%= block %>">
-      <summary class="flex min-h-8 cursor-pointer items-center gap-2">
-        <%= icon "chevron-right", class: "size-4 shrink-0 transition-transform group-open:rotate-90" %>
-        <span><span class="font-semibold" id="limits-<%= block %>"><%= t("agent_limits.#{block}.title") %></span>
-          <span class="block text-sm text-muted sm:ml-2 sm:inline"><%= t("agent_limits.#{block}.why") %></span></span>
-      </summary>
-      <ul class="grid gap-x-6 pb-2 pl-6 xl:grid-cols-2">
-        <% rows.each do |key, section| %>
-          <li class="flex flex-wrap items-baseline gap-x-2 border-t border-line-soft py-1.5">
-            <span class="flex-1"><%= t("agent_limits.#{block}.rows.#{key}.what") %></span>
-            <% if section %>
-              <%= link_to t(section.label), section.path, class: "link text-sm" %>
-            <% elsif (more = t("agent_limits.#{block}.rows.#{key}.more", default: nil)) %>
-              <span class="<%= class_names("text-sm text-muted", "basis-full": block == :alone) %>"><%= more %></span>
-            <% end %>
-          </li>
-        <% end %>
-      </ul>
-    </details>
+  <section class="card border border-base-300 bg-base-100 [&>div:not([hidden])~div]:border-t" aria-label="<%= t(".subjects") %>" data-limits-filter-target="card" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
+    data-navigable-list-actionable-items-value="true" data-navigable-list-supports-horizontal-navigation-value="false" data-navigable-list-selection-attribute-value="data-selected">
+    <%= render partial: "configurations/agent_limits/subject", collection: @limits.subjects, locals: { limits: @limits } %>
   </section>
-<% end %>
+
+  <div role="status" data-limits-filter-target="empty" hidden class="card border border-base-300 bg-base-100">
+    <div class="card-body items-start gap-2 p-4">
+      <p class="max-w-full wrap-break-word" data-limits-filter-target="message"></p>
+      <button type="button" class="btn btn-sm text-sm" data-command="agent-limits-all" data-action="click->limits-filter#showAll"><%= t(".show_all") %></button>
+    </div>
+  </div>
+
+  <% @limits.fixed.each do |block, rows| %>
+    <section class="card border border-base-300 bg-base-100" aria-labelledby="limits-<%= block %>" data-limits-filter-target="card part">
+      <details class="group px-4 py-2" data-limits-block="<%= block %>">
+        <summary class="flex min-h-8 cursor-pointer items-center gap-2">
+          <%= icon "chevron-right", class: "size-4 shrink-0 transition-transform group-open:rotate-90" %>
+          <span><span class="font-semibold" id="limits-<%= block %>"><%= t("agent_limits.#{block}.title") %></span>
+            <span class="block text-sm text-muted sm:ml-2 sm:inline"><%= t("agent_limits.#{block}.why") %></span></span>
+        </summary>
+        <ul class="grid gap-x-6 pb-2 pl-6 xl:grid-cols-2">
+          <% rows.each do |row| %>
+            <%= tag.li class: "flex flex-wrap items-baseline gap-x-2 border-t border-line-soft py-1.5", data: { words: row.words, limits_filter_target: "row" } do %>
+              <span class="flex-1"><%= row.what %></span>
+              <% if row.section %>
+                <%= link_to t(row.section.label), row.section.path, class: "link text-sm" %>
+              <% elsif row.more %>
+                <span class="<%= class_names("text-sm text-muted", "basis-full": block == :alone) %>"><%= row.more %></span>
+              <% end %>
+            <% end %>
+          <% end %>
+        </ul>
+      </details>
+    </section>
+  <% end %>
+</div>
