@@ -984,3 +984,10 @@ runs the three probes before the push.
      real one.
 315. **A new refusal in a method that is also an inverse.** The page worded it, and the undo answered an error page. Follow each new raise to
      every `undo:` that calls the method.
+316. **A fallback key can undo a rule made for the first one.** A gate's `a` was chosen so that no opener shares its key; ⌘↵, which took its
+     place, sends the very forms that open gates, and two quick presses merged two people unread. When a key is swapped, check again the rules
+     that chose the old one.
+317. **A click on a title does not always say where Tab starts.** A test that walks with Tab focuses a real control first, and presses Tab a
+     known number of times.
+318. **AltGr says it is Ctrl and Alt.** A guard that lets every key with Ctrl through lets through the signs many layouts write with AltGr. Ask
+     `getModifierState("AltGraph")`.
