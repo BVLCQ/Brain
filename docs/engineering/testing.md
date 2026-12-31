@@ -224,9 +224,9 @@ Brain 3 keeps.
 Targets come from measurements, never from guesses (P2-15):
 
 - Início render on the demo, and on the **generated scale fixture** (`bin/rails demo:scale[N]`, generated and never
-  committed: the demo plus N tasks over its projects, lists and statuses, a decision for every four, and a win and a
-  processed document for every ten; opening each task checks it against every other for duplicates, so the time
-  grows with N², about 15 s for 500);
+  committed): the demo plus N tasks, the newest 1,000 of them open or closed lately and the others closed or dropped, each on a day of its own, and
+  beside them what a person has with so many: decisions, wins, documents and meetings, people, goals with their projects and deliverables, questions and
+  proposals, conversations, notes, processes, opportunities, daily briefs and Auto-sync runs. About 20 s for 1,000 tasks, 100 s for 5,000 and 15 min for 20,000;
 - the jump menu's search latency;
 - an import of the scale ledger.
 
@@ -234,7 +234,16 @@ Targets come from measurements, never from guesses (P2-15):
 `_test.rb`). `home_benchmark.rb` times Início, or any page given as `PAGE`, in process, after the demo or the scale
 fixture: `bin/rails runner test/performance/home_benchmark.rb`. The targets and their measurements are in
 [`../reports/phase-2.md`](../reports/phase-2.md) §4; the suite guards what does not depend on the machine (Início's query
-budget and one review-queue read per page, `test/integration/home_page_test.rb`). A CI job that runs the benchmarks on
+budget and one review-queue read per page, `test/integration/home_page_test.rb`).
+
+**Brain at scale (P10-04).** `test/performance/scale/run 1000 5000 20000` makes each volume in a data folder of its own, measures Brain there in production
+mode and prints a table for each part: the pages, what an agent calls, the writes, the background, and the start. `--only pages,agents` measures some parts;
+`--folder F` keeps the data in F and takes it from there the next time (remove it by hand after); `--match PATTERN --sql 5` shows the queries behind some
+readings. It opens no Brain there is and no connection. Read the queries, the rows, the allocations and the processor time, which another program's load
+hardly moves; the wall time is the best of five, with the load average beside it. The numbers so far are in [`../reports/performance.md`](../reports/performance.md). A
+page whose queries grow with the records fails `test/integration/page_growth_test.rb`.
+
+A CI job that runs the benchmarks on
 `main`, records the numbers in the job summary and fails beyond the recorded margin is not built yet.
 
 ## 8. CI (Forgejo Actions, plus GitHub Actions on the mirror)

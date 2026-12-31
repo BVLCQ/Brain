@@ -32,6 +32,7 @@ class AskedExtensionsStaticTest < ActiveSupport::TestCase
     "app/models/brain2/import.rb" => [ 2, "#{HELD}: its questions go by Brain2::Import.asking, and `bring` is the import he said yes to. #{READ}" ],
     "app/models/brain2/tally.rb" => [ 1, READ ],
     "app/models/demo_content.rb" => [ 4, "the demo's records, made by the records' own methods as the bakery's owner or its agent" ],
+    "app/models/demo_content/scale/around.rb" => [ 2, "the generated records of `demo:scale`, made as the demo's are" ],
     "app/models/event.rb" => [ 1, "what a record's class declared of an event (Eventable's own methods)" ],
     "app/models/event/undoable.rb" => [ 9, "an undo is the owner's act, or the agent's that did it: his voice is right, and each inverse judges it. The rest is what a class declared (UNDO_HOOKS)" ],
     "app/models/extension/snapshot.rb" => [ 2, CORE ],

@@ -129,6 +129,25 @@ class DemoContentTest < ActiveSupport::TestCase
     assert_equal Task::STATUSES.sort, Task.where("code > ?", "TASK-0013").distinct.pluck(:status).sort
   end
 
+  test "scales every kind of record a page lists, not the tasks alone (P10-04)" do
+    DemoContent.reset
+    kinds = [ TaskNote, Conversation, Question, Proposal, Person, Win, Goal, Project, Processes::Process, Opportunities::Opportunity, Run ]
+    before = kinds.index_with(&:count)
+
+    DemoContent.scale(100)
+
+    kinds.each { |kind| assert_operator kind.count, :>, before[kind], kind.name }
+  end
+
+  test "dates nothing generated later than now" do
+    scale, morning = DemoContent::Scale.new(1), Time.utc(2026, 12, 14, 12)
+
+    Current.set(zone: "America/Sao_Paulo") do
+      assert_equal morning, scale.moment_of(Date.new(2026, 12, 14), now: morning)
+      assert_equal Time.utc(2026, 12, 13, 15), scale.moment_of(Date.new(2026, 12, 13), now: morning)
+    end
+  end
+
   test "refuses to replace a production database, except the preview's" do
     DemoContent.reset
     Rails.env = "production"

@@ -1,0 +1,119 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Measures Brain at several volumes, in production mode, each in a data folder of its own (docs/engineering/testing.md §7):
+#
+#   test/performance/scale/run 1000 5000 20000                    # makes each volume, measures it, prints the tables
+#   test/performance/scale/run 5000 --folder /tmp/x --only pages  # keeps the data in /tmp/x, and takes it from there next time
+#
+# It never opens a Brain there is: the data, home and scratch folders are its own, and what it starts gets none of this shell's
+# environment and only `df` and `ps` (as the demo's programs, Brain::Demo::Environment). Without --folder all goes at the end.
+# What it prints in processor time and wall time belongs to this machine and this hour; the queries, the rows and the
+# allocations do not.
+require "etc"
+require "fileutils"
+require "json"
+require "optparse"
+require "tmpdir"
+
+ROOT = File.expand_path("../../..", __dir__)
+MARK = "brain-scale-benchmark"
+PARTS = %w[ pages agents writes background start ].freeze
+PASSED = %w[ GEM_HOME GEM_PATH BUNDLE_PATH TZ RUNS MATCH SQL ].freeze
+
+options = { only: PARTS }
+sizes = OptionParser.new do |parser|
+  parser.on("--folder FOLDER", "keep the data and the results there") { options[:folder] = File.expand_path(it) }
+  parser.on("--only PARTS", Array, "some of #{PARTS.join(",")}, or none") { options[:only] = it - %w[ none ] }
+  parser.on("--match PATTERN", "only the readings whose name matches") { ENV["MATCH"] = it }
+  parser.on("--sql COUNT", "under each reading, the queries it sent most or that took most") { ENV["SQL"] = it }
+end.parse(ARGV).map { Integer(it) }
+sizes = [ 1000 ] if sizes.empty?
+abort "unknown: #{(options[:only] - PARTS).join(", ")}" if (options[:only] - PARTS).any?
+
+folder = options[:folder] || Dir.mktmpdir("brain-scale-")
+FileUtils.mkdir_p(folder, mode: 0o700)
+
+# What it starts is a group of its own, so a TERM or a Ctrl+C reaches it once, from here, and the folders go only after it is gone.
+def started(*command, **options)
+  child = spawn(*command, **options, pgroup: true)
+  %w[ INT TERM ].each do |signal|
+    trap(signal) do
+      Process.kill(signal, -child)
+      Process.wait(child)
+      exit 128 + Signal.list.fetch(signal)
+    rescue Errno::ESRCH, Errno::ECHILD
+      exit 128 + Signal.list.fetch(signal)
+    end
+  end
+  Process.wait2(child).last.success?
+ensure
+  %w[ INT TERM ].each { trap(it, "DEFAULT") }
+end
+
+def environment(place)
+  programs = File.join(place, "bin")
+  FileUtils.mkdir_p([ programs, *%w[ data home tmp ].map { File.join(place, it) } ], mode: 0o700)
+  %w[ df ps ].each do |tool|
+    found = %w[ /bin /usr/bin ].map { File.join(it, tool) }.find { File.executable?(it) }
+    FileUtils.ln_sf(found, File.join(programs, tool)) if found
+  end
+  ENV.to_h.slice(*PASSED).merge("PATH" => programs, "LANG" => "C.UTF-8", "HOME" => File.join(place, "home"), "TMPDIR" => File.join(place, "tmp"),
+    "RAILS_ENV" => "production", "RAILS_LOG_LEVEL" => "fatal", "BRAIN_DATA_DIR" => File.join(place, "data"),
+    "BOOTSNAP_CACHE_DIR" => File.join(place, "tmp", "cache"))
+end
+
+def rails(place, *arguments)
+  started(environment(place), RbConfig.ruby, File.join(ROOT, "bin/rails"), *arguments, unsetenv_others: true, chdir: ROOT) or abort "failed: #{arguments.join(" ")}"
+end
+
+# The data is made once and measured on a copy, so what one measurement writes is not in the next.
+def made(folder, size)
+  place = File.join(folder, size.to_s)
+  if File.exist?(File.join(place, "made"))
+    rails(place, "db:prepare") # the data is of another day, and there may be a migration since
+    return place
+  end
+
+  FileUtils.rm_rf(place) if File.exist?(File.join(place, "data", MARK))
+  environment(place)
+  File.write(File.join(place, "data", MARK), size.to_s)
+  rails(place, "brain:install:credentials")
+  rails(place, "db:prepare")
+  rails(place, "runner", File.join(__dir__, "generate.rb"), size.to_s)
+  FileUtils.touch(File.join(place, "made"))
+  place
+end
+
+def copied(place)
+  copy = "#{place}-copy"
+  FileUtils.rm_rf(copy)
+  # A copy that shares its blocks where the disk can (APFS, Btrfs).
+  started("cp", *(RUBY_PLATFORM.include?("darwin") ? %w[ -Rc ] : %w[ -R --reflink=auto ]), place, copy) or abort "no copy of #{place}"
+  copy
+end
+
+begin
+  results = File.join(folder, "results")
+  FileUtils.mkdir_p(results)
+  sizes.each do |size|
+    place = made(folder, size)
+    options[:only].each do |part|
+      copy = copied(place)
+      rails(copy, "runner", "--skip-executor", File.join(__dir__, "measure.rb"), part, File.join(results, "#{part}-#{size}.json"))
+    ensure
+      FileUtils.rm_rf("#{place}-copy")
+    end
+  end
+
+  options[:only].each do |part|
+    read = sizes.to_h { [ it, JSON.parse(File.read(File.join(results, "#{part}-#{it}.json"))) ] }
+    puts "", "## #{part} (load average: #{read.map { |size, result| "#{result["load"].join("→")} at #{size}" }.join(", ")})", ""
+    puts "| What | #{sizes.map { "#{it}: queries · rows read · objects · CPU ms · wall ms · KB" }.join(" | ")} |", "|---|#{"---|" * sizes.size}"
+    read.values.flat_map { it["readings"].keys }.uniq.each do |name|
+      puts "| #{name} | #{read.values.map { |result| result["readings"][name]&.then { "#{it["queries"]} · #{it["rows"]} · #{it["objects"]} · #{it["cpu"]} · #{it["wall"]} · #{it["kb"] || "–"}" } || "–" }.join(" | ")} |"
+    end
+  end
+ensure
+  FileUtils.rm_rf(folder) unless options[:folder]
+end

@@ -261,6 +261,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P10-01 | Endurecimento de segurança | achados corrigidos ou registrados |
 | P10-02 | Passada de acessibilidade | dia inteiro só no teclado e só no mouse |
 | P10-03 | Guia do usuário (sem linha de comando) | guia publicado |
-| P10-04 | Desempenho na escala do dono | números contra as metas |
+| P10-04a | Desempenho em escala, com dados gerados | números contra as metas |
+| P10-04b | Desempenho na escala do dono | números dele ao lado dos gerados |
 | P10-05 | (DONO) Aposentar o Brain 2 localmente | nota do dono no relatório |
 | P10-06 | Relatório final do 3.0 | publicado |

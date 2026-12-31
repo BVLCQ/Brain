@@ -70,6 +70,7 @@ Q-147 came up building the release for Intel Macs (P8-11), is the owner's, and b
 Q-148 came up building the switch from Brain 2 (P9-03a), is the owner's, and blocks no row: it decides whether Brain 2's memory server stops too.
 Q-149 came up in the accessibility review (P10-02a), is the owner's, and blocks no row: it decides whether the edge of a field gets darker.
 Q-151 came up in the walk of the day (P10-02b), is the owner's, and blocks no row: it decides whether a file can be brought without typing its path.
+Q-152 came up measuring Brain at scale (P10-04a), is the owner's, and blocks no row: it decides whether a very long list is shown whole.
 On 2026-12-28 the owner was also shown what these built, to say only what he wanted changed, and he changed nothing: Q-44, Q-47,
 Q-48, Q-52, Q-59, Q-62, Q-65, Q-66, Q-73, Q-74, Q-75, Q-78, Q-91, Q-93, Q-99, Q-103, Q-105, Q-110, Q-113, Q-115 and Q-121.
 Each says so in its entry, and stands as built. The ones he was not shown (Q-33, Q-42, Q-43, Q-45, Q-46, Q-49 to Q-51, Q-53 to Q-58, Q-60,
@@ -1670,3 +1671,29 @@ there Brain can only keep a copy, and never move the original or refuse a folder
 | **D** A folder that Brain watches: what he puts there comes in by itself | no page to open; one more thing running, and a file dropped by mistake is in Brain with nobody asked |
 
 **Recommendation: B.** **Default until the owner answers: A**, as P3-12 left it. If B, C or D: a row of its own.
+
+### Q-152 When a list gets very long, does the page show it whole? (2026-12-31)
+
+With what Brain shows by itself made fast (P10-04a), what is left of a slow page is the page: it draws every item there is, and somebody with years of records
+has thousands. Measured with generated data of 20,000 tasks, on this Mac, with the time Brain takes to make the page and its size:
+
+| Page | What it draws whole | At 1,000 tasks | At 20,000 tasks |
+|---|---|---|---|
+| Decisões, and a decision opened in it | every decision | 26 ms, 249 KB | 432 ms, 4.3 MB |
+| Documentos, the news | every document you have not marked as seen | 30 ms, 84 KB | 315 ms, 914 KB |
+| Your own page in Pessoas | the code of every decision of yours | 16 ms, 161 KB | 120 ms, 2.5 MB |
+| Perguntas | every conversation | 13 ms, 81 KB | 106 ms, 988 KB |
+| A task | every note of it | 14 ms, 82 KB | 76 ms, 919 KB |
+| An agent that asks for every task, the closed ones too | every task | 89 ms, 733 KB | 1896 ms, 14.7 MB |
+
+The server makes each page in less than half a second even then; the agent's list is the one that takes two. What the browser takes to draw several megabytes is not in these numbers.
+
+| Option | Trade-off |
+|---|---|
+| **A** As it is | everything is there and the browser's own search finds it; these pages get heavier each year |
+| **B** Each of these lists shows its newest 200 and says how many there are, as "Todos" of Documentos does today | always light; an older one opens from the search, ⌘K or a filter ← **recommended** |
+| **C** Pages of 50, with "mais antigas" at the end | light as well; more presses, and a list is never seen whole |
+| **D** By period: this year, with the years before in a menu | reads well in Decisões; in notes and conversations a year says little |
+
+**Recommendation: B.** **Default until the owner answers: A**, since each of these pages shows today what he approved. If B, C or D: a row of its own, with the same limit in
+what an agent asks (`brain_decisions`, `brain_actions` with the closed ones), which would say how many it left out.
