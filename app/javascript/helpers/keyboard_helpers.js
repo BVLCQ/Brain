@@ -20,8 +20,8 @@ export function acts(shortcuts) {
 }
 
 // The one door of the keys of one letter: off, no script of the page hears them, Brain's or an extension's, but where isTyping says he
-// types. That counts a checkbox, a radio and a list, where no key of Brain's acts, though an extension's own listener would hear one.
-// What the browser itself does with a key goes on.
+// types. That counts a list, where no key of Brain's acts, though an extension's own listener would hear one. What the browser itself
+// does with a key goes on.
 export function silenceLetterKeys() {
   addEventListener("keydown", (event) => {
     if (letterKeysOff() && isCharacter(event) && !isTyping(event.target)) event.stopImmediatePropagation()

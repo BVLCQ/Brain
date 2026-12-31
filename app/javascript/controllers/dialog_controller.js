@@ -28,7 +28,7 @@ export default class extends Controller {
     if (this.element.open) return
 
     this.element.showModal()
-    if ("formDialog" in this.element.dataset) this.#leadBack()
+    if (this.formValue) this.#leadBack()
     if (!keyboardOff()) this.#begin(startingField(this.element))
   }
 
