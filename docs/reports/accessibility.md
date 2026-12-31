@@ -157,7 +157,7 @@ by its button (`export_drive_test`, `focus_test`). Its key was not pressed on a 
 | Medium | both | A note he had taken back stayed under "Novos", and counted | fixed |
 | Medium | keys | The reason's dialog opened on ✕, so the first letters were lost; Editar wrote before the title | fixed |
 | Medium | keys | Atividade opened on ✕ the first time, and closing it lost his place | fixed |
-| Medium | both | A file comes in only by its typed path | **open**: [Q-151](../plan/QUESTIONS.md) |
+| Medium | both | A file comes in only by its typed path | fixed: "Escolher arquivos" and dropping on the box (P-23, P3-12d) |
 
 ### Listed, not fixed
 

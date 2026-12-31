@@ -489,6 +489,12 @@ What the owner said of the pair comes first, before the decider is asked and aga
     data) are left out or refused, for the copy as for the move. The copies are made and checked before the transaction, in
     `files/.entrada/`, and at most 50 files and 1 GB come at once. The original's day is the file's, and its origin
     `copiado` or `movido`.
+    - **The files his browser sends** (`Original::Drop::Received`, P3-12d, P-23) take the same steps, always as copies. A browser
+      gives a name and never a place, so the event keeps none, the origin is `enviado`, and the places are not asked about. The name
+      is made one plain name first (the last part, on one line, at most 255 bytes); a hidden one, a key by its name or its first
+      bytes, a name of Brain's databases, and a name a move gives halfway are left out and named. The day is the one the browser
+      says the file has, or, with none or one to come, the day it came. It is his in person, on the page
+      (`documents/uploads#create`): no command, no token, no phone.
     - A moved file leaves its place only after the outermost commit is on the disk, by a checkpoint of SQLite's that was
       not busy (`Original::Shelf::Disk`): renamed in its folder to `saindo-para-o-brain-<mark>`, read again, and deleted
       only if it is still what Brain stored, with no bytes beside it. A file with a resource fork is never moved

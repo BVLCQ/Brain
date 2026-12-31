@@ -99,10 +99,11 @@ How to change it:
 | P3-12 | 3 | Documentos writes, part A: the drop zone that copies — files and folders (recursive), the symlink skip, the refused places and keys, the sha256-verified copy, the duplicate dialog, the origin kept on each original ([checklist](checklists/P3-12.md); part B is P3-12b, the move P3-12c) | UI | Sim — documentos B, leitor C | P3-04 | E-16 |
 | P3-12b | 3 | Documentos writes, part B: the quick note (`n`), the discard with a reason and its undo, Marcar como visto one or all with the "Novos, ainda não vistos" block (P2-09), the origin beside each inbox row ([checklist](checklists/P3-12.md)) | UI | Sim — documentos B, leitor C | P3-12 P3-04 | E-16 |
 | P3-12c | 3 | Documentos writes, part C: the drop zone's move — copy or move at drop time, the move confirmed on the exact files, each taken from its place only after its copy is stored, with its move-back undo ([checklist](checklists/P3-12.md)) | UI | Sim — documentos B, leitor C | P3-12 P3-04 | E-16 |
+| P3-12d | 3 | Documentos writes, part D: a file brought with the mouse — "Escolher arquivos" and dropping on the box, copies only ([checklist](checklists/P3-12d.md)) | UI | Sim — documentos B, Q-151 B (P-23) | P3-12c | E-16, P-23 |
 | P3-13 | 3 | Configurações writes | UI | Sim — cfg-visao C, cfg-perfil B, cfg-instancia D, cfg-aparencia C | P3-04 | B-12, B-14, C-10, G-03, M-05, O-01, O-09 |
 | P3-14 | 3 | Configurações › Extensões (installed) | UI | Sim — ext-instaladas B, ext-cadeia A, ext-desligar B, ext-off A | P1-06 P2-12 | N-05, N-09, O-05, O-06, O-07 |
 | P3-15 | 3 | "O que o agente fez sozinho" and the drawer | UI | Sim — atividade D, sozinho A | P3-05 | D-03, E-10 |
-| P3-16 | 3 | Parity suites and the report ([checklist](checklists/P3-16.md); the writes that were not commands are P3-16b and P3-16e, a note's edit P3-16c, what Desfazer says P3-16d) | code | — | P3-01 P3-02 P3-03 P3-04 P3-05 P3-06 P3-07 P3-08 P3-09 P3-10 P3-11a P3-11b P3-11c P3-12 P3-12b P3-12c P3-13 P3-14 P3-15 | E-02, F-01, M-02 |
+| P3-16 | 3 | Parity suites and the report ([checklist](checklists/P3-16.md); the writes that were not commands are P3-16b and P3-16e, a note's edit P3-16c, what Desfazer says P3-16d) | code | — | P3-01 P3-02 P3-03 P3-04 P3-05 P3-06 P3-07 P3-08 P3-09 P3-10 P3-11a P3-11b P3-11c P3-12 P3-12b P3-12c P3-12d P3-13 P3-14 P3-15 | E-02, F-01, M-02 |
 | P3-16b | 3 | The switches of the extensions and of the native ones as commands: four of the last ten writes of the owner's pages; the other six are P3-16e ([checklist](checklists/P3-16.md)) | code | — | P3-16 | F-01, M-02 |
 | P3-16c | 3 | Editing a quick note still in the inbox: Brain 2's `note.edit`, which spec/04 §9 says has a web page and has none ([checklist](checklists/P3-16.md)) | UI | Sim — documentos B (the note's own form, on the note) | P3-16 | E-07, E-11 |
 | P3-16d | 3 | What Desfazer says and what it does: `questions.resume`, `memory.update` and `memory.rebuild` say irreversible while the toast cancels the queued run, and Reabrir on a unified duplicate leaves the merge's Desfazer refusing without saying why, for good once it is merged into a third task; A merged into B, then B into C, with the second undone, leaves the first impossible to undo ("o registro mudou depois disso") ([checklist](checklists/P3-16.md)) | code | — | P3-16 | E-11, D-07 |
@@ -286,7 +287,7 @@ How to change it:
 | P10-04a | 10 | Performance at scale, on generated data: Brain measured at 1,000, 5,000 and 20,000 tasks, and what grew with the total fixed ([checklist](checklists/P10-04.md)) | code | — | P9-03d | E-19 |
 | P10-04b | 10 | Performance at scale, at the owner's own counts, with the same command ([checklist](checklists/P10-04.md)) | code | — | P9-04 P10-04a | E-19 |
 | P10-05 | 10 | OWNER: retire Brain 2 locally | owner | — | P9-04 | A-04, A-05 |
-| P10-06 | 10 | Final report | docs | — | P0-08 P0-09 P1-17 P1-21 P3-16 P4-15 P5-11 P5-13 P5-13b P7-04b P7-07b P6-09 P8-06 P8-07 P8-10 P8-19 P10-01a P10-01b P10-02a P10-02b P10-02c P10-02d P10-03 P10-04a P10-04b P10-05 | M-07 |
+| P10-06 | 10 | Final report | docs | — | P0-08 P0-09 P1-17 P1-21 P3-12d P3-16 P4-15 P5-11 P5-13 P5-13b P7-04b P7-07b P6-09 P8-06 P8-07 P8-10 P8-19 P10-01a P10-01b P10-02a P10-02b P10-02c P10-02d P10-03 P10-04a P10-04b P10-05 | M-07 |
 
 ## Reconciliation with the Forgejo issues (2026-12-19)
 

@@ -85,10 +85,12 @@ padaria, “Abrir o segundo ponto” é um objetivo, a reforma é um projeto, e 
 Aqui ficam os originais: atas, contratos, notas, fotos, planilhas.
 
 - **“Nota rápida”** guarda um texto que você escreve na hora.
-- **“Trazer do computador”** guarda arquivos seus. Você escreve o caminho de cada um, um por linha. Caminho é o
-  endereço completo do arquivo no computador. Se não sabe qual é, pergunte ao seu agente.
+- **“Trazer do computador”** guarda arquivos seus. Aperte **“Escolher arquivos”**, ou arraste os arquivos e solte na
+  caixa. O Brain guarda uma cópia, e o original fica onde está. São até 50 arquivos e 1 GB de uma vez.
 
-Ao trazer um arquivo, você escolhe entre duas formas:
+Para trazer uma pasta inteira, ou tirar o arquivo do lugar dele, escreva o caminho na mesma caixa, um por linha. Caminho
+é o endereço completo do arquivo ou da pasta no computador. Se não sabe qual é, pergunte ao seu agente. Pelo caminho,
+você escolhe entre duas formas:
 
 - **“Copiar (o original fica onde está)”** não mexe no seu arquivo.
 - **“Mover para o Brain”** tira o arquivo do lugar dele. As etiquetas e os comentários que o sistema guardava no

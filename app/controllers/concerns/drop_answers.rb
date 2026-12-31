@@ -1,4 +1,5 @@
-# What the drop zone's two commands share (E-16, P3-12c; Documents::CapturesController and MovesController): the owner's
+# What the drop zone's two commands and the files of his browser share (E-16, P3-12c, P3-12d; Documents::CapturesController,
+# MovesController and UploadsController): the owner's
 # page goes back to Documentos with one line in the toast and the whole report kept on the server (Original::Drop::Report),
 # the JSON face answers the same lists, capped with their counts, and a refusal reaches the owner in his words.
 module DropAnswers
@@ -47,7 +48,7 @@ module DropAnswers
       if request.format.json?
         render_error error
       else
-        redirect_to documents_path, status: :see_other, alert: error.message.sub(/\A(?:#{Regexp.escape(declared_command.name)}|original_captured): /, "")
+        redirect_to documents_path, status: :see_other, alert: error.message.sub(/\A#{Regexp.union([ declared_command&.name, "original_captured" ].compact)}: /, "")
       end
     end
 

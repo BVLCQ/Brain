@@ -28,7 +28,7 @@ class PhoneReachTest < ActionDispatch::IntegrationTest
     "a door's switch" => [ "POST", "/configuracoes/portas/docs/chave" ], "send an export" => [ "POST", "/exportacoes/PUB-0001/envio" ],
     "save a file" => [ "POST", "/exportacoes" ], "download" => [ "GET", "/documentos/SRC-0901/baixar" ], "the plan" => [ "POST", "/planejamento/GOAL-91/projetos" ],
     "a goal" => [ "DELETE", "/planejamento/GOAL-91" ], "a batch" => [ "POST", "/revisao/aceite-em-lote" ], "accept" => [ "POST", "/revisao/PROP-0901/aceite" ],
-    "an agent on the inbox" => [ "POST", "/documentos/processamento" ], "an agent on an answer" => [ "POST", "/revisao/ASK-0901/retomada" ],
+    "a file his browser sends" => [ "POST", "/documentos/envios" ], "an agent on the inbox" => [ "POST", "/documentos/processamento" ], "an agent on an answer" => [ "POST", "/revisao/ASK-0901/retomada" ],
     "a page of an opportunity, written by an agent in his Drive" => [ "POST", "/opportunity_drive/page_suggest" ],
     "a round" => [ "POST", "/configuracoes/rotina/auto-sync/rodada" ], "the theme" => [ "PATCH", "/configuracoes/aparencia/tema" ],
     "Configurações" => [ "GET", "/configuracoes" ], "Privacidade" => [ "GET", "/configuracoes/privacidade" ], "a run" => [ "GET", "/execucoes/1" ],

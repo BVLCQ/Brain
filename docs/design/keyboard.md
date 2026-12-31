@@ -181,7 +181,7 @@ Exportar on the same page) and its moves' letters. A reading of Brain's (P7-02, 
 Enter on a control of a row that Tab reached presses that control, on every list the keys walk.
 
 Documentos' drop zone (P3-12c, the owner's pick B of `documentos`) has `o` (Copiar: the original stays) and `m` (Mover para o
-Brain), which choose what Enviar does; ⌘↵ (Ctrl+↵) in the paths field presses Enviar, and ↵ there breaks the line; `c` is a live job's Continuar on the same page. The move's gate has the gate's own
+Brain), which choose what Enviar does, and `e` (Escolher arquivos, P3-12d: the system's window, and what he picks there goes at once, as copies); ⌘↵ (Ctrl+↵) in the paths field presses Enviar, and ↵ there breaks the line; `c` is a live job's Continuar on the same page. The move's gate has the gate's own
 `a`. The page's own `n` is the quick note, a text note that enters the inbox as an original (P3-12b) — the keycap goes
 with the note, never with Enviar — and `t` is Marcar todos como vistos, which is there only while the block "Novos,
 ainda não vistos" has a row.

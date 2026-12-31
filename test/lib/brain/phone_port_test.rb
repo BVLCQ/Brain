@@ -20,6 +20,9 @@ class Brain::PhonePortTest < ActiveSupport::TestCase
     Rackup::Handler.get("puma").run(app, Port: Integer(ENV.fetch("PORT")), Host: "127.0.0.1", user_supplied_options: %i[ Port Host ])
   RUBY
 
+  # The heaviest body the computer's port takes: 1 GB of files, and 1 MB of the form round them (config/puma.rb).
+  COMPUTER_LIMIT = 1.gigabyte + 1.megabyte
+
   test "tells the phone's requests by the listener that took them, whatever the client writes" do
     with_puma do |main, phone|
       assert_equal "computer 0 #{phone}", ask(main, "GET / HTTP/1.1", "Host: localhost:#{main}")
@@ -41,7 +44,9 @@ class Brain::PhonePortTest < ActiveSupport::TestCase
       assert_match(/\A413/, status(phone, "POST / HTTP/1.1", "Host: x\r\nContent-Length: #{limit + 1}"))
       assert_match(/\A413/, status(phone, "POST / HTTP/1.1", "Host: x\r\nTransfer-Encoding: chunked", "#{(limit + 1).to_s(16)}\r\n#{"a" * (limit + 1)}"))
       assert_equal "computer #{limit + 1} #{phone}", ask(main, "POST / HTTP/1.1", "Host: x\r\nContent-Length: #{limit + 1}", "a" * (limit + 1))
-      assert_match(/\A413/, status(main, "POST / HTTP/1.1", "Host: x\r\nContent-Length: #{1.gigabyte + 1}"), "but one that could fill the disk")
+      assert_match(/\A413/, status(main, "POST / HTTP/1.1", "Host: x\r\nContent-Length: #{COMPUTER_LIMIT + 1}"), "but one that could fill the disk")
+      # Puma waits for the bytes of a length it takes, and answers nothing to a client that ends without them.
+      assert_empty exchange(main, "POST / HTTP/1.1", "Host: x\r\nContent-Length: #{COMPUTER_LIMIT}", ends: true)
     end
   end
 
@@ -175,9 +180,10 @@ class Brain::PhonePortTest < ActiveSupport::TestCase
 
     def status(...) = exchange(...).delete_prefix("HTTP/1.1 ")
 
-    def exchange(port, line, headers, body = "")
+    def exchange(port, line, headers, body = "", ends: false)
       socket = TCPSocket.new("127.0.0.1", port)
       socket.write("#{line}\r\n#{headers}\r\nConnection: close\r\n\r\n#{body}")
+      socket.close_write if ends
       socket.read
     ensure
       socket&.close

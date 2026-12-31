@@ -1676,6 +1676,7 @@ pt-BR:
     refusals:
       kind_invalid: "%{action}: tipo inválido: %{value} (use %{kinds})"
       paths_blank: "%{action}: diga o que trazer: o caminho de um arquivo ou de uma pasta"
+      files_blank: "%{action}: escolha ao menos um arquivo"
       path_not_whole: "%{action}: %{path} não é um caminho inteiro; escreva desde a raiz do disco, sem ponto nem ponto-ponto no meio"
       path_inside_brain: "%{action}: %{path} é do próprio Brain, ou uma pasta que o contém; traga arquivos seus de fora dele"
       path_root: "%{action}: %{path} é o disco inteiro; traga uma pasta ou um arquivo de dentro dele"
@@ -1875,6 +1876,14 @@ pt-BR:
     # The zone's own words (the partial's scope) and what the drop answers (the controller's).
     drop_zone:
       title: "Trazer do computador"
+      choose: "Escolher arquivos"
+      or_drop: "ou solte os arquivos nesta caixa."
+      copies: "O Brain guarda uma cópia, e o original fica onde está. São até %{files} arquivos e %{gigabytes} GB de uma vez."
+      sending: "Trazendo os arquivos. Fique nesta página até terminar."
+      folders: "Pasta não entra assim, porque o navegador não entrega o que há dentro dela: %{names}. Para trazer uma pasta, escreva o caminho dela abaixo."
+      wait: "Ainda há um envio a caminho. Espere terminar e tente de novo."
+      unanswered: "O envio não chegou ao fim. Veja na caixa de entrada o que entrou e mande o resto de novo: o que já está no Brain não se repete."
+      by_path: "Pelo caminho, para trazer uma pasta ou mover o original"
       text: "Os caminhos dos arquivos ou das pastas nesta máquina, um por linha."
       mode: "Copiar ou mover"
       copy: "Copiar (o original fica onde está)"
@@ -1882,7 +1891,7 @@ pt-BR:
       paths_label: "Os caminhos, um por linha"
       paths_placeholder: "uma pasta ou um arquivo deste computador"
       submit: "Enviar"
-      hints: "Links simbólicos, arquivos ocultos e chaves ficam de fora. Nada sai do lugar sem confirmação. O Brain confere se o original já existe."
+      hints: "Pelo caminho, links simbólicos, arquivos ocultos e chaves ficam de fora. Nada sai do lugar sem confirmação. O Brain confere se o original já existe."
     drop:
       captured:
         one: "1 original na caixa de entrada."
@@ -1930,6 +1939,9 @@ pt-BR:
         failed: "o sistema não deixa ler: %{path}"
     drop_report:
       titles:
+        captured:
+          one: "Este arquivo entrou na caixa de entrada"
+          other: "%{count} arquivos entraram na caixa de entrada"
         duplicates:
           one: "Este original já está no Brain"
           other: "%{count} originais já estão no Brain"
@@ -1946,8 +1958,8 @@ pt-BR:
           one: "Link ou arquivo especial ignorado"
           other: "%{count} links ou arquivos especiais ignorados"
         withheld:
-          one: "Deixado de fora: é do sistema, guarda uma chave, ou está no meio de um movimento"
-          other: "%{count} deixados de fora: são do sistema, guardam chaves, ou estão no meio de um movimento"
+          one: "Deixado de fora: é do sistema, é oculto, guarda uma chave, ou está no meio de um movimento"
+          other: "%{count} deixados de fora: são do sistema, são ocultos, guardam chaves, ou estão no meio de um movimento"
         forked:
           one: "Este arquivo ficou no lugar e não veio: tem uma parte que só o macOS lê (resource fork), e o Brain não a guardaria. Copiar traz só o conteúdo comum"
           other: "%{count} arquivos ficaram no lugar e não vieram: têm uma parte que só o macOS lê (resource fork), e o Brain não a guardaria. Copiar traz só o conteúdo comum"
@@ -1967,8 +1979,8 @@ pt-BR:
           one: "Este arquivo não foi trazido: não há espaço no disco do Brain"
           other: "%{count} arquivos não foram trazidos: não há espaço no disco do Brain"
         failed:
-          one: "Este caminho não foi trazido: o sistema não deixou ler, ou o arquivo mudou no meio"
-          other: "%{count} caminhos não foram trazidos: o sistema não deixou ler, ou os arquivos mudaram no meio"
+          one: "Não foi trazido: o sistema não deixou ler, ou o arquivo mudou no meio"
+          other: "%{count} não foram trazidos: o sistema não deixou ler, ou os arquivos mudaram no meio"
         returned:
           one: "Este arquivo voltou ao lugar"
           other: "%{count} arquivos voltaram ao lugar"

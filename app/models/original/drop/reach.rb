@@ -17,6 +17,8 @@ class Original::Drop::Reach
     (?:.*[-_. ])?access[-_ ]?keys?.*\.csv | (?:.*[-_. ])?kubeconfig(?:\..*)? |
     .*\.(?:pem|p12|pfx|ppk|jks|keystore|kdbx?|keychain(?:-db)?|ovpn)
   )\z/xim
+  # Names of keys with no ending, which a path tells by the folder they are in.
+  PLACED_SECRET_NAME = /\A(?:credentials|token|secret_key_base)\z/i
   SECRET_BYTES = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|PuTTY-User-Key-File|AGE-SECRET-KEY-1/n
   # A `.key` is a key, unless it is a Keynote presentation, which is a zip.
   KEY_NAME = /\.key\z/i
@@ -37,7 +39,21 @@ class Original::Drop::Reach
     path = path.to_s.tr("\\", "_")
 
     Repository.forbidden_reason(path, home: @home, own: @own) || (:hidden if path.split("/").any? { it.start_with?(".") }) ||
-      (:secret if SECRET_NAME.match?(File.basename(path))) || (:moving if Original::MoveLeftover.name?(File.basename(path)))
+      name_reason(File.basename(path))
+  end
+
+  # The same of a file his browser sent (Original::Drop::Received), of which there is only the name: besides what every name is asked, one
+  # that a path is refused for by its folder (`~/.aws/credentials`, Brain's databases and the files SQLite keeps beside them).
+  def sent_reason(name)
+    name_reason(name) || (:secret if PLACED_SECRET_NAME.match?(name)) || (:brain if database_name?(name))
+  end
+
+  # What a name says by itself.
+  def name_reason(name)
+    if name.start_with?(".") then :hidden
+    elsif SECRET_NAME.match?(name) then :secret
+    elsif Original::MoveLeftover.name?(name) then :moving
+    end
   end
 
   # Whether a file is one of Brain's databases or keys under another name (a hard link has no other sign). Asked of a
@@ -52,6 +68,10 @@ class Original::Drop::Reach
   end
 
   private
+    def database_name?(name)
+      @databases.any? { |database| "#{name}-".downcase.start_with?("#{database.basename}-".downcase) }
+    end
+
     def own
       config = Rails.application.config.credentials
 

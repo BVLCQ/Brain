@@ -1,13 +1,29 @@
-<%# The drop zone (E-16, P3-12, P3-12c; the owner's pick B of `documentos`): the paths of files and folders on this machine,
-    one per line, copied or moved at the owner's choice. A copy (`inbox.capture`) leaves every file where it is; a move
-    (`inbox.move`) is his act behind the confirm gate, whose dialog names every file it will take from its place. The one
-    form posts where the choice says (the drop_zone controller), and to the copy without it. The paths and the choice stay
-    as he left them when the page comes back (data-turbo-permanent, which a visit and a live refresh both keep): a move he
-    cancels in its dialog, a refusal, a change from another tab. The token is the session's, not one path's, since the form
-    has two. %>
-<section id="drop-zone" class="card card-border bg-base-100" aria-labelledby="drop-zone-title" data-controller="drop-zone" data-drop data-turbo-permanent>
+<%# The drop zone (E-16, P3-12, P3-12c, P3-12d; the owner's pick B of `documentos`, and Q-151 B), with two ways in.
+
+    The files he chooses in the system's window, or drops anywhere on the box, go at once, and always as copies: a browser never says where
+    a file is. The page says what is too much, or a folder, before anything is sent (the drop_zone controller).
+
+    The paths of files and folders on this machine, one per line, copied or moved at the owner's choice. A copy (`inbox.capture`) leaves
+    every file where it is; a move (`inbox.move`) is his act behind the confirm gate, whose dialog names every file it will take from its
+    place. The one form posts where the choice says, and to the copy without it. The paths and the choice stay as he left them when the page
+    comes back (data-turbo-permanent, which a visit and a live refresh both keep): a move he cancels in its dialog, a refusal, a change from
+    another tab. The token is the session's, not one path's, since the form has two. %>
+<section id="drop-zone" class="card card-border bg-base-100" aria-labelledby="drop-zone-title" data-drop data-turbo-permanent
+  <%= tag.attributes(data: { controller: "drop-zone", drop_zone_over_class: "outline-2 outline-primary", **drop_zone_limits,
+    action: "dragover->drop-zone#over dragleave->drop-zone#leave drop->drop-zone#drop turbo:before-cache@document->drop-zone#forget" }) %>>
   <div class="card-body gap-2">
     <h2 id="drop-zone-title" class="text-lg font-semibold"><%= t(".title") %></h2>
+    <%= form_with url: documents_uploads_path, multipart: true, data: { action: "turbo:submit-end->drop-zone#sent" } do %>
+      <input type="file" name="document[files][]" multiple hidden aria-label="<%= t(".choose") %>" data-drop-zone-target="files" data-action="change->drop-zone#chosen">
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+        <%= tag.button t(".choose"), type: "button", class: "btn btn-sm", **hotkey_options("e", data: { action: "drop-zone#choose" }) %>
+        <span><%= t(".or_drop") %></span>
+      </div>
+      <p class="mt-1 text-xs text-muted"><%= t(".copies", files: Original::Drop::Plan::MAX_FILES, gigabytes: Original::Drop::Plan::MAX_BYTES / 1.gigabyte) %></p>
+      <p class="text-sm" role="status" data-drop-zone-target="sending"></p>
+    <% end %>
+    <p class="alert alert-soft alert-warning wrap-anywhere text-sm" role="alert" data-drop-zone-target="refusal" hidden></p>
+    <h3 class="mt-2 border-t border-line-soft pt-3 text-sm font-semibold"><%= t(".by_path") %></h3>
     <p class="text-xs text-muted"><%= t(".text") %></p>
     <div class="flex flex-wrap gap-3 text-sm" role="radiogroup" aria-label="<%= t(".mode") %>">
       <% { copy: [ documents_captures_path, "o" ], move: [ documents_moves_path, "m" ] }.each do |mode, (path, key)| %>

@@ -1,6 +1,6 @@
 <%# What a drop brought back beyond the toast's line (E-16, P3-12), or the undo of a move (P3-12c): the files whose bytes
     Brain already has, never stored again and never taken from their place, with the original that has each one's bytes;
-    what was left out, and why; and, of a move, the files that did not leave their place or did not go back to it (and, of an undo that stopped halfway,
+    what was left out, and why; of the files his browser sent, those that did come in; and, of a move, the files that did not leave their place or did not go back to it (and, of an undo that stopped halfway,
     those that did). Every
     path is data: escaped, with the letters that hide written out. The dialog keeps the pick's Ligar ao existente (the
     drop ends, pointing at each original) and Cancelar o envio (the same Desfazer the toast offers); originals that
@@ -17,7 +17,7 @@
           <% when "duplicates" %>
             <span class="text-xs text-muted"><%= t(".same_bytes") %></span>
             <%= record_code(item["code"], item["title"]) %>
-          <% when "discarded", "restored", "changed" %>
+          <% when "discarded", "restored", "changed", "captured" %>
             <%= record_code(item["code"], item["title"]) %>
           <% when "parked" %>
             <span class="text-xs text-muted break-all"><%= item["by_hand"] ? t(".parked_by_hand", name: item["name"]) : t(".parked_as", name: item["name"]) %></span>

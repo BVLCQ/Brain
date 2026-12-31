@@ -1,0 +1,34 @@
+{
+  "name": "p3-12d-escolher-arquivos-celular",
+  "description": "Bringing files with the mouse (P3-12d, Q-151 B): the box with its button and the paths under it, at a computer's browser as narrow as a phone's; what came in and what did not, by name; and files that all came in, with Desfazer.",
+  "seed": "On the head server's checkout, before the capture and with that server stopped: bin/rails demo:reset, then: rm -rf /private/tmp/forno-farinha/escolher/celular && mkdir -p /private/tmp/forno-farinha/escolher/celular && printf 'Contrato da reforma (celular)' > /private/tmp/forno-farinha/escolher/celular/contrato-da-reforma.txt && printf 'Orçamento da coifa (celular)' > /private/tmp/forno-farinha/escolher/celular/orcamento-da-coifa.txt && printf 'Ata da vistoria (celular)' > /private/tmp/forno-farinha/escolher/celular/ata-da-vistoria.md && printf 'uma chave' > /private/tmp/forno-farinha/escolher/celular/master.key && cp db/demo/originals/reuniao-numeros.md /private/tmp/forno-farinha/escolher/celular/numeros-da-semana.md",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/documentos"},
+    {"wait_for": "[data-drop]"},
+    {"expect_text": "Escolher arquivos"},
+    {"expect_text": "O Brain guarda uma cópia, e o original fica onde está."},
+    {"expect_text": "Pelo caminho, para trazer uma pasta ou mover o original"},
+    {"screenshot": "p3-12d-caixa"},
+    {"choose": "[data-drop] input[type=file]", "files": ["/private/tmp/forno-farinha/escolher/celular/contrato-da-reforma.txt", "/private/tmp/forno-farinha/escolher/celular/numeros-da-semana.md", "/private/tmp/forno-farinha/escolher/celular/master.key"]},
+    {"wait_for": "[data-drop-report]", "timeout": 20000},
+    {"wait_for": "#toasts :text('1 original na caixa de entrada.')", "timeout": 20000},
+    {"expect_text": "Este arquivo entrou na caixa de entrada"},
+    {"expect_text": "tem o mesmo conteúdo de"},
+    {"expect_text": "master.key"},
+    {"screenshot": "p3-12d-o-que-entrou"},
+    {"goto": "/documentos"},
+    {"wait_for": "[data-drop]"},
+    {"choose": "[data-drop] input[type=file]", "files": ["/private/tmp/forno-farinha/escolher/celular/orcamento-da-coifa.txt", "/private/tmp/forno-farinha/escolher/celular/ata-da-vistoria.md"]},
+    {"wait_for": "#toasts :text('2 originais na caixa de entrada.')", "timeout": 20000},
+    {"expect_text": "orcamento-da-coifa.txt"},
+    {"screenshot": "p3-12d-todos-entraram"}
+  ]
+}

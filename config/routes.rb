@@ -387,6 +387,7 @@ Rails.application.routes.draw do
     resources :snapshots, only: :create, path: "instantaneos"
     resources :captures, only: :create, path: "capturas"
     resources :moves, only: :create, path: "movimentos"
+    resources :uploads, only: :create, path: "envios"
     resources :notes, only: %i[ new create ], path: "notas", path_names: { new: "nova" }
     post "vistos" => "seens#create_all", as: :seen_all
   end

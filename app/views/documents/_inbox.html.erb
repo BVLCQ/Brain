@@ -1,7 +1,7 @@
 <%# The inbox (spec/07 §2): the originals that arrived and still wait for the agent's summary, the newest first, each
     with where it stands. j/k walk them and ↵ opens one in the reader. While nothing runs, "Pedir ao agente agora"
     (P4-11b) asks the connected agent for the inbox now, the dump the next Auto-sync round would run; while it runs,
-    its card above follows it live. %>
+    its card above follows it live. On a narrow page, where each one stands goes under its name. %>
 <section class="card card-border bg-base-100" aria-labelledby="inbox-title" data-inbox>
   <div class="card-body gap-1">
     <div class="flex flex-wrap items-center gap-2">
@@ -27,12 +27,14 @@
             <%= document_kind_chip(row.kind) %>
             <%= record_code(row.code, row.title) %>
             <%= link_to row.title, document_path(row.code), class: "link link-hover min-w-0 flex-1 break-words" %>
-            <span class="text-xs text-muted"><%= document_state(row.state) %></span>
-            <span class="text-xs text-muted"><%= document_origin(row.origin, row.sent_by_owner?) %></span>
-            <% if row.missing? %>
-              <span class="badge badge-soft badge-error badge-sm text-xs"><%= t("documents.reveal.missing") %></span>
-            <% end %>
-            <span class="text-xs text-muted"><%= relative_day(row.date) %></span>
+            <span class="flex flex-wrap items-center gap-2 max-sm:w-full">
+              <span class="text-xs text-muted"><%= document_state(row.state) %></span>
+              <span class="text-xs text-muted"><%= document_origin(row.origin, row.sent_by_owner?) %></span>
+              <% if row.missing? %>
+                <span class="badge badge-soft badge-error badge-sm text-xs"><%= t("documents.reveal.missing") %></span>
+              <% end %>
+              <span class="text-xs text-muted"><%= relative_day(row.date) %></span>
+            </span>
           </li>
         <% end %>
       </ul>

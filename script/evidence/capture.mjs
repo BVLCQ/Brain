@@ -15,6 +15,8 @@ const VIEWPORTS = {
 const VALID_THEMES = new Set(["light", "dark"]);
 const SAFE_NAME_RE = /^[A-Za-z0-9._-]+$/;
 const KNOWN_STEP_KEYS = new Set([
+  "choose",
+  "files",
   "goto",
   "sign_in",
   "click",
@@ -273,6 +275,8 @@ async function runPass({ browser, side, url, viewportName, theme, recordVideo, o
         } else {
           throw new Error(`Step ${index} invalid fill directive`);
         }
+      } else if (step.choose) {
+        await page.locator(step.choose).first().setInputFiles(step.files, { timeout });
       } else if (step.press) {
         if (viewportName !== "mobile") {
           await page.keyboard.press(step.press);

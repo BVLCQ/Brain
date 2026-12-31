@@ -31,6 +31,10 @@ Original::Drop::Entry = Data.define(:path, :dev, :ino, :size, :mtime_ns, :ctime_
 
   def name = File.basename(path)
 
+  # What an answer calls it, and what its original says of how it came (Original::ORIGINS).
+  def source = path
+  def origin = "copiado"
+
   def mtime
     Time.at(0, mtime_ns, :nsec)
   end

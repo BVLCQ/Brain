@@ -357,7 +357,7 @@ and the usage fold do:
     command's limit is of characters, one of which takes up to 12 bytes of JSON, so no command may declare a text longer than fits
     (`LONGEST_TEXT`, 5,242,880), and `test/static/declared_sizes_test.rb` holds every one of them to it;
   - a stranger: 64 KiB, of any kind. At `/mcp` nothing of theirs is read;
-  - no body passes 1 GB (`config/puma.rb`), since Puma writes it to the disk first. The phone's port takes 64 KB.
+  - no body passes 1 GB and the 1 MB a form puts round its files (`config/puma.rb`), since Puma writes it to the disk first. The phone's port takes 64 KB.
 - **Active Storage opens nothing of what the owner sends in**: it has no analyzer, previewer or variant, so no image or video library is started on
   it. The one thing that opens a file is the reader of a PDF's text, in a process of its own ([ADR-0026](../adr/0026-a-pdf-is-read-in-a-process-of-its-own.md)).
 - Agents use bearer **access tokens**. They are minted per connected harness by "Conectar", stored as digests,

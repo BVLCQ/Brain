@@ -98,6 +98,7 @@ at each of those viewports, in the first theme.
 | `press` | press a key, for keyboard flows (desktop only; ignored on mobile) |
 | `hold` | hold a key while taking a screenshot (Shift keycaps) |
 | `fill` | type into a field |
+| `choose` | give a file field, which may be a hidden one, the files of `files`, by their whole paths |
 | `expect_text` | assert visible text |
 | `expect_url` | assert the path |
 | `screenshot` | take a full-page screenshot, named after the step; a transition on its way is shown at its end |

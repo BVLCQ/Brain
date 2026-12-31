@@ -1,5 +1,5 @@
-# An original that came from a file of this machine (E-16, P3-12, P3-12c): the drop that copies or moves files and folders
-# into Brain (Original::Drop, which says how a move never loses one), the row each copy gets, and the way back of a moved
+# An original that came from a file of this machine (E-16, P3-12, P3-12c, P3-12d): the drop that copies or moves files and
+# folders into Brain (Original::Drop, which says how a move never loses one), the row each copy gets, and the way back of a moved
 # file (Original::Return).
 module Original::Droppable
   extend ActiveSupport::Concern
@@ -9,6 +9,11 @@ module Original::Droppable
     # apart (Documents::MovesController): the plan before its ticket, the copies before its transaction.
     def drop(paths:, move: false, **provenance)
       Original::Drop.new(paths:, move:).record(**provenance)
+    end
+
+    # The files his browser sent (ActionDispatch::Http::UploadedFile), each with its day on his computer: always copies.
+    def receive(files:, modified: [], **provenance)
+      Original::Drop.new(received: files, modified:).record(**provenance)
     end
 
     # The original of a verified copy, with its file in its place. Its day is the file's own, as Brain 2's folder import
@@ -22,7 +27,7 @@ module Original::Droppable
       moved = ({ moved_from: entry.path,
         moved: { mark:, mode: entry.mode.to_s(8), mtime_ns: entry.mtime_ns, volume: volume.to_h, one_way: } } if mark)
 
-      original = create_captured(kind:, captured_at:, sha256: copy.sha256, origin: mark ? "movido" : "copiado", file: copy.blob(key),
+      original = create_captured(kind:, captured_at:, sha256: copy.sha256, origin: mark ? "movido" : entry.origin, file: copy.blob(key),
         particulars: moved.to_h, prov:, source:)
       [ original, stored ]
     end

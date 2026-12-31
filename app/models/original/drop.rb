@@ -17,6 +17,9 @@
 # Cut anywhere, the owner's file is whole in its place, or under a private name its event keeps, or deleted with its bytes
 # and its row both on the disk. Bytes Brain already has are one original (E-16, C-02): they are named, stored again only
 # when that original's own file is gone (Original::Restorable), and never taken from their place.
+#
+# The files his browser sends (P3-12d) go the same way from the second step on, as copies: their plan is what the browser
+# gave (Received), and they are called by their names, since their places are not known.
 class Original::Drop
   Captured = Data.define(:original, :source)
 
@@ -59,13 +62,13 @@ class Original::Drop
 
   delegate :skipped, :missing, :withheld, :forked, :empty, :hidden, to: :plan
 
-  def initialize(paths:, move: false)
+  def initialize(paths: nil, received: nil, modified: [], move: false)
     Original.require_owner_gate(:captured, :owner_only)
     # A move takes the owner's file away, and a demo is deleted with all it holds.
     Demo.refuse_inside
 
     @move = move
-    @plan = Plan.new(paths, move:)
+    @plan = received ? Received.new(received, modified:) : Plan.new(paths, move:)
     @captured, @duplicates, @discarded, @restored, @changed, @no_room, @failed, @parked = Array.new(8) { [] }
     @locks, @leaving = {}, []
   end
@@ -151,10 +154,10 @@ class Original::Drop
     def copy(entry)
       Copy.new(entry, @staging)
     rescue Errno::ENOSPC, Errno::EDQUOT
-      @no_room << entry.path
+      @no_room << entry.source
       nil
     rescue Copy::Changed, SystemCallError, IOError
-      @failed << entry.path
+      @failed << entry.source
       nil
     end
 
@@ -167,12 +170,12 @@ class Original::Drop
         mark = @locks[copy]&.mark
         disk = { volume: plan.volumes[copy.entry.path], one_way: plan.one_way.include?(copy.entry.path) }
         original, stored = ApplicationRecord.transaction(requires_new: true) { Original.capture_copy(copy, mark:, **disk, prov:, source:) }
-        @captured << Captured.new(original:, source: copy.entry.path)
+        @captured << Captured.new(original:, source: copy.entry.source)
         @leaving << Departure.new(copy.entry, sha256: copy.sha256, mark:, stored:) if mark
         stored
       end
     rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique, ActiveStorage::Error
-      @failed << copy.entry.path
+      @failed << copy.entry.source
       nil
     end
 
@@ -180,7 +183,7 @@ class Original::Drop
     # Whole; missing or cut, and then stored again from this copy (apps/brain #86); or changed by hand, and then only named.
     # One that was discarded is in no inbox, so it is named with the event that took it out, whose undo brings it back.
     def settle(copy, existing)
-      found = { "path" => copy.entry.path, "code" => existing.code, "title" => existing.file.filename.to_s,
+      found = { "path" => copy.entry.source, "code" => existing.code, "title" => existing.file.filename.to_s,
         "event" => existing.discarding_event&.id }.compact
 
       if @whole.include?(existing.id) || existing.file_whole?

@@ -61,6 +61,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # (spec/08 §9): what is in it goes through no command (P3-16e).
   # So is a phone's pairing, on both screens: no agent lets one in, relaying him or not (ADR-0035 item 7); and so are the way's switch, a
   # phone's name and its access, on Configurações › Celular (P8-16).
+  # So are the files he chooses or drops on Documentos (P3-12d): a browser hands them, and an agent has `inbox.capture`, by their paths.
   # So is the demo, a program on his computer that he alone opens, enters and closes (P-17, P8-04l).
   OWNER_IN_PERSON = %w[
     configurations/access_tokens#create configurations/access_tokens#destroy configurations/agent_authorizations#create
@@ -73,7 +74,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     configurations/extension_offers#create configurations/extension_offers/installations#create
     configurations/extension_drafts/previews#create configurations/extension_drafts/previews#destroy configurations/extension_drafts/removals#create configurations/extensions/removals#create
     configurations/extensions/networks#create configurations/extensions/networks#destroy configurations/extensions/credentials#update configurations/extensions/credentials#destroy
-    documents/rereadings#create documents/reveals#create configurations/uninstalls#create setup/introductions#create setup/answers#create setup/skips#create setup/agents#create setup/extension_choices#create setup/source_choices#create setup/trees#create setup/plan_drafts#create setup/plan_drafts#update setup/plan_drafts#destroy
+    documents/rereadings#create documents/reveals#create documents/uploads#create configurations/uninstalls#create setup/introductions#create setup/answers#create setup/skips#create setup/agents#create setup/extension_choices#create setup/source_choices#create setup/trees#create setup/plan_drafts#create setup/plan_drafts#update setup/plan_drafts#destroy
     setup/plan_draft_acceptances#create setup/login_starts#update setup/machine_checks#create
     setup/demos#create setup/demos#destroy setup/demo_entries#create
     setup/memories#create setup/memory_installs#create goals/export_folders#update configurations/export_folders#update

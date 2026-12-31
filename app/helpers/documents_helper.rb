@@ -17,6 +17,18 @@ module DocumentsHelper
     end
   end
 
+  # What the drop zone holds a send to before anything goes, with the model's own numbers and words (Original::Drop::Received).
+  def drop_zone_limits
+    files, bytes = Original::Drop::Plan::MAX_FILES, Original::Drop::Plan::MAX_BYTES
+
+    { drop_zone_max_files_value: files, drop_zone_max_bytes_value: bytes,
+      drop_zone_no_files_value: drop_refusal(:files_blank), drop_zone_sending_value: t("documents.drop_zone.sending"),
+      drop_zone_too_many_files_value: drop_refusal(:too_many_files, max: files),
+      drop_zone_too_many_bytes_value: drop_refusal(:too_many_bytes, max: bytes / 1.gigabyte),
+      drop_zone_folders_value: t("documents.drop_zone.folders", names: "%{names}"),
+      drop_zone_wait_value: t("documents.drop_zone.wait"), drop_zone_unanswered_value: t("documents.drop_zone.unanswered") }
+  end
+
   def document_state(state)
     t(state, scope: "documents.states") if state
   end
@@ -39,4 +51,9 @@ module DocumentsHelper
     [ t(original.kind, scope: "documents.kinds"), day_label(reading.date), t("documents.show.people", count: reading.people.size),
       document_origin(original.origin, reading.sent_by_owner?), status ].compact.join(" · ")
   end
+
+  private
+    def drop_refusal(key, **details)
+      Form::Definition.owner_words(Original.refusal(:captured, key, **details).message)
+    end
 end
