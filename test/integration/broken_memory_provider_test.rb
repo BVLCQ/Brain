@@ -128,7 +128,7 @@ class BrokenMemoryProviderTest < ActionDispatch::IntegrationTest
   end
 
   test "warns on Saúde, whatever the server answered, and leads to Extensões" do
-    Memory::Runtime::State.new(Memory::Runtime.machine.data_dir).update(watch: { "checked_at" => Current.time.iso8601 })
+    Memory::Runtime::State.new(Memory::Runtime.machine.data_dir).update(watch: { "checked_at" => Time.current.iso8601 })
     assert_equal "ok", Health::Checks.memory.level, "over the extension that works"
 
     with_provider("Soro::Sumiu") do
@@ -157,6 +157,7 @@ class BrokenMemoryProviderTest < ActionDispatch::IntegrationTest
   end
 
   test "keeps saying on the foot that the memory is on over an extension that loads, whatever it does when asked" do
+    Memory::Runtime.new.state.update(watch: { "checked_at" => Time.current.iso8601 })
     with_provider("Soro::Emperrado") do
       assert_empty(capture_error_reports(LoadError) { get root_path })
       assert_select "[data-status=memory]", text: "memória ligada"

@@ -26,6 +26,9 @@ class Health::Report
       run
     end
 
+    # What a check read is another thing now (Memory::Condition): the next read runs them again.
+    def forget = Rails.cache.delete(CACHE_KEY)
+
     # A read command runs under `while_preventing_writes` for a token (Commandable), and this write still goes through:
     # in production Solid Cache writes its own database, as a shard it connects to with `prevent_writes: false` (memory
     # in development, nothing in test). That is intended: the cache is not the domain, and a token's `brain_health`

@@ -1,0 +1,47 @@
+{
+  "name": "fix-before-301-mobile",
+  "description": "The sidebar's foot and Visão geral with the memory's server stopped, by what the watch saw last, and Privacidade's register with a line of a call that went and may have had no answer.",
+  "seed": "bin/rails demo:reset, then: bin/rails runner test/evidence/fix-before-301-seed.rb",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/pessoas"
+    },
+    {
+      "click": "button[aria-label='Abrir o menu']"
+    },
+    {
+      "wait_for": "[data-status=memory]"
+    },
+    {
+      "screenshot": "memoria-no-rodape"
+    },
+    {
+      "goto": "/configuracoes"
+    },
+    {
+      "expect_text": "· não responde"
+    },
+    {
+      "screenshot": "visao-geral"
+    },
+    {
+      "goto": "/configuracoes/privacidade"
+    },
+    {
+      "expect_text": "enviado"
+    },
+    {
+      "screenshot": "registro"
+    }
+  ]
+}

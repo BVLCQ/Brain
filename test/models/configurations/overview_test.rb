@@ -55,6 +55,22 @@ class Configurations::OverviewTest < ActiveSupport::TestCase
     assert_not_includes Configurations::Overview.new.attention.map { it.setting.key }, "memory"
   end
 
+  test "says of the memory what Saúde says on the same page: how the watch saw its server last" do
+    extensions(:hindsight).update!(enabled: true)
+    state = Memory::Runtime.new.state
+    mode = I18n.t(Memory.mode, scope: "settings.memory.modes")
+
+    { { "problem" => "server_stopped" } => [ "aviso", "não responde", "aviso" ], { "problem" => "server_missing" } => [ "aviso", "não instalada", "aviso" ],
+      { "problem" => "lm_studio_stopped" } => [ "aviso", "pede atenção", "aviso" ], {} => [ "info", "não conferida", "ok" ] }.each do |watch, (level, words, health)|
+      state.update(watch:)
+      assert_equal [ level, "memória #{mode} · #{words}" ], level_and_summary("memory")
+      assert_equal health, Health::Checks.memory.level
+    end
+
+    state.update(watch: { "checked_at" => Time.current.iso8601 })
+    assert_equal [ "ok", "memória #{mode}" ], level_and_summary("memory")
+  end
+
   test "counts the doors that are on, and no row of a door that is gone" do
     acting_as(:owner) { DoorSetting.new(door: "backup").turn_on }
     DoorSetting.new(door: "feedback", enabled: true).save!(validate: false)

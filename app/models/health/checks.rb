@@ -300,10 +300,10 @@ module Health::Checks
   # memory off, a decider's server the owner no longer chose is still Brain's business: its fact lives under the
   # watch's own `decider` entry, and is shown as a warning with its repair.
   def memory
-    watch = Memory::Runtime::State.new(Memory::Runtime.machine.data_dir).watch
-    decider = watch["decider"].is_a?(Hash) ? watch["decider"] : {}
+    memory = Memory::Condition.new
+    decider = memory.note["decider"].is_a?(Hash) ? memory.note["decider"] : {}
 
-    if Memory.mode == "none" || Memory.provider.nil? || watch["off"]
+    if memory.off?
       # The decider's entry is the off look's own word, fresh each time it looks; a top-level problem here is
       # one an older look left, and is not shown (memory is off).
       if decider["problem"].present?
@@ -313,7 +313,7 @@ module Health::Checks
         server = MemorySetup.current.leaving.server
         server ? finding(:memory, "ok", :off_with_server, server:) : finding(:memory, "ok", :off)
       end
-    elsif Memory::Provider.broken?(Memory.provider)
+    elsif memory.state == :broken
       # Before the server's: it may be up, and nothing here can speak with it.
       finding :memory, "aviso", :broken, link: "extensions"
     elsif Memory.elsewhere? && (trouble = Memory::OtherServer::Standing.new.to_s)
@@ -321,7 +321,7 @@ module Health::Checks
       finding :memory, "aviso", :other_down, trouble:, link: "memory"
     elsif Memory.elsewhere? && decider["problem"].present?
       finding :memory, "aviso", :problem, problem: I18n.t(decider["problem"], scope: "memory.runtime.problems", default: ""), fix: "memory"
-    elsif (problem = watch["problem"]).present?
+    elsif (problem = memory.problem)
       # A repair is what already failed there: the way out is on Memória (#406). The watch names LM Studio off before the server.
       if problem == "embeddings_unsupported"
         finding :memory, "aviso", :unsupported, problem: I18n.t(problem, scope: "memory.runtime.problems"), link: "memory"
@@ -330,7 +330,7 @@ module Health::Checks
       else
         finding :memory, "aviso", :problem, problem: I18n.t(problem, scope: "memory.runtime.problems", default: ""), fix: "memory"
       end
-    elsif watch["checked_at"].blank?
+    elsif !memory.looked?
       finding :memory, "ok", :unchecked
     else
       finding :memory, "ok", :ok

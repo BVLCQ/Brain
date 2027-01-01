@@ -45,7 +45,6 @@
           **hotkey_options("f", data: { command: "conversation-reflect" }) %>
       <% end %>
     <% end %>
-    <% footer = reflect_on ? "footer_reflect" : (memory_on ? "footer_memory_on" : "footer_memory_off") %>
-    <p class="text-xs text-muted"><%= t("conversations.panel.#{footer}") %></p>
+    <p class="text-xs text-muted" data-panel-foot><%= t("conversations.panel.#{reflect_on ? "footer_reflect" : "footer"}", memory: t("conversations.panel.memory.#{memory}")) %></p>
   </div>
 <% end %>

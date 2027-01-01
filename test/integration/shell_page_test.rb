@@ -60,6 +60,49 @@ class ShellPageTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # By the watch's note alone (Services::Watch): WebMock stubs nothing here, so a page that asked the server would fail.
+  test "says on the foot how the memory was when last looked at, and leads to where it is put right" do
+    extensions(:hindsight).update!(enabled: true)
+    sign_in_as_owner
+
+    assert_memory_line({ "checked_at" => Time.current.iso8601 }, "memória ligada", dot: "success")
+    { { "problem" => "server_stopped" } => "memória não responde", { "problem" => "server_missing" } => "memória não instalada",
+      { "problem" => "lm_studio_stopped" } => "memória pede atenção" }.each do |watch, words|
+      assert_memory_line watch, words, leads: settings_health_path, dot: "warning"
+    end
+    [ {}, { "checked_at" => 1.hour.ago.iso8601 }, { "checked_at" => Time.current.iso8601, "off" => true } ].each do |watch|
+      assert_memory_line watch, "memória não conferida", leads: settings_health_path, dot: "neutral"
+    end
+
+    MemorySetup.create!(mode: "none")
+    assert_memory_line({ "problem" => "server_stopped" }, "memória desligada", dot: "neutral")
+    assert_equal 0, EgressEntry.count
+  end
+
+  test "says on the foot how a server that is not Brain's was, and leads to Memória" do
+    extensions(:hindsight).update!(enabled: true)
+    MemorySetup.create!(mode: "embed", consents: { "server" => { "at" => "2026-12-14T10:00:00-03:00", "url" => "https://memoria.forno-demo.example", "bank" => "brain-0123456789ab", "here" => { "mode" => "embed" } } })
+    sign_in_as_owner
+
+    assert_memory_line({ "other" => "unanswered" }, "memória não responde", leads: settings_memory_path, dot: "warning")
+    assert_memory_line({}, "memória não conferida", leads: settings_memory_path, dot: "neutral")
+    assert_equal 0, EgressEntry.count
+  end
+
+  test "draws the page over a note of the memory's that cannot be read" do
+    extensions(:hindsight).update!(enabled: true)
+    sign_in_as_owner
+    file = Memory::Runtime.machine.data_dir.join(Memory::Runtime::State::FILE_NAME)
+    FileUtils.rm_rf(file)
+    file.mkpath
+
+    assert_equal 1, capture_error_reports(Errno::EISDIR) { get root_path }.size
+    assert_response :success
+    assert_select "[data-status=memory]", text: "memória não conferida"
+  ensure
+    FileUtils.rm_rf(file) if file
+  end
+
   test "renders the shell before the owner's record exists" do
     Person.where(owner: true).update_all(owner: false)
     sign_in_as_owner
@@ -123,6 +166,15 @@ class ShellPageTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def assert_memory_line(watch, words, dot:, leads: nil)
+      Memory::Runtime::State.new(Memory::Runtime.machine.data_dir).update(watch:)
+      get root_path
+
+      assert_select "[data-status=memory]", { text: words, count: 1 }, watch.inspect
+      assert_select "[data-status=memory] .status-#{dot}", { count: 1 }, watch.inspect
+      assert_equal [ leads ].compact, css_select("[data-status=memory] a").map { it["href"] }, watch.inspect
+    end
+
     def sign_in_as_owner
       get dev_session_path
     end

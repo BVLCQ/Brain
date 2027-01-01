@@ -62,7 +62,7 @@
       <span class="flex items-center gap-2" data-status="<%= status.key %>">
         <span class="status <%= { success: "status-success", warning: "status-warning", neutral: "status-neutral" }.fetch(status.level) %>"
           aria-hidden="true"></span>
-        <%= t(".statuses.#{status.key}.#{status.state}", name: status.name) %>
+        <%= link_to_if status.path, t(".statuses.#{status.key}.#{status.state}", name: status.name), status.path, class: "link" %>
       </span>
     <% end %>
 

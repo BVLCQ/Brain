@@ -155,7 +155,14 @@ class ConversationsTest < ActionDispatch::IntegrationTest
     get new_conversation_path
     assert_select "form button[type=submit][data-command=conversation-ask][aria-keyshortcuts='Meta+Enter Control+Enter']", "Perguntar"
     assert_select "form button[name=reflect]", count: 0 # outside full mode, the composer is as P5-05 built it
-    assert_select "p", text: /memória: desligada/, count: 1
+    assert_select "p", text: /memória: sem provedor ligado/, count: 1
+
+    extensions(:hindsight).update!(enabled: true)
+    { { "checked_at" => Time.current.iso8601 } => "ligada", { "problem" => "server_stopped" } => "não responde", {} => "não conferida" }.each do |watch, words|
+      Memory::Runtime.new.state.update(watch:)
+      get new_conversation_path
+      assert_select "[data-panel-foot]", text: /registros: sempre · memória: #{words} · cada parte/, count: 1
+    end
 
     full_memory
     Hindsight::Provider.store([ Brain::Extensions::MemoryProvider::Document.new(id: "SRC-0901", bank: "memory", title: "forno",
@@ -163,7 +170,7 @@ class ConversationsTest < ActionDispatch::IntegrationTest
     get new_conversation_path
     assert_select "form button[type=submit][aria-keyshortcuts='Meta+Enter Control+Enter']", "Perguntar"
     assert_select "form button[type=submit][name=reflect][value=true][aria-keyshortcuts=f][data-command=conversation-reflect]", "Refletir"
-    assert_select "p", text: /Refletir: o modelo de IA da memória escreve a resposta/
+    assert_select "[data-panel-foot]", text: /memória: não conferida · .*Refletir: o modelo de IA da memória escreve a resposta/
 
     post conversations_path, params: { question: "o forno a lenha foi conferido?", reflect: "true" }
     conversation = Conversation.order(:id).last

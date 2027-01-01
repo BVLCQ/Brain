@@ -3,7 +3,7 @@
 class Services::WatchJob < ApplicationJob
   queue_as :background
 
-  def perform
-    Current.set(presence: "system") { Services::Watch.run }
+  def perform(mend: true)
+    Current.set(presence: "system") { Services::Watch.run(mend:) }
   end
 end

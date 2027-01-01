@@ -94,19 +94,10 @@ class Configurations::Overview
     end
 
     def memory
-      mode, provider = Memory.mode, Memory.provider
+      state = Memory::Condition.new.state
+      level = { on: "ok", off: "desligado", unchecked: "info" }.fetch(state, "aviso")
 
-      if mode == "none"
-        [ "desligado", summary(:memory, :off) ]
-      elsif Memory::Provider.broken?(provider)
-        [ "aviso", summary(:memory, :broken, mode: I18n.t(mode, scope: "settings.memory.modes")) ]
-      elsif (problem = MemorySetup.current.unsupported)
-        [ "aviso", problem ]
-      elsif provider
-        [ "ok", summary(:memory, :on, mode: I18n.t(mode, scope: "settings.memory.modes")) ]
-      else
-        [ "aviso", summary(:memory, :unprovided, mode: I18n.t(mode, scope: "settings.memory.modes")) ]
-      end
+      [ level, state == :unsupported ? MemorySetup.current.unsupported : summary(:memory, state, mode: I18n.t(Memory.mode, scope: "settings.memory.modes")) ]
     end
 
     def sources

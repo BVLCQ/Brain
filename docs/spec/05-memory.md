@@ -148,7 +148,9 @@ lock, `Memory::EnvFile`, `Outbound`); `hindsight` supplies only its verify check
   `decider_repair_start` (§6), once per stop; anything else (the runtime or LM Studio off, the server unhealthy or
   missing, the decider not installed) is a warning on Saúde, whose **Reparar** starts the repair it named
   (`Health::Fix` `memory`, not safe, so never in "Corrigir tudo o que é seguro"). It never installs, pulls, prompts or
-  touches LM Studio by itself, and stays out of the way of a running memory or decider job or a held lock.
+  touches LM Studio by itself, and stays out of the way of a running memory or decider job or a held lock. It looks again as each of those
+  jobs ends, in a job of its own that starts no repair, and a look that finds another thing than the one before refreshes the open pages.
+  Every page says how the memory is by `Memory::Condition`: his settings and that look, never a call ([`04`](04-ui.md) §3).
 - **Development** (`bin/memory-dev`): the same start under the development profile, the project `brain-dev` with
   `compose.dev.yaml` (a container of its own name, no restart policy), from port 18890 up, with the checkout's
   settings; it only reads LM Studio (`lms ps`), refuses to start unless `bge-m3` is loaded, never loads, starts or
@@ -235,7 +237,7 @@ where Brain cannot be sure, it sends nothing and says so.
   writes nothing more on the account; one that waits, or was cut by an update or a crash, runs against neither server; one that failed there is not tried
   again against another. Canceling the job stops it the same way, but the rest goes in the next sync, and the gate says so. Only the way there from this computer waits, up
   to 9 seconds, for a sync at work here to stop between two batches.
-- **When it does not answer well**, the watch notes it and since when. The records go on answering, what is new waits, Saúde and Memória say
+- **When it does not answer well**, the watch notes it and since when. The records go on answering, what is new waits, Saúde, Memória and the sidebar's foot say
   it, with no repair, and nothing goes to another server. Once it is back, what waited goes.
 - **A copy restored** where no Brain says otherwise brings the memory home, without the address and the key. Where one does, what that one
   has now stays. An uninstall says that what went there stays there, and under which bank.

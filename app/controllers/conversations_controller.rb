@@ -95,10 +95,10 @@ class ConversationsController < ApplicationController
       load_panel_state
     end
 
-    # What the composer and its footer say: whether memory is on, and whether Refletir runs here (full mode on a provider
+    # What the composer and its footer say: how the memory is, and whether Refletir runs here (full mode on a provider
     # that reflects), neither asking the server.
     def load_panel_state
-      @memory_on = Memory.provider.present?
+      @memory = Memory::Condition.new.state
       @reflect_on = Memory.reflecting?
     end
 

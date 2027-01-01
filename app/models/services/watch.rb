@@ -17,16 +17,26 @@
 # It stays out of the way of a memory or decider job that is running (a second one would race the first on the same
 # folder and port) and of a worker holding the server's lock: it looks again in 5 minutes. A job a restart interrupted
 # is no longer running: it waits for the owner, and the watch looks. It speaks as the system (Services::WatchJob).
+#
+# It looks once more as each of those jobs ends (`after`), so what the pages say is not what was so before the repair. That look starts no
+# repair (`mend: false`): one that ends badly never starts the next by itself before the five minutes are over.
 class Services::Watch
   # The repairs the watch starts by itself.
   SAFE_REPAIRS = %w[ start_server decider_start ].freeze
 
-  def self.run(runtime: Memory::Runtime.new)
-    new(runtime).run
+  def self.run(runtime: Memory::Runtime.new, mend: true)
+    new(runtime, mend:).run
   end
 
-  def initialize(runtime)
-    @runtime = runtime
+  # Asked for once the job let its lock go, in a job of its own: the run that ended is never told of a look that could not be asked for.
+  def self.after(run)
+    if run.kind.in?(Memory::Runtime::Kinds.names + Memory::Runtime::Kinds.decider_names)
+      AfterCommit.contain("the look after Run ##{run.id}") { Services::WatchJob.perform_later(mend: false) }
+    end
+  end
+
+  def initialize(runtime, mend: true)
+    @runtime, @mend = runtime, mend
   end
 
   def run
@@ -67,7 +77,7 @@ class Services::Watch
         earlier = @runtime.state.watch
         if earlier["problem"] == diagnosis.problem && earlier["run"].present?
           earlier["run"]
-        else
+        elsif @mend
           Run.start(Memory::Runtime::Kinds.for_repair(diagnosis.repair), prov: "sistema").id
         end
       end
@@ -77,6 +87,6 @@ class Services::Watch
       note = { "checked_at" => Time.current.iso8601, "problem" => problem, "repair" => repair, "run" => run,
         "off" => (true if off) }.compact
       # A decider entry that is gone is cleared, not dropped: an old one must not outlive the fact it named.
-      @runtime.state.update(watch: note.merge("decider" => decider))
+      Memory::Condition.note(note.merge("decider" => decider), state: @runtime.state)
     end
 end

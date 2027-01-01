@@ -4,5 +4,6 @@ class Run::ExecutionJob < ApplicationJob
 
   def perform(run)
     run.execute_now
+    Services::Watch.after(run)
   end
 end

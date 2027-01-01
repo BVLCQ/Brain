@@ -3,8 +3,13 @@
 # the owner, one status per dependency (memória, agente) and the version. The controller builds it once per page, so the
 # layout never queries.
 class Shell
-  # `state` picks the status's wording; `level` its dot (success, warning, neutral). `name` is data (an agent's name).
-  Status = Data.define(:key, :state, :level, :name)
+  # `state` picks the status's wording; `level` its dot (success, warning, neutral). `name` is data (an agent's name); `leads`, the section
+  # of Configurações where it is put right, when the line leads there.
+  Status = Data.define(:key, :state, :level, :name, :leads) do
+    def initialize(leads: nil, **) = super
+
+    def path = (Nav::SETTINGS.find { it.key == leads }.path if leads)
+  end
 
   # `review_count` is Revisão's, on its entry in the sidebar. The page may read the same queue (Início's Precisa de você).
   attr_reader :review_queue, :review_count, :owner, :statuses
@@ -83,20 +88,10 @@ class Shell
       otherwise
     end
 
-    # Memory on with its provider, off by the owner's choice, on with no memory extension turned on (spec/05) or with one whose
-    # class does not load (asked by its name alone, never of its server), or on as this computer cannot run it (P5-12).
+    # Asked of the settings and of the watch's note, never of the server (Memory::Condition).
     def memory_status
-      if Memory.mode == "none"
-        Status.new(key: :memory, state: :off, level: :neutral, name: nil)
-      elsif (provider = Memory.provider).nil?
-        Status.new(key: :memory, state: :unprovided, level: :warning, name: nil)
-      elsif Memory::Provider.broken?(provider, report: false)
-        Status.new(key: :memory, state: :broken, level: :warning, name: nil)
-      elsif MemorySetup.current.unsupported
-        Status.new(key: :memory, state: :unsupported, level: :warning, name: nil)
-      else
-        Status.new(key: :memory, state: :on, level: :success, name: nil)
-      end
+      memory = Memory::Condition.new
+      Status.new(key: :memory, state: memory.state, level: memory.level, name: nil, leads: memory.leads)
     end
 
     # The agent seen last, by the name the owner gave it in Configurações › Agentes (F-09), or none connected.

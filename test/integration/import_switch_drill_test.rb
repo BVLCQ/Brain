@@ -5,7 +5,7 @@ require_relative "../support/switching"
 # bakery's, two agents and the fake memory server: the import, its report, the switch, some days with Brain 3, the way back, and the switch once more.
 # Everything of Brain 2's is compared by its sums, and nothing done here is lost. The cuts and the odd cases are in test/models/brain2.
 class ImportSwitchDrillTest < ActionDispatch::IntegrationTest
-  include Switching, GateLines, ConnectedAgent
+  include Switching, GateLines, ConnectedAgent, QuietWatchMachine
 
   IMPORT = "/configuracoes/instancia/importar"
   SWITCH = "#{IMPORT}/troca"
@@ -19,6 +19,10 @@ class ImportSwitchDrillTest < ActionDispatch::IntegrationTest
     stub_request(:any, %r{\Ahttp://127\.0\.0\.1:8890/}).to_rack(@memory)
     MemorySetup.current.update!(mode: "full", providers: { "llm" => "anthropic" })
     Credential.create!(key: "memory.llm", value: "chave-demo-0904") # secret-scan: allow
+    # The watch looks as each job of the memory ends: this server is up, and was made as he set it.
+    Memory::Runtime.machine.installed!.answer(/ compose .* ps /, %({"Service":"hindsight","Image":"#{Memory::Runtime::Compose::PINNED_IMAGE}","State":"running","Health":"healthy"}))
+    Memory::Runtime.new.state.update(made_with: [ Memory::ServerSetup.record(MemorySetup.current) ])
+    stub_request(:get, Memory::Runtime::LmStudio::MODELS_URL).to_return(body: { data: [ { id: Memory::Runtime::LmStudio::MODEL } ] }.to_json)
     in_home(".claude.json").write(JSON.pretty_generate("mcpServers" => { "forno" => { "command" => "forno" }, "brain" => { "type" => "stdio", "command" => @brain2.join("brain").to_s, "args" => [ "mcp" ], "env" => {} } }) + "\n")
     in_home(".codex").mkpath
     in_home(".codex/config.toml").write("model = \"o4\"\n\n[mcp_servers.brain]\ncommand = #{@brain2.join("brain").to_s.to_json}\nargs = [\"mcp\"]\n\n[mcp_servers.forno]\ncommand = \"forno\"\n")

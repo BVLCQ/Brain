@@ -69,7 +69,7 @@ class Memory::OtherServer
       now = Time.current.iso8601
       trouble = { "other" => answer, "since" => earlier["other"] == answer ? earlier["since"] : now } unless answer == "ready"
 
-      state.update(watch: { "checked_at" => now, "decider" => decider, **trouble.to_h }.compact)
+      Memory::Condition.note({ "checked_at" => now, "decider" => decider, **trouble.to_h }.compact, state:)
       Memory::Document.wake.then { Memory::Sync.request_later(wait: 0.seconds) } if trouble.nil? && earlier["other"]
     end
 

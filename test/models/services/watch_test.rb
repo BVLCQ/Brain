@@ -3,7 +3,7 @@ require "test_helper"
 # Brain's watch over its services (P5-01, spec/01 §6): silent when all is well, the one safe repair started by itself
 # once per stop, everything else left for Saúde, and out of the way of a memory job or a worker holding the lock.
 class Services::WatchTest < ActiveSupport::TestCase
-  include ActiveJob::TestHelper
+  include ActiveJob::TestHelper, DiskFixtures
 
   HEALTHY = %({"Service":"hindsight","Image":"#{Memory::Runtime::Compose::PINNED_IMAGE}","State":"running","Health":"healthy"})
   STOPPED = %({"Service":"hindsight","Image":"#{Memory::Runtime::Compose::PINNED_IMAGE}","State":"exited","Health":""})
@@ -48,6 +48,37 @@ class Services::WatchTest < ActiveSupport::TestCase
       watch
     end
     assert_equal run.id, state.watch["run"], "a server still stopped after its repair is the owner's to look at"
+  end
+
+  # So the foot does not say for five minutes what was so before the repair.
+  test "looks again as each job of the memory ends, well or not, and starts no repair from that look" do
+    @machine.answer(/ compose .* ps /, STOPPED)
+    watch
+    run = Run.last
+    state.update(watch: { "problem" => "runtime_stopped" })
+    clear_enqueued_jobs
+
+    acting_as(:system) { Run::ExecutionJob.perform_now(run) }
+    assert_enqueued_with job: Services::WatchJob, args: [ { mend: false } ]
+    assert_no_difference(-> { Run.count }) { perform_enqueued_jobs only: Services::WatchJob }
+    assert_equal [ "server_stopped", nil ], state.watch.values_at("problem", "run")
+
+    @machine.answers.shift
+    acting_as(:system) { Services::Watch.run(mend: false) }
+    assert_equal :on, Memory::Condition.new.state
+  end
+
+  test "asks for no look after a job that is not the memory's, and ends one well whose look could not be asked for" do
+    demo = acting_as(:owner) { Run.start(:demo) }
+    clear_enqueued_jobs
+    Run::ExecutionJob.perform_now(demo)
+    assert_no_enqueued_jobs only: Services::WatchJob
+
+    verify = acting_as(:owner) { Run.start(:memory_verify) }
+    just_before(Services::WatchJob, :perform_later) { raise IOError, "fila fora" }
+    Run::ExecutionJob.perform_now(verify)
+    assert_equal [ IOError ], take_after_commit_errors.map(&:class)
+    assert_not verify.reload.active?
   end
 
   test "starts nothing by itself for any other problem, and leaves it for Saúde with its repair" do
@@ -122,10 +153,11 @@ class Services::WatchTest < ActiveSupport::TestCase
     assert_equal "off", Health::Checks.memory.reason
   end
 
-  test "reads memory as off on Saúde when the last look found it off" do
-    state.update(watch: { "checked_at" => Time.current.iso8601, "off" => true })
-
-    assert_equal "off", Health::Checks.memory.reason
+  test "says on Saúde that nobody looked yet over a look from while the memory was off, or an old one, and never that it is off" do
+    [ { "checked_at" => Time.current.iso8601, "off" => true }, { "checked_at" => 1.hour.ago.iso8601 } ].each do |watch|
+      state.update(watch:)
+      assert_equal [ "ok", "unchecked" ], Health::Checks.memory.then { [ it.level, it.reason ] }, watch.inspect
+    end
   end
 
   test "looks at nothing while memory is off" do
