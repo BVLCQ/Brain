@@ -1,5 +1,20 @@
 require "application_system_test_case"
 
+# A press on a job is answered twice, the act and then the page it leads to. With the CI at work they took 8 s and 4 s, more than one wait
+# holds: the job in the database says that the press was heard, and the page is waited for from there.
+module JobPresses
+  private
+    def until_done(kind, status)
+      until_answered do
+        yield
+        job = Run.where(kind:, status: Run::STATUSES.fetch(status))
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + ApplicationSystemTestCase::SETTLE_WAIT
+        sleep 0.05 until (heard = Run.uncached { job.exists? }) || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+        assert heard, "the press left no #{kind} #{status}"
+      end
+    end
+end
+
 # The Memória screen in a browser (P5-10a, the owner's pick C of `cfg-memoria`): the four tiles — every number the
 # model's, a tile with nothing to show in words —, the mode choice applying as a live job, the Trocar dialog saying the
 # key it clears never comes back (H-06), a slot's test as a visible job, and the recall test answering as the /ask
@@ -10,7 +25,7 @@ class MemoryScreenTest < ApplicationSystemTestCase
 
   # Atualizar's world (P5-10h) is the sweeps' (`an_update_to_make`): on the refusing machine, so a press that would
   # ask it fails here.
-  include SweepMemoryRuns
+  include SweepMemoryRuns, JobPresses
 
   setup do
     reduce_motion
@@ -206,7 +221,7 @@ class MemoryScreenTest < ApplicationSystemTestCase
 
     click_button "Cancelar o trabalho"
     within "dialog[open]" do
-      find("[data-command=gate-submit]").click
+      until_done("memory_sync", :canceled) { find("[data-command=gate-submit]").click }
     end
     assert_text "cancelado"
 
@@ -270,7 +285,7 @@ class MemoryScreenTest < ApplicationSystemTestCase
     assert_no_selector "turbo-frame[src]:not([complete])", wait: SETTLE_WAIT
     click_button "Atualizar"
     assert_selector "dialog#gate-dialog[open]"
-    find("dialog#gate-dialog [data-command=gate-submit]").click
+    until_done("memory_update", :queued) { find("dialog#gate-dialog [data-command=gate-submit]").click }
     assert_text "Atualizando o servidor de memória: o banco de memória é exportado antes."
     assert_selector "section[aria-labelledby] h2", text: "Atualizar o servidor de memória"
     assert_text "Guardar o arquivo do banco de memória e a lista da base de conhecimento nesta máquina"
@@ -285,7 +300,7 @@ class MemoryScreenTest < ApplicationSystemTestCase
 
     click_button "Cancelar o trabalho"
     within "dialog[open]" do
-      find("[data-command=gate-submit]").click
+      until_done("memory_update", :canceled) { find("[data-command=gate-submit]").click }
     end
     assert_text "cancelado"
   end
@@ -357,7 +372,7 @@ end
 class MemoryScreenMobileTest < MobileSystemTestCase
   SERVER = %r{\Ahttp://127\.0\.0\.1:8890/}
 
-  include SweepMemoryRuns
+  include SweepMemoryRuns, JobPresses
 
   setup do
     reduce_motion
@@ -491,7 +506,7 @@ class MemoryScreenMobileTest < MobileSystemTestCase
 
     click_button "Cancelar o trabalho"
     within "dialog[open]" do
-      find("[data-command=gate-submit]").click
+      until_done("memory_update", :canceled) { find("[data-command=gate-submit]").click }
     end
     assert_text "cancelado"
   end
