@@ -314,8 +314,11 @@ On top of this table, the autonomy policy (§4, Autonomy): `close` is an autonom
   when the suggestion is another by now), a pending suggestion, which turns firm and keeps its reason; a reason
   without a suggestion is refused when a task is opened. `clear_due` is the only way to remove a due: an empty one is
   refused (R01-07). Dates are read on the server by `DueDate.parse` (Brain 2's `dates.parse_due`: an ISO date, `hoje`,
-  `amanhã`, `+3d`, `20/10`, `20/10/2027`, or a weekday, which is its next occurrence, a week ahead when it is today);
-  efforts by `Effort.parse` (`90m`, `2h`, `1h30`, `1d` = 480 minutes, `45`).
+  `amanhã`, `+3d`, `20/10`, `20/10/2027`, or a weekday, which is its next occurrence, a week ahead when it is today).
+  A day with no year looks ahead (P4-17, where Brain 2 took this year's): `20/10` is this year's, unless it passed more
+  than 30 days ago, when it is next year's. The day a thing was done looks back, by `DueDate.past`: `ontem`, a weekday's
+  last occurrence, and `20/10` as the last such day; no word of it names a day to come. A day typed with its year is that
+  day in both. The import reads Brain 2's own ISO days and none of this. Efforts are read by `Effort.parse` (`90m`, `2h`, `1h30`, `1d` = 480 minutes, `45`).
 - **List rules (G-10).**
   - `mine` is always the owner; `mine` with another person is refused, and a validation keeps it so.
   - A new task with no owner is the owner's; with no list, it is `mine` for the owner and `waiting` for anyone else.

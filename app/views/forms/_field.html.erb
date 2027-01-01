@@ -25,10 +25,10 @@
   <% when :list %>
     <%= text_field_tag field.param(form.scope), field.value, id:, maxlength: field.max, placeholder: field.placeholder, autocomplete: "off", class: "input w-full",
       data: { form_field: field.name }, aria: { describedby: described, invalid: field.error.present? || nil } %>
-  <% when :due, :effort %>
+  <% when :due, :past, :effort %>
     <%= text_field_tag field.param(form.scope), field.value, id:, maxlength: field.max, placeholder: field.placeholder, autocomplete: "off",
       class: "input w-full", required: field.required,
-      data: { form_field: field.name, form_target: "previewed", form_preview_kind: (field.input == :due ? "due" : "effort"), action: "input->form#preview" },
+      data: { form_field: field.name, form_target: "previewed", form_preview_kind: field.input, action: "input->form#preview" },
       aria: { describedby: described, invalid: field.error.present? || nil } %>
     <%# A refused save says why once, beside the field: the preview of the same unreadable text stays empty until he types. %>
     <% silent = field.error.present? && field.preview.error? %>

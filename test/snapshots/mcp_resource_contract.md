@@ -174,11 +174,11 @@ Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como e
 
 ### `brain_forms.preview`
 
-Diz o que um prazo ou uma duração digitados significam, como o servidor os lê, sem gravar nada.
+Diz o que um prazo (due), o dia em que algo foi feito (past) ou uma duração (effort) digitados significam, como o servidor os lê, sem gravar nada. Sem ano, o prazo olha para a frente e o dia do feito, para trás.
 
 - escopo read · leitura · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
-- Parâmetros: `kind` (due | effort, obrigatório), `text` (texto)
+- Parâmetros: `kind` (due | past | effort, obrigatório), `text` (texto)
 
 ## brain_health
 
@@ -1200,7 +1200,7 @@ Julga duas tarefas diferentes: o par sai da varredura de duplicadas. O motivo é
 
 ### `brain_tasks.open`
 
-Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. Um dia sem ano (20/10) é deste ano. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason).
+Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. Um dia sem ano (20/10) é o próximo, ou o deste ano se passou há até 30 dias; a resposta diz o ano tomado. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason).
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode

@@ -28,7 +28,7 @@ class FormsTest < ApplicationSystemTestCase
     fill_in "Prazo", with: "+3d"
     assert_selector "[data-form-preview=due]", text: "→ qui 17/12 · em 3 dias"
     fill_in "Prazo", with: "29/02"
-    assert_selector "[data-form-preview=due].text-error", text: "data inexistente: '29/02' não existe no calendário de 2026"
+    assert_selector "[data-form-preview=due].text-error", text: "data inexistente: '29/02' não existe no calendário de 2027"
     fill_in "Prazo", with: "20/12"
     assert_selector "[data-form-preview=due]:not(.text-error)", text: "→ dom 20/12 · em 6 dias"
 
@@ -213,7 +213,7 @@ class FormsTest < ApplicationSystemTestCase
     fill_in "Prazo", with: "31/02"
     until_answered { click_button "Criar tarefa" }
 
-    assert_selector "dialog[open] [data-field=due] [data-field-error]", text: "data inexistente: '31/02' não existe no calendário de 2026"
+    assert_selector "dialog[open] [data-field=due] [data-field-error]", text: "data inexistente: '31/02' não existe no calendário de 2027"
     fill_in "Título", with: "Texto corrigido pelo dono"
     task = nil
     until_refreshed do
@@ -224,7 +224,7 @@ class FormsTest < ApplicationSystemTestCase
     assert_selector "dialog[open] h2", text: "Nova tarefa"
     assert_field "Título", with: "Texto corrigido pelo dono"
     assert_field "Prazo", with: "31/02"
-    assert_selector "dialog[open] [data-field=due] [data-field-error]", text: "data inexistente: '31/02' não existe no calendário de 2026"
+    assert_selector "dialog[open] [data-field=due] [data-field-error]", text: "data inexistente: '31/02' não existe no calendário de 2027"
 
     fill_in "Prazo", with: "sex"
     until_answered { click_button "Criar tarefa" }

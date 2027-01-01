@@ -12,7 +12,7 @@ class Deliverables::StatesController < ApplicationController
   command "plan.set_deliverable", on: :update, kind: :fact, owner_word: :guarded, scope: :deliverable, ui: true, inverse: "events.undo",
     params: {
       state: { type: :string, required: true, enum: Deliverable::STATES, input: :select },
-      on: { type: :string, code: true, input: :due, max: 100 },
+      on: { type: :string, code: true, input: :past, max: 100 },
       evidence: { type: :string, max: 500 },
       how: { type: :string, max: 500, input: :none },
       outcome: { type: :string, max: 2_000, input: :none },
@@ -44,6 +44,9 @@ class Deliverables::StatesController < ApplicationController
   end
 
   private
+    # Only a done mark keeps the day.
+    def years_taken = submitted(:update)[:state] == "feito" ? super : []
+
     def deliverable
       @deliverable ||= Deliverable.find_by_code!(params[:deliverable_id])
     end

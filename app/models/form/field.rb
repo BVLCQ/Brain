@@ -5,7 +5,7 @@
 # drawn hidden and disabled, so it sends nothing, not even its name, until another choice asks for it.
 Form::Field = Data.define(:name, :input, :asked, :asked_by, :label, :hint, :placeholder, :required, :max, :min, :step, :choices, :source, :multiple, :value, :original, :selected, :error, :preview, :autocomplete) do
   def combobox? = input == :combobox
-  def preview? = input.in?(%i[ due effort ])
+  def preview? = input.to_s.in?(Form::Preview::KINDS)
 
   # The name the browser posts it under: `task[title]`, and `task[people][]` for a list.
   def param(scope)

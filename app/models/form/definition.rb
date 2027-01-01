@@ -97,7 +97,7 @@ class Form::Definition
         required: spec[:required] == true, max: (max_of(spec) unless spec[:cut] == false || kept), min: spec.fetch(:min, 1), step: spec.fetch(:step, 1), choices:, source: spec[:source]&.to_s, multiple: spec[:type] == :strings && input != :list,
         value: spec[:type] == :strings ? (input == :list ? Array(value).join(", ") : Array(value)) : value.to_s.presence,
         original: Array((originals[param] if asked)).then { spec[:type] == :strings ? (input == :list ? it.join(", ") : it) : it.first.to_s.presence }, selected: input == :combobox ? selected_of(spec, value) : [],
-        error: @field_errors[param], preview: (Form::Preview.read(input == :due ? "due" : "effort", value) if input.in?(%i[ due effort ])), autocomplete: spec[:autocomplete])
+        error: @field_errors[param], preview: (Form::Preview.read(input, value) if input.to_s.in?(Form::Preview::KINDS)), autocomplete: spec[:autocomplete])
     end
 
     # A field's words are its command's (`forms.people.add.fields.name.label`), or its area's when the commands of one area

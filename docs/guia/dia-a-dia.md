@@ -32,7 +32,8 @@ Aperte **“Nova tarefa”**. Só o título é obrigatório. Os outros campos aj
 - **“Lista”** diz de quem é a vez. **“Minhas · eu devo”** é sua. **“Aguardando · outra pessoa me deve”** é de outra
   pessoa. **“Observando · só contexto”** é algo que você acompanha sem cobrar.
 - **“Dono”** é quem faz. Em branco, é você.
-- **“Prazo”** aceita uma data ou palavras como hoje, amanhã e sex.
+- **“Prazo”** aceita uma data ou palavras como hoje, amanhã e sex. Sem o ano, vale o próximo dia assim: 15/01, em dezembro, é
+  o janeiro que vem. Um dia que passou há até 30 dias fica neste ano, já atrasado. O Brain mostra ao lado o que entendeu.
 - **“Bloqueada por”** liga a tarefa a outra que precisa terminar antes.
 
 Exemplo: “Conferir os orçamentos de exaustão”, em **“Aguardando · outra pessoa me deve”**, com Caio-demo como dono e

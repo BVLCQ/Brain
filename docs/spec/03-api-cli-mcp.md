@@ -88,6 +88,9 @@ The envelope is a jbuilder layout (`layouts/command.json.jbuilder`): an action's
 and, when it has them, `breadcrumbs` and `warnings`, and the layout puts `ok: true` first. A refusal is the template
 `commands/error`.
 
+A day sent with no year (`15/01`) comes back in `warnings` with the one Brain took (P4-17), on every command that
+takes one, when the day is kept.
+
 Success:
 
 ```json

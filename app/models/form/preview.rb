@@ -2,7 +2,8 @@
 # beside the field ("sex 18/12 · em 4 dias", "1h30") and, when the text cannot be read, the refusal itself. The browser
 # only asks and shows; it has no parser of its own, so the preview can never disagree with what the save will do.
 class Form::Preview
-  KINDS = %w[ due effort ].freeze
+  # `due` is a day something is due, `past` the day it was done.
+  KINDS = %w[ due past effort ].freeze
 
   # `status` is `ok`, `blank` (nothing typed: no due date, no estimate) or `error`; `value` is the ISO date or the
   # minutes the save would keep.
@@ -29,7 +30,7 @@ class Form::Preview
 
     return result("error", nil, refusal_for(:unreadable)) if text.length > MAX_TEXT
 
-    value = kind == "due" ? DueDate.parse(text, today:) : Effort.parse(text)
+    value = parse
     value.nil? ? result("blank", nil, I18n.t("forms.preview.blank.#{kind}")) : result("ok", value, describe(value))
   rescue Brain::Error::Validation => error
     result("error", nil, error.message)
@@ -38,12 +39,20 @@ class Form::Preview
   private
     attr_reader :kind, :text, :today
 
+    def parse
+      case kind
+      when "due" then DueDate.parse(text, today:)
+      when "past" then DueDate.past(text, today:)
+      else Effort.parse(text)
+      end
+    end
+
     def result(status, value, label)
       Result.new(kind:, text:, status:, value: value.respond_to?(:iso8601) ? value.iso8601 : value, label:)
     end
 
     def describe(value)
-      kind == "due" ? describe_day(value) : describe_effort(value)
+      kind == "effort" ? describe_effort(value) : describe_day(value)
     end
 
     def describe_day(date)
@@ -58,8 +67,8 @@ class Form::Preview
       case days
       when 0 then I18n.t("forms.preview.due.today")
       when 1 then I18n.t("forms.preview.due.tomorrow")
-      when -1 then I18n.t("forms.preview.due.yesterday")
-      else days.positive? ? I18n.t("forms.preview.due.ahead", days:) : I18n.t("forms.preview.due.past", days: -days)
+      when -1 then I18n.t("forms.preview.#{kind}.yesterday")
+      else days.positive? ? I18n.t("forms.preview.due.ahead", days:) : I18n.t("forms.preview.#{kind}.past", days: -days)
       end
     end
 
@@ -77,6 +86,6 @@ class Form::Preview
     end
 
     def refusal_for(key)
-      I18n.t(kind == "due" ? "due_dates.#{key}" : "effort.#{key}", value: text.truncate(40))
+      I18n.t({ "due" => "due_dates.#{key}", "past" => "due_dates.#{key}_past", "effort" => "effort.#{key}" }.fetch(kind), value: text.truncate(40))
     end
 end

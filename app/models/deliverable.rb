@@ -215,8 +215,9 @@ class Deliverable < ApplicationRecord
       { state:, done_on: done_on&.iso8601 }
     end
 
-    # The state and done day a mark sets: done takes the day it was done (today unless given); any other state clears it.
+    # The state and done day a mark sets: done takes the day it was done (today unless given), which looks back; any other
+    # state clears it.
     def marked_as(state, on:, occurred_on:)
-      { state:, done_on: (DueDate.parse(on.presence || occurred_on || Current.today) if state == "feito") }
+      { state:, done_on: (DueDate.past(on.presence || occurred_on || Current.today) if state == "feito") }
     end
 end

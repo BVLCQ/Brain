@@ -83,7 +83,7 @@ class TaskCommandsTest < ActionDispatch::IntegrationTest
       call({ verb: :patch, path: "/tarefas/TASK-0901", body: { due: "" } }, who)
       assert_equal refusal, response.parsed_body.dig("error", "code")
 
-      call({ verb: :patch, path: "/tarefas/TASK-0901", body: { due: "21/12", due_reason: "a lenha chega no dia 20" } }, who)
+      call({ verb: :patch, path: "/tarefas/TASK-0901", body: { due: "21/12/2026", due_reason: "a lenha chega no dia 20" } }, who)
       assert_response :success
       proposal = Proposal.find_by!(kind: "mudar-prazo")
       assert_equal [ "2026-12-18", false, [ { "code" => proposal.code, "due_on" => "2026-12-21", "reason" => "a lenha chega no dia 20" } ] ],

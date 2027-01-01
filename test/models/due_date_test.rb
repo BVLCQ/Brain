@@ -14,8 +14,61 @@ class DueDateTest < ActiveSupport::TestCase
 
   test "reads day and month in the current year, or with the year" do
     assert_equal Date.new(2026, 12, 20), DueDate.parse("20/12", today: TODAY)
-    assert_equal Date.new(2026, 1, 5), DueDate.parse("5/1", today: TODAY)
     assert_equal Date.new(2027, 1, 5), DueDate.parse("05/01/2027", today: TODAY)
+    assert_equal Date.new(2026, 1, 5), DueDate.parse("05/01/2026", today: TODAY)
+  end
+
+  # P4-17: what is due looks ahead, and one a few days late is still this year's.
+  test "reads a day and month that passed over thirty days ago as next year's" do
+    last_day = Date.new(2026, 12, 31)
+
+    {
+      "15/01" => Date.new(2027, 1, 15), "20/12" => Date.new(2026, 12, 20), "31/12" => last_day, "01/01" => Date.new(2027, 1, 1),
+      "01/12" => Date.new(2026, 12, 1), "30/11" => Date.new(2027, 11, 30)
+    }.each { |text, date| assert_equal date, DueDate.parse(text, today: last_day), text }
+  end
+
+  test "never reads a due as last year's, in the first days of January either" do
+    {
+      "31/12" => Date.new(2027, 12, 31), "01/01" => Date.new(2027, 1, 1), "05/01" => Date.new(2027, 1, 5), "20/12" => Date.new(2027, 12, 20)
+    }.each { |text, date| assert_equal date, DueDate.parse(text, today: Date.new(2027, 1, 5)), text }
+  end
+
+  test "reads a due with no year within the year that begins thirty days ago, on every day of two years" do
+    (Date.new(2027, 1, 1)..Date.new(2028, 12, 31)).step(7) do |today|
+      (today - 30..today + 300).step(11) do |day|
+        next if day.year < today.year || day.strftime("%d/%m") == "29/02"
+
+        assert_equal day, DueDate.parse(day.strftime("%d/%m"), today:), "#{day} typed on #{today}"
+      end
+    end
+  end
+
+  test "reads the day a thing was done as the last such day, never one to come" do
+    {
+      "hoje" => TODAY, "ontem" => TODAY - 1, "14/12" => TODAY, "13/12" => TODAY - 1, "15/12" => Date.new(2025, 12, 15), "5/1" => Date.new(2026, 1, 5),
+      "seg" => TODAY - 7, "dom" => TODAY - 1, "terça-feira" => TODAY - 6, "15/12/2024" => Date.new(2024, 12, 15), "2026-12-01" => Date.new(2026, 12, 1)
+    }.each { |text, date| assert_equal date, DueDate.past(text, today: TODAY), text }
+
+    assert_equal Date.new(2026, 12, 20), DueDate.past("20/12", today: Date.new(2027, 1, 5))
+    assert_equal Date.new(2028, 2, 29), DueDate.past("29/02", today: Date.new(2029, 1, 10))
+    assert_equal [ nil, TODAY ], [ DueDate.past(" ", today: TODAY), DueDate.past(TODAY, today: TODAY) ]
+  end
+
+  test "refuses a day to come typed for a thing done, and one the calendar lacks, on the field of that day" do
+    [ "amanhã", "+3d", "um dia" ].each do |text|
+      error = assert_raises(Brain::Error::Validation, text) { DueDate.past(text, today: TODAY) }
+
+      assert_equal [ "data não reconhecida: '#{text}' (hoje · ontem · sex · 14/12 · 2026-12-14)", "on" ], [ error.message, error.details[:field] ]
+    end
+
+    error = assert_raises(Brain::Error::Validation) { DueDate.past("29/02", today: TODAY) }
+    assert_equal [ "data inexistente: '29/02' não existe no calendário de 2026", "on" ], [ error.message, error.details[:field] ]
+  end
+
+  test "says when a day was typed with no year" do
+    [ "15/01", " 5/1\u2028" ].each { assert DueDate.yearless?(it), it.inspect }
+    [ "15/01/2027", "2027-01-15", "sex", "hoje", "", nil, TODAY, "15/01 ou 16/01", "\x80" ].each { assert_not DueDate.yearless?(it), it.inspect }
   end
 
   test "reads a weekday as its next occurrence, a week ahead when it is today" do
@@ -43,8 +96,8 @@ class DueDateTest < ActiveSupport::TestCase
 
   test "says which day the calendar lacks, and never moves it to another" do
     {
-      "31/02" => [ "31/02", 2026 ], "2026-02-30" => [ "2026-02-30", 2026 ], "29/02" => [ "29/02", 2026 ], "31/04/2027" => [ "31/04/2027", 2027 ],
-      "0/10" => [ "0/10", 2026 ], "10/13" => [ "10/13", 2026 ], "29/02/2027" => [ "29/02/2027", 2027 ]
+      "31/02" => [ "31/02", 2027 ], "2026-02-30" => [ "2026-02-30", 2026 ], "29/02" => [ "29/02", 2027 ], "31/04/2027" => [ "31/04/2027", 2027 ],
+      "0/10" => [ "0/10", 2027 ], "10/13" => [ "10/13", 2026 ], "29/02/2027" => [ "29/02/2027", 2027 ]
     }.each do |text, (shown, year)|
       error = assert_raises(Brain::Error::Validation, text) { DueDate.parse(text, today: TODAY) }
 
@@ -57,6 +110,7 @@ class DueDateTest < ActiveSupport::TestCase
     leap = Date.new(2028, 1, 10)
 
     assert_equal Date.new(2028, 2, 29), DueDate.parse("29/02", today: leap)
+    assert_equal Date.new(2028, 2, 29), DueDate.parse("29/02", today: Date.new(2027, 12, 14))
     assert_equal Date.new(2028, 3, 1), DueDate.parse("29/02", today: leap) + 1
     assert_equal Date.new(2028, 2, 29), DueDate.parse("2028-02-29", today: TODAY)
     assert_equal Date.new(2028, 2, 29), DueDate.parse("+50", today: Date.new(2028, 1, 10))
@@ -64,7 +118,7 @@ class DueDateTest < ActiveSupport::TestCase
   end
 
   test "accepts a date in the past, as Brain 2 did, for a task that is late the day it is written" do
-    assert_equal Date.new(2026, 10, 20), DueDate.parse("20/10", today: TODAY)
+    assert_equal Date.new(2026, 11, 20), DueDate.parse("20/11", today: TODAY)
     assert_equal Date.new(2020, 1, 1), DueDate.parse("2020-01-01", today: TODAY)
   end
 

@@ -40,6 +40,8 @@ module Commandable
     around_action :preventing_writes_on_reads, if: :command?
     around_action :telling_of_a_limit, if: :command?
 
+    helper_method :years_taken
+
     rescue_from Brain::Error, with: :render_error
     rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
     rescue_from ActionController::ParameterMissing, with: :render_param_missing
@@ -234,6 +236,18 @@ module Commandable
 
       # What Rails' parameter wrapper would add for a flat body, under the scope key the action reads (see _wrapper_enabled?).
       params[declaration.scope] = given if declaration.scope && !query_only? && !params.key?(declaration.scope)
+    end
+
+    # The days this call gave with no year, each with the one Brain took (P4-17): whoever sees no form is told it here, beside
+    # the answer (layouts/command).
+    def years_taken
+      declared_command.params.filter_map do |param, spec|
+        typed = @checked_params[param]
+
+        if spec[:input].in?(%i[ due past ]) && DueDate.yearless?(typed) && (day = Form::Preview.read(spec[:input], typed).value)
+          I18n.t("due_dates.year_taken", field: param, typed: typed.squish, day: Date.iso8601(day).strftime("%d/%m/%Y"))
+        end
+      end
     end
 
     # A secret is written and never read back (M-05), and the owner handing one over nearly always says it, so the words

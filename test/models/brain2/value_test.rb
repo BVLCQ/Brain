@@ -11,7 +11,7 @@ class Brain2::ValueTest < ActiveSupport::TestCase
 
   test "reads a day written whole, and completes none" do
     { "2026-12-20" => "2026-12-20", "2026-12-20T10:00:00-03:00" => "2026-12-20", "20261220" => "2026-12-20",
-      "--12-20" => nil, "2026-354" => nil, "2026-13-40" => nil, "20" => nil, "amanhã" => nil, nil => nil }.each do |value, day|
+      "--12-20" => nil, "2026-354" => nil, "2026-13-40" => nil, "20" => nil, "15/01" => nil, "amanhã" => nil, nil => nil }.each do |value, day|
       day.nil? ? assert_nil(Brain2::Value.date(value), value.inspect) : assert_equal(day, Brain2::Value.date(value).iso8601)
     end
   end

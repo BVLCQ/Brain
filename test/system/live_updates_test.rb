@@ -379,7 +379,7 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     ask_for_a_refresh_and_let_it_draw
     page.execute_script("window.readAnswer()")
 
-    assert_selector "dialog[open] [data-field=due] [data-field-error]", text: "data inexistente: '31/02' não existe no calendário de 2026"
+    assert_selector "dialog[open] [data-field=due] [data-field-error]", text: "data inexistente: '31/02' não existe no calendário de 2027"
     assert_field "Título", with: "Fornada de sábado"
     assert_field "Prazo", with: "31/02"
 

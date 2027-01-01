@@ -194,7 +194,7 @@ class FormsTest < ActionDispatch::IntegrationTest
     post tasks_path, params: { task: { title: "Fechar o mês", due: "31/02" } }
 
     assert_response :unprocessable_content
-    assert_select "[data-field=due] [data-field-error]", text: "data inexistente: '31/02' não existe no calendário de 2026"
+    assert_select "[data-field=due] [data-field-error]", text: "data inexistente: '31/02' não existe no calendário de 2027"
   end
 
   test "refuses a duration it cannot read beside the effort field, and one longer than a working year" do
@@ -353,7 +353,7 @@ class FormsTest < ActionDispatch::IntegrationTest
     assert_select "[data-field]", count: 1
     assert_select "form[action=?]", due_task_path("TASK-0901")
     assert_select "input[name='task[due]'][value=?]", "31/02"
-    assert_select "[data-field=due] [data-field-error]", text: "data inexistente: '31/02' não existe no calendário de 2026"
+    assert_select "[data-field=due] [data-field-error]", text: "data inexistente: '31/02' não existe no calendário de 2027"
     assert_equal 1, css_select("[data-field=due]").text.scan("data inexistente").size, "the refusal is said once"
     assert_equal Date.new(2026, 12, 18), tasks(:forno).reload.due_on
 

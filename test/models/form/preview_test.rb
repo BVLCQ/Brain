@@ -8,7 +8,7 @@ class Form::PreviewTest < ActiveSupport::TestCase
   test "says what a due date means: the weekday and day, and how far it is" do
     {
       "hoje" => "seg 14/12 · hoje", "amanhã" => "ter 15/12 · amanhã", "sex" => "sex 18/12 · em 4 dias", "+3d" => "qui 17/12 · em 3 dias",
-      "20/12" => "dom 20/12 · em 6 dias", "20/10" => "ter 20/10 · há 55 dias, já passou", "13/12" => "dom 13/12 · ontem, já passou",
+      "20/12" => "dom 20/12 · em 6 dias", "20/11" => "sex 20/11 · há 24 dias, já passou", "13/12" => "dom 13/12 · ontem, já passou",
       "2026-12-14" => "seg 14/12 · hoje", "seg" => "seg 21/12 · em 7 dias"
     }.each do |text, label|
       preview = Form::Preview.read("due", text)
@@ -21,6 +21,20 @@ class Form::PreviewTest < ActiveSupport::TestCase
   test "names the year only when it is not this one" do
     assert_equal "ter 05/01/2027 · em 22 dias", Form::Preview.read("due", "05/01/2027").label
     assert_equal "2027-01-05", Form::Preview.read("due", "05/01/2027").value
+  end
+
+  # P4-17: what Brain understood is seen before it is saved.
+  test "shows the year it took for a day and month that already passed" do
+    assert_equal [ "sex 15/01/2027 · em 32 dias", "2027-01-15" ], Form::Preview.read("due", "15/01").then { [ it.label, it.value ] }
+  end
+
+  test "says what the day a thing was done means, and never that it is late" do
+    {
+      "hoje" => "seg 14/12 · hoje", "ontem" => "dom 13/12 · ontem", "sex" => "sex 11/12 · há 3 dias", "15/01" => "qui 15/01 · há 333 dias",
+      "20/12" => "sáb 20/12/2025 · há 359 dias", "" => "em branco é hoje"
+    }.each { |text, label| assert_equal label, Form::Preview.read("past", text).label, text }
+
+    [ "amanhã", "a" * 500 ].each { assert_match(/\Adata não reconhecida: .+ontem/, Form::Preview.read("past", it).label) }
   end
 
   test "says what a duration means, in the words the cards use" do
@@ -43,7 +57,7 @@ class Form::PreviewTest < ActiveSupport::TestCase
     assert_equal "data não reconhecida: 'depois de amanhã' (hoje · amanhã · sex · +3d · 20/10 · 2026-10-20)", due.label
     assert_nil due.value
 
-    assert_equal "data inexistente: '29/02' não existe no calendário de 2026", Form::Preview.read("due", "29/02").label
+    assert_equal "data inexistente: '29/02' não existe no calendário de 2027", Form::Preview.read("due", "29/02").label
     assert_equal "duração inválida: '1,5h' (ex.: 90m, 2h, 1h30, 1d)", Form::Preview.read("effort", "1,5h").label
   end
 

@@ -63,9 +63,9 @@ decida no lugar do dono o que é dele.
 - **O prazo de toda tarefa nova `mine` ou `waiting` é decisão sua.** O texto diz o prazo: é essa a data, e o `due_reason`
   é o que o texto diz. Não diz: sugira pelo contexto (o método está no prompt `todo`, em *Sugerir prazo*). Nos dois
   casos o Brain a guarda como sugerida até o dono confirmar; só a fala dele, no `quote`, faz um prazo firme, e o que já
-  é firme fica (a sua data espera como proposta). Um dia sem ano («15/01») é deste ano: se o texto fala do ano que vem,
-  mande o ano. Sem base nenhuma: sem `due` e sem `due_reason`, que só acompanha uma data; o porquê vai no resumo do
-  artefato. `watching` não leva prazo.
+  é firme fica (a sua data espera como proposta). Mande o dia com o ano, o do texto e não o de hoje: sem ele («15/01»),
+  o Brain toma o próximo, ou o deste ano se passou há até 30 dias, e diz na resposta qual tomou. Sem base nenhuma: sem
+  `due` e sem `due_reason`, que só acompanha uma data; o porquê vai no resumo do artefato. `watching` não leva prazo.
 - **Não feche** uma tarefa porque o texto "parece" resolvê-la: proponha o fecho com `brain_review.propose`, com a
   evidência. Só um sinal forte fecha sozinho (abaixo).
 

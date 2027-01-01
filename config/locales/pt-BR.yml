@@ -2955,7 +2955,9 @@ pt-BR:
       signal_marks_done: "%{action}: um sinal forte só marca o entregável como feito"
   due_dates:
     unreadable: "data não reconhecida: '%{value}' (hoje · amanhã · sex · +3d · 20/10 · 2026-10-20)"
+    unreadable_past: "data não reconhecida: '%{value}' (hoje · ontem · sex · 14/12 · 2026-12-14)"
     no_such_day: "data inexistente: '%{value}' não existe no calendário de %{year}"
+    year_taken: "%{field}: «%{typed}», sem ano, foi lido como %{day}. Se era de outro ano, mande de novo com o ano."
   effort:
     unreadable: "duração inválida: '%{value}' (ex.: 90m, 2h, 1h30, 1d)"
   forms:
@@ -2974,6 +2976,7 @@ pt-BR:
     preview:
       blank:
         due: "sem prazo"
+        past: "em branco é hoje"
         effort: "sem estimativa"
       due:
         today: "hoje"
@@ -2981,6 +2984,9 @@ pt-BR:
         yesterday: "ontem, já passou"
         ahead: "em %{days} dias"
         past: "há %{days} dias, já passou"
+      past:
+        yesterday: "ontem"
+        past: "há %{days} dias"
     docs:
       link:
         title: "Ligar documento a %{target}"
@@ -4528,7 +4534,7 @@ pt-BR:
       actions:
         merge: "Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono, e nunca une as que o dono disse que são duas."
         not_dup: "Julga duas tarefas diferentes: o par sai da varredura de duplicadas. O motivo é opcional."
-        open: "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. Um dia sem ano (20/10) é deste ano. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason)."
+        open: "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. Um dia sem ano (20/10) é o próximo, ou o deste ano se passou há até 30 dias; a resposta diz o ano tomado. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason)."
         update: "Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro. A data de um agente sozinho é uma sugestão e pede o motivo (due_reason): nunca troca nem tira o prazo firme do dono, e espera ao lado dele como proposta (due_proposals na resposta), que o dono aceita ou rejeita."
         close: "Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte, que nomeia na chamada (signal: card em Concluído, PR mesclado ou commit, reunião que aconteceu), nunca uma tarefa em Observando, nem uma que o dono reabriu ou não quis fechar (essa ele propõe). O fechamento rico liga os documentos e registra a conquista (win, impact), ou atualiza a da tarefa."
         reopen: "Reabre uma tarefa concluída ou descartada; o motivo é opcional. Só o dono, ou o agente repassando as palavras dele."
@@ -4549,7 +4555,7 @@ pt-BR:
       notes:
         write: "Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê. O week e o recap só se gravam com a extensão que os mostra ligada (Relatórios), e a data (date) diz de que semana ou de que mês são."
       forms:
-        preview: "Diz o que um prazo ou uma duração digitados significam, como o servidor os lê, sem gravar nada."
+        preview: "Diz o que um prazo (due), o dia em que algo foi feito (past) ou uma duração (effort) digitados significam, como o servidor os lê, sem gravar nada. Sem ano, o prazo olha para a frente e o dia do feito, para trás."
       people:
         resolve: "Diz quem é um nome, um apelido ou um e-mail (who): a pessoa, com o id curto dela. Se várias respondem por ele, vêm as candidatas e nenhuma é escolhida; se ninguém, «Não consta». Use antes de citar ou de cadastrar alguém."
         add: "Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados."

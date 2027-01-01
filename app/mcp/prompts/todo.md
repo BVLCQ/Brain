@@ -15,8 +15,9 @@ Isto é `declarado`: o dono disse. Não passa pelos Documentos.
    - **é outra:** abra. Se o Brain recusar por parecida demais, repita a chamada com os códigos das candidatas em
      `not_duplicate_of`.
 1. O prazo: o Brain lê "quarta", "amanhã" ou "15/10" como o dono escreveu (`brain_forms.preview` mostra o que ele
-   entendeu). Um dia sem ano é deste ano: se, em dezembro, ele fala de janeiro, mande o ano («15/01/2027»). O prazo que o dono disse é firme, com o `quote` dele: sem `quote`, toda data é
-   sugestão sua. Ele não disse: siga **Sugerir prazo**, abaixo; não deixe a tarefa sem data se houver base.
+   entendeu). Um dia sem ano é o próximo: «15/01» dito em dezembro é o janeiro que vem, e um que passou há até 30 dias
+   fica neste ano, já atrasado. A resposta diz o ano que ele tomou: confira, e diga ao dono. O prazo que o dono disse é
+   firme, com o `quote` dele: sem `quote`, toda data é sugestão sua. Ele não disse: siga **Sugerir prazo**, abaixo; não deixe a tarefa sem data se houver base.
 2. Resolva as pessoas citadas com `brain_people.resolve`. Ambíguo: pergunte (sem o dono na conversa,
    `brain_review.ask`). Não consta: ofereça `brain_people.add`.
 3. Ligue o projeto ou o entregável se for óbvio pela árvore (`brain_planning.tree`); senão, deixe sem.

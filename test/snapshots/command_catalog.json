@@ -381,7 +381,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/tarefas",
-      "summary": "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. Um dia sem ano (20/10) é deste ano. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason).",
+      "summary": "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. Um dia sem ano (20/10) é o próximo, ou o deste ano se passou há até 30 dias; a resposta diz o ano tomado. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason).",
       "kind": "fact",
       "gate": "none",
       "requires": "write",
@@ -1443,7 +1443,7 @@
       "owner": "core",
       "method": "GET",
       "path": "/formularios/previa",
-      "summary": "Diz o que um prazo ou uma duração digitados significam, como o servidor os lê, sem gravar nada.",
+      "summary": "Diz o que um prazo (due), o dia em que algo foi feito (past) ou uma duração (effort) digitados significam, como o servidor os lê, sem gravar nada. Sem ano, o prazo olha para a frente e o dia do feito, para trás.",
       "kind": "read",
       "gate": "none",
       "requires": "read",
@@ -1462,6 +1462,7 @@
             "maxLength": 10000,
             "enum": [
               "due",
+              "past",
               "effort"
             ]
           },
