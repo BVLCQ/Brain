@@ -26,6 +26,7 @@ class Memory::CostMeterTest < ActiveSupport::TestCase
   end
 
   test "reads nothing when memory is off, and says zero without asking the server" do
+    travel_to Time.utc(2026, 12, 14, 15)
     MemorySetup.current.update!(mode: "none")
 
     meter = Memory::CostMeter.new
