@@ -37,7 +37,7 @@
       "wait_for": "turbo-frame#memory_servidor [data-memory-servidor-state]"
     },
     {
-      "expect_text": "roda sempre neste computador"
+      "expect_text": "roda neste computador"
     },
     {
       "screenshot": "memoria-b-pagina"

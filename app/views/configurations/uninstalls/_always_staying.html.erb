@@ -3,7 +3,7 @@
   <p><%= t("configurations.uninstalls.always.title") %></p>
   <ul class="list-disc pl-5">
     <% uninstall.always_staying.each do |what| %>
-      <li class="break-words" data-always="<%= what %>"><%= t(what, scope: "configurations.uninstalls.always", logs: uninstall.logs_folder, backups: uninstall.backups_folder) %></li>
+      <li class="break-words" data-always="<%= what %>"><%= t(what, scope: "configurations.uninstalls.always", logs: uninstall.logs_folder, backups: uninstall.backups_folder, **uninstall.other_server.to_h) %></li>
     <% end %>
     <% if uninstall.agents_by_hand? %><li data-always="agents_by_hand"><%= t("configurations.uninstalls.always.agents_by_hand") %></li><% end %>
   </ul>

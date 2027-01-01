@@ -134,7 +134,13 @@ class Uninstall
 
   # What stays whatever is ticked, by the page's words: other programs may use it, or it is not Brain's to take.
   def always_staying
-    [ :tools, (:memory_tools unless memory == :none), :window, (:logs if instance.logs_dir.directory?), backups_outside ].compact
+    [ :tools, (:memory_tools unless memory == :none), :window, (:logs if instance.logs_dir.directory?), backups_outside, (:other_server if other_server) ].compact
+  end
+
+  # Where his texts are in a memory server that is not Brain's (P5-14), which no uninstall reaches: its host and Brain's bank there, or nil.
+  def other_server
+    setup = MemorySetup.current
+    { host: setup.server_host, bank: setup.server_bank } if setup.elsewhere?
   end
 
   def logs_folder = instance.logs_dir.to_s
@@ -177,7 +183,7 @@ class Uninstall
       prov: "declarado", source: "painel", occurred_on: Current.today, presence: Current.presence, actor_kind: Current.actor_kind,
       actor_name: Current.actor_name
     @left += memory_server.stop_decider if items.include?("service")
-    @left += memory_server.call(data: delete_data) { Memory::Document.take_over([]) } if going.include?("memory")
+    @left += memory_server.call(data: delete_data) { forget_the_server_here } if going.include?("memory")
     # With the data folder gone, only the note says that a server he was not asked about may have his texts.
     @left << memory_server.unasked if delete_data && staying.key?("memory")
     write_note
@@ -216,6 +222,13 @@ class Uninstall
       folder.default? || "#{folder}/".start_with?("#{instance.data_dir.exist? ? instance.data_dir.realpath : instance.data_dir}/")
     end
 
+    # What Brain says that this computer's server has is over: the account in use, or the one set aside while the memory is in another.
+    def forget_the_server_here
+      return Memory::Document.take_over([]) unless MemorySetup.current.elsewhere?
+
+      Memory::Runtime.new.state.update(aside: nil)
+    end
+
     # What stayed, and what went that he may have changed, kept where the uninstall does not reach, for him alone. Without it the last page still
     # says so. With nothing to say, the note of an uninstall before goes.
     def write_note
@@ -237,6 +250,7 @@ class Uninstall
     def note_lines
       stayed = left.map(&:to_s)
       stayed << I18n.t("configurations.uninstalls.create.address_left", titles: addresses_left.to_sentence) if addresses_left.any?
+      stayed << I18n.t("uninstalls.other_server", **other_server) if delete_data && other_server
       at = I18n.l(Current.today, format: "%d/%m/%Y")
       [ (I18n.t("uninstalls.note", at:) if stayed.any?), *stayed.map { "- #{it}" }, (I18n.t("uninstalls.note_changed", at:) if changed.any?), *changed.map { "- #{it}" } ].compact
     end

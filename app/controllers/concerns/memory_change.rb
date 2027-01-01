@@ -12,7 +12,7 @@ module MemoryChange
       Memory::SetupJobs.refuse_when_busy unless (mode || MemorySetup.current.mode) == "none"
 
       MemorySetup.current.configure(mode:, slots:).tap do |setup|
-        @applying = setup.mode != "none" && setup.unsupported.nil? && Memory.extension.present? && (Memory::SetupJobs.server_started? || Setup::Step.address(params[:return_to]).nil?)
+        @applying = setup.mode != "none" && !setup.elsewhere? && setup.unsupported.nil? && Memory.extension.present? && (Memory::SetupJobs.server_started? || Setup::Step.address(params[:return_to]).nil?)
         Memory::SetupJobs.apply if @applying
       end
     end
@@ -33,7 +33,7 @@ module MemoryChange
     end
 
     # Where his choice cannot run (P5-12) the key waits for the one he makes next, which starts the job.
-    def apply_memory_key = (Memory::SetupJobs.apply if Memory::SetupJobs.server_started? && MemorySetup.current.unsupported.nil?)
+    def apply_memory_key = (Memory::SetupJobs.apply if Memory::SetupJobs.server_started? && !Memory.elsewhere? && MemorySetup.current.unsupported.nil?)
 
     # Said of a key saved that the server here does not have yet, as his choice cannot run here or its extension is off; nil of any other.
     def told_waiting(slot)
@@ -42,6 +42,12 @@ module MemoryChange
       if holder && Memory::SetupJobs.server_started?
         MemorySetup.current.unsupported || t("configurations.memory_keys.waiting", extension: Brain::Extensions.registry.manifest(holder.extension).title)
       end
+    end
+
+    # Where a sync or a rebuild is sending to the server he is about to leave: what it has on its way may still get there, and is the last
+    # (Memory::Sync::Errand). Asked before the press is done, for after it nobody can tell; nil where nothing was going.
+    def told_of_the_last
+      t("configurations.memory_other_servers.last_on_its_way", host: MemorySetup.current.server_host) if Memory.elsewhere? && Memory::Sync.at_work?
     end
 
     # A provider by its name, and an address of his own as the page calls it.

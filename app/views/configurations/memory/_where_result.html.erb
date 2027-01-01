@@ -1,0 +1,46 @@
+<%# What the test found, what goes there and what changes, and the press that agrees to it (P5-14, P-10, P-25), in this order, so he reads
+    it before the press. "Usar este servidor" is on only with a test that passed, whose proof goes with it. %>
+<% passed = answer&.ok? %>
+<% known = server if server && (answer || refusal) && server.problem.nil? %>
+<% before = setup.server_host if known && setup.elsewhere? && !server.same? %>
+<% same = known && setup.elsewhere? && server.same? %>
+<div id="other_server_result" class="flex flex-col gap-4" data-other-server-target="result" data-memory-server-answer="<%= refusal ? "refused" : answer&.state || "untested" %>">
+  <% if refusal %>
+    <p role="alert" class="alert alert-soft alert-error py-2 text-sm"><%= refusal %></p>
+  <% elsif passed %>
+    <p role="status" class="alert alert-soft <%= answer.open ? "alert-warning" : "alert-success" %> py-2 text-sm wrap-anywhere"><%= t(answer.open ? "ready_open" : "ready", scope: "memory.other_server.answers", host: server.host, version: answer.version) %></p>
+  <% elsif answer %>
+    <p role="alert" class="alert alert-soft alert-error py-2 text-sm wrap-anywhere"><span><%= t(answer.state, scope: "memory.other_server.answers", host: server.host, version: answer.version) %> <%= t(".nothing_saved") %></span></p>
+  <% else %>
+    <p class="text-xs text-muted"><%= t(".untested") %></p>
+  <% end %>
+
+  <div class="flex flex-col gap-2 rounded-box border border-warning/60 bg-base-200 p-3 text-sm" data-memory-server-consent>
+    <% if known&.destination&.local? %>
+      <p><%= t(".goes.local") %></p>
+    <% else %>
+      <p class="font-semibold wrap-anywhere"><%= t(".goes.title", host: known ? (known.destination.private_network? ? t("memory_setup.leaving.network", host: known.host) : known.host) : t(".goes.any")) %></p>
+      <ul class="flex list-disc flex-col gap-1 pl-5"><% Memory::OtherServer::GOES.each do |what| %><li><%= t(".goes.#{what}") %></li><% end %></ul>
+      <p><%= t(".goes.readers") %></p>
+      <% if known&.plain? %><p class="font-semibold" data-memory-server-plain><%= t(".goes.plain") %></p><% end %>
+    <% end %>
+    <p class="font-semibold"><%= t(".changes.title") %></p>
+    <ul class="flex list-disc flex-col gap-1 pl-5">
+      <li><%= same ? t(".changes.key_only") : t(".changes.filled", count: Memory::Corpus.new.documents.size) %></li>
+      <li><%= t(".changes.care") %></li>
+      <% if before %><li class="wrap-anywhere"><%= t(".changes.before", host: before) %></li><% end %>
+      <li><%= t(".changes.here") %></li>
+    </ul>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <% if passed %>
+      <%= hidden_field_tag "memory_server[proof]", answer.proof, id: nil %>
+      <%= tag.button t(".use"), type: "submit", formaction: settings_memory_other_server_path, **hotkey_options("g", class: "btn btn-sm btn-primary", data: { command: "memory-server-use", other_server_target: "use" }) %>
+    <% else %>
+      <button type="button" class="btn btn-sm btn-primary" disabled><%= t(".use") %></button>
+    <% end %>
+    <%= hotkey_link_to t(".cancel"), settings_memory_path, key: "esc", class: "btn btn-ghost btn-sm" %>
+    <span class="text-xs text-muted"><%= passed ? t(".consent") : t(".locked") %></span>
+  </div>
+</div>

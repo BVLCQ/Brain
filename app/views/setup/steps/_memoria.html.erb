@@ -9,6 +9,9 @@
   <%= render "configurations/memory/broken" %>
 <% end %>
 
+<% if @memory.setup.elsewhere? %>
+  <p class="text-sm" data-memory-elsewhere><%= t("setup.memory.elsewhere", host: @memory.setup.server_host) %> <%= link_to t("setup.memory.elsewhere_open"), settings_memory_path, class: "link" %></p>
+<% else %>
 <% if @memory.chosen? %>
   <%= render "configurations/memory/tiles", overview: @overview, status: "setup/steps/memory_status" %>
 <% else %>
@@ -32,6 +35,7 @@
 <%# With the extension broken no install can end well: only a job already at work is shown. %>
 <% if @memory.under_way? || (@memory.chosen? && !@broken) %>
   <%= render "setup/steps/memory_install" %>
+<% end %>
 <% end %>
 
 <p class="text-xs text-muted"><%= t("setup.memory.note") %></p>

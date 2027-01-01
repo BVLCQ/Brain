@@ -86,7 +86,7 @@ class Brain2::Switch::Remembering
       end
     end
 
-    def what_keeps_it = MemorySetup.current.unsupported || trouble&.then { I18n.t(it, scope: "memory.runtime.problems", default: nil) }
+    def what_keeps_it = MemorySetup.current.unsupported || (Memory::OtherServer::Standing.new.to_s if Memory.elsewhere?) || trouble&.then { I18n.t(it, scope: "memory.runtime.problems", default: nil) }
 
     # A server set as before his last choice gets nothing (Memory.withheld?), whether the watch has looked since or not.
     def trouble

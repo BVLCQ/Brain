@@ -42,6 +42,11 @@ class Memory::Runtime::State
     data["former"].is_a?(Hash) ? data["former"] : {}
   end
 
+  # Brain's account of what this computer's server holds, while the memory is in another (Memory::OtherServer): `at` and `documents`.
+  def aside
+    data["aside"].is_a?(Hash) ? data["aside"] : {}
+  end
+
   # The volumes of a try that did not hold, with the version that wrote them: the next try of that same version uses them again.
   def tried
     data["tried"].is_a?(Hash) ? data["tried"].slice("volumes", "image") : {}

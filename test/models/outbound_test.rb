@@ -103,6 +103,22 @@ class OutboundTest < ActiveSupport::TestCase
       [ "memory.server", "memoria.forno-demo.com", "remote", false, 0, "owner_text" ] ] * MemorySetup::MODES.size, register
   end
 
+  # P5-14: the one server that is not Brain's he said yes to, at the very address, and nothing else.
+  test "lets the memory server's calls out only to the address he said yes to, while memory is there" do
+    there = { "at" => CONSENT, "url" => "https://memoria.forno-demo.example/h", "bank" => "brain-0123456789ab", "here" => { "mode" => "embed" } }
+    setup = MemorySetup.create!(mode: "embed", consents: { "server" => there })
+    stub_request(:any, /forno-demo/)
+    ask = ->(url, purpose = "memory.server") { Outbound.request(purpose, url, payload_class: "none") }
+
+    assert_equal "200", ask.("https://memoria.forno-demo.example/h/health").code
+    [ "https://memoria.forno-demo.example/health", "https://memoria.forno-demo.example:8443/h/health", "http://memoria.forno-demo.example/h/health", "https://outra.forno-demo.example/h/health" ].each do |url|
+      assert_raises(Outbound::Refused, url) { ask.(url) }
+    end
+    [ "https://memoria.forno-demo.example/h/health", "http://127.0.0.1:8899/health" ].each { |url| assert_raises(Outbound::Refused, "no test is at work") { ask.(url, "memory.server_test") } }
+    setup.update!(mode: "none")
+    assert_raises(Outbound::Refused) { ask.("https://memoria.forno-demo.example/h/health") }
+  end
+
   test "lists a call that fails on the way out" do
     open_memory
     stub_request(:get, "https://api.forno-demo.com/v1/models").to_timeout

@@ -6,7 +6,7 @@
 # The extension may be anybody's, and no page of Brain fails for it: whatever it raises that the contract does not say, and an answer that is not one,
 # is reported here and raised as Broken, which every caller handles as the contract's Unavailable.
 class Memory::Provider
-  QUESTIONS = %i[ recall status facts version bank_documents knowledge_listing transfer_operation transfer_download environment decide usage price
+  QUESTIONS = %i[ recall status facts version bank_documents knowledge_listing transfer_operation transfer_download examine_server environment decide usage price
     reflect mental_models mental_model ].freeze
   ACTS = %i[ store forget settle_bank transfer_export transfer_restore create_anchor delete_bank keep_mental_model forget_mental_model refresh_mental_model ].freeze
   # `check` is either, by what it checks: a page asks whether the server is up, and the rest of the sequence makes a bank and keeps a document.
@@ -25,6 +25,7 @@ class Memory::Provider
     mental_model: ->(answer) { model?(answer) },
     bank_documents: ->(answer) { answer.is_a?(Array) && answer.all?(String) },
     knowledge_listing: ->(answer) { answer.is_a?(Array) && answer.all? { it.is_a?(Hash) && it["document_id"].is_a?(String) } },
+    examine_server: ->(answer) { answer.is_a?(Brain::Extensions::MemoryProvider::ServerExamination) },
     status: ->(answer) { answer.is_a?(Hash) },
     store: ->(answer) { answer.is_a?(Hash) },
     transfer_operation: ->(answer) { answer.is_a?(Hash) }

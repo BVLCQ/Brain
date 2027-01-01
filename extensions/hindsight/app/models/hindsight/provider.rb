@@ -12,6 +12,8 @@ module Hindsight
   # memory bank's, written by the server's LLM.
   class Provider
     BANKS = { "memory" => "brain", "knowledge" => "brain-knowledge" }.freeze
+    # The two by the name the Core gave the first, or Brain's own names for them.
+    BANKS_NAMED = ->(bank) { bank ? { "memory" => bank, "knowledge" => "#{bank}-knowledge" } : BANKS }
     BANK_NAME = "Brain"
 
     Recollection = Brain::Extensions::MemoryProvider::Recollection
@@ -100,6 +102,11 @@ module Hindsight
 
       def knowledge_listing(bank) = new.knowledge_listing(bank)
 
+      # What answers at an address the owner is trying, or at the one in force (Examination, P5-14).
+      def examine_server(server, bank:, keyed:, ours:, trial:)
+        Examination.new(Client.new(base_url: server), banks: BANKS_NAMED.(bank).values, keyed:, ours:, trial:).result
+      end
+
       # The container's variables for the setup (Environment); the Core fills in the keys.
       def environment(setup)
         Environment.new(setup).variables
@@ -151,9 +158,11 @@ module Hindsight
       end
     end
 
-    # The server is where the Core's runtime started it (P5-01).
+    # The server is where the Core says: the one its runtime started (P5-01), or another the owner chose (P5-14), where the banks have a
+    # name of their own. The name goes by the client's own address, so one server is never asked for the other's bank.
     def initialize(client: Client.new(base_url: Brain::Extensions.memory_server_url))
       @client = client
+      @banks = BANKS_NAMED.(Brain::Extensions.memory_bank_at(client.base_url))
     end
 
     # In the server's order. The score is the semantic similarity the memory bank gives each result (the Core's
@@ -177,14 +186,14 @@ module Hindsight
       if bank == "knowledge"
         queued.keys.index_with { "done" }
       else
-        pending = reachable { @client.stats(BANKS.fetch(bank)) }["pending_operations"].to_i.positive?
+        pending = reachable { @client.stats(@banks.fetch(bank)) }["pending_operations"].to_i.positive?
         queued.to_h { |id, document| [ id, held?(id, document) ? "done" : (pending ? "pending" : "failed") ] }
       end
     end
 
     # A document the bank no longer holds is already forgotten.
     def forget(id, bank:)
-      reachable { bank == "knowledge" ? @client.forget_knowledge(BANKS.fetch(bank), id) : @client.forget(BANKS.fetch(bank), id) }
+      reachable { bank == "knowledge" ? @client.forget_knowledge(@banks.fetch(bank), id) : @client.forget(@banks.fetch(bank), id) }
       true
     rescue Client::Failed => error
       missing?(error) ? true : raise
@@ -193,7 +202,7 @@ module Hindsight
     # The facts the bank holds (P5-10b, spec/05 §7): the server's nodes by fact type, summed. A bank the server does
     # not hold yet answers zero.
     def facts(bank)
-      stats = reachable { @client.stats(BANKS.fetch(bank)) }
+      stats = reachable { @client.stats(@banks.fetch(bank)) }
       stats.fetch("nodes_by_fact_type", {}).sum { |_kind, count| count.to_i }
     rescue Client::Failed => error
       missing?(error) ? 0 : raise
@@ -203,7 +212,7 @@ module Hindsight
     # answers yes and keeps its own, is Unavailable in words: nothing is stored under settings that are not the mode's. Without
     # `consolidate`, the LLM is not set to go over what the bank has already.
     def settle_bank(mode, consolidate: true)
-      bank, settings = BANKS.fetch("memory"), BankSettings.for(mode, consolidate:)
+      bank, settings = @banks.fetch("memory"), BankSettings.for(mode, consolidate:)
       prepare_memory_bank(bank)
       return true if settings.held_by?(settings_of(bank))
 
@@ -214,14 +223,12 @@ module Hindsight
     end
 
     # The server's own API version (P5-10b, spec/05 §7).
-    def version
-      reachable { @client.version }.fetch("api_version", "")
-    end
+    def version = Client.version_in(reachable { @client.version })
 
     # The memory bank's answer, written by the server's LLM. Brain 2 read `text`, or `answer` on older servers. A bank
     # that does not exist yet has nothing to answer from.
     def reflect(question)
-      answer = reachable { @client.reflect(BANKS.fetch("memory"), question) }
+      answer = reachable { @client.reflect(@banks.fetch("memory"), question) }
 
       Reflection.new(text: answer["text"].presence || answer["answer"])
     rescue Client::Failed => error
@@ -229,20 +236,20 @@ module Hindsight
     end
 
     def mental_models
-      held = reachable { @client.mental_models(BANKS.fetch("memory")) }
+      held = reachable { @client.mental_models(@banks.fetch("memory")) }
       Array(held["items"]).map { mental_model_of(it) }
     rescue Client::Failed => error
       missing?(error) ? [] : raise
     end
 
     def mental_model(id)
-      reachable { @client.mental_model(BANKS.fetch("memory"), id) }&.then { mental_model_of(it) }
+      reachable { @client.mental_model(@banks.fetch("memory"), id) }&.then { mental_model_of(it) }
     end
 
     # A model the bank already holds (409) is kept as it is: another sync may have created it a moment before. The bank
     # is created first when missing, as a store creates it.
     def keep_mental_model(spec)
-      bank = BANKS.fetch("memory")
+      bank = @banks.fetch("memory")
       prepare_memory_bank(bank)
       reachable do
         @client.create_mental_model(bank, id: spec.id, name: spec.name, source_query: spec.source_query, tags: spec.tags, trigger: MENTAL_MODEL_TRIGGER)
@@ -253,14 +260,14 @@ module Hindsight
     end
 
     def forget_mental_model(id)
-      reachable { @client.delete_mental_model(BANKS.fetch("memory"), id) }
+      reachable { @client.delete_mental_model(@banks.fetch("memory"), id) }
       true
     rescue Client::Failed => error
       missing?(error) ? true : raise
     end
 
     def refresh_mental_model(id)
-      reachable { @client.refresh_mental_model(BANKS.fetch("memory"), id) }
+      reachable { @client.refresh_mental_model(@banks.fetch("memory"), id) }
       true
     end
 
@@ -269,7 +276,7 @@ module Hindsight
     # model on this machine. The memory bank's answer says how many days the server keeps; a bank that does not exist
     # yet recorded nothing. The cost is never read from the answer: the Core computes it from the tokens and the Price.
     def usage(period:, setup:)
-      logs = BANKS.values.map { |bank| traces_of(bank, period) }
+      logs = @banks.values.map { |bank| traces_of(bank, period) }
 
       UsageLog.new(rows: fold(logs.flat_map(&:first), setup), retention_days: logs.map(&:second).compact.min, complete: logs.all?(&:last))
     end
@@ -279,8 +286,8 @@ module Hindsight
     def check(name)
       case name.to_s
       when "health" then healthy? || raise(Unavailable, I18n.t("hindsight.checks.unhealthy"))
-      when "bank" then prepare_memory_bank(BANKS.fetch("memory"))
-      when "store" then reachable { @client.retain(BANKS.fetch("memory"), [ probe ], async: false) }
+      when "bank" then prepare_memory_bank(@banks.fetch("memory"))
+      when "store" then reachable { @client.retain(@banks.fetch("memory"), [ probe ], async: false) }
       when "recall" then recalled_probe? || raise(Unavailable, I18n.t("hindsight.checks.not_recalled"))
       when "forget" then forget(PROBE_ID, bank: "memory")
       else raise ArgumentError, "no check #{name.inspect}"
@@ -328,23 +335,23 @@ module Hindsight
     # Posts the archive as a restore into a bank that does not exist yet, recorded against `recorded_on`; answers the
     # operation's id. A target that exists is the server's 400 (the server's own words are the cause).
     def transfer_restore(recorded_on, archive, target_bank:)
-      transferred { @client.transfer_import(server_bank(recorded_on), archive, target_bank_id: BANKS.fetch(target_bank.to_s)) }.fetch("operation_id")
+      transferred { @client.transfer_import(server_bank(recorded_on), archive, target_bank_id: @banks.fetch(target_bank.to_s)) }.fetch("operation_id")
     end
 
     # Every document id the memory bank holds, a page of a thousand at a time; a bank the server does not hold, none.
     def bank_documents(bank)
-      listed(items: "items") { |offset| @client.documents(BANKS.fetch(bank), offset:) }.map { it["id"] }
+      listed(items: "items") { |offset| @client.documents(@banks.fetch(bank), offset:) }.map { it["id"] }
     end
 
     # The knowledge bank's rows as the server lists them, a page of five hundred at a time; no bank, no rows.
     def knowledge_listing(bank)
-      listed(items: "documents") { |offset| @client.knowledge_documents(BANKS.fetch(bank), offset:) }
+      listed(items: "documents") { |offset| @client.knowledge_documents(@banks.fetch(bank), offset:) }
     end
 
     private
       # A bank key as the server names the bank, or a server bank id as it is (an anchor, which is no bank of the Core's).
       def server_bank(bank)
-        BANKS.fetch(bank.to_s, bank.to_s)
+        @banks.fetch(bank.to_s, bank.to_s)
       end
 
       # A transfer call's answer, or Unavailable: the server did not answer (`reachable`) or refused it, the status in
@@ -451,7 +458,7 @@ module Hindsight
       # A bank that does not exist yet holds nothing to recall.
       def results_of(question, bank)
         answer = reachable do
-          bank == "knowledge" ? @client.search_knowledge(BANKS.fetch(bank), question) : @client.recall(BANKS.fetch(bank), question)
+          bank == "knowledge" ? @client.search_knowledge(@banks.fetch(bank), question) : @client.recall(@banks.fetch(bank), question)
         end
 
         answer.fetch("results", [])
@@ -465,7 +472,7 @@ module Hindsight
       end
 
       def retain(documents)
-        bank = BANKS.fetch("memory")
+        bank = @banks.fetch("memory")
         prepare_memory_bank(bank)
         answer = reachable { @client.retain(bank, documents.map { { content: it.content, document_id: it.id, tags: it.tags } }, async: true) }
 
@@ -484,7 +491,7 @@ module Hindsight
       def settings_of(bank) = reachable { @client.export_template(bank) }["bank"].to_h
 
       def ingest(documents)
-        bank = BANKS.fetch("knowledge")
+        bank = @banks.fetch("knowledge")
         items = documents.map { { document_id: it.id, filename: "#{it.id}.md", text: it.content, tags: it.tags } }
 
         ingest_into(bank, items)
@@ -503,7 +510,7 @@ module Hindsight
       # A store replaces the document under the same id, so an older copy is not the one sent: the bank holds what was
       # sent only when its text and tags match. With no document to match, any copy will do.
       def held?(id, document)
-        held = reachable { @client.document(BANKS.fetch("memory"), id) }
+        held = reachable { @client.document(@banks.fetch("memory"), id) }
 
         held.present? && (document.nil? || (held["original_text"] == document.content && Array(held["tags"]).sort == document.tags))
       end

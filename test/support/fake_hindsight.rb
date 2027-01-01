@@ -19,6 +19,13 @@
 # guesses: the server's answer to a setting it refuses (`refusing_settings`, a 422) and one that says yes and changes nothing
 # (`ignoring_settings`).
 #
+# `features` is what it says beside its version, at `/version` and at `/v1/version`, which alone answers behind a proxy that lets only `/v1`
+# through (`v1_alone`). Without `settings_api` the settings of a bank there is are not changed: HINDSIGHT_API_ENABLE_BANK_CONFIG_API off is a
+# 404 on PATCH, while PUT and the template go on (api/http.py, 1.3.0).
+#
+# With a `key`, every call but `/version` needs it as a bearer, or gets a 401: how a real one asks for a key is a guess (P5-14). `version` is
+# what it says it is, and `heard` keeps each call as it came: the verb, the path, the bearer and the body.
+#
 # An asynchronous retain is done at once, unless the fake is `holding`: then it waits, counted in the bank's
 # `pending_operations`, until `settle` applies it or `drop` loses it, as a failed operation does.
 class FakeHindsight
@@ -43,7 +50,9 @@ class FakeHindsight
   REFRESHED_AT = "2026-12-14T09:30:00+00:00"
 
   attr_reader :banks, :knowledge_banks, :archives, :llm_requests, :operations, :llm_reads
-  attr_accessor :refusing_settings, :ignoring_settings, :holding, :retention_days, :now, :no_content_length, :size_drift
+  attr_reader :heard
+  attr_accessor :settings_api, :v1_alone, :features
+  attr_accessor :key, :version, :refusing_settings, :ignoring_settings, :holding, :retention_days, :now, :no_content_length, :size_drift
 
   def initialize(nearest: false)
     @banks = {}
@@ -60,6 +69,10 @@ class FakeHindsight
     @no_content_length = false
     @size_drift = 0
     @next_end = {}
+    @version = "1.3.0"
+    @settings_api = true
+    @features = { bank_config_api: true, knowledge_banks: true }
+    @heard = []
   end
 
   # A tiny valid ZIP, stored: each entry's local header and bytes, the central directory, the end record.
@@ -109,6 +122,11 @@ class FakeHindsight
 
   def call(env)
     request = Rack::Request.new(env)
+    bearer = env["HTTP_AUTHORIZATION"]&.delete_prefix("Bearer ")
+    @heard << [ request.request_method, request.path_info, bearer, request.body&.read.to_s ]
+    request.body&.rewind
+    return answer(401, detail: "Unauthorized") if key && bearer != key && !request.path_info.match?(%r{\A(?:/v1)?/version\z})
+
     segments = request.path_info.split("/").reject(&:empty?).map { Rack::Utils.unescape_path(it).force_encoding(Encoding::UTF_8) }
 
     route(request.request_method, segments, request)
@@ -117,13 +135,17 @@ class FakeHindsight
   end
 
   private
+    def version_answer = answer(200, api_version: version, features:)
+
     def route(verb, segments, request)
       if segments.first(API.size) == API
         route_api(verb, segments.drop(API.size), request)
       else
         case [ verb, *segments ]
+        in [ "GET", "v1", "version" ] then version_answer
+        in [ _, String => first, * ] if v1_alone && first != "v1" then not_found
         in [ "GET", "health" ] then answer 200, status: "healthy", database: "connected"
-        in [ "GET", "version" ] then answer 200, api_version: "1.3.0", features: { knowledge_banks: true }
+        in [ "GET", "version" ] then version_answer
         else not_found
         end
       end
@@ -170,6 +192,7 @@ class FakeHindsight
 
     # The bank's config as the server now has it, and what the bank sets of its own (`overrides`), as recorded.
     def configure_bank(id, body)
+      return not_found unless settings_api
       return answer(422, detail: "Unknown configuration field") if refusing_settings
 
       config = bank(id)[:config]

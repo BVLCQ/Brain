@@ -332,6 +332,9 @@ Memória (P5-10a, P5-10b, P5-10h, the owner's pick C) has `s` (Sincronizar agora
 preview whose Reconstruir is mouse-only), `p` (Reparar), `m` (Modelos mentais, the switch, in full mode only, P5-13) and `u` (Atualizar, which opens its gate, whose Aceitar is `a`
 while the dialog is open; the pick showed `a`, and §1's rule moved it, #203); each part's Testar and Trocar stay per
 row. The live job's card it embeds keeps its `t`, `c` and `x`.
+Its two places on top (P5-14, `memoria-servidor` A) have `o` (Usar outro servidor…, or Trocar endereço ou chave), `t` (Testar, or Testar de novo; with no
+key while a live job's Tentar de novo has it), `g` (Usar este servidor, once the test passed; ⌘↵ in the form) and `h` (Voltar para este…, whose dialog has ⌘↵ and Esc).
+↵ in a field tests, and Esc is Cancelar.
 
 Port the rest of Brain 2's per-page keys from:
 

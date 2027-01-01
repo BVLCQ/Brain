@@ -21,7 +21,7 @@ class Memory::ServerSetup
     end
   end
 
-  def initialize(setup = MemorySetup.current, state: Memory::Runtime.new.state, on: Memory.provider.present?)
+  def initialize(setup = MemorySetup.current, state: Memory::Runtime.new.state, on: Memory.provider.present? && !setup.elsewhere?)
     @setup, @state, @on = setup, state, on
   end
 

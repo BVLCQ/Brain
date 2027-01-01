@@ -194,6 +194,18 @@ class UninstallTest < ActiveSupport::TestCase
     assert_equal [ 1, FakeDocker::FIRST ], [ @docker.containers.size, @docker.volumes ]
   end
 
+  # P5-14: what went to a server that is not Brain's is out of an uninstall's reach, so it says where, and by which name.
+  test "says that what went to his other memory server stays there, and notes it down when the data goes" do
+    MemorySetup.create!(mode: "embed", consents: { "server" => { "at" => "2026-12-14T10:00:00-03:00", "url" => "https://memoria.forno-demo.example", "bank" => "brain-0123456789ab", "here" => { "mode" => "embed" } } })
+    asked = { items: %w[ service ], confirmation: @data_dir.basename.to_s }
+
+    kept, deleted = [ false, true ].map { |delete_data| Uninstall.new(**asked, delete_data:).tap { |uninstall| assert acting_as(:owner) { uninstall.save } } }
+
+    assert_includes kept.always_staying, :other_server
+    assert_nil kept.note
+    [ "memoria.forno-demo.example", "brain-0123456789ab" ].each { assert_includes File.read(deleted.note), it }
+  end
+
   test "keeps the texts and the agents that may be another Brain's, by what the uninstaller found on this computer" do
     command = Uninstall.launcher.call.command_path
     command.dirname.mkpath

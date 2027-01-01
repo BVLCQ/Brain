@@ -27,7 +27,7 @@ class Memory::SetupJobs
     # lets it through. Refused while a memory job is at work, and the extension stays off: what waits is never left behind.
     # A choice this computer cannot run has nothing to apply: the job starts with the next one he makes (P5-12).
     def apply_missed(after:)
-      if server_started? && Memory.mode != "none" && MemorySetup.current.unsupported.nil? && Event.where(action: "memory_setup_changed", id: after.succ..).exists?
+      if server_started? && Memory.mode != "none" && !Memory.elsewhere? && MemorySetup.current.unsupported.nil? && Event.where(action: "memory_setup_changed", id: after.succ..).exists?
         Current.set(presence: "system", actor_kind: nil, actor_name: nil, quote: nil) { Run.start(:memory_apply, prov: "sistema") }
       end
     end
@@ -63,7 +63,7 @@ class Memory::SetupJobs
       end
 
       refuse_when_busy
-      Run.start(:memory_sync)
+      Run.start(:memory_sync, arguments: Memory::Sync::Errand.arguments)
     end
 
     # The rebuild (P5-10b, spec/05 §2): the banks cleared and everything sent again, only what the owner confirmed in
@@ -75,7 +75,7 @@ class Memory::SetupJobs
       end
 
       refuse_when_busy
-      Run.start(:memory_rebuild, arguments: { "digest" => digest })
+      Run.start(:memory_rebuild, arguments: { "digest" => digest, **Memory::Sync::Errand.arguments })
     end
 
     # The server's Reparar (P5-10b, spec/05 §1): what the runtime's own diagnose names, repaired, then the verify
@@ -118,7 +118,7 @@ class Memory::SetupJobs
         raise Brain::Error::GateRequired, I18n.t("memory.update.owner_required")
       elsif Memory.provider.nil?
         raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.nothing_to_update"), field: "mode")
-      elsif (problem = MemorySetup.current.unsupported)
+      elsif (problem = Memory::OtherServer.not_here || MemorySetup.current.unsupported)
         raise Brain::Error::Validation.new(problem, field: "mode")
       elsif (image = Memory::Runtime.new.state.image).blank?
         raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.server_never_started"), field: "server")
@@ -211,10 +211,12 @@ class Memory::SetupJobs
     end
 
     # The words a sync's or a rebuild's step answers with (P5-10b): the report's numbers, in the screen's terms.
-    # Nothing to do says so, and so do documents held.
+    # Nothing to do says so, and so do documents held, and a job that he stopped.
     def sync_report(report, kind: "memory_sync")
-      if report.held
-        I18n.t(Memory::Runtime.new.unfinished? ? "unfinished" : "held", scope: "runs.kinds.memory_sync.results", count: report.pending)
+      if report.stopped
+        I18n.t("runs.kinds.memory_sync.results.#{report.stopped}", count: report.sent)
+      elsif report.held
+        I18n.t(!Memory.elsewhere? && Memory::Runtime.new.unfinished? ? "unfinished" : "held", scope: "runs.kinds.memory_sync.results", count: report.pending)
       elsif report.sent.zero? && report.confirmed.zero? && report.forgotten.zero?
         I18n.t("runs.kinds.#{kind}.results.nothing", pending: report.pending)
       else

@@ -6,7 +6,7 @@
   <div class="stat" data-memory-tile="cost" data-cost-state="<%= @overview.cost.state %>">
     <div class="stat-title"><%= t(".cost") %></div>
     <div class="stat-value text-2xl <%= "text-muted" unless @overview.cost.total %>"><%= cost_total_label(@overview.cost) %></div>
-    <div class="stat-desc text-xs whitespace-normal"><%= cost_this_month_label(@overview.cost) %></div>
+    <div class="stat-desc text-xs whitespace-normal"><%= @overview.cost.state == "elsewhere" ? @overview.cost.note : cost_this_month_label(@overview.cost) %></div>
   </div>
   <div class="stat" data-memory-tile="server" data-server-state="<%= @overview.server.value %>">
     <div class="stat-title"><%= t(".server") %></div>

@@ -17,6 +17,10 @@ loja uma vez por dia, para saber se ela foi retirada.
 - **O seu agente.** O que ele lê vai para a empresa que o faz. É a maior saída, e não passa pelo registro do Brain.
 - **A memória no modo completo.** O texto dos registros vai para a empresa que você escolheu. No modo embed, nada sai,
   se tudo roda neste computador.
+- **A memória em outro servidor.** Se você escolher um, vai para ele: o texto dos seus documentos, das decisões e das
+  conquistas, com os nomes das pessoas e dos projetos; cada pergunta feita à memória; cada mensagem que você, ou o
+  Brain, manda a um agente conectado, sobre qualquer assunto, mesmo fora do Brain; e o nome da pessoa, do objetivo, do
+  projeto ou da decisão que você ou o seu agente abre.
 - **As portas do Google.** Vai o conteúdo que você aprovou.
 - **O celular.** As páginas que você abre vão deste computador para o aparelho.
 - **Os repositórios que você acompanha.** O Brain busca as novidades no endereço de cada um.

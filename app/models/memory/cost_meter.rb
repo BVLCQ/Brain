@@ -16,7 +16,9 @@
 # - `measured`: the rows, their costs and their total, `complete` only when every row is priced, every call read and
 #   the reading reaches the month's first day — the table answered alone still measures, and says so;
 # - `unavailable`: nothing could be read and something can cost;
-# - `unsupported`: the provider on does not record its usage.
+# - `unsupported`: the provider on does not record its usage;
+# - `elsewhere`: the memory is in a server that is not Brain's (P5-14), whose calls are paid by who runs it. Only what the table has of
+#   this month is told: what this computer's server spent before, and the decider, which Brain itself asks.
 #
 # A reading that does not reach the month's first day says so through `covered_since`, and is not complete before
 # that day. A live window the server's retention cuts through — the fold is behind, or has never run — is read
@@ -24,7 +26,7 @@
 # memory runs, so a slot the owner turned cloud and back this month is still counted; the call is listed in the
 # egress register, as every call is.
 class Memory::CostMeter
-  STATES = %w[ off local measured unavailable unsupported ].freeze
+  STATES = %w[ off local measured unavailable unsupported elsewhere ].freeze
 
   CURRENCY = "USD"
 
@@ -53,6 +55,7 @@ class Memory::CostMeter
     case state
     when "off", "local" then BigDecimal(0)
     when "measured" then rows.sum { it.cost || 0 }
+    when "elsewhere" then rows.sum { it.cost || 0 } if rows.any?
     end
   end
 
@@ -114,6 +117,7 @@ class Memory::CostMeter
   private
     def read
       return "off" if @mode == "none"
+      return "elsewhere".tap { @rows = Memory::Usage.monthly_lines(@period) } if @setup.elsewhere?
 
       metering = provider_class
       return "unsupported" if metering.nil? || !metering.respond_to?(:usage)

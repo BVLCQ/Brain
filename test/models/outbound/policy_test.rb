@@ -10,8 +10,9 @@ class Outbound::PolicyTest < ActiveSupport::TestCase
   test "lets every purpose reach loopback, whatever the settings" do
     MemorySetup.create!(mode: "none")
 
-    # The feeds and the installers have rules of their own for this machine (UpdatePolicyTest, Extension::CatalogTest, StoreTest).
-    (Outbound::PURPOSES - Outbound::Policy::UPDATES - Outbound::Policy::INSTALLS - [ Outbound::Policy::CATALOG, Outbound::Policy::PACKAGE, Outbound::Policy::REPOSITORY ]).each { assert_nil policy.refusal_for(it, LOOPBACK), it }
+    # The feeds and the installers have rules of their own for this machine (UpdatePolicyTest, Extension::CatalogTest, StoreTest),
+    # and the test of another memory server goes nowhere but to the address he is trying (OutboundTest).
+    (Outbound::PURPOSES - Outbound::Policy::UPDATES - Outbound::Policy::INSTALLS - [ Outbound::Policy::CATALOG, Outbound::Policy::PACKAGE, Outbound::Policy::REPOSITORY, Outbound::Policy::SERVER_TEST ]).each { assert_nil policy.refusal_for(it, LOOPBACK), it }
   end
 
   test "refuses every purpose to a remote host with no settings saved" do
@@ -119,7 +120,8 @@ class Outbound::PolicyTest < ActiveSupport::TestCase
     only = policy.tap { |it| it.define_singleton_method(:addresses_of) { |_| [ URI("https://so-aqui.forno-demo.com/") ] } }
     asks = ->(purpose, host) { Current.set(presence: "owner", via: "ui") { only.refusal_for(purpose, Outbound::Destination.new(URI("https://#{host}/"))) } }
 
-    (Outbound::PURPOSES - Outbound::Policy::LOCAL_ONLY - [ Outbound::Policy::REPOSITORY ]).each do |purpose|
+    # The memory server's and its test's go by the whole address, path too (OutboundTest).
+    (Outbound::PURPOSES - [ Outbound::Policy::SERVER, Outbound::Policy::SERVER_TEST, Outbound::Policy::REPOSITORY ]).each do |purpose|
       assert_nil asks.(purpose, "so-aqui.forno-demo.com"), purpose
       %w[ api.github.com api.openai.com raw.githubusercontent.com get.docker.com ].each { |host| assert_equal :purpose_off, asks.(purpose, host), "#{purpose} #{host}" }
     end

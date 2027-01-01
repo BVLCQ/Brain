@@ -9,8 +9,12 @@
 #   typed "ok" to its hosted provider (P5-08, spec/05 §3: P-10 does not cover it), and the decider speaks `https`
 #   only, a local network included; a local decider on this machine is loopback, which always goes;
 # - the models catalog: memory on, and the hosts of the slots that are open;
-# - `memory.server`: never. It is the Hindsight container Brain runs on loopback, so a remote memory server is refused
-#   in every mode, whatever the consents; only the slots behind it (LLM, embeddings…) may leave, each by its own rule.
+# - `memory.server` (P5-14, P-25): only the server that is not Brain's he said yes to, while memory is there, at the very scheme, host and
+#   port he gave (MemorySetup::Elsewhere). With none, it is Brain's own, on loopback, and no other host is reached in any mode, whatever
+#   the other consents. A sync or a rebuild that he stopped, or whose server is no longer the one in force, sends nothing more, to this
+#   computer's either (Memory::Sync::Errand);
+# - `memory.server_test`: the address he is trying, only while the test he pressed is at work (Memory::OtherServer.trying?), this
+#   machine included. It carries no text of his;
 #
 # - `update.check` and `update.download` (P8-05): the release feed's host, and GitHub's asset hosts when the feed is GitHub's
 #   (Update::Source.hosts), over `https`; loopback only when the feed itself is there, host and port (a fixture server). There is no setting: the daily check is part of Brain (B-08), it
@@ -51,8 +55,7 @@ class Outbound::Policy
   # Purposes let through by the port too, and not by the host alone.
   PORT_TOO = [ CATALOG, PACKAGE ].freeze
 
-  # Purposes that only ever reach this machine.
-  LOCAL_ONLY = %w[ memory.server ].freeze
+  SERVER, SERVER_TEST = "memory.server", "memory.server_test"
 
   # Purposes that leave the machine over `https` only, even to a private local network.
   HTTPS_ONLY = ([ "memory.decider", CATALOG, PACKAGE, REPOSITORY ] + UPDATES + INSTALLS).freeze
@@ -62,6 +65,8 @@ class Outbound::Policy
   def refusal_for(purpose, destination)
     if Rails.configuration.x.demo
       :demo
+    elsif purpose == SERVER && Memory::Sync::Errand.over?
+      :errand_over
     elsif Outbound::EXTENSION_PURPOSE.match?(purpose)
       extension_refusal(purpose, destination)
     elsif destination.local? && [ *INSTALLS, PACKAGE, REPOSITORY ].include?(purpose)
@@ -72,6 +77,8 @@ class Outbound::Policy
       Update::Source.feed_on_loopback?(destination.uri) ? nil : :purpose_off
     elsif destination.local? && purpose == CATALOG
       allows?(purpose) && chosen_host?(purpose, destination) ? nil : :purpose_off
+    elsif purpose == SERVER_TEST && !Memory::OtherServer.trying?(destination.uri)
+      :purpose_off
     elsif destination.local?
       nil
     elsif !destination.transport_allowed? || (HTTPS_ONLY.include?(purpose) && destination.uri.scheme != "https")
@@ -85,7 +92,8 @@ class Outbound::Policy
 
   def allows?(purpose)
     case purpose
-    when *LOCAL_ONLY then false
+    when SERVER then memory_setup.elsewhere? && memory_setup.mode != "none"
+    when SERVER_TEST then Memory::OtherServer.trial.present?
     when *MEMORY_SLOTS.keys then slot_open?(MEMORY_SLOTS.fetch(purpose))
     when "memory.models_catalog" then MEMORY_SLOTS.values.any? { slot_open?(it) }
     when *UPDATES, *INSTALLS then true
@@ -100,6 +108,7 @@ class Outbound::Policy
   def addresses_of(purpose)
     case purpose
     when CATALOG then [ URI(Extension::Catalog::Source.url) ]
+    when SERVER then [ memory_setup.server_url ].compact.map { URI(it) }
     when REPOSITORY then [ Outbound::Reach::SOMEWHERE ]
     when *UPDATES then [ URI(Update::Source.url), *https(hosts_of(purpose)) ]
     else https(hosts_of(purpose))
@@ -136,7 +145,7 @@ class Outbound::Policy
     end
 
     def slot_open?(slot)
-      MemorySetup::SLOT_MODES[slot].include?(memory_setup.mode) && memory_setup.consents[slot].present?
+      memory_setup.runs_in_mode?(slot) && memory_setup.consents[slot].present?
     end
 
     # A purpose goes only to `addresses_of`, which is what Privacidade draws, so no host is let through here that is not on that page; a
@@ -144,6 +153,8 @@ class Outbound::Policy
     def chosen_host?(purpose, destination)
       if purpose == REPOSITORY
         Brain::Extensions::Manifest::HOST.match?(destination.host) && destination.uri.port == URI::HTTPS.default_port
+      elsif purpose == SERVER then memory_setup.server_at?(destination.uri)
+      elsif purpose == SERVER_TEST then Memory::OtherServer.trying?(destination.uri)
       else
         addresses_of(purpose).any? { it.hostname.to_s.downcase == destination.host && (PORT_TOO.exclude?(purpose) || it.port == destination.uri.port) }
       end

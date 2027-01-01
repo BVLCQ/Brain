@@ -1,0 +1,60 @@
+<%# Onde a memória fica (P5-14, spec/05 §1b; the owner's pick A of `memoria-servidor`, "Dois lugares, no topo"): this computer and
+    another server, always side by side, each with what it means for his texts, the one in use marked. The form of the other opens under them, by its
+    address (`servidor=outro`), so it comes back as it was after a refusal. Keys: `o` opens the form, `t` tests, `h` asks to come back. %>
+<% elsewhere, opened_form = setup.elsewhere?, opened == "outro" %>
+<section class="card border border-base-300 bg-base-100" aria-labelledby="memory-where" data-memory-where="<%= elsewhere ? "there" : "here" %>">
+  <div class="card-body gap-3">
+    <h2 id="memory-where" class="text-lg font-semibold"><%= t(".title") %></h2>
+
+    <div class="grid gap-3 md:grid-cols-2">
+      <% [ [ :here, !elsewhere ], [ :there, elsewhere ] ].each do |place, in_use| %>
+        <div class="<%= class_names("flex min-w-0 flex-col gap-2 rounded-box border-2 p-4", in_use ? "border-primary" : place == :there && opened_form ? "border-dashed border-primary" : "border-base-300") %>" data-memory-place="<%= place %>">
+          <h3 class="flex flex-wrap items-center gap-2 font-semibold"><%= t(".#{place}") %>
+            <% if in_use %><span class="badge badge-sm badge-primary"><%= t(".in_use") %></span><% end %>
+          </h3>
+          <dl class="flex flex-1 flex-col gap-1 text-sm">
+            <% %w[ texts care stops mode ].each do |line| %>
+              <div><dt class="inline text-muted"><%= t(".lines.#{line}") %>:</dt> <dd class="inline"><%= t(".says.#{place}.#{line}") %></dd></div>
+            <% end %>
+          </dl>
+
+          <% if place == :here && in_use %>
+            <p class="text-xs text-muted"><%= t(setup.mode == "none" ? ".off" : Memory::SetupJobs.server_started? ? ".installed" : ".not_installed") %></p>
+          <% elsif place == :here %>
+            <p class="text-xs text-muted"><%= t(Memory::SetupJobs.server_started? ? ".as_left" : ".not_installed") %></p>
+            <div><%= hotkey_link_to t(".go_back"), settings_memory_path(servidor: "voltar"), key: "h", class: "btn btn-sm", data: { command: "memory-server-back" } %></div>
+          <% elsif in_use %>
+            <% state = standing.problem ? "down" : standing.filling? ? "filling" : "up" %>
+            <p class="flex flex-wrap items-center gap-2 text-sm" data-memory-other-state="<%= state %>">
+              <b class="min-w-0 wrap-anywhere"><%= setup.server_host %></b>
+              <span class="badge badge-sm badge-soft <%= { "down" => "badge-error", "filling" => "badge-info", "up" => "badge-success" }.fetch(state) %>"><%= t(".states.#{state}") %></span>
+              <span class="text-muted"><%= t(".key_state") %> <%= settings_secret(key_set) %></span>
+            </p>
+            <% if state == "filling" %>
+              <div class="flex flex-col gap-1" role="status">
+                <p class="text-sm"><%= t(".filling", sent: standing.sent, total: standing.total) %></p>
+                <progress class="progress progress-primary w-full" value="<%= standing.sent %>" max="<%= standing.total %>" aria-label="<%= t(".states.filling") %>"></progress>
+              </div>
+            <% end %>
+            <p class="text-xs text-muted wrap-anywhere"><%= t(".bank", bank: setup.server_bank) %></p>
+            <% unless opened_form %>
+              <div class="flex flex-wrap gap-2">
+                <%= button_to t(".again"), settings_memory_other_server_test_path, params: { again: 1 }, form: { class: "contents" },
+                  **hotkey_options(test_key, class: "btn btn-sm", data: { command: "memory-server-again", turbo_submits_with: t("configurations.memory.where_result.asking") }) %>
+                <%= hotkey_link_to t(".change"), settings_memory_path(servidor: "outro"), key: "o", class: "btn btn-sm", data: { command: "memory-server-other" } %>
+              </div>
+            <% end %>
+          <% elsif opened_form %>
+            <p class="text-xs text-muted"><%= t(".fill_below") %></p>
+          <% else %>
+            <div><%= hotkey_link_to t(".use_other"), settings_memory_path(servidor: "outro"), key: "o", class: "btn btn-sm", data: { command: "memory-server-other" } %></div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+
+    <% if opened_form %>
+      <%= render "configurations/memory/where_form", setup:, key_set:, test_key:, result: result || {} %>
+    <% end %>
+  </div>
+</section>

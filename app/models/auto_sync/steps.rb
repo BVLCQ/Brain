@@ -15,6 +15,8 @@ module AutoSync::Steps
 
       if watch["off"]
         I18n.t("auto_sync.steps.services.off")
+      elsif Memory.elsewhere?
+        Memory::OtherServer::Standing.new.to_s || I18n.t("auto_sync.steps.services.ok")
       elsif watch["problem"].blank?
         I18n.t("auto_sync.steps.services.ok")
       elsif watch["run"].present?
@@ -77,7 +79,7 @@ module AutoSync::Steps
       raise Run::Skipped, I18n.t("auto_sync.steps.memory.off") unless Memory.provider
 
       report = Memory::Sync.new.run
-      return Memory::SetupJobs.sync_report(report) if report.held
+      return Memory::SetupJobs.sync_report(report) if report.held || report.stopped
 
       I18n.t("auto_sync.steps.memory.done", sent: report.sent, confirmed: report.confirmed, forgotten: report.forgotten, pending: report.pending)
     end

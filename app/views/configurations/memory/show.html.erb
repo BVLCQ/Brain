@@ -6,7 +6,9 @@
     about. Bancos and Servidor (P5-10b) close the page, in the two-card grid the owner picked, with Custo do mês
     inside the Servidor card (pick C line 1098); Atualizar (P5-10h) sits beside Reparar, behind the gate that binds
     the two versions. With the extension that gives the memory broken, the page says so and leads to Extensões, and what
-    would ask it is not drawn (P10-01a). %>
+    would ask it is not drawn (P10-01a). On top, always, the two places the memory may be in (P5-14, the pick A of
+    `memoria-servidor`): while it is in a server that is not Brain's, the mode and the providers are not his to choose here,
+    but the decider's, and nothing offers to repair or update that one. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
@@ -14,15 +16,26 @@
   <%= render "broken" %>
 <% end %>
 
+<% if @standing&.problem %>
+  <%= render "where_down", setup: @setup, standing: @standing %>
+<% end %>
+
+<%= render "where", setup: @setup, standing: @standing, opened: @opened, result: @result, key_set: @keys_set.include?(MemorySetup.credential_key(MemorySetup::SERVER)),
+  test_key: ("t" if @runs.none?(&:retryable?)) %>
+
 <%= render "tiles", overview: @overview, status: ("broken_tiles" if @broken) %>
 
 <% unless @broken %>
   <%= render "recall_test", recall_state: @overview.recall_state %>
 <% end %>
 
-<%= render "mode", setup: @setup %>
+<% if @setup.elsewhere? %>
+  <%= render "elsewhere", setup: @setup %>
+<% else %>
+  <%= render "mode", setup: @setup %>
+<% end %>
 
-<%= render "slots", setup: @setup, slots: @slots, keys_set: @keys_set %>
+<%= render "slots", setup: @setup, slots: @slots.select { !@setup.elsewhere? || @setup.runs_in_mode?(it) }, keys_set: @keys_set %>
 
 <% if @runs.any? %>
   <section aria-label="<%= t(".jobs") %>" class="flex flex-col gap-3">
@@ -37,6 +50,10 @@
 <% unless @broken %>
   <div class="grid items-start gap-4 xl:grid-cols-2">
     <%= render "bancos", klass: "min-w-0" %>
-    <%= render "servidor", klass: "min-w-0" %>
+    <%= render "servidor", klass: "min-w-0", elsewhere: @setup.elsewhere? %>
   </div>
+<% end %>
+
+<% if @opened == "voltar" && @setup.elsewhere? %>
+  <%= render "where_back", setup: @setup %>
 <% end %>

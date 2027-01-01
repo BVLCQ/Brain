@@ -1,0 +1,5 @@
+<%# The server that is not Brain's stopped answering well (P5-14): what answers meanwhile, what waits, and who can mend it. No repair: it is
+    not Brain's, and nothing goes anywhere else by itself. %>
+<div role="alert" class="alert alert-soft alert-error items-start text-sm" data-memory-other-down="<%= standing.problem %>">
+  <p class="wrap-anywhere"><b><%= standing %></b> <%= t(".since", since: settings_time(standing.since)) if standing.since %> <%= t(".text") %> <%= t(".waiting", count: standing.waiting) %> <%= t(".care") %></p>
+</div>

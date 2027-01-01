@@ -10,9 +10,12 @@
   <% if leaving.any? %>
     <ul class="flex flex-col gap-1 text-sm">
       <% leaving.parts.each do |part| %>
-        <li class="wrap-anywhere"><%= t("configurations.memory.show.egress_line", slot: t(part.slot, scope: "memory_setup.slots").upcase_first, what: part.what, where: part.where) %></li>
+        <li class="wrap-anywhere"><%= t("configurations.memory.show.#{part.slot == MemorySetup::SERVER ? "egress_server" : "egress_line"}", slot: t(part.slot, scope: "memory_setup.slots").upcase_first, what: part.what, where: part.where) %></li>
       <% end %>
     </ul>
+    <% if leaving.parts.any? { it.slot == MemorySetup::SERVER } %>
+      <p class="text-sm text-muted"><%= t("configurations.memory.elsewhere.beyond") %></p>
+    <% end %>
   <% end %>
   <% if leaving.server %>
     <p class="text-sm wrap-anywhere" data-memory-server-setup><%= leaving.server %></p>

@@ -168,11 +168,11 @@ the server's `error_message` and, for a completed export, the `result_metadata` 
 (`DELETE …/banks/{bank}`), and the two listings the verify reads (`GET …/banks/{bank}/documents`,
 `GET …/knowledge-banks/{bank}/documents`, a page at a time). Every call goes
 through `Brain::Extensions.request` to `Outbound` with the purpose `memory.server`, so each one is listed in the
-egress register as `local`, with its payload class (`owner_text` for retain, recall, ingest, search and restore;
-`metadata` for bank settings; `none` otherwise, the download among them), and a server on any other host is refused. It takes a `base_url:`
+egress register (as `local`, for the server here), with its payload class (`owner_text` for retain, recall, ingest, search and restore;
+`metadata` for bank settings; `none` otherwise, the download among them), and a server on any other host is refused, but the one he said yes to (§1b). It takes a `base_url:`
 (the Compose default `http://127.0.0.1:8890`; P5-01 passes the port it picks). A refused connection or a timeout
 raises `Hindsight::Client::Unavailable`, after the egress row is written; a non-2xx answer or one that is not JSON
-raises `Failed` with the status and Hindsight's `detail`; reading a document the bank does not hold answers `nil`.
+raises `Failed` with the status and Hindsight's `detail` (of a server that is not Brain's the status alone, §1b); reading a document the bank does not hold answers `nil`.
 Bank and document ids are escaped path segments, and one with `/`, `..` or a control character (U+2028, U+2029 and
 U+0085 among them) raises `ArgumentError` before anything is sent; so does a download URL that is not the server's own
 download path. `Outbound`'s 30-second read timeout is not yet a
@@ -186,6 +186,61 @@ The **failure causes** each have a plain message and an action:
 - download interrupted;
 - provider key refused;
 - LM Studio not installed, its server stopped, or the embedding model missing.
+
+## 1b. A server that is not Brain's (P-25, P-30, P5-14)
+
+He may keep the memory in a Hindsight that he, or somebody else, runs outside this computer. It is a flow of his texts to a third party, so
+where Brain cannot be sure, it sends nothing and says so.
+
+- **On screen** (the pick `memoria-servidor` A): two cards on top of Memória, always, "Neste computador" (the default) and "Em outro
+  servidor", each with what it means for his texts. Choosing the other opens the form under them: the address and the key. Brain names its
+  own banks there (`brain-` and 12 random digits, and the same with a suffix of the extension's for the knowledge), and the card shows the name.
+- **The address** is `https`, or `http` on this computer or a private network (§7 of [`01`](01-architecture.md)), and then the page says that
+  who is on that network can read what passes. No user, query or fragment. No redirect is followed. Brain's own server is refused: that is
+  the other card. A plain `http` address goes through no proxy of the environment's.
+- **What goes**, told on the page line by line before his yes (`Memory::OtherServer::GOES`), and in one breath in Privacidade and the guide:
+  - the text of his documents, decisions and wins, with their titles, codes and tags, which have the names of people and projects;
+  - each question put to the memory, by him or by his agent, with the other names of up to two people it cites;
+  - **each message that he, or Brain, sends to a connected agent, on any subject, outside Brain too**: the recall hook (§5) asks the memory
+    at each one;
+  - the name of the person, goal, project or decision, when he or his agent opens its page or its dossier;
+  - what is deleted here is asked to be deleted there by its code alone.
+
+  `test/static/other_server_sends_test.rb` ties each line to the code that sends it, and a round of every sender is recorded against a fake.
+- **The key** is a `Credential` (`memory.server`), never drawn, logged, exported or in an Event. The Core puts it in the header, only to that
+  scheme, host, port and path, and only for the extension that gives the memory; the extension never holds it. Another address clears it.
+- **What it answers is not kept.** It may say the key back, whole, cut or written another way. So of a failure Brain keeps the number of the
+  status and its own words, never the server's; of the version, its numbers; of a listing, only what is written as a code of Brain's; of an
+  operation, nothing. An answer is read up to 64 MB.
+- **Testar** (`Memory::OtherServer#test`, `examine_server` in the provider's contract) asks, with none of his texts and within 10 seconds: the
+  version, with no key, at `/version` and then at `/v1/version` (Hindsight 1.3, or a later one of the same 1); whether its knowledge banks
+  are on, where it says so; whether it asks for a key, and takes his; whether the bank has
+  documents. The key goes only to what showed itself a Hindsight, or asked for one. It has a purpose of its own, `memory.server_test`,
+  closed but while the test runs.
+- **Usar este servidor** is his yes (P-10), to exactly what was tested. The test leaves a signed proof of the address, the key, the bank and
+  the server in force, good for 30 minutes and for one use: any going, coming back or change ends it. Brain judges it: the page's button is only a courtesy. Before the press the page
+  says what goes, who can read it and pass it on, what Brain no longer does, and that the memory is filled again there. It is his in person:
+  not relayed, not an agent's, not unattended, not by phone. `memory_setup_server_chosen` and `memory_setup_server_left` record where to and
+  the bank, and are irreversible, for what went stays there.
+- **While it is there**, `mode` is `embed`: each text goes whole, and what an LLM or the vectors do with it is that server's. Of the
+  parts only the decider is his to choose, for Brain itself asks it. The mode he had here waits inside the consent. The meter tells
+  only what is Brain's to know. Desligar a memória leaves that server and clears its key.
+- **The server here is left as it is.** Every job of it is refused, new or taken up again (`Kinds::ANYWHERE` has those of the banks, which go
+  on). What it holds is set aside in the runtime's file, so going back sends only what changed; with that lost, nobody knows
+  (`lose_track`), and he rebuilds.
+- **He can always stop it.** Going back, turning memory off and another address are never refused, nor made to wait, for a sync or a rebuild at
+  work there. What works for a server knows which (`Memory::Sync::Errand`: the bank's name there, and its run), and Outbound asks at each
+  call, in the same write that lists it, whether it is still that one: so a call is on its way before his press, or it does not go. What was on
+  its way is at most one request, of up to 25 documents, and the page says that it may still arrive and is the last. The job is canceled and
+  writes nothing more on the account; one that waits, or was cut by an update or a crash, runs against neither server; one that failed there is not tried
+  again against another. Canceling the job stops it the same way, but the rest goes in the next sync, and the gate says so. Only the way there from this computer waits, up
+  to 9 seconds, for a sync at work here to stop between two batches.
+- **When it does not answer well**, the watch notes it and since when. The records go on answering, what is new waits, Saúde and Memória say
+  it, with no repair, and nothing goes to another server. Once it is back, what waited goes.
+- **A copy restored** where no Brain says otherwise brings the memory home, without the address and the key. Where one does, what that one
+  has now stays. An uninstall says that what went there stays there, and under which bank.
+
+No real server with a key was ever asked: what that leaves unproven is in [the checklist](../plan/checklists/P5-14.md).
 
 ## 2. Banks (H-01, H-04)
 

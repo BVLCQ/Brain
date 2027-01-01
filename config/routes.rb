@@ -170,6 +170,9 @@ Rails.application.routes.draw do
       resource :update, only: :create, path: "atualizacao", controller: "memory_updates"
       resource :banks, only: :show, path: "bancos", controller: "memory_banks"
       resource :server, only: :show, path: "servidor", controller: "memory_servers"
+      # A server that is not Brain's (P5-14): the test, the press that sends the memory there, and the way back, his in person.
+      resource :other_server, only: %i[ create destroy ], path: "outro-servidor", controller: "memory_other_servers"
+      resource :other_server_test, only: :create, path: "outro-servidor/teste", controller: "memory_other_server_tests"
     end
     # Fontes (G-03) and Repositórios (G-04), P3-13: what is read, added, edited and taken away by the present owner.
     resource :sources, only: :show, path: "fontes"

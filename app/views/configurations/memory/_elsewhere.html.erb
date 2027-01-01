@@ -1,0 +1,12 @@
+<%# In place of Modo while the memory is in a server that is not Brain's (P5-14): whose the mode and the providers are, and the one choice
+    left, turning memory off, which leaves that server too. %>
+<section class="card border border-base-300 bg-base-100" aria-labelledby="memory-elsewhere">
+  <div class="card-body gap-3">
+    <h2 id="memory-elsewhere" class="text-lg font-semibold"><%= t(".title") %></h2>
+    <p class="text-sm"><%= t(".text") %></p>
+    <div class="flex flex-wrap items-center gap-2">
+      <%= button_to t(".turn_off"), settings_memory_mode_path, method: :patch, params: { mode: "none" }, class: "btn btn-sm", form: { class: "contents" }, data: { command: "memory-mode" } %>
+      <span class="text-xs text-muted wrap-anywhere"><%= t(".turn_off_note", host: setup.server_host) %></span>
+    </div>
+  </div>
+</section>

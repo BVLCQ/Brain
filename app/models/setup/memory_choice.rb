@@ -32,7 +32,7 @@ class Setup::MemoryChoice
   end
 
   def settled?
-    off? || (chosen? && installed?)
+    off? || setup.elsewhere? || (chosen? && installed?)
   end
 
   def under_way?
@@ -46,6 +46,7 @@ class Setup::MemoryChoice
       if under_way? then :under_way
       elsif !chosen? then :unchosen
       elsif off? then :off
+      elsif setup.elsewhere? then :elsewhere
       elsif setup.unsupported then :unsupported
       elsif run&.interrupted? then :interrupted
       elsif run&.failed? then :failed

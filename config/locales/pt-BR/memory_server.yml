@@ -1,0 +1,205 @@
+# Memory in a server that is not Brain's (P5-14, spec/05 §1b; the owner's pick A of `memoria-servidor`): the two places on Memória,
+# what the test found, what he agrees to, and what Saúde, Privacidade and the jobs say while it is there.
+pt-BR:
+  memory:
+    cost_meter:
+      states:
+        elsewhere: "O que a memória gasta no outro servidor é de quem cuida dele, e o Brain não vê."
+    other_server:
+      refusals:
+        in_person: "Escolher para onde vão os textos da memória é só seu, neste computador: nem um agente nem o celular fazem isso. Nada mudou."
+        not_here: "A memória está em %{host}, e o servidor deste computador fica como você deixou. Para mexer nele, volte para este computador, em Configurações › Memória."
+        sending: "O Brain ainda está mandando documentos. Espere um minuto e tente de novo: nada mudou."
+        extension_off: "A extensão de memória está desligada: ligue-a em Extensões e volte aqui. Nada mudou."
+        unsupported: "A extensão de memória ligada não sabe usar um servidor que não seja o deste computador. Nada mudou."
+        untested: "O endereço, a chave ou o servidor em uso não são mais os do teste, ou ele foi há mais de meia hora. Teste de novo: nada mudou."
+        address:
+          blank: "Escreva o endereço do servidor."
+          invalid: "Este endereço não está certo. Ele é como https://memoria.forno-demo.example, sem nada depois de “?” ou “#”."
+          userinfo: "Tire o usuário e a senha do endereço: a chave vai no campo dela."
+          scheme: "Comece o endereço com https://."
+          https: "Este servidor fica fora da sua rede: o endereço precisa começar com https://."
+          own: "Este é o servidor deste computador, que o Brain já cuida. Para usar ele, fique em “Neste computador”."
+          key: "A chave tem um espaço, um acento ou um caractere que uma chave não tem. Confira e cole de novo."
+      # What the test found, each after the name of the server.
+      answers:
+        ready: "Funciona. %{host} respondeu, aceitou a chave e é de uma versão que este Brain entende (%{version})."
+        ready_open: "%{host} respondeu sem pedir chave: quem souber o endereço lê o que você mandar."
+        insecure: "Não há conexão segura com %{host}: o certificado dele não é deste endereço, venceu ou não é de uma autoridade conhecida, ou ele não fala https. Nada foi enviado. Fale com quem cuida dele."
+        no_knowledge: "%{host} é um Hindsight com os bancos de conhecimento desligados, e é neles que ficam os seus documentos de referência. Peça a quem cuida dele para ligar."
+        unanswered: "%{host} não respondeu em 10 segundos. Confira o endereço e se aquele servidor está ligado."
+        stranger: "%{host} respondeu, mas não como um servidor de memória Hindsight. Confira o endereço; se ele leva para outro, use o endereço final."
+        version: "%{host} é um Hindsight da versão %{version}, e este Brain fala com a 1.3 ou outra mais nova da série 1."
+        key_missing: "%{host} respondeu, mas pede uma chave. Cole a dele no campo acima."
+        key_refused: "%{host} respondeu, mas recusou a chave. Confira se ela é deste servidor e cole de novo."
+        occupied: "%{host} já tem documentos no lugar que o Brain ia usar. Teste de novo: o Brain escolhe outro lugar."
+      # The server in force, when it stopped answering well.
+      troubles:
+        insecure: "%{host} não tem mais uma conexão segura: o certificado dele não confere ou venceu."
+        no_knowledge: "%{host} desligou os bancos de conhecimento, onde ficam os seus documentos de referência."
+        unanswered: "%{host} não responde."
+        stranger: "%{host} responde, mas não como um servidor de memória Hindsight."
+        version: "%{host} mudou para uma versão que este Brain não entende."
+        key_missing: "%{host} passou a pedir uma chave."
+        key_refused: "%{host} recusa a chave."
+        occupied: "%{host} não está como o Brain deixou."
+  memory_setup:
+    slots:
+      server: "outro servidor"
+    sends:
+      server: "o texto dos seus documentos, das decisões e das conquistas, com os nomes das pessoas e dos projetos; cada pergunta feita à memória; cada mensagem que você, ou o Brain, manda a um agente conectado, sobre qualquer assunto; e o nome da pessoa, do objetivo, do projeto ou da decisão que você ou o seu agente abre"
+  health:
+    checks:
+      memory:
+        other_down: "%{trouble} As respostas vêm só dos seus registros, e o que é novo espera aqui e vai quando ele voltar. O Brain não tem como consertar esse servidor: fale com quem cuida dele. Em Memória você testa de novo ou volta para o deste computador."
+  setup:
+    memory:
+      standings:
+        elsewhere: "em outro servidor"
+      elsewhere: "A memória está em %{host}, um servidor que não é deste computador. Não há nada para instalar aqui."
+      elsewhere_open: "Ver ou mudar em Memória"
+  uninstalls:
+    other_server: "O que foi para %{host}, o outro servidor da memória, continua lá, nos bancos que começam com %{bank}. Quem apaga é quem cuida daquele servidor."
+  events:
+    undo:
+      irreversible:
+        memory_setup_server_chosen: "o que já foi para aquele servidor continua lá; voltar para o deste computador, em Memória, faz o envio parar"
+        memory_setup_server_left: "a chave do outro servidor foi apagada; para usar ele de novo, você cola a chave, testa e aceita outra vez"
+  activities:
+    actions:
+      memory_setup_server_chosen: "passou a memória para outro servidor"
+      memory_setup_server_left: "tirou a memória do outro servidor"
+  configurations:
+    memory:
+      server:
+        other_note: "em %{host}"
+      where:
+        title: "Onde a memória fica"
+        here: "Neste computador"
+        there: "Em outro servidor"
+        in_use: "em uso"
+        lines:
+          texts: "Onde ficam os textos"
+          care: "Quem instala, atualiza e conserta"
+          stops: "Se ele parar"
+          mode: "Modo e provedores"
+        says:
+          here:
+            texts: "neste computador"
+            care: "o Brain"
+            stops: "“Reparar” conserta daqui"
+            mode: "você escolhe aqui"
+          there:
+            texts: "no outro servidor, e quem cuida dele consegue ler"
+            care: "você, ou quem cuida de lá"
+            stops: "o Brain avisa e espera; os registros seguem respondendo"
+            mode: "são os de lá, e o Brain não vê para quem ele manda"
+        installed: "Quem cuida dele é o Brain. O estado está no cartão Servidor."
+        not_installed: "Ainda não instalado. A Configuração guiada instala."
+        "off": "A memória está desligada."
+        as_left: "Está como você deixou."
+        use_other: "Usar outro servidor…"
+        fill_below: "Preencha abaixo. Nada muda até você usar."
+        go_back: "Voltar para este…"
+        again: "Testar de novo"
+        change: "Trocar endereço ou chave"
+        key_state: "chave"
+        bank: "Lá, os seus textos ficam nos bancos que começam com %{bank}. É por esse nome que quem cuida do servidor os encontra para apagar."
+        states:
+          up: "no ar"
+          filling: "enchendo"
+          down: "com problema"
+        filling: "Enchendo a memória de lá: %{sent} de %{total} documentos. Até acabar, as respostas vêm dos registros e do que já chegou."
+      where_down:
+        since: "Desde %{since}."
+        text: "As respostas vêm só dos seus registros."
+        waiting:
+          zero: "O que for novo espera aqui e vai quando ele voltar."
+          one: "1 documento espera aqui e vai quando ele voltar."
+          other: "%{count} documentos esperam aqui e vão quando ele voltar."
+        care: "O Brain não tem como consertar esse servidor: fale com quem cuida dele."
+      where_form:
+        address: "Endereço do servidor"
+        address_note: "Começa com https://. Sem o “s”, só neste computador ou na sua rede."
+        key: "Chave dele"
+        key_note: "Ela nunca aparece aqui depois de salva. Num servidor sem chave, quem souber o endereço lê o que está lá."
+        key_kept: "Deixe vazio para continuar com ela. Se o endereço mudar, a chave de %{host} é apagada e não volta: cole a do novo servidor."
+        test: "Testar"
+      show:
+        egress_server: "Para %{where}: %{what}."
+      where_result:
+        untested: "O teste só pergunta se ele responde, aceita a chave e tem lugar para a sua memória. Nada seu vai junto."
+        asking: "Perguntando ao servidor…"
+        nothing_saved: "Nada foi salvo."
+        use: "Usar este servidor"
+        cancel: "Cancelar"
+        consent: "Usar já é o seu de acordo com o envio; fica registrado em Privacidade."
+        locked: "Liga depois que o teste funcionar."
+        goes:
+          title: "O que passa a ir para %{host}:"
+          any: "ele"
+          texts: "O texto dos seus documentos, das decisões e das conquistas, com os nomes das pessoas e dos projetos."
+          questions: "Cada pergunta que você ou o seu agente fizer à memória, com os outros nomes das pessoas citadas nela."
+          messages: "Cada mensagem que você, ou o Brain, manda a um agente conectado, sobre qualquer assunto, mesmo fora do Brain: a cada uma, ele pergunta à memória."
+          opened: "O nome da pessoa, do objetivo, do projeto ou da decisão, quando você ou o seu agente abre a página ou o resumo."
+          readers: "Quem cuida daquele servidor consegue ler tudo isso, e pode mandar para outros, como um modelo de IA, sem o Brain ver."
+          plain: "Este endereço não tem cadeado: quem estiver na sua rede consegue ler o que passa, a chave também."
+          local: "Este endereço é deste computador: o Brain entrega os textos a um programa que roda aqui. O que ele faz com os textos, o Brain não vê."
+        changes:
+          title: "E o que muda:"
+          filled:
+            zero: "A memória de lá começa vazia, e enche com o que você guardar no Brain."
+            one: "A memória é enchida de novo lá, com o que o Brain guarda: 1 documento."
+            other: "A memória é enchida de novo lá, com o que o Brain guarda: %{count} documentos."
+          care: "O Brain não instala, não atualiza, não conserta, não desliga e não faz cópia de segurança desse servidor."
+          before: "O que já foi para %{host} continua lá, e o Brain para de mandar na hora. Só um envio que já saiu, de até 25 documentos, ainda pode chegar."
+          here: "O servidor deste computador fica como está."
+          key_only: "O endereço é o mesmo: só a chave muda, e nada é mandado de novo."
+      where_back:
+        title: "Voltar para o servidor deste computador?"
+        as_left: "Ele está como você deixou. O Brain manda só o que mudou desde então."
+        not_installed: "A memória ainda não foi instalada neste computador: depois de voltar, a Configuração guiada oferece a instalação."
+        "off": "A memória estava desligada neste computador, e volta desligada."
+        stops: "O Brain para de falar com %{host} na hora e apaga a chave dele daqui. Só um envio que já saiu, de até 25 documentos, ainda pode chegar lá. Para usar de novo, você cola a chave outra vez."
+        stays: "O que já foi para lá continua lá."
+        stays_who: "Quem apaga é quem cuida daquele servidor: são os bancos que começam com %{bank}."
+        submit: "Voltar para este computador"
+      elsewhere:
+        title: "Modo e provedores"
+        text: "São os do outro servidor: quem cuida dele escolhe. Os que você tinha neste computador ficam guardados e voltam junto com ele. O decisor é o único que o Brain mesmo chama, e continua seu."
+        turn_off: "Desligar a memória"
+        turn_off_note: "Desligar também tira a memória de %{host} e apaga a chave dele daqui. O Brain para de mandar na hora: só um envio que já saiu, de até 25 documentos, ainda pode chegar lá."
+        beyond: "De lá para outros, o Brain não tem como saber. Pergunte a quem cuida dele."
+        mode: "ligada"
+        mode_note: "o modo é o do outro servidor"
+        server_note: "“Reparar” e “Atualizar” não aparecem: esse servidor não é do Brain. O deste computador está como você deixou."
+    memory_other_servers:
+      last_on_its_way: "Um envio para %{host} já tinha saído quando você apertou e pode ter chegado: foi o último."
+      create:
+        done: "Em uso: %{host}. A memória está sendo enchida lá."
+        key_changed: "Chave de %{host} trocada."
+      destroy:
+        done: "A memória voltou para este computador. O que já foi para %{host} continua lá."
+    memory_other_server_tests:
+      create:
+        well: "%{host} respondeu e aceitou a chave."
+        still: "%{trouble} O que é novo continua esperando aqui."
+    memory_modes:
+      update:
+        left_other: "O que já foi para %{host} continua lá, e a chave dele foi apagada daqui."
+    uninstalls:
+      always:
+        other_server: "o que foi para %{host}, o outro servidor da memória: continua lá, nos bancos que começam com %{bank}, e quem apaga é quem cuida daquele servidor;"
+    privacy:
+      show:
+        purposes:
+          memory:
+            server_test: "teste de um servidor de memória"
+        places:
+          memory:
+            server:
+              name: "O outro servidor da memória"
+              goes: "Vai o texto dos seus documentos, das decisões e das conquistas, com os nomes das pessoas e dos projetos; cada pergunta feita à memória; cada mensagem que você, ou o Brain, manda a um agente conectado, sobre qualquer assunto; e o nome da pessoa, do objetivo, do projeto ou da decisão que você ou o seu agente abre. De lá para outros, o Brain não vê."
+              by: "Aberto por você, em Memória"
+        consents:
+          memory_server: "você escolheu %{host}"

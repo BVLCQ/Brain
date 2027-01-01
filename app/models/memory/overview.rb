@@ -30,6 +30,10 @@ class Memory::Overview
 
   # The mode with what it means and what leaves with it, in the words of its card.
   def mode
+    if setup.elsewhere?
+      return Mode.new(mode: setup.mode, label: I18n.t("configurations.memory.elsewhere.mode"), detail: I18n.t("configurations.memory.elsewhere.mode_note"))
+    end
+
     Mode.new(mode: setup.mode, label: I18n.t(setup.mode, scope: "settings.memory.modes"),
       detail: setup.leaving.description)
   end
@@ -45,12 +49,14 @@ class Memory::Overview
   # the store's confirmation). The facts are the server's and are asked in the frame, never here.
   def banks
     counts = Memory::Document.told.group(:bank, :state).count
+    # What another server waits for (P5-14) is all it does not have, sent or not: the card above says the same number.
+    waiting = Memory::Sync.new.missing if setup.elsewhere?
     syncs = Memory::Document.told.where(state: "stored").excluding(Memory::Document.of_another).group(:bank).maximum(:stored_at)
 
     Brain::Extensions::MemoryProvider::BANKS.index_with do |bank|
       Bank.new(
         documents: counts.fetch([ bank, "stored" ], 0),
-        pending: counts.fetch([ bank, "queued" ], 0) + counts.fetch([ bank, "failed" ], 0),
+        pending: waiting ? waiting.fetch(bank, 0) : counts.fetch([ bank, "queued" ], 0) + counts.fetch([ bank, "failed" ], 0),
         last_sync_at: syncs[bank]
       )
     end
@@ -62,6 +68,7 @@ class Memory::Overview
     case
     when Memory.mode == "none" then Server.new(:off, I18n.t("configurations.memory.server.off"), I18n.t("configurations.memory.server.off_note"))
     when Memory.provider.nil? then Server.new(:unprovided, I18n.t("configurations.memory.server.unprovided"), I18n.t("configurations.memory.server.unprovided_note"))
+    when setup.elsewhere? then other_server
     when setup.unsupported then Server.new(:down, I18n.t("configurations.memory.server.down"), I18n.t("configurations.memory.server.unsupported_note"))
     else
       begin
@@ -83,6 +90,8 @@ class Memory::Overview
     return :unprovided if Memory.provider.nil?
     return :untold if Memory.untold?
     return :another if Memory.of_another?
+    # Another computer's may take its time to say nothing: a page goes by what the watch saw last.
+    return Memory::OtherServer::Standing.new.problem ? :down : :on if Memory.elsewhere?
 
     Memory::Runtime.new.check("health")
     :on
@@ -94,4 +103,10 @@ class Memory::Overview
 
   # Whether the machine could be asked right now (the tiles' frame answers this): a memory provider that is on.
   def asks_the_server? = Memory.provider.present?
+
+  private
+    def other_server
+      state = Memory::OtherServer::Standing.new(setup:).problem ? :down : :up
+      Server.new(state, I18n.t(state, scope: "configurations.memory.server"), I18n.t("configurations.memory.server.other_note", host: setup.server_host))
+    end
 end

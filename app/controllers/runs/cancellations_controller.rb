@@ -12,8 +12,9 @@ class Runs::CancellationsController < ApplicationController
   end
 
   private
-    # What the gate's dialog shows: the job, and that cancelling it is for good.
+    # What the gate's dialog shows: the job, and that cancelling it is for good. One that sends to the memory stops at once, in the middle of
+    # its one step (Memory::Sync::Errand), and the rest still goes by itself later: it says so.
     def gate_preview
-      [ Gate::Line.say("runs.gate.cancel", title: @run.title) ]
+      [ Gate::Line.say(@run.kind.in?(Memory::Runtime::Kinds::SENDERS) ? "runs.gate.cancel_sending" : "runs.gate.cancel", title: @run.title) ]
     end
 end

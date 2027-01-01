@@ -67,6 +67,9 @@ class Memory::Document < ApplicationRecord
   end
   private_class_method :whose
 
+  # The server is back: what waited for it waits no more.
+  def self.wake = where.not(retry_at: nil).update_all(retry_at: nil)
+
   # The signature of the text, whichever way it was read (Memory::Reading).
   def text_signature = Memory::Reading.text_of(signature)
 

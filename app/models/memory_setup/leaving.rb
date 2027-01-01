@@ -21,7 +21,7 @@ class MemorySetup::Leaving
   def server
     return @server if defined?(@server)
 
-    @server = (Memory::ServerSetup.new(@setup, on: @provided && @mode != "none").to_s if @mode.in?([ @setup.mode, "none" ]))
+    @server = (Memory::ServerSetup.new(@setup, on: @provided && @mode != "none" && !@setup.elsewhere?).to_s if @mode.in?([ @setup.mode, "none" ]))
   end
 
   # Who gets it, each named once.
@@ -29,9 +29,9 @@ class MemorySetup::Leaving
     parts.map(&:name).uniq.to_sentence
   end
 
-  # What the memory server sends by itself, in no register of Brain's (P-18); the decider is asked by Brain.
+  # What the memory server sends by itself, in no register of Brain's (P-18); the decider, and a server that is not Brain's, are asked by Brain.
   def by_server
-    parts.reject { it.slot == "decider" }
+    parts.reject { it.slot.in?([ "decider", MemorySetup::SERVER ]) }
   end
 
   # One sentence, for a notice.

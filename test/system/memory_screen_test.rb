@@ -229,7 +229,7 @@ class MemoryScreenTest < ApplicationSystemTestCase
       assert_selector "button[data-command=memory-repair]", text: "Reparar"
       assert_selector "#memory-cost"
     end
-    assert_text "roda sempre neste computador"
+    assert_text "roda neste computador"
   end
 
   # Atualizar (P5-10h) beside Reparar with its key: the Servidor card names the two versions, `u` opens the gate's

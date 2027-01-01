@@ -11,6 +11,7 @@
 class MemorySetup < ApplicationRecord
   include Eventable
   include Configurable
+  include Elsewhere
 
   MODES = %w[ none embed full ].freeze
   SLOTS = %w[ llm embeddings reranker decider ].freeze
@@ -53,7 +54,7 @@ class MemorySetup < ApplicationRecord
   acts :mental_models_refreshed, as: :owner_act, irreversible: "the page written again replaces the one before, and what the LLM cost does not come back"
 
   validates :mode, inclusion: { in: MODES }
-  validate :providers_by_slot, :endpoints_by_slot, :models_by_operation, :consents_by_slot
+  validate :providers_by_slot, :endpoints_by_slot, :models_by_operation, :consents_by_slot, :server_consent_whole
 
   class << self
     # The setup in force: the saved one, or the defaults memory runs on with none saved.
@@ -133,9 +134,10 @@ class MemorySetup < ApplicationRecord
     runs_in_mode?(slot, mode:) && vendor(slot).present?
   end
 
-  # Whether this mode calls the slot, with whatever provider he gives it.
+  # Whether this mode calls the slot, with whatever provider he gives it. With the memory in another server (Elsewhere) only what Brain
+  # itself asks is his to choose.
   def runs_in_mode?(slot, mode: self.mode)
-    SLOT_MODES[slot.to_s].include?(mode)
+    SLOT_MODES[slot.to_s].include?(mode) && (!elsewhere? || slot.to_s == "decider")
   end
 
   # Why memory as he chose it cannot run on this computer, or nil: vectors made here, where nothing makes them. Such a choice comes
@@ -145,9 +147,10 @@ class MemorySetup < ApplicationRecord
   end
 
   def egress(mode: self.mode)
-    Catalog.slots.select { runs?(it, mode:) && leaves_machine?(it) }.map do |slot|
+    slots = Catalog.slots.select { runs?(it, mode:) && leaves_machine?(it) }.map do |slot|
       Egress.new(slot:, provider: provider_of(slot), hosts: hosts_of(slot), network: on_network?(slot))
     end
+    [ (other_server_egress if mode != "none"), *slots ].compact
   end
 
   # The providers the memory server itself calls with a key of his, by name, and an address of his own by its host: one that refuses
@@ -173,6 +176,14 @@ class MemorySetup < ApplicationRecord
   end
 
   private
+    # What Brain sends to a server that is not its own; none to one at this computer's own address.
+    def other_server_egress
+      destination = Outbound::Destination.new(URI(server_url)) if elsewhere?
+      if destination && !destination.local?
+        Egress.new(slot: SERVER, provider: Catalog::CUSTOM, hosts: [ destination.host ], network: destination.private_network?)
+      end
+    end
+
     def providers_by_slot
       if !keyed_by?(providers, SLOTS)
         errors.add(:providers, :invalid)
@@ -239,7 +250,7 @@ class MemorySetup < ApplicationRecord
     end
 
     def consents_by_slot
-      errors.add(:consents, :invalid) unless keyed_by?(consents, SLOTS)
+      errors.add(:consents, :invalid) unless keyed_by?(consents, [ *SLOTS, SERVER ])
     end
 
     def keyed_by?(value, keys)

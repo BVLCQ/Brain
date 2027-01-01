@@ -1,0 +1,32 @@
+<%# The other server's address and key (P5-14), and what the test found. ↵ in a field tests, for Testar is the form's first submit; ⌘↵
+    uses it, once the test let it. Whatever he types after a test takes its result away (other_server_controller): the server judges
+    it again anyway, by the test's own proof. The key is never drawn, not even after a refusal. %>
+<%= form_with url: settings_memory_other_server_test_path, scope: :memory_server, id: "other-server-form", class: "group flex flex-col gap-4 border-t border-base-300 pt-4",
+  data: { memory_server_form: true, live_keep: true, controller: "other-server",
+    action: "input->other-server#changed turbo:submit-start->other-server#hold turbo:submit-end->other-server#release keydown.meta+enter->other-server#use keydown.ctrl+enter->other-server#use" } do |form| %>
+  <div class="grid gap-3 sm:grid-cols-2">
+    <div class="flex flex-col gap-1">
+      <%= form.label :address, t(".address"), class: "text-sm font-semibold" %>
+      <%= form.text_field :address, value: result[:server]&.url || setup.server_url, inputmode: "url", autocomplete: "off", autocapitalize: "off", spellcheck: false, maxlength: Memory::OtherServer::ADDRESS_MAX,
+        autofocus: true, placeholder: "https://memoria.forno-demo.example", class: "input input-sm w-full", aria: { describedby: "other-server-address-note" }, data: { other_server_target: "field" } %>
+      <p id="other-server-address-note" class="text-xs text-muted"><%= t(".address_note") %></p>
+    </div>
+    <div class="flex flex-col gap-1">
+      <%= form.label :secret, t(".key"), class: "text-sm font-semibold" %>
+      <%= form.password_field :secret, value: nil, autocomplete: "off", maxlength: 4_000, class: "input input-sm w-full",
+        aria: { describedby: "other-server-key-note" }, data: { other_server_target: "field" } %>
+      <p id="other-server-key-note" class="text-xs text-muted">
+        <% if key_set %><%= settings_secret(true) %> <%= t(".key_kept", host: setup.server_host) %><% else %><%= t(".key_note") %><% end %>
+      </p>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <%= form.button t(".test"), name: nil, **hotkey_options(test_key, class: "btn btn-sm btn-primary btn-soft", data: { command: "memory-server-test" }) %>
+    <span class="hidden items-center gap-2 text-sm group-aria-busy:flex" role="status"><span class="loading loading-spinner loading-sm" aria-hidden="true"></span><%= t("configurations.memory.where_result.asking") %></span>
+  </div>
+
+  <%= render "configurations/memory/where_result", setup:, server: result[:server], answer: result[:answer], refusal: result[:refusal] %>
+
+  <template data-other-server-target="untested"><%= render "configurations/memory/where_result", setup:, server: nil, answer: nil, refusal: nil %></template>
+<% end %>

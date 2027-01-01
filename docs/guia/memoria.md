@@ -64,7 +64,38 @@ O gasto aparece em **“Custo do mês”**.
 - **“Trocar provedor”** muda a empresa ou o programa que faz uma parte. Ao trocar, o Brain apaga a chave da empresa
   anterior. Guarde a sua cópia, se for precisar.
 
+## Usar um servidor de memória em outro lugar
+
+A memória fica neste computador, a não ser que você escolha outro servidor Hindsight, seu ou de outra pessoa. **Os seus
+textos passam a ir para lá, e quem cuida dele consegue lê-los** e mandar para outros. O Brain não vê isso.
+
+Vão também cada pergunta feita à memória, o nome da pessoa, do objetivo, do projeto ou da decisão que você ou o seu
+agente abre e **cada mensagem que você manda a um agente conectado, sobre qualquer assunto**: a cada uma, o agente
+pergunta à memória.
+
+1. Em **“Configurações”** › **“Memória”**, no cartão **“Em outro servidor”**, aperte **“Usar outro servidor…”**.
+2. Escreva o endereço e a chave que quem cuida dele deu. O endereço começa com “https://”. Sem o “s”, só vale neste
+   computador ou na sua rede, e quem estiver na rede consegue ler o que passa.
+3. Aperte **“Testar”**. O teste não manda nenhum texto seu.
+4. Leia o que passa a ir e o que muda. Se concorda, aperte **“Usar este servidor”**.
+
+A memória é enchida de novo lá. O Brain não instala, não conserta e não faz cópia de segurança desse servidor. O deste
+computador fica como estava.
+
+Para voltar, aperte **“Voltar para este…”**. Você pode voltar, ou desligar a memória, a qualquer hora, mesmo no meio de
+um envio: o Brain para na hora. Só o envio que já tinha saído, de até 25 documentos, ainda pode chegar. Cancelar uma
+sincronização também a para, mas o que falta vai na próxima, sozinho.
+
+Ao voltar, o Brain apaga a chave e manda para cá só o que mudou. **O que já foi para lá
+continua lá.** Quem apaga é quem cuida daquele servidor: o cartão mostra o nome dos bancos, anote-o antes de voltar.
+
+Só você faz essa escolha, neste computador: nem um agente nem o celular. Um agente pode, com a sua palavra, desligar a
+memória, e isso também para o envio.
+
 ## Se ela parar
 
 O Brain continua funcionando e avisa que não conseguiu consultar a memória. Abra **“Configurações”** › **“Saúde”** e
 siga o que estiver lá. Em **“Configurações”** › **“Memória”**, **“Reparar”** tenta colocar o servidor de volta.
+
+Com a memória em outro servidor, o Brain não tem como consertá-lo: fale com quem cuida dele. As respostas vêm dos seus
+registros, e o que é novo espera e vai quando ele voltar.

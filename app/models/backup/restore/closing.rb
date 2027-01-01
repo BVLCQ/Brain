@@ -102,7 +102,7 @@ class Backup::Restore::Closing
         when "agent_limits" then Preference.current.keep_agent_limits(chosen["choices"], source:)
         when "auto_sync" then Preference.current.keep_auto_sync(chosen.merge("enabled" => on), source:)
         when "developer_mode" then Preference.current.turn_off_developer_mode(source:)
-        when "memory_setup" then MemorySetup.current.keep(chosen.except("keys"), keys: leaving.memory_keys, source:)
+        when "memory_setup" then MemorySetup.current.keep(chosen.except("keys"), keys: leaving&.openings&.key?("memory_setup") ? leaving.memory_keys : copied_memory_keys, source:)
         when "door" then DoorSetting.find_by!(door: name).keep(on:, consent: chosen["consent"], source:)
         when "extension" then turn_off name
         when "network" then Extension.find_by!(name:).keep_network(on:, keys: leaving&.extension_keys.to_h, source:)
@@ -114,6 +114,12 @@ class Backup::Restore::Closing
         when "rule" then Question.where(answer: Question::ALLOW_ALWAYS).select { it.grant == name }.each { it.take_rule_back(source:) }
         when "approval" then Approval.active.find { it.created_at_before_type_cast.to_s == name }.withdraw(source:)
         end
+      end
+
+      # The copy's own keys, as they are stored, but for the one of a server that is not Brain's: its address stays behind (P5-14).
+      def copied_memory_keys
+        keys = Credential.where("key LIKE 'memory.%'").where.not(key: MemorySetup.credential_key(MemorySetup::SERVER))
+        Credential.connection.select_rows(keys.select(:key, :value).to_sql).to_h
       end
 
       def revoke(marks) = AccessToken.active.select { Backup::Restore::Side.mark_of(it.token_digest).in?(marks) }.each { it.revoke(source: SOURCE) }

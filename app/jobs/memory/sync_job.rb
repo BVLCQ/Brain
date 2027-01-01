@@ -3,7 +3,8 @@
 class Memory::SyncJob < ApplicationJob
   queue_as :default
 
-  def perform(token)
-    Current.set(presence: "system") { Memory::Sync.run_requested(token) }
+  # `server` is the one it was asked for (Memory::Sync::Errand): this computer's when left out.
+  def perform(token, server = nil)
+    Current.set(presence: "system") { Memory::Sync.run_requested(token, server) }
   end
 end

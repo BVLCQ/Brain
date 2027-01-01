@@ -11,6 +11,9 @@
 #   it leaves the problem for Saúde, whose card offers the repair to the owner. It never installs, pulls, prompts or
 #   touches LM Studio by itself.
 #
+# - with the memory in a server that is not Brain's (P5-14), it asks that one how it is, and only notes it: there is nothing here to
+#   repair, and this computer's server is not started.
+#
 # It stays out of the way of a memory or decider job that is running (a second one would race the first on the same
 # folder and port) and of a worker holding the server's lock: it looks again in 5 minutes. A job a restart interrupted
 # is no longer running: it waits for the owner, and the watch looks. It speaks as the system (Services::WatchJob).
@@ -32,6 +35,9 @@ class Services::Watch
       # no longer chose, still holding its lock. It is noted for Saúde, which offers the stop; nothing starts.
       problem, repair = @runtime.decider.diagnose
       note(problem: nil, repair: nil, off: true, decider: ({ "problem" => problem, "repair" => repair } if problem))
+    elsif Memory.elsewhere?
+      problem, repair = @runtime.decider.diagnose
+      Memory::OtherServer.watch(decider: ({ "problem" => problem, "repair" => repair } if problem))
     elsif !busy?
       follow_the_server
       diagnosis = @runtime.diagnose

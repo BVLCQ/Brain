@@ -7,7 +7,8 @@ class Memory::ProviderTest < ActiveSupport::TestCase
 
   # Keeps how each call was made, and whether a row could be written from inside.
   class Heard
-    ANSWERS = { facts: 3, usage: Brain::Extensions::MemoryProvider::UsageLog.new(rows: []), bank_documents: [], knowledge_listing: [], status: {}, store: {}, transfer_operation: {} }.freeze
+    ANSWERS = { facts: 3, usage: Brain::Extensions::MemoryProvider::UsageLog.new(rows: []), bank_documents: [], knowledge_listing: [], status: {}, store: {}, transfer_operation: {},
+      examine_server: Brain::Extensions::MemoryProvider::ServerExamination.new(state: "ready", version: "1.3.0", open: false) }.freeze
 
     class << self
       attr_reader :last

@@ -42,7 +42,7 @@ ficam junto dos dados e são apagadas com eles.
 - As cópias e os arquivos exportados que você guardou em outro lugar.
 - O Ruby que o Brain usa, o programa mise, que cuida dele, e os registros da instalação.
 - A janela instalada, se você fez o passo Instalar como app. Ela é do navegador, e você a remove por ele.
-- O que já foi para fora: documentos no Drive, blocos na agenda e o que as empresas do agente e da memória receberam.
-  Para isso, vá a cada uma.
+- O que já foi para fora: documentos no Drive, blocos na agenda, o que as empresas do agente e da memória
+  receberam, e o que está em outro servidor de memória. Para isso, vá a cada uma.
 - Os programas de outras empresas: o agente, o OrbStack ou o Docker, o LM Studio e o Tailscale. Se não os usa para
   outra coisa, remova cada um do jeito dele.

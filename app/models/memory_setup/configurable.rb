@@ -46,6 +46,11 @@ module MemorySetup::Configurable
     Autonomy::Policy.authorize("owner_act", action: "memory_setup_changed")
 
     choices = choices_from(slots)
+    if elsewhere?
+      return Memory::OtherServer.leave(mode: "none").then { reload } if mode.to_s == "none" && choices.empty?
+
+      refuse_elsewhere(mode, choices, models, mental_models)
+    end
     was_local_decider = provider_of("decider") == "local"
     target = target_of(mode || self.mode, choices, models)
     by_default = mode.nil? && target.mode == "none" && !mode_chosen?
@@ -125,6 +130,14 @@ module MemorySetup::Configurable
       end
     end
 
+    # The mode, the LLM and what makes the vectors are the other server's (Elsewhere); the decider is Brain's own. Turning memory off is
+    # the one mode he may ask for there: it leaves that server, so nothing is on its way to it when he turns memory on again.
+    def refuse_elsewhere(mode, choices, models, mental_models)
+      if mode || models || !mental_models.nil? || (choices.keys - TYPED_CONSENT).any?
+        refuse_change :mode, Memory::OtherServer.not_here(self)
+      end
+    end
+
     # The setup as it would be, unsaved: the record the checks read before anything is written.
     def target_of(mode, choices, models)
       self.class.new(attributes.slice(*CHOSEN).merge("mode" => mode.to_s)).tap do |target|
@@ -163,6 +176,8 @@ module MemorySetup::Configurable
     end
 
     def refuse_unsupported_embeddings(target, choices)
+      return if elsewhere?
+
       asked = choices.dig("embeddings", "provider")
       as_it_was = unsupported && target.mode == mode && asked.nil?
       problem = MemorySetup.unsupported("embeddings", asked) || (target.unsupported unless as_it_was)

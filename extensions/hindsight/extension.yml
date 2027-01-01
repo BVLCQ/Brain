@@ -13,6 +13,7 @@ requires: {}
 enhances: {}
 capabilities: [memory.recall, memory.decide, memory.reflect]
 exports: {}
-# memory.server: the Hindsight container on loopback (spec/01 §7); memory.decider: the hosted decider the owner chose,
+# memory.server: the Hindsight container on loopback, or the other server he said yes to (spec/01 §7, spec/05 §1b);
+# memory.server_test: the test of one he is trying, with no text of his; memory.decider: the hosted decider the owner chose,
 # with his typed consent (spec/05 §3, §6).
-outbound: [memory.server, memory.decider]
+outbound: [memory.server, memory.server_test, memory.decider]

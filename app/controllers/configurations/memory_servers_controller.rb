@@ -14,7 +14,7 @@ class Configurations::MemoryServersController < Configurations::BaseController
     @version = (version if @server.state == :up)
     @versions = versions
     @setup_of_it = MemorySetup.current.leaving.server
-    @too_old = @server.state == :down && Memory::Renewal.due?
+    @too_old = @server.state == :down && !Memory.elsewhere? && Memory::Renewal.due?
     @left = Memory::Runtime.new.left_volumes
 
     respond_to do |format|
@@ -27,15 +27,18 @@ class Configurations::MemoryServersController < Configurations::BaseController
   end
 
   private
+    # Whether it is this computer's server that the card is about.
+    def here? = Memory.mode != "none" && !Memory.elsewhere?
+
     # The address Brain started the server at, its own record — never an ask of the machine (spec/05 §1: the state).
     def port
-      Memory.mode == "none" ? nil : Memory::Runtime.new.state.port
+      here? ? Memory::Runtime.new.state.port : nil
     end
 
     # The two versions when they differ: the image the state records (what the server runs) and the file's pin, as short
     # digests; nil when they are the same, or the state names none (this Brain never started the server).
     def versions
-      image = Memory.mode == "none" ? nil : Memory::Runtime.new.state.image
+      image = here? ? Memory::Runtime.new.state.image : nil
       return if image.blank? || image == Memory::Runtime::Compose::PINNED_IMAGE
 
       { now: Memory::Runtime.short_image(image), pinned: Memory::Runtime.short_image(Memory::Runtime::Compose::PINNED_IMAGE) }

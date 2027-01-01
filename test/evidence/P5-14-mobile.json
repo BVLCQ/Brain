@@ -1,0 +1,161 @@
+{
+  "name": "P5-14-mobile",
+  "description": "Memória's two places: another server tested, used, stopped, and the way back to this computer's.",
+  "seed": "In the checkout, after bin/rails demo:reset, serve the head with `ruby test/evidence/P5-14-server.rb 3281`: the tests' two fake Hindsights and the fake machine inside the server, so no memory server, container or LM Studio is reached. It starts the memory over on this computer, so start it again before each capture. The address and the key typed are made up.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "[data-memory-where=here]"
+    },
+    {
+      "wait_for": "turbo-frame#memory_bancos [data-memory-bank=memory]"
+    },
+    {
+      "screenshot": "p5-14-1-neste-computador"
+    },
+    {
+      "goto": "/configuracoes/memoria?servidor=outro"
+    },
+    {
+      "wait_for": "[data-memory-server-form]"
+    },
+    {
+      "expect_text": "Nada seu vai junto."
+    },
+    {
+      "screenshot": "p5-14-2-escolher"
+    },
+    {
+      "fill": "input[name='memory_server[address]']",
+      "value": "https://desligado.forno-demo.example"
+    },
+    {
+      "fill": "input[name='memory_server[secret]']",
+      "value": "chave-demo-0002"
+    },
+    {
+      "click": "[data-command=memory-server-test]"
+    },
+    {
+      "wait_for": "#other_server_result[data-memory-server-answer=unanswered]"
+    },
+    {
+      "screenshot": "p5-14-3-sem-resposta"
+    },
+    {
+      "fill": "input[name='memory_server[address]']",
+      "value": "https://memoria.forno-demo.example"
+    },
+    {
+      "fill": "input[name='memory_server[secret]']",
+      "value": "chave-errada-demo"
+    },
+    {
+      "click": "[data-command=memory-server-test]"
+    },
+    {
+      "wait_for": "#other_server_result[data-memory-server-answer=key_refused]"
+    },
+    {
+      "screenshot": "p5-14-4-chave-recusada"
+    },
+    {
+      "fill": "input[name='memory_server[address]']",
+      "value": "https://memoria.forno-demo.example"
+    },
+    {
+      "fill": "input[name='memory_server[secret]']",
+      "value": "chave-demo-0002"
+    },
+    {
+      "click": "[data-command=memory-server-test]"
+    },
+    {
+      "wait_for": "#other_server_result[data-memory-server-answer=ready]"
+    },
+    {
+      "expect_text": "O que passa a ir para memoria.forno-demo.example"
+    },
+    {
+      "expect_text": "sobre qualquer assunto, mesmo fora do Brain"
+    },
+    {
+      "screenshot": "p5-14-5-testado"
+    },
+    {
+      "click": "[data-command=memory-server-use]"
+    },
+    {
+      "wait_for": "[data-memory-where=there] [data-memory-other-state=filling]"
+    },
+    {
+      "screenshot": "p5-14-6-enchendo"
+    },
+    {
+      "goto": "/faz-de-conta/fora"
+    },
+    {
+      "wait_for": "[data-memory-other-down]"
+    },
+    {
+      "screenshot": "p5-14-7-parou"
+    },
+    {
+      "goto": "/faz-de-conta/de-volta"
+    },
+    {
+      "wait_for": "[data-memory-where=there]"
+    },
+    {
+      "goto": "/configuracoes/memoria?servidor=outro"
+    },
+    {
+      "wait_for": "[data-memory-server-form]"
+    },
+    {
+      "screenshot": "p5-14-8-trocar"
+    },
+    {
+      "goto": "/configuracoes/privacidade"
+    },
+    {
+      "expect_text": "O outro servidor da memória"
+    },
+    {
+      "screenshot": "p5-14-9-privacidade"
+    },
+    {
+      "goto": "/configuracoes/memoria?servidor=voltar"
+    },
+    {
+      "wait_for": "dialog[open]#memory-server-back"
+    },
+    {
+      "screenshot": "p5-14-10-voltar"
+    },
+    {
+      "click": "[data-command=memory-server-return]"
+    },
+    {
+      "wait_for": "[data-memory-where=here]"
+    },
+    {
+      "expect_text": "A memória voltou para este computador"
+    },
+    {
+      "screenshot": "p5-14-11-de-volta"
+    }
+  ]
+}

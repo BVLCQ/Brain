@@ -3,8 +3,10 @@ module Hindsight
   # (docs/reports/hindsight.md §3), and the restore of a bank transfer. Reflect and the mental models (P5-07) speak the
   # wire Brain 2's client spoke, audited on Hindsight 1.2.0 (create 200, a duplicate 409, refresh and delete 200); no
   # 1.3 recording holds them yet, so the fake Hindsight answers them in those shapes. Every call goes through the
-  # extension bridge to Outbound as `memory.server`, a purpose that never leaves this machine, so each call is listed in
-  # the egress register with what its body carries, and a server anywhere else is refused before a byte goes.
+  # extension bridge to Outbound as `memory.server`, so each call is listed in the egress register with what its body
+  # carries, and any server but Brain's own, or the one the owner said yes to (P5-14), is refused before a byte goes. The
+  # key such a server asks for is the Core's to put in: no call here has one. No redirect is followed. Nobody vouches for what such a server
+  # answers: an answer is read up to a limit, and of an error only its number is kept, never its words, which may repeat the key.
   #
   # Bodies keep the key order of the P0-05 cassettes, which replay them byte for byte. An id is one path segment,
   # escaped; an id that could step out of it (`/`, `..`) or that carries a control character is refused before anything
@@ -33,24 +35,61 @@ module Hindsight
       end
     end
 
+    # There is no safe connection to it: its certificate is not good for that address, is over, or it does not speak https.
+    class Insecure < Error; end
+
     # The server answered with an error, or with something that is not JSON. `detail` is Hindsight's own, when it gave one.
     class Failed < Error
       attr_reader :status, :detail
 
       def initialize(status:, detail: nil, malformed: false)
         @status, @detail = status, detail
-        super(I18n.t(malformed ? "hindsight.client.malformed" : "hindsight.client.failed", status:, detail:))
+        super(I18n.t(malformed ? "hindsight.client.malformed" : detail ? "hindsight.client.failed" : "hindsight.client.refused", status:, detail:))
       end
     end
 
     # P5-01 passes the port the runtime picked; the default is the Compose default.
     def initialize(base_url: DEFAULT_BASE_URL)
       @base_url = base_url.to_s.delete_suffix("/")
+      @anothers = Brain::Extensions.memory_bank_at(@base_url).present?
     end
+
+    attr_reader :base_url
 
     def health
       get "/health"
     end
+
+    # The most of an answer read from a server nobody vouched for yet.
+    PEEK_LIMIT = 256.kilobytes
+
+    # The most of an answer read from a server that is not Brain's, in use: a document comes back whole, and an original has up to 32 MB.
+    ANSWER_LIMIT = 64.megabytes
+
+    # What is said of the version a server answered: its numbers alone, for one that is not Brain's may answer any text there.
+    VERSION = /\A\d{1,3}(?:\.\d{1,3}){0,2}/
+
+    def self.version_in(answer) = answer["api_version"].then { it.is_a?(String) ? it[VERSION].to_s : "" }
+
+    # The code a server answers a path with, and its JSON when it is one, for `examine_server` (P5-14): no text of the owner's goes, and what
+    # it answers is bounded. `keyed` asks for the key of an address he is trying.
+    def peek(path, trial:, keyed: false)
+      into = StringIO.new
+      response = Brain::Extensions.request(EXTENSION, trial ? "memory.server_test" : PURPOSE, "#{@base_url}#{path}", payload_class: "none",
+        headers: { "Accept" => "application/json" }, secret: ("server" if trial && keyed), into:, limit: PEEK_LIMIT)
+
+      [ response.code.to_i, parsed(into.string) ]
+    rescue OpenSSL::SSL::SSLError
+      raise Insecure
+    rescue *NETWORK_ERRORS => error
+      raise Unavailable.new(error.class.name), cause: nil
+    end
+
+    def peek_at_stats(bank, **) = peek("#{bank_path(bank)}/stats", **)
+
+    def peek_at_documents(bank, **) = peek("#{bank_path(bank)}/documents?limit=1&offset=0", **)
+
+    def peek_at_knowledge(bank, **) = peek("#{knowledge_path(bank)}/documents?limit=1&offset=0", **)
 
     def version
       get "/version"
@@ -295,12 +334,33 @@ module Hindsight
       end
 
       def call(verb, path, body, payload_class:, headers: {}, timeout: nil)
+        return call_anothers(verb, path, body, payload_class:, headers:, timeout:) if @anothers
+
         response = Brain::Extensions.request(EXTENSION, PURPOSE, "#{@base_url}#{path}", payload_class:, method: verb, body:, timeout:,
           headers: { "Accept" => "application/json" }.merge(headers))
 
         answer_of(response.code.to_i, response.body)
       rescue *NETWORK_ERRORS => error
         raise Unavailable.new(error.class.name)
+      end
+
+      # The same, of a server that is not Brain's.
+      def call_anothers(verb, path, body, payload_class:, headers:, timeout:)
+        into = StringIO.new
+        response = Brain::Extensions.request(EXTENSION, PURPOSE, "#{@base_url}#{path}", payload_class:, method: verb, body:, timeout:,
+          headers: { "Accept" => "application/json" }.merge(headers), into:, limit: ANSWER_LIMIT)
+        raise Failed.new(status: response.code.to_i) unless response.is_a?(Net::HTTPSuccess)
+
+        # Each answer of Hindsight's is an object: anything else is not one, whatever its status says.
+        parsed(into.string).then { it.is_a?(Hash) ? it : raise(Failed.new(status: response.code.to_i, malformed: true)) }
+      rescue Brain::Extensions.too_large, *NETWORK_ERRORS => error
+        raise Unavailable.new(error.class.name), cause: nil
+      end
+
+      def parsed(text)
+        JSON.parse(text)
+      rescue JSON::ParserError, EncodingError
+        nil
       end
 
       def answer_of(status, body)

@@ -18,6 +18,7 @@ module OnePress
     "layouts/_demo_band" => "only in the demo, where nothing is his; it has Brain's words alone (SetupDemoTest)",
     "gates/_dialog" => "each line of every gate is a Gate::Line (GateLinesTest); GatesTest puts hostile texts through it",
     "configurations/memory/_mental_models" => "only in full mode: it has Brain's words and numbers alone (MemoryFullModeTest)",
+    **%w[ _elsewhere _where_back _where_form ].to_h { [ "configurations/memory/#{it}", "with another memory server, or its form open: Brain's words, and the host he typed (MemoryOtherServerPageTest)" ] },
     "configurations/memory_rebuilds/show" => "the rebuild's preview, read into the dialog's Turbo Frame; MemoryScreenTest opens it, and GatesTest posts the gate"
   }.freeze
 

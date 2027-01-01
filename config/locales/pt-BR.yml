@@ -554,6 +554,10 @@ pt-BR:
         second: "Encomendar farinha de centeio para a semana"
     sync:
       operation_failed: "O servidor de memória não concluiu o envio (operação %{operation}); nova tentativa em breve."
+      strayed: "Este trabalho era de outro servidor de memória, que não é mais o que está em uso. Nada foi enviado. Para mandar a este, use “Sincronizar agora”, em Configurações › Memória."
+      other_failed: "O outro servidor não respondeu como devia."
+      other_refused: "O outro servidor recusou o pedido (HTTP %{code})."
+      other_unfinished: "O outro servidor não concluiu o envio; nova tentativa em breve."
     runtime:
       failures:
         busy: "Outro trabalho está mexendo no servidor de memória agora. Espere ele terminar e tente de novo."
@@ -927,6 +931,7 @@ pt-BR:
     refusals:
       purpose_off: "Nada saiu: as configurações não permitem enviar para %{host} (%{purpose})."
       https_required: "Nada saiu: %{host} fica fora desta máquina e da rede local, então precisa de https."
+      errand_over: "Nada saiu: o envio a %{host} foi parado (%{purpose})."
       demo: "Nada saiu: a demonstração não fala com ninguém, nem com outros programas deste computador (%{purpose}, %{host})."
   autonomy:
     refusals:
@@ -1265,6 +1270,7 @@ pt-BR:
       extension_off: "Extensão %{extension}: está desligada. Nada saiu."
       secret_foreign: "Extensão %{extension}: a chave de '%{slot}' não vale para '%{purpose}'. Nada saiu."
       secret_missing: "Extensão %{extension}: falta a chave de '%{slot}' — informe-a em Configurações › Memória. Nada saiu."
+      not_the_memory: "Extensão %{extension}: só a extensão que dá a memória fala com o outro servidor da memória. Nada saiu."
       secret_host: "Extensão %{extension}: a chave de '%{slot}' só vai, por https, ao provedor escolhido para ele, e não a '%{host}'. Nada saiu."
       command_result: "Extensão %{extension}: o comando '%{command}' precisa devolver um mapa de dados."
       command_plan: "Extensão %{extension}: o comando '%{command}' não disse o que vai gravar, então o portão não tem o que mostrar. Nada foi gravado."
@@ -4830,6 +4836,7 @@ pt-BR:
   runs:
     gate:
       cancel: "%{title} para antes do próximo passo. Cancelar não se desfaz."
+      cancel_sending: "%{title} para na hora. Só o envio que já saiu, de até 25 documentos, ainda pode chegar ao servidor. O que falta vai na próxima sincronização, que o Brain faz sozinho: para não mandar mais nada, desligue a memória. Cancelar não se desfaz."
     unknown_kind: "Trabalho que esta versão do Brain não conhece"
     interrupted_step: "O Brain parou no meio deste passo, e nenhum processo está rodando este trabalho."
     states:
@@ -4951,6 +4958,11 @@ pt-BR:
         results:
           done: "Bancos sincronizados: %{sent} enviados, %{confirmed} confirmados, %{forgotten} apagados; %{pending} pendentes."
           nothing: "Nada a enviar: os bancos já têm o que o Brain tem (%{pending} pendentes)."
+          moved: "Parou: a memória não está mais no servidor para onde este trabalho mandava. Nada mais vai para lá."
+          canceled:
+            zero: "Parou, como você pediu, antes de mandar um documento. O que falta vai na próxima sincronização, que o Brain faz sozinho."
+            one: "Parou, como você pediu, depois de mandar 1 documento. O que falta vai na próxima sincronização, que o Brain faz sozinho."
+            other: "Parou, como você pediu, depois de mandar %{count} documentos. O que falta vai na próxima sincronização, que o Brain faz sozinho."
           held:
             one: "1 documento espera, e não foi enviado: o servidor de memória ainda está configurado com um provedor que você não escolhe mais. Para recriá-lo: “Reparar”, em Configurações › Memória."
             other: "%{count} documentos esperam, e não foram enviados: o servidor de memória ainda está configurado com um provedor que você não escolhe mais. Para recriá-lo: “Reparar”, em Configurações › Memória."
@@ -5604,7 +5616,7 @@ pt-BR:
         loading: "lendo o servidor…"
         repair: "Reparar"
         update: "Atualizar"
-        note: "O servidor de memória roda sempre neste computador, pelo OrbStack no macOS e pelo Docker no Linux e no WSL2. Reparar não instala: quem instala é o conserto da memória, em Configurações › Saúde, ou o passo Memória da Configuração guiada, em Configurações › Visão geral."
+        note: "Este servidor de memória roda neste computador, pelo OrbStack no macOS e pelo Docker no Linux e no WSL2. Reparar não instala: quem instala é o conserto da memória, em Configurações › Saúde, ou o passo Memória da Configuração guiada, em Configurações › Visão geral."
     memory_statuses:
       show:
         cost: "Custo do mês"

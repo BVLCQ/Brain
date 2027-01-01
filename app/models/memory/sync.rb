@@ -8,6 +8,9 @@
 #
 # How the memory bank reads a document, whole or by the LLM, is Memory::Reading's (P5-13): each batch goes after the bank has those
 # settings, and a rebuild is what changes a bank from one to the other. One sync or rebuild works at a time.
+#
+# Each works for the server it began with, and while nobody canceled it (Errand). He moves the memory, or turns it off, without waiting for
+# it: what is not on its way by then never goes, and nothing more is written here.
 class Memory::Sync
   # Documents per store.
   BATCH_SIZE = 25
@@ -25,8 +28,9 @@ class Memory::Sync
   # What one run did: the documents sent, confirmed and forgotten; what is still pending (never sent, changed, queued,
   # waiting for a retry, or removed and not forgotten yet); the originals whose stored file was skipped; and whether documents were
   # held, for a server that would send them to a provider he does not choose now (Memory.withheld?), or for a memory started over and not
-  # settled yet (Memory::Renewal), whose account is not to be written on.
-  Report = Data.define(:sent, :confirmed, :forgotten, :pending, :skipped, :held)
+  # settled yet (Memory::Renewal), whose account is not to be written on. `stopped` says why it ended before its end (`moved`, `canceled`),
+  # or nil.
+  Report = Data.define(:sent, :confirmed, :forgotten, :pending, :skipped, :held, :stopped)
 
   # What a rebuild sends, shown before the owner confirms it: documents and characters per bank, the tokens the memory
   # bank's extraction reads, and in full mode what the LLM costs to read them (Memory::ReadingCost). With no price, the
@@ -48,28 +52,56 @@ class Memory::Sync
 
   # How long a rebuild waits for a sync at work.
   TURN_WAIT = 60
+  # What asks a sync at work to stop between two batches, and how long who asked waits for it.
+  STOP_KEY = "memory/sync/stop"
+  STOP_WAIT = 9
 
   class << self
     # Debounced: every write asks again, and only the last request in the window runs. Nothing is asked while memory is
-    # off.
+    # off. It is of the server there is now: once he moved the memory, it does nothing.
     def request_later(wait: DEBOUNCE)
       if Memory.provider
         token = SecureRandom.uuid
         store.write(DEBOUNCE_KEY, token, expires_in: wait + 1.hour)
-        Memory::SyncJob.set(wait:).perform_later(token)
+        Memory::SyncJob.set(wait:).perform_later(token, *Errand.here)
       end
     end
 
     # The job's way in: a request that a later one replaced does nothing. What is left pending asks again, when the
     # first wait ends.
-    def run_requested(token)
+    def run_requested(token, server = Errand.here)
       if [ nil, token ].include?(store.read(DEBOUNCE_KEY))
-        new.run.tap { |report| request_later(wait: next_wait) if report.pending.positive? }
+        new(errand: Errand.new(server:)).run.tap { |report| request_later(wait: next_wait) if report.pending.positive? && report.stopped.nil? }
       end
     end
 
     def in_step!(now = Time.current) = store.write(IN_STEP_KEY, now)
     def in_step_since?(moment) = !!store.read(IN_STEP_KEY)&.after?(moment)
+
+    # The block with no sync at work, for what changes the server they send to (Memory::OtherServer): one that is stops after its batch,
+    # and what it left is asked for again. Given up, the word stands for its minute, so his next press finds the way free.
+    def taking_over
+      store.write(STOP_KEY, true, expires_in: 1.minute)
+      taking_turns(wait: STOP_WAIT) do
+        store.delete(STOP_KEY)
+        yield
+      end
+    end
+
+    def told_to_stop? = !!store.read(STOP_KEY)
+
+    # Whether one is at work now, in any process: what it has on its way may still arrive.
+    def at_work? = Memory::Runtime::Lock.new(Memory::Runtime.new.machine.data_dir, LOCK).held?
+
+    def taking_turns(wait: 0, &)
+      machine = Memory::Runtime.new.machine
+      (wait / Memory::Runtime::POLL).times do
+        return Memory::Runtime::Lock.new(machine.data_dir, LOCK).hold(&)
+      rescue Memory::Runtime::Lock::Busy
+        machine.pause(Memory::Runtime::POLL)
+      end
+      Memory::Runtime::Lock.new(machine.data_dir, LOCK).hold(&)
+    end
 
     attr_writer :store
 
@@ -85,8 +117,9 @@ class Memory::Sync
       end
   end
 
-  def initialize(corpus: Memory::Corpus.new, provider: Memory.provider)
+  def initialize(corpus: Memory::Corpus.new, provider: Memory.provider, errand: Errand.new)
     @corpus = corpus
+    @errand = errand
     @provider = Memory::Provider.of(provider)
     @sent = @confirmed = @forgotten = 0
     @held = false
@@ -94,8 +127,8 @@ class Memory::Sync
 
   # With another sync or a rebuild at work, it sends nothing, and what is pending is asked for again.
   def run
-    taking_turns { catch_up } if @provider
-    report.tap { self.class.in_step! if @provider && it.pending.zero? }
+    working { taking_turns { catch_up } } if @provider
+    report.tap { self.class.in_step! if @provider && it.pending.zero? && it.stopped.nil? }
   rescue Memory::Runtime::Lock::Busy
     report
   rescue Unavailable => error
@@ -128,17 +161,19 @@ class Memory::Sync
   def rebuild(digest:, run: nil)
     refuse_rebuild
 
-    taking_turns(wait: TURN_WAIT) do
-      next or_say_it_was_cut { catch_up } if agreed_in?(run)
+    working do
+      taking_turns(wait: TURN_WAIT) do
+        next or_say_it_was_cut { catch_up } if agreed_in?(run)
 
-      strangers = or_say_nothing_was_done { @provider.respond_to?(:bank_documents) ? strangers_there : [] }
-      if digest != preview(strangers:).digest || Memory::Agreement.spent?(run)
-        raise Brain::Error::Validation.new(I18n.t("memory.rebuild.stale"), field: "digest")
+        strangers = or_say_nothing_was_done { @provider.respond_to?(:bank_documents) ? strangers_there : [] }
+        if digest != preview(strangers:).digest || Memory::Agreement.spent?(run)
+          raise Brain::Error::Validation.new(I18n.t("memory.rebuild.stale"), field: "digest")
+        end
+
+        start_over(strangers, run:)
       end
-
-      start_over(strangers, run:)
     end
-    report.tap { it.pending.zero? ? self.class.in_step! : self.class.request_later }
+    report.tap { it.pending.zero? ? self.class.in_step! : self.class.request_later unless it.stopped }
   rescue Memory::Runtime::Lock::Busy
     raise Brain::Error::Validation.new(I18n.t("memory.rebuild.busy"), field: "digest")
   end
@@ -146,9 +181,11 @@ class Memory::Sync
   # Everything again into a memory started over (Memory::Renewal), by the LLM only when it is the one its plan showed (`agreed`, its
   # Memory::Agreement.terms); otherwise each text whole, and the page asks for his yes. Asked twice, what went is not sent, nor paid, again.
   def refill(agreed: nil, run: nil)
-    taking_turns(wait: TURN_WAIT) do
-      if reading.wanted != reading.current && agreed_to?(agreed, run) then start_over([], run:)
-      else catch_up
+    working do
+      taking_turns(wait: TURN_WAIT) do
+        if reading.wanted != reading.current && agreed_to?(agreed, run) then start_over([], run:)
+        else catch_up
+        end
       end
     end
     report
@@ -164,7 +201,7 @@ class Memory::Sync
     return if held?
 
     @rows = Memory::Document.keyed
-    corpus.documents.select { it.bank == "knowledge" }.each_slice(BATCH_SIZE) { send_batch("knowledge", it) }
+    working { corpus.documents.select { it.bank == "knowledge" }.each_slice(BATCH_SIZE) { send_batch("knowledge", it) } }
   end
 
   # How many documents of each bank the server is not known to have as they are now: those to send, and those it is still storing.
@@ -178,13 +215,43 @@ class Memory::Sync
 
   # What this did, and what is still missing, by Brain's own record: before it ran, all that is missing.
   def report
-    Report.new(sent: @sent, confirmed: @confirmed, forgotten: @forgotten, pending: pending_count, skipped: corpus.skipped, held: @held)
+    Report.new(sent: @sent, confirmed: @confirmed, forgotten: @forgotten, pending: pending_count, skipped: corpus.skipped, held: @held, stopped: @stopped)
   end
 
   private
-    attr_reader :corpus
+    attr_reader :corpus, :errand
+
+    # The block, left where it is once the errand is over. A call that Outbound refused for that is no failure of the server's.
+    def working(&)
+      ended = catch(:over) { errand.at_work(&).then { true } }
+    rescue Unavailable, Brain::Error
+      raise unless errand.over?
+    ensure
+      @stopped = if errand.moved? then :moved
+      elsif !ended && errand.canceled? then :canceled
+      end
+    end
+
+    def stop_if_over = (throw :over if errand.over?)
+
+    # What is written of the server, in one write with the question of whether it is still the one this works for: he may have left it while
+    # a call was out, and the account is another's by then.
+    def on_the_account
+      Memory::Document.transaction do
+        errand.moved? ? throw(:over) : yield
+      end
+    end
+
+    # What is kept of a failure. A server that is not Brain's may answer any text, the key he gave it among them: of it, only the number.
+    def words_of(error)
+      return error.message unless errand.elsewhere?
+
+      code = error.status if error.respond_to?(:status) && error.status.is_a?(Integer)
+      code ? I18n.t("memory.sync.other_refused", code:) : I18n.t("memory.sync.other_failed")
+    end
 
     def catch_up(reading = self.reading.current, anothers: false)
+      stop_if_over
       @reading = reading
       forget_anothers_models if Memory::Document.of_another.exists?
       @rows = Memory::Document.keyed
@@ -213,8 +280,9 @@ class Memory::Sync
     def or_say_it_was_cut
       yield
     rescue Unavailable => error
+      stop_if_over
       self.class.request_later
-      raise Brain::Error::Validation.new(I18n.t("memory.rebuild.cut", why: error.message), field: "digest")
+      raise Brain::Error::Validation.new(I18n.t("memory.rebuild.cut", why: words_of(error)), field: "digest")
     end
 
     def agreed_to?(terms, run) = terms.present? && terms == Memory::Agreement.terms && !Memory::Agreement.spent?(run)
@@ -224,14 +292,17 @@ class Memory::Sync
     def or_say_nothing_was_done
       yield
     rescue Unavailable => error
-      raise Brain::Error::Validation.new(I18n.t("memory.rebuild.not_begun", why: error.message), field: "digest")
+      raise Brain::Error::Validation.new(I18n.t("memory.rebuild.not_begun", why: words_of(error)), field: "digest")
     end
 
     def reading = Memory::Reading.new(provider: @provider)
 
     def strangers_there
-      (@provider.bank_documents("memory") - Memory::Document.told.where(bank: "memory").pluck(:document_id)).sort
+      (ids_there(@provider.bank_documents("memory")) - Memory::Document.told.where(bank: "memory").pluck(:document_id)).sort
     end
+
+    # Brain keeps these ids on record. Of a server that is not Brain's, only those Brain can have given it: codes, and no other text.
+    def ids_there(ids) = errand.elsewhere? ? ids.select { Codes.parse(it) == it } : ids
 
     # The corpus alone in embed, which costs no LLM; in full mode, which LLM reads and the cost too.
     def digest(cost, strangers)
@@ -239,19 +310,11 @@ class Memory::Sync
       parts.any? ? Digest::SHA256.hexdigest(JSON.generate([ corpus.digest, *parts ])) : corpus.digest
     end
 
-    def taking_turns(wait: 0, &)
-      machine = Memory::Runtime.new.machine
-      (wait / Memory::Runtime::POLL).times do
-        return Memory::Runtime::Lock.new(machine.data_dir, LOCK).hold(&)
-      rescue Memory::Runtime::Lock::Busy
-        machine.pause(Memory::Runtime::POLL)
-      end
-      Memory::Runtime::Lock.new(machine.data_dir, LOCK).hold(&)
-    end
+    def taking_turns(...) = self.class.taking_turns(...)
 
     # Another Brain's documents stay marked as its own until each is forgotten, so that nothing is asked of them (Memory.of_another?).
     def mark_to_clear(reading, strangers, run)
-      Memory::Document.transaction do
+      on_the_account do
         reading == Memory::Reading::BY_LLM ? Memory::Agreement.give(run:) : Memory::Agreement.withdraw
         unsent = { operation_id: nil, attempts: 0, retry_at: nil, last_error: nil, stored_at: nil }
 
@@ -306,8 +369,8 @@ class Memory::Sync
 
     # With nobody to say what the server has, it says so itself, and all of it goes.
     def take_stock
-      held = { "memory" => @provider.bank_documents("memory"), "knowledge" => @provider.knowledge_listing("knowledge").pluck("document_id") }
-      Memory::Document.take_over(held.flat_map { |bank, ids| ids.uniq.map { { "bank" => bank, "document_id" => it, "signature" => "?" } } }, another: true)
+      held = { "memory" => @provider.bank_documents("memory"), "knowledge" => @provider.knowledge_listing("knowledge").pluck("document_id") }.transform_values { ids_there(it) }
+      on_the_account { Memory::Document.take_over(held.flat_map { |bank, ids| ids.uniq.map { { "bank" => bank, "document_id" => it, "signature" => "?" } } }, another: true) }
     end
 
     # Each queued store the provider has finished is confirmed; a failed one is sent again after its wait. The provider
@@ -317,15 +380,22 @@ class Memory::Sync
       documents = corpus.documents.index_by { [ it.bank, it.id ] }
 
       @rows.values.select { it.state == "queued" }.group_by(&:bank).each do |bank, rows|
+        stop_if_over
         states = @provider.status(rows.to_h { [ it.document_id, sent_with(documents[[ bank, it.document_id ]], it) ] }, bank:)
 
-        rows.each do |row|
-          case states[row.document_id]
-          when "done" then row.confirm.then { @confirmed += 1 }
-          when "failed" then row.retry_later(I18n.t("memory.sync.operation_failed", operation: row.operation_id))
+        on_the_account do
+          rows.each do |row|
+            case states[row.document_id]
+            when "done" then row.confirm.then { @confirmed += 1 }
+            when "failed" then row.retry_later(unfinished_words(row))
+            end
           end
         end
       end
+    end
+
+    def unfinished_words(row)
+      row.operation_id ? I18n.t("memory.sync.operation_failed", operation: row.operation_id) : I18n.t("memory.sync.other_unfinished")
     end
 
     # The document as the row's store sent it, or nil once it was removed or changed since.
@@ -341,19 +411,22 @@ class Memory::Sync
       removed.each { forget(it) }
     rescue Unavailable => error
       # A server that does not answer makes them all wait, as it does a batch of stores (send_batch).
-      removed.reject(&:destroyed?).each { it.retry_forget_later(error.message) }
+      stop_if_over
+      on_the_account { removed.reject(&:destroyed?).each { it.retry_forget_later(words_of(error)) } }
       raise
     end
 
     def forget(row)
+      stop_if_over
       @provider.forget(row.document_id, bank: row.bank)
-      row.destroy!
+      on_the_account { row.destroy! }
       @rows&.delete([ row.bank, row.document_id ])
       @forgotten += 1
     rescue Unavailable
       raise
     rescue StandardError => error
-      row.retry_forget_later(error.message)
+      stop_if_over
+      on_the_account { row.retry_forget_later(words_of(error)) }
     end
 
     # The memory bank first, then the knowledge bank, as the router reads them. He may refuse a provider, or change the mode, while a sync
@@ -363,7 +436,8 @@ class Memory::Sync
 
       Brain::Extensions::MemoryProvider::BANKS.each do |bank|
         documents.fetch(bank, []).each_slice(BATCH_SIZE) do |batch|
-          return if (@held = held? || another_llm?(bank)) || read_otherwise?(bank)
+          stop_if_over
+          return if (@held = held? || another_llm?(bank)) || read_otherwise?(bank) || self.class.told_to_stop?
 
           send_batch(bank, batch)
         end
@@ -377,7 +451,8 @@ class Memory::Sync
     # What he said yes to is one LLM, and the server may still have another: a change of model whose apply failed.
     def another_llm?(bank) = bank == "memory" && @reading == Memory::Reading::BY_LLM && Memory::ServerSetup.new.another_llm?
 
-    def unfinished? = Memory::Runtime.new.unfinished?
+    # A memory started over here (Memory::Renewal) has no say of another server's.
+    def unfinished? = !Memory.elsewhere? && Memory::Runtime.new.unfinished?
 
     def pending
       corpus.documents.select { |document| (row = @rows[[ document.bank, document.id ]]).nil? || row.sendable?(document.signature) }
@@ -386,24 +461,32 @@ class Memory::Sync
     def send_batch(bank, documents)
       if bank == "memory"
         reading.settle(@reading)
-        Memory::Agreement.withdraw if @reading == Memory::Reading::WHOLE
+        on_the_account { Memory::Agreement.withdraw } if @reading == Memory::Reading::WHOLE
       end
       operations = @provider.store(documents, bank:)
 
-      documents.each do |document|
-        if (operation_id = operations[document.id])
-          row_for(bank, document).queue(signed(document), operation_id)
-        else
-          row_for(bank, document).confirm(signed(document))
+      # The number of an operation there is that server's own text too, and nothing reads it: the store waits all the same.
+      on_the_account do
+        documents.each do |document|
+          if (operation_id = operations[document.id])
+            row_for(bank, document).queue(signed(document), (operation_id unless errand.elsewhere?))
+          else
+            row_for(bank, document).confirm(signed(document))
+          end
         end
       end
 
       @sent += documents.size
     rescue Unavailable => error
-      documents.each { row_for(bank, it).retry_later(error.message, signature: signed(it)) }
+      failed(bank, documents, error)
       raise
     rescue StandardError => error
-      documents.each { row_for(bank, it).retry_later(error.message, signature: signed(it)) }
+      failed(bank, documents, error)
+    end
+
+    def failed(bank, documents, error)
+      stop_if_over
+      on_the_account { documents.each { row_for(bank, it).retry_later(words_of(error), signature: signed(it)) } }
     end
 
     def signed(document) = document.bank == "memory" ? Memory::Reading.sign(document.signature, @reading) : document.signature

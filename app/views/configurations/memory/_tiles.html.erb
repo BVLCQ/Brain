@@ -6,6 +6,7 @@
   <div class="stat" data-memory-tile="mode">
     <div class="stat-title"><%= t(".mode") %></div>
     <div class="stat-value text-2xl"><%= overview.mode.label %></div>
+    <% if overview.setup.elsewhere? %><div class="stat-desc text-xs whitespace-normal"><%= overview.mode.detail %></div><% end %>
   </div>
   <div class="stat" data-memory-tile="documents">
     <div class="stat-title"><%= t(".documents") %></div>

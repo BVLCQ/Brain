@@ -18,10 +18,11 @@ class Configurations::MemoryModesController < Configurations::BaseController
   before_action :refuse_stray_keys
 
   def update
-    had_models = MemorySetup.current.mental_models
+    had_models, left, late = MemorySetup.current.mental_models, MemorySetup.current.server_host, told_of_the_last
     setup = change_memory(mode: params[:mode], slots: { **llm_choice, **embeddings_choice })
     summary = t("configurations.memory_modes.update.done.#{setup.mode}", provider: told_provider(setup, "llm"), leaving: setup.leaving, server: setup.leaving.server, reading: Memory::Reading.new.in_short,
       pages: (t("configurations.memory_modes.update.pages_stay") if had_models && !setup.mental_models), job: told_next(setup)).squish
+    summary = [ summary, t("configurations.memory_modes.update.left_other", host: left), late ].compact.join(" ") if left && !setup.elsewhere?
 
     respond_to do |format|
       format.html { redirect_to back_to(settings_memory_path), status: :see_other, notice: summary }

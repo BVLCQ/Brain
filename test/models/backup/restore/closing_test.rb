@@ -220,6 +220,29 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     end
   end
 
+  # P5-14, P-25: his yes to a server that is not Brain's is of the Brain he gave it in.
+  test "starts sending to no other memory server from a copy, on a computer with no Brain, and keeps the one of today" do
+    there = { "server" => { "at" => "2026-12-14T10:00:00-03:00", "url" => "https://memoria.forno-demo.example", "bank" => "brain-0123456789ab", "here" => { "mode" => "full", "mental_models" => true } } }
+    elsewhere = lambda do
+      MemorySetup.current.update!(mode: "embed", mental_models: false, consents: MemorySetup.current.consents.merge(there))
+      Credential.create!(key: "memory.server", value: "chave-de-la-demo") # secret-scan: allow
+    end
+    fresh = another_brain { [ DoorSetting, Extension, Source, Repository, AccessToken, Device, MemorySetup, Credential ].each(&:delete_all); Preference.delete_all }
+    away = changed(&elsewhere)
+
+    going_live(fresh, arriving: away) do
+      setup = MemorySetup.current
+      assert_equal [ false, "full", true, nil ], [ setup.elsewhere?, setup.mode, setup.mental_models, MemorySetup.server_key ]
+      assert_equal "chave-a", Credential.find_by!(key: "memory.llm").value, "his own providers come as they were"
+    end
+    going_live(away) do
+      assert_equal [ "https://memoria.forno-demo.example", "chave-de-la-demo" ], [ MemorySetup.current.server_url, MemorySetup.server_key ]
+    end
+    going_live(@all_on, arriving: away) do
+      assert_equal [ false, nil ], [ MemorySetup.current.elsewhere?, MemorySetup.server_key ], "today's Brain is on this computer, so it stays"
+    end
+  end
+
   test "opens nothing on a computer that never had it, and keeps the copy's own settings for when he does" do
     self.class.denial.update!(answer: nil)
     fresh = another_brain { [ DoorSetting, Extension, Source, Repository, AccessToken, Device, MemorySetup, Credential ].each(&:delete_all); Preference.delete_all }

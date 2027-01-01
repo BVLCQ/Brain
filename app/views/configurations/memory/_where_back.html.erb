@@ -1,0 +1,11 @@
+<%# "Voltar para o servidor deste computador?" (P5-14): what is sent, what is cleared, and what stays there, before the press. %>
+<%= render layout: "application/dialog", locals: { id: "memory-server-back", title: t("configurations.memory.where_back.title"), back: settings_memory_path } do %>
+  <%= form_with url: settings_memory_other_server_path, method: :delete, class: "flex flex-col gap-3" do %>
+    <ul class="flex list-disc flex-col gap-2 pl-5 text-sm wrap-anywhere">
+      <li><%= t(setup.mode_here == "none" ? "off" : Memory::SetupJobs.server_started? ? "as_left" : "not_installed", scope: "configurations.memory.where_back") %></li>
+      <li><%= t("configurations.memory.where_back.stops", host: setup.server_host) %></li>
+      <li><b><%= t("configurations.memory.where_back.stays") %></b> <%= t("configurations.memory.where_back.stays_who", bank: setup.server_bank) %></li>
+    </ul>
+    <%= render "application/dialog_actions", back: settings_memory_path, command: "memory-server-return", submit: t("configurations.memory.where_back.submit") %>
+  <% end %>
+<% end %>

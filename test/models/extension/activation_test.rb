@@ -123,7 +123,7 @@ class Extension::PermissionsTest < ActiveSupport::TestCase
     lines = Extension::Permissions.new(manifests).lines
 
     assert_includes lines, "Lê áreas, pessoas, o planejamento e os registros de Processos"
-    assert_includes lines, "Conecta-se a servidor de memória e decisor da memória"
+    assert_includes lines, "Conecta-se a servidor de memória, teste de um servidor de memória e decisor da memória"
   end
 
   test "names the pages of the Core's a package puts a button on" do

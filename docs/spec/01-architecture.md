@@ -162,7 +162,7 @@ and the usage fold do:
     the owner's through it, and it is not in the egress register ([ADR-0019](../adr/0019-the-readings-of-sources.md)
     item 9, whose fallback lists each fetch there).
 - Every call names a purpose from a closed list:
-  - memory: `memory.server` (Brain's own Hindsight on loopback, local only), `memory.llm`, `memory.embeddings`,
+  - memory: `memory.server` (Brain's own Hindsight on loopback, or the one other he said yes to), `memory.server_test` (the test of one), `memory.llm`, `memory.embeddings`,
     `memory.reranker`, `memory.decider`, `memory.models_catalog`;
   - doors: none since P-07 dropped `door.github` (the feedback door). There is no Google purpose: Brain never calls Google, and Google door
     runs go through the agent ([ADR-0007](../adr/0007-google-through-the-agents-connector.md));
@@ -186,9 +186,11 @@ and the usage fold do:
   - `Outbound::Policy` reads the settings afresh on every call. A `local` destination always goes, but for an installer's, a release's, the catalog's, a package's and an extension's own purpose. A `remote` one
     goes only when its setting is on: a memory slot needs memory on and the owner's choice of that slot (the choice is the consent, P-10)
     ([`05`](05-memory.md) §3), the LLM slot only in `full` mode; `memory.models_catalog` reaches only the hosts of the slots that are open.
-    `door.github` is gone with the feedback door (P-07). `memory.server` never goes to a remote host, in any mode and whatever
-    the consents: it is the Hindsight container on this machine, and only the slots behind it may leave, each by its
-    own rule. `install.runtime` (P5-01) reaches only the memory runtime's pinned installers' hosts
+    `door.github` is gone with the feedback door (P-07). `memory.server` is the Hindsight container on this machine, and reaches another
+    host only while the memory is in a server he said yes to, at its exact scheme, host, port and path (P5-14, [`05`](05-memory.md) §1b);
+    `memory.server_test` reaches the address he is trying, only while that test runs, this machine included. A call to that server made by a sync or a rebuild
+    that he stopped or left behind is refused (`errand_over`). The slots
+    behind the server leave each by its own rule. `install.runtime` (P5-01) reaches only the memory runtime's pinned installers' hosts
     (`Memory::Runtime::Installer`), over `https`, never loopback, with no setting: the owner starts the install, and
     each file is checked against its pin before anything runs it. `extensions.catalog` (P7-05) reaches only the catalog's own host, over `https`, or a test
     catalog's on this machine, and only while there is a package it could turn off or let on, or by his own press in the store ([`11`](11-extensions.md) §9).
@@ -197,6 +199,10 @@ and the usage fold do:
   - An extension reaches a host only through `Brain::Extensions.request`, for a purpose its manifest declares in
     `outbound`, or its own when it declares `egress`, and only while it is on ([`11`](11-extensions.md) §4); the bridge hands the call to `Outbound.request`,
     which judges and lists it like any other.
+  - The policy is asked before the call, and once more in the write that lists it: a yes of his taken back meanwhile is a write too, and there is one
+    at a time, so the call is listed before it, and on its way, or it does not go.
+  - A plain `http` call goes through no proxy of the environment's (`http_proxy`): the proxy would read it whole, the key too. One over `https` goes through
+    the environment's, which hears the host and the port (`CONNECT`) and then only what is encrypted.
   - A refusal raises `Outbound::Refused` (`door_closed`, F-06) with the reason (`purpose_off`, `https_required`; for an extension's own purpose also `https_alone`, `host_undeclared`, `network_unasked`, `native_unasked` and `private_address`).
 - Every call **Brain makes** is logged in the egress register (the memory server's own calls to its providers are not, in any mode; Privacidade explains them once in words, P-18, and what it counts it calls Brain's): when, purpose, host, bytes out, payload class. The content is never
   logged.

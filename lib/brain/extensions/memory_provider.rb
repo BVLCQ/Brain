@@ -46,6 +46,12 @@ module Brain
     #   sequence against the server at `server` (the loopback address the Core's runtime picked), in CHECKS' order: the
     #   server answers, the memory bank exists (created when missing), a test document is stored synchronously, recalled
     #   and deleted. It raises Unavailable with a PT-BR cause the owner reads on the live job's card.
+    # - `examine_server(server, bank:, keyed:, ours:, trial:)`, when memory may be in a server that is not Brain's (P5-14, spec/05 §1b),
+    #   says what answers at that address, as a ServerExamination, sending no text of the owner's: whether it is a server this provider
+    #   speaks to, whether it takes the key (`keyed`: he gave one) or asks for none, and whether the banks Brain would keep there, `bank`
+    #   and what the provider derives from it, have somebody's documents (`ours`: they are Brain's already). With `trial` the address is
+    #   one he is only trying: every call goes as `memory.server_test`, with `server` as its `secret` where the key is to go, and the key
+    #   goes only once the server asked for one or showed what it is. Without it the calls are `memory.server`'s, to the server in force;
     # - `settle_bank(mode, server:, consolidate: true)` (P5-13, spec/05 §2), from a provider with more than one way to read a document,
     #   gives the memory bank the settings of that way, made or changed: `embed`, each kept as the text it is, no LLM called; `full`, the
     #   owner's LLM draws facts from it and consolidates them. With `consolidate: false` the LLM is not yet set to go over what the bank
@@ -89,6 +95,20 @@ module Brain
 
       # The runtime's verify sequence (spec/05 §1), in order.
       CHECKS = %w[ health bank store recall forget ].freeze
+
+      # What a server at an address of the owner's came to (`examine_server`): good to use; no answer; not a server of this provider's; of
+      # a version it does not speak; asking for a key he gave none; refusing the one he gave; with somebody's documents in the bank; with no
+      # safe connection to it; with no place for the documents of reference.
+      SERVER_STATES = %w[ ready unanswered stranger version key_missing key_refused occupied insecure no_knowledge ].freeze
+
+      # `version` is the server's own word, or nil; `open` says that it answers with no key.
+      ServerExamination = Data.define(:state, :version, :open) do
+        def initialize(state:, version: nil, open: false)
+          raise ArgumentError, "unknown server state: #{state.inspect}" unless SERVER_STATES.include?(state.to_s)
+
+          super(state: -state.to_s, version: version&.then { -it.to_s.first(40) }, open: open == true)
+        end
+      end
 
       # Where a queued store stands.
       STATES = %w[ done pending failed ].freeze

@@ -93,8 +93,9 @@ class Memory::UsageFold
     @now, @provider, @setup = now, provider, setup
   end
 
+  # What another server's calls cost is of who runs it (P5-14).
   def fold
-    return unless folds?
+    return if @setup.elsewhere? || !folds?
 
     yesterday_log = fold_day(yesterday)
     if yesterday_log

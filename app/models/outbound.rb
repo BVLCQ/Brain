@@ -4,11 +4,12 @@ require "net/http"
 # outside world"). Every call names a purpose from the closed list; the policy reads the settings and allows or
 # refuses it before any byte leaves; and every call, allowed or refused, writes its `EgressEntry`, never its content.
 # A loopback destination (Hindsight, LM Studio, a local decider) is classified `local`: nothing leaves the machine,
-# so the policy lets it through, and the register still lists it. `memory.server` is Brain's own memory server, the
-# Hindsight container on loopback, so it is local only: the policy never lets it reach another host.
+# so the policy lets it through, and the register still lists it. `memory.server` is the memory server: Brain's own, on
+# loopback, or the one other he said yes to (P5-14), at its exact address; `memory.server_test` is the test of one he is
+# trying, which carries no text of his. Neither follows a redirect: `request` never does.
 module Outbound
   PURPOSES = %w[
-    memory.server memory.llm memory.embeddings memory.reranker memory.decider memory.models_catalog
+    memory.server memory.server_test memory.llm memory.embeddings memory.reranker memory.decider memory.models_catalog
     update.check update.download
     install.runtime
     extensions.catalog extensions.package extensions.repository
@@ -97,7 +98,7 @@ module Outbound
       # The name may have taken seconds to answer, and he may have closed the network or turned the extension off meanwhile.
       refusal = judge(purpose, destination) if address
       headers = Headers.plain(headers.merge("Authorization" => "Bearer #{ActiveRecord::Base.uncached(&bearer)}")) if bearer && refusal.nil? && lost.nil?
-      record(purpose, destination, payload_class:, body:, allowed: refusal.nil? && lost.nil?)
+      refusal = record(purpose, destination, payload_class:, body:, refusal:, lost:)
       raise lost if lost
 
       if refusal
@@ -164,21 +165,31 @@ module Outbound
       # Written before the request goes, so a call that times out or fails is listed too. The register is written even
       # inside a read that writes nothing else (Commandable runs a token's read under `while_preventing_writes`): a recall
       # an agent reads still reaches the memory server, and every call is listed (J-07). Only this row is let through.
-      def record(purpose, destination, payload_class:, body:, allowed:)
+      #
+      # Judged once more in the same write, and answers the refusal, or nil: a choice of his that closes the purpose is a write too, and there
+      # is one at a time. So a call is in the register before his choice, and on its way, or it does not go.
+      def record(purpose, destination, payload_class:, body:, refusal:, lost:)
         ActiveRecord::Base.while_preventing_writes(false) do
-          EgressEntry.create!(purpose:, host: destination.host, classification: destination.classification, allowed:,
-            bytes_out: allowed ? body.to_s.bytesize : 0, payload_class:)
+          EgressEntry.transaction do
+            refusal ||= judge(purpose, destination) unless lost
+            allowed = refusal.nil? && lost.nil?
+            EgressEntry.create!(purpose:, host: destination.host, classification: destination.classification, allowed:,
+              bytes_out: allowed ? body.to_s.bytesize : 0, payload_class:)
+            refusal
+          end
         end
       end
 
-      # With an `address`, the connection is to it and to nothing in between, the name staying what the certificate is asked for.
+      # With an `address`, the connection is to it and to nothing in between, the name staying what the certificate is asked for. Nor does a
+      # plain `http` one pass by a proxy of the environment, which would read all of it, the key too. Over `https` a proxy is asked to
+      # open the way to the host (CONNECT), and sees its name and port alone.
       def transmit(uri, verb, address, body:, headers:, into:, limit:, deadline:, timeout:)
         request = verb.new(uri, headers)
         request.body = body if body
 
         within(deadline) do
           catch do |unread|
-            Net::HTTP.start(uri.hostname, uri.port, (:ENV unless address), ipaddr: address, use_ssl: uri.scheme == "https", open_timeout: [ OPEN_TIMEOUT, timeout ].min,
+            Net::HTTP.start(uri.hostname, uri.port, (:ENV unless address || uri.scheme == "http"), ipaddr: address, use_ssl: uri.scheme == "https", open_timeout: [ OPEN_TIMEOUT, timeout ].min,
               read_timeout: timeout, write_timeout: timeout) do |http|
               http.extend(Bounded) if limit || deadline
               next http.request(request) unless into

@@ -32,6 +32,13 @@ module Memory::Runtime::Kinds
   # whose documents were not in it (Brain2::Import).
   REMAKES = %w[ memory_rebuild memory_renew ].freeze
 
+  # The jobs of the banks, wherever they are; every other of the memory's is of the server on this computer, which nobody touches while the
+  # memory is in another (P5-14).
+  ANYWHERE = %w[ memory_sync memory_rebuild memory_slot_test ].freeze
+
+  # Those that send his texts, each for the server it was started for and no other (Memory::Sync::Errand).
+  SENDERS = %w[ memory_sync memory_rebuild ].freeze
+
   extend self
 
   def define
@@ -76,7 +83,7 @@ module Memory::Runtime::Kinds
     # The banks' sync asked now (P5-10b, spec/05 §7): the same run the debounce and the Auto-sync ask, on a card.
     # Its rows are bookkeeping — no event, whatever voice asked — and the numbers the step answers are the report's.
     define_job :memory_sync do
-      step(:sync, idempotent: true) { Memory::SetupJobs.sync_report(Memory::Sync.new.run) }
+      step(:sync, idempotent: true) { Memory::SetupJobs.sync_report(Memory::Sync.new(errand: Memory::Sync::Errand.of(it)).run) }
     end
 
     # The rebuild (P5-10b, spec/05 §2): clear the banks, send everything again. The step refuses what the owner did
@@ -84,7 +91,7 @@ module Memory::Runtime::Kinds
     # nothing is wiped before the refusal. The model's refusals become the run's own failure words.
     define_job :memory_rebuild do
       step(:rebuild, idempotent: true) do
-        report = Memory::Sync.new.rebuild(digest: it.arguments["digest"], run: it.id)
+        report = Memory::Sync.new(errand: Memory::Sync::Errand.of(it)).rebuild(digest: it.arguments["digest"], run: it.id)
       rescue Brain::Error => error
         raise Run::Failure, error.message
       else
@@ -171,8 +178,12 @@ module Memory::Runtime::Kinds
   # up again, where his choice cannot run (P5-12): before the first step, so nothing downloads.
   def define_job(name, &)
     server = names.include?(name.to_s)
+    here = server && ANYWHERE.exclude?(name.to_s)
     importing = -> { I18n.t("memory.rebuild.importing") if name.to_s.in?(REMAKES) && Brain2::Import.at_work? }
-    Run.define(name, as: :owner_act, alone: ->(_arguments, but) { (MemorySetup.current.unsupported if server) || Memory::SetupJobs.busy(but:) || importing.call }, &)
+    Run.define(name, as: :owner_act, alone: lambda do |arguments, but|
+      (Memory::OtherServer.not_here if here) || (Memory::Sync::Errand.strayed(arguments) if name.to_s.in?(SENDERS)) ||
+        (MemorySetup.current.unsupported if server) || Memory::SetupJobs.busy(but:) || importing.call
+    end, &)
   end
 
   # With the last one passed, a memory started over is settled, whichever job checked it (#406).

@@ -36,10 +36,13 @@ module Memory
       MemorySetup.current.egress.flat_map(&:hosts).uniq if provider
     end
 
+    # Whether the memory is in a server that is not Brain's (MemorySetup::Elsewhere): the one here is left as it is, and nothing asks it.
+    def elsewhere? = MemorySetup.current.elsewhere?
+
     # Whether the server here would send what it gets to a provider he does not choose now (Memory::ServerSetup): no document and no
     # question of his goes to it until it is created again. One Brain does not know is not held: it says so, and Reparar settles it.
     def withheld?
-      provider.present? && ServerSetup.new.refused.any?
+      provider.present? && !elsewhere? && ServerSetup.new.refused.any?
     end
 
     # Whether the server still has what another Brain handed it (Memory::Document.of_another): nothing is asked of it until the sync has

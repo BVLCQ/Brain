@@ -67,7 +67,9 @@ class Configurations::Privacy
     end
 
     def words_of(key)
-      if (slot = Outbound::Policy::MEMORY_SLOTS[key])
+      if key == Outbound::Policy::SERVER
+        { name: say("places.memory.server.name"), goes: say("places.memory.server.goes"), by: say(Memory.extension ? "places.memory.server.by" : "places.memory.unused") }
+      elsif (slot = Outbound::Policy::MEMORY_SLOTS[key])
         { name: say("purposes.#{key}").upcase_first, goes: say("places.memory.goes", what: I18n.t(slot, scope: "memory_setup.sends")), by: memory_by(slot) }
       elsif Outbound::EXTENSION_PURPOSE.match?(key)
         { name: Extension::Natives.title_of(key.delete_prefix("extension.")), goes: say("places.extension.goes"), by: say("places.extension.by"), theirs: true }
@@ -131,8 +133,14 @@ class Configurations::Privacy
 
     def memory_consents
       @setup.consents.compact_blank.map do |slot, at|
+        next other_server_consent(at) if slot == MemorySetup::SERVER
+
         Consent.new(what: say("purposes.memory.#{slot}").upcase_first, how: how(slot == "decider" ? "typed" : "memory", on: Memory.extension), at: moment(at), page: [ :memory ], theirs: false)
       end
+    end
+
+    def other_server_consent(given)
+      Consent.new(what: say("places.memory.server.name"), how: say("consents.memory_server", host: @setup.server_host), at: moment(given["at"]), page: [ :memory ], theirs: false)
     end
 
     def network_consents

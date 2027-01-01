@@ -89,6 +89,34 @@ class Brain::Extensions::RequestTest < ActiveSupport::TestCase
     assert_equal [ [ "memory.server", "memoria.forno-demo.com", "remote", false, 0, "none" ] ], register
   end
 
+  # P5-14: the yes he gave was to the extension that gives the memory, and the key goes with its calls alone.
+  test "reaches the memory server that is not Brain's, or one he is trying, for no extension but the one that gives the memory" do
+    key = "chave-memoria-demo-0014" # secret-scan: allow
+    Credential.create!(key: MemorySetup.credential_key(MemorySetup::SERVER), value: key)
+    calls = -> { [ "#{it}/health", "#{it}/v1/default/banks/brain-0123456789ab/memories" ] }
+
+    # Under `https`, at his network and at this computer, where every other call of the purpose goes.
+    [ "https://memoria.forno-demo.example/h", "http://#{[ 192, 168, 0, 20 ].join(".")}:8899", "http://127.0.0.1:8899" ].each do |address|
+      MemorySetup.delete_all
+      MemorySetup.create!(mode: "embed", consents: { "server" => { "at" => CONSENT, "url" => address, "bank" => "brain-0123456789ab", "here" => { "mode" => "embed" } } })
+      stub_request(:any, /.*/)
+
+      calls.(address).product([ "memory.server", "memory.server_test" ], [ nil, "server" ]).each do |url, purpose, secret|
+        add_to_outbound "memory.server_test"
+        error = assert_raises(Brain::Extensions::Refused, "#{url} #{purpose}") do
+          Brain::Extensions.request("caderno", purpose, url, payload_class: "owner_text", method: :post, body: "fermento", secret:)
+        end
+        assert_equal :not_the_memory, error.reason, "#{url} #{purpose}"
+      end
+      assert_not_requested :any, /.*/
+      assert_equal 0, EgressEntry.count
+    end
+
+    Brain::Extensions.request("caderno", "memory.server", HEALTH, payload_class: "none")
+    assert_requested :get, HEALTH, times: 1
+    assert_not_requested :any, /.*/, headers: { "Authorization" => "Bearer #{key}" }
+  end
+
   # A slot's key (P5-08, spec/11 R8): the extension names the slot, and the Core puts its Credential in the request's
   # Authorization header on the way out. The value never passes through the extension's hands, a URL or a log.
   test "puts the slot's key in the Authorization header, out of the extension's reach" do
@@ -260,6 +288,13 @@ class Brain::Extensions::RequestTest < ActiveSupport::TestCase
       MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
       Credential.create!(key: "memory.decider", value: DECIDER_KEY)
       FakeRuntimeMachine.new.decider_installed!.tap { Memory::Runtime.machine = it }
+    end
+
+    # The extension's manifest, declaring one purpose more.
+    def add_to_outbound(purpose)
+      @registry = Brain::Extensions.registry = Brain::Extensions::Registry.new
+      @registry.add(Brain::Extensions::Manifest.parse("name" => "caderno", "version" => "1.0.0", "requires_brain" => ">=3.0 <4",
+        "outbound" => [ "memory.server", "memory.decider", purpose ]))
     end
 
     def refusal_for(name)

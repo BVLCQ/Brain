@@ -63,6 +63,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # phone's name and its access, on Configurações › Celular (P8-16).
   # So are the files he chooses or drops on Documentos (P3-12d): a browser hands them, and an agent has `inbox.capture`, by their paths.
   # So are the switches of what an agent may bring in his name (D-14, P4-16): one that could turn its own on would have none.
+  # So is where the memory's texts go: the test, the choice and the way back from a server that is not Brain's (P-25, P5-14).
   # So is the demo, a program on his computer that he alone opens, enters and closes (P-17, P8-04l).
   OWNER_IN_PERSON = %w[
     configurations/access_tokens#create configurations/access_tokens#destroy configurations/agent_authorizations#create
@@ -75,6 +76,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     configurations/extension_offers#create configurations/extension_offers/installations#create
     configurations/extension_drafts/previews#create configurations/extension_drafts/previews#destroy configurations/extension_drafts/removals#create configurations/extensions/removals#create
     configurations/extensions/networks#create configurations/extensions/networks#destroy configurations/extensions/credentials#update configurations/extensions/credentials#destroy
+    configurations/memory_other_servers#create configurations/memory_other_servers#destroy configurations/memory_other_server_tests#create
     documents/rereadings#create documents/reveals#create documents/uploads#create configurations/uninstalls#create setup/introductions#create setup/answers#create setup/skips#create setup/agents#create setup/extension_choices#create setup/source_choices#create setup/trees#create setup/plan_drafts#create setup/plan_drafts#update setup/plan_drafts#destroy
     setup/plan_draft_acceptances#create setup/login_starts#update setup/machine_checks#create
     setup/demos#create setup/demos#destroy setup/demo_entries#create

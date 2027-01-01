@@ -117,7 +117,7 @@ routines:
   - {name: sync_resumo, in: auto_sync}
 egress: []                   # https hosts, only when not through the agent
 credential: null             # the one host of `egress` that takes a key the owner pastes (R8)
-outbound: []                 # Outbound purposes the extension may call (hindsight: [memory.server])
+outbound: []                 # Outbound purposes the extension may call (hindsight: [memory.server, memory.server_test, memory.decider])
 ```
 
 The manifest is read strictly: an unknown key, or a value of the wrong shape, refuses the extension. Two more keys
@@ -348,8 +348,9 @@ off or not installed (`extension_off`). A command cannot call out: one that trie
 refused too (`outbound_in_command`), because the call's row in the egress register would not outlive the transaction it
 runs in (#125). A routine, a job or a memory provider makes the call, and a command writes what it brought. Otherwise it hands the call to `Outbound.request`, whose policy, egress row,
 refusal (`Outbound::Refused`) and network errors reach the caller unchanged; the extension reads the answer's `code`
-and `body`. The first user is the `hindsight` extension's client, with `outbound: [memory.server]`
-([`05`](05-memory.md) §1).
+and `body`. The first user is the `hindsight` extension's client, with `memory.server` in its `outbound`
+([`05`](05-memory.md) §1). Any extension that declares it reaches Brain's own server on this computer; the one server that is not Brain's, and one he is trying, are
+reached by the extension that gives the memory and by no other (`not_the_memory`, [`05`](05-memory.md) §1b).
 
 An extension that declares `egress` has a purpose of its own, `extension.<name>`, and the same door out of Brain (P7-03b, `Extension::Network`,
 [ADR-0030](../adr/0030-the-declarative-package.md) items 30 to 34). A call under it goes only when all of this holds, asked in this order at every call, a redirect's

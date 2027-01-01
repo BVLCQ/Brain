@@ -276,10 +276,18 @@ module Brain
         { code: original.code, new: original != last && original.previously_new_record? }.freeze
       end
 
-      # Where the memory server answers on this machine: the loopback address the Core's runtime picked for it (P5-01,
-      # spec/05 §1), the default port until it picked one. The memory provider's client talks to it.
+      # Where the memory server answers: the loopback address the Core's runtime picked for it (P5-01, spec/05 §1), the default port until it
+      # picked one; or the address of another server, once the owner said yes to it (P5-14, spec/05 §1b). The memory provider's client
+      # talks to it.
       def memory_server_url
-        ::Memory::Runtime.server_url
+        ::MemorySetup.current.server_url || ::Memory::Runtime.server_url
+      end
+
+      # The name of Brain's memory bank in the server at this address, or nil for the provider's own: a server that is not Brain's may have
+      # others' banks, so there it has a name nobody else gives.
+      def memory_bank_at(server)
+        setup = ::MemorySetup.current
+        setup.server_bank if setup.server_at?(server)
       end
 
       # The one way an extension reaches a host (spec/11 §4, J-07): Outbound.request, for a purpose the extension's
@@ -317,10 +325,14 @@ module Brain
         refuse_undeclared_purpose(manifest, purpose)
         refuse_off(manifest)
         refuse_in_command(manifest)
+        refuse_anothers_memory(manifest, purpose, url)
         if secret
           headers = headers.to_a.reject { |name, _| name.to_s.casecmp?("authorization") }
           # Asked before anything is, so a call with no key asks no name; and read again on its way out (Outbound's `bearer`).
           bearer = -> { key_for(manifest, purpose, url, secret) }.tap(&:call)
+        elsif purpose.to_s == ::Outbound::Policy::SERVER && ::MemorySetup.current.server_at?(url)
+          headers = headers.to_a.reject { |name, _| name.to_s.casecmp?("authorization") }
+          bearer = -> { other_server_key(manifest, url) } if ::MemorySetup.server_key
         end
 
         ::Outbound.request(purpose.to_s, url, payload_class:, method:, body:, headers:, timeout: bounded(timeout), into:, limit:, bearer:)
@@ -328,6 +340,9 @@ module Brain
 
       # How a `request` fails when the host does not answer as it should, for the caller to rescue.
       def network_errors = ::Outbound::NETWORK_ERRORS
+
+      # How it fails when the answer passes the `limit`, for the same.
+      def too_large = ::Outbound::TooLarge
 
       # Runs the block with a deadline `seconds` from now for every `request` made inside it (a recall leg's, spec/05
       # §4): each call's connect, read and write waits at most the time left, and a call made after it is refused. An
@@ -392,6 +407,7 @@ module Brain
         # The slot's key, or the extension's own for its own host, which goes as a bearer header over any `Authorization` the extension set.
         def key_for(manifest, purpose, url, slot)
           return own_key(manifest, url) if purpose.to_s == manifest.own_purpose && slot.to_s == ::Extension::Network::SECRET
+          return tried_key(manifest, url) if purpose.to_s == ::Outbound::Policy::SERVER_TEST && slot.to_s == ::MemorySetup::SERVER
 
           unless ::Outbound::Policy::MEMORY_SLOTS[purpose.to_s] == slot.to_s
             raise Refused.new(:secret_foreign, field: "secret", extension: manifest.name, purpose: purpose.to_s, slot: slot.to_s)
@@ -411,6 +427,19 @@ module Brain
           end
 
           ::Extension.find_by(name: manifest.name)&.key_value || raise(Refused.new(:credential_missing, field: "secret", extension: manifest.name))
+        end
+
+        # The key of the server he is trying, only to that address.
+        def tried_key(manifest, url)
+          key = ::Memory::OtherServer.trial.key if ::Memory::OtherServer.trying?(url)
+          key.presence || raise(Refused.new(:secret_host, field: "secret", extension: manifest.name, slot: ::MemorySetup::SERVER, host: URI(url).host))
+        end
+
+        # The key of the server that is not Brain's, only to the address he gave with it: read as the call leaves, so one that he changed
+        # meanwhile gets no other's. The extension names no secret for it, and never sees one.
+        def other_server_key(manifest, url)
+          key = ::MemorySetup.server_key if ::MemorySetup.current.server_at?(url)
+          key || raise(Refused.new(:secret_host, field: "secret", extension: manifest.name, slot: ::MemorySetup::SERVER, host: URI(url).host))
         end
 
         def local_decider?(slot)
@@ -459,6 +488,17 @@ module Brain
         def refuse_undeclared_purpose(manifest, purpose)
           if manifest.purposes.exclude?(purpose.to_s)
             raise Refused.new(:outbound_undeclared, field: "outbound", extension: manifest.name, purpose: purpose.to_s)
+          end
+        end
+
+        # The memory server that is not Brain's, and one he is trying, are for the extension that gives the memory and no other (P5-14): his
+        # yes was to that one, and no page says what another would send there, with his key. Outbound refuses any other host.
+        def refuse_anothers_memory(manifest, purpose, url)
+          asked = purpose.to_s
+          his = asked == ::Outbound::Policy::SERVER_TEST || (asked == ::Outbound::Policy::SERVER && ::MemorySetup.current.server_at?(url))
+
+          if his && manifest.name != ::Memory.extension
+            raise Refused.new(:not_the_memory, field: "outbound", extension: manifest.name)
           end
         end
 

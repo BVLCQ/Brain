@@ -316,6 +316,11 @@ module Health::Checks
     elsif Memory::Provider.broken?(Memory.provider)
       # Before the server's: it may be up, and nothing here can speak with it.
       finding :memory, "aviso", :broken, link: "extensions"
+    elsif Memory.elsewhere? && (trouble = Memory::OtherServer::Standing.new.to_s)
+      # Not Brain's to repair: no fix, and the way to look again or come back is on Memória (P5-14).
+      finding :memory, "aviso", :other_down, trouble:, link: "memory"
+    elsif Memory.elsewhere? && decider["problem"].present?
+      finding :memory, "aviso", :problem, problem: I18n.t(decider["problem"], scope: "memory.runtime.problems", default: ""), fix: "memory"
     elsif (problem = watch["problem"]).present?
       # A repair is what already failed there: the way out is on Memória (#406). The watch names LM Studio off before the server.
       if problem == "embeddings_unsupported"

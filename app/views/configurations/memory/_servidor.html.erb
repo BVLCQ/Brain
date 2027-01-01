@@ -4,7 +4,7 @@
     owner's password), and Atualizar (P5-10h), which opens the gate where the owner reads two versions before his
     memory server restarts; where there is nothing to update, the press is refused in words, as Reparar's is. The
     button stays while a job runs, and the one-job rule refuses a second press in words (keyboard.md §1: a disabled
-    control has no key). A servidor remoto não é permitido (Q-28). The cost card closes the card, as the owner picked
+    control has no key). With the memory in a server that is not Brain's (P5-14, which lifts Q-28), neither shows: that one is not Brain's to mend. The cost card closes the card, as the owner picked
     (pick C line 1098). Keys: P repara, U tualiza. The pick shows Atualizar on `a`, but `a` is Aceitar on every gate
     (keyboard.md §1): a gate never accepts on the key that opened it, so the opener takes `u`, as Instância's does. %>
 <section class="card <%= local_assigns[:klass] %> border border-base-300 bg-base-100" aria-labelledby="memory-servidor">
@@ -15,14 +15,18 @@
       <p class="text-sm text-muted"><%= t(".loading") %></p>
     <% end %>
 
-    <p class="text-xs text-muted"><%= t(".note") %></p>
+    <% if local_assigns[:elsewhere] %>
+      <p class="text-xs text-muted"><%= t("configurations.memory.elsewhere.server_note") %></p>
+    <% else %>
+      <p class="text-xs text-muted"><%= t(".note") %></p>
 
-    <div class="flex flex-wrap gap-2">
-      <%= hotkey_button_to t(".repair"), settings_memory_repairs_path, key: "p", class: "btn btn-sm",
-        form: { class: "contents" }, data: { command: "memory-repair" } %>
-      <%= hotkey_button_to t(".update"), settings_memory_update_path, key: "u", class: "btn btn-ghost btn-sm",
-        form: { class: "contents" }, data: { command: "memory-update" } %>
-    </div>
+      <div class="flex flex-wrap gap-2">
+        <%= hotkey_button_to t(".repair"), settings_memory_repairs_path, key: "p", class: "btn btn-sm",
+          form: { class: "contents" }, data: { command: "memory-repair" } %>
+        <%= hotkey_button_to t(".update"), settings_memory_update_path, key: "u", class: "btn btn-ghost btn-sm",
+          form: { class: "contents" }, data: { command: "memory-update" } %>
+      </div>
+    <% end %>
 
     <div class="border-t border-base-300 pt-3"><%= render "cost" %></div>
   </div>

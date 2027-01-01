@@ -12,7 +12,7 @@ class DestinationsTest < ActionDispatch::IntegrationTest
   API, PHOTOS = PackageFixtures::HOSTS
   # Of nobody's: only the purpose whose address he types may go there.
   FOREIGN = %w[ forno-demo.com git.forno-demo.com api.slack.com oauth2.googleapis.com www.googleapis.com ].freeze
-  HOSTS_ASKED = [ *FOREIGN, LAN, API, PHOTOS, "vetores.forno-demo.com", "api.github.com", "github.com", "objects.githubusercontent.com",
+  HOSTS_ASKED = [ *FOREIGN, LAN, "memoria.forno-demo.example", API, PHOTOS, "vetores.forno-demo.com", "api.github.com", "github.com", "objects.githubusercontent.com",
     "release-assets.githubusercontent.com", "raw.githubusercontent.com", *Memory::Runtime::Installer.hosts, *MemorySetup::Catalog::VENDORS.flat_map(&:hosts) ].uniq.freeze
   ANYWHERE = "extensions.repository"
   AT = "2026-12-14T10:00:00-03:00"
@@ -47,6 +47,17 @@ class DestinationsTest < ActionDispatch::IntegrationTest
     end
 
     assert_includes listed, [ "memory.embeddings", LAN ], "the last state opened the slot"
+
+    # A server that is not Brain's (P5-14): it alone, for the providers chosen here are not asked while the memory is there.
+    { "his other server" => "https://memoria.forno-demo.example", "his other server, on his network" => "http://#{LAN}" }.each do |state, url|
+      there = { "server" => { "at" => AT, "url" => url, "bank" => "brain-0123456789ab", "here" => { "mode" => "full" } } }
+      MemorySetup.delete_all
+      MemorySetup.create!(mode: "embed", providers: cloud, consents: all_slots.except("decider").merge(there))
+      assert_page_is_the_policy state
+      assert_equal [ [ "memory.server", URI(url).host ] ], listed.select { |purpose, _| purpose.start_with?("memory.") && purpose != "memory.models_catalog" }
+      assert_select "[data-place='memory.server']", text: /cada pergunta feita à memória/
+      assert_select "[data-consent=memory]", text: /você escolheu #{Regexp.escape(URI(url).host)}/
+    end
   end
 
   test "lists the hosts of an extension only while it is on and he said yes to them" do

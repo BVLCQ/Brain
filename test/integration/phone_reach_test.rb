@@ -16,7 +16,8 @@ class PhoneReachTest < ActionDispatch::IntegrationTest
   # What is his in person, or what a phone is never given, by what it is.
   REFUSED = {
     "restore" => [ "POST", "/configuracoes/backup/restauracao" ], "erase a kept Brain" => [ "DELETE", "/configuracoes/backup/restauracao" ],
-    "a memory key" => [ "PATCH", "/configuracoes/memoria/chaves/decider" ], "an extension's key" => [ "PATCH", "/configuracoes/extensoes/batches/chave" ],
+    "a memory key" => [ "PATCH", "/configuracoes/memoria/chaves/decider" ], "try another memory server" => [ "POST", "/configuracoes/memoria/outro-servidor/teste" ],
+    "the memory to another server" => [ "POST", "/configuracoes/memoria/outro-servidor" ], "the memory back" => [ "DELETE", "/configuracoes/memoria/outro-servidor" ], "an extension's key" => [ "PATCH", "/configuracoes/extensoes/batches/chave" ],
     "the import's keys" => [ "POST", "/configuracoes/instancia/importar/chaves" ], "a token" => [ "POST", "/configuracoes/agentes/tokens" ],
     "developer mode" => [ "POST", "/configuracoes/extensoes/modo-desenvolvedor" ], "uninstall" => [ "POST", "/configuracoes/instancia/desinstalar" ],
     "import" => [ "POST", "/configuracoes/instancia/importar" ], "connect an agent" => [ "POST", "/configuracoes/agentes/codex/conexao" ],
