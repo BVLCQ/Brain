@@ -350,7 +350,11 @@ runs in (#125). A routine, a job or a memory provider makes the call, and a comm
 refusal (`Outbound::Refused`) and network errors reach the caller unchanged; the extension reads the answer's `code`
 and `body`. The first user is the `hindsight` extension's client, with `memory.server` in its `outbound`
 ([`05`](05-memory.md) §1). Any extension that declares it reaches Brain's own server on this computer; the one server that is not Brain's, and one he is trying, are
-reached by the extension that gives the memory and by no other (`not_the_memory`, [`05`](05-memory.md) §1b).
+reached by the extension that gives the memory and by no other (`not_the_memory`, [`05`](05-memory.md) §1b). So are the providers he chose for the
+memory (`memory.llm`, `memory.embeddings`, `memory.reranker`, `memory.decider`, `memory.models_catalog`): no other extension sends them anything, and none has a
+slot's key on its call, the local decider's included (`not_the_provider`), since his yes and his keys were given to the memory. On this computer, where nothing
+leaves, one that declares such a purpose may still call, with no key. An extension at work calls under its own name only (`identity_taken`), so these rules judge the one that
+asks; they are no wall against native code, which shares Brain's process. To reach a provider of its own, an extension declares `egress` and a `credential` (below).
 
 An extension that declares `egress` has a purpose of its own, `extension.<name>`, and the same door out of Brain (P7-03b, `Extension::Network`,
 [ADR-0030](../adr/0030-the-declarative-package.md) items 30 to 34). A call under it goes only when all of this holds, asked in this order at every call, a redirect's
@@ -544,7 +548,7 @@ What holds each rule today, by file and test, and what is still to be built, is 
   purpose, and no `Outbound` URL carries a user or a password. `extension.<name>` is open only with the extension on and his typed yes to its hosts in force (P7-03b, "Reaching a host" above). He gives it, and
   takes it back, in **Ver a rede** on the extension's card; a declaration that changed voids it. With no manifest to read (a native that is off, a package left out of this start) his yes and the key stand, the row or the card says so, and he closes the network and deletes the key there; giving either needs the extension loaded. While it is missing the extension runs, with no network.
 - **R6** A package's `reads` is a closed list ([ADR-0030](../adr/0030-the-declarative-package.md) item 27), which no `requires` or `enhances` opens: sources, originals, transcripts, memory and `narratives`, the texts agents wrote (P7-02b), are said first in the dialog, and so are the records of an extension that keep such a text; notes, one-to-ones and private items are refused.
-- **R8** A memory slot's key goes only to the port of the address he chose, too. A redirect to another host, port or scheme takes along `Accept` and `User-Agent` alone, and a header of two lines is refused without repeating it.
+- **R8** A memory slot's key goes only on a call of the extension that gives the memory, and only to the port of the address he chose, too. A redirect to another host, port or scheme takes along `Accept` and `User-Agent` alone, and a header of two lines is refused without repeating it.
   An extension's own key (P7-03b) is pasted by him in person on the same dialog, once his yes is in force, and never shown again. It is stored encrypted under the extension and the host, goes to that host alone, and is
   deleted with the extension, or when the host is another. A restore never brings one from the copy.
 - **R13** A title that is Brain's name is refused. One that seems to claim it is Brain's, or a summary that does, is a guess, treated as R16's are (item 29).

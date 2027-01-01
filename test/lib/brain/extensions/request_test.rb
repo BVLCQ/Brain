@@ -4,7 +4,7 @@ require "test_helper"
 # declares in `outbound`, and only while it is on. Anything else is refused before Outbound is asked, so nothing is
 # sent and nothing is listed; what the bridge lets through, Outbound judges and lists as for the Core.
 class Brain::Extensions::RequestTest < ActiveSupport::TestCase
-  include HttpTimeouts, DeciderLock
+  include HttpTimeouts, DeciderLock, DiskFixtures
 
   HEALTH = "http://127.0.0.1:8890/health"
   DECIDE = "https://inference.hindsight.vectorize.io/v1/systemone"
@@ -120,6 +120,7 @@ class Brain::Extensions::RequestTest < ActiveSupport::TestCase
   # A slot's key (P5-08, spec/11 R8): the extension names the slot, and the Core puts its Credential in the request's
   # Authorization header on the way out. The value never passes through the extension's hands, a URL or a log.
   test "puts the slot's key in the Authorization header, out of the extension's reach" do
+    give_the_memory
     open_decider
     sent = stub_request(:post, DECIDE).with(headers: { "Authorization" => "Bearer #{DECIDER_KEY}" }).to_return(body: "{}")
     headers = { "Content-Type" => "application/json", "authorization" => "Bearer forjada" }.freeze
@@ -136,6 +137,7 @@ class Brain::Extensions::RequestTest < ActiveSupport::TestCase
   end
 
   test "refuses another slot's key, one for another host, or one never given, sending and listing nothing" do
+    give_the_memory
     open_decider
     stub_request(:any, /.*/)
 
@@ -165,6 +167,7 @@ class Brain::Extensions::RequestTest < ActiveSupport::TestCase
   # The local decider (P5-08 part 2): Brain's own key, from its 0600 file, only to the exact loopback address its
   # runtime picked, never the owner's Credential, and never to another port or name of this machine (pitfall 24).
   test "puts Brain's own key for the local decider only on a call to the decider's exact loopback address" do
+    give_the_memory
     machine = local_decider
     local = "http://127.0.0.1:8870/v1/systemone"
     sent = stub_request(:post, local).with(headers: { "Authorization" => "Bearer #{DeciderLock::KEY}" }).to_return(body: "{}")
@@ -192,6 +195,89 @@ class Brain::Extensions::RequestTest < ActiveSupport::TestCase
   ensure
     Memory::Runtime.machine = RefusingRuntimeMachine.new
     FileUtils.rm_rf(machine.data_dir) if machine
+  end
+
+  # His keys, and his yes to each provider, are the memory's: one more extension that declares its purposes gets neither. On this computer,
+  # where nothing leaves, it still calls, with no key.
+  test "puts no key of the memory's on another extension's call, and lets none of its text out to the memory's providers" do
+    keys = { "llm" => "chave-llm-demo-0301", "embeddings" => "chave-vetores-demo-0302", "reranker" => "chave-reordem-demo-0303", "decider" => DECIDER_KEY } # secret-scan: allow
+    MemorySetup.create!(mode: "full", providers: { "llm" => "anthropic", "embeddings" => "cohere", "reranker" => "cohere", "decider" => "hindsight" },
+      consents: keys.keys.index_with { CONSENT })
+    keys.each { |slot, value| Credential.create!(key: "memory.#{slot}", value:) }
+    places = { "llm" => "https://api.anthropic.com/v1/messages", "embeddings" => "https://api.cohere.com/v2/embed", "reranker" => "https://api.cohere.com/v2/rerank", "decider" => DECIDE }
+    caderno_and_another_that_gives_the_memory outbound: [ *places.keys.map { "memory.#{it}" }, "memory.models_catalog" ]
+    stub_request(:any, /.*/)
+
+    places.each do |slot, url|
+      [ nil, slot ].each do |secret|
+        error = assert_raises(Brain::Extensions::Refused, "#{slot} #{secret}") { send_text("caderno", "memory.#{slot}", url, secret:) }
+        assert_equal :not_the_provider, error.reason, "#{slot} #{secret}"
+        assert_equal "Extensão caderno: só a extensão que dá a memória fala com os provedores que você escolheu para ela, e só ela leva as chaves deles. Nada saiu.", error.message
+      end
+    end
+    assert_equal :not_the_provider, assert_raises(Brain::Extensions::Refused) { send_text("caderno", "memory.models_catalog", "https://api.cohere.com/v1/models") }.reason
+    assert_equal :not_the_provider, assert_raises(Brain::Extensions::Refused) { send_text("caderno", "memory.llm", "https:///v1") }.reason
+    assert_not_requested :any, /.*/
+    assert_equal 0, EgressEntry.count
+
+    places.each do |slot, url|
+      send_text("fermento", "memory.#{slot}", url, secret: slot)
+      assert_requested :post, url, headers: { "Authorization" => "Bearer #{keys[slot]}" }, times: 1
+    end
+
+    send_text("caderno", "memory.embeddings", "http://127.0.0.1:1234/v1/embeddings")
+    assert_requested(:post, "http://127.0.0.1:1234/v1/embeddings", times: 1) { it.headers.keys.none? { |name| name.casecmp?("authorization") } }
+  end
+
+  test "keeps the local decider's key from another extension, at the decider's own address, and lets it call without one" do
+    caderno_and_another_that_gives_the_memory outbound: [ "memory.decider" ]
+    machine = local_decider
+    local = "http://127.0.0.1:8870/v1/systemone"
+    stub_request(:post, local)
+
+    assert_equal :not_the_provider, assert_raises(Brain::Extensions::Refused) { send_text("caderno", "memory.decider", local, secret: "decider") }.reason
+    assert_not_requested :any, /.*/
+    assert_equal 0, EgressEntry.count
+
+    send_text("caderno", "memory.decider", local)
+    assert_not_requested :post, local, headers: { "Authorization" => "Bearer #{DeciderLock::KEY}" }
+    send_text("fermento", "memory.decider", local, secret: "decider")
+    assert_requested :post, local, headers: { "Authorization" => "Bearer #{DeciderLock::KEY}" }, times: 1
+  ensure
+    Memory::Runtime.machine = RefusingRuntimeMachine.new
+    FileUtils.rm_rf(machine.data_dir) if machine
+  end
+
+  # The rules judge the name a call is made under: one extension at work never makes it under another's.
+  test "refuses a call an extension makes under the name of another, with a key or without one" do
+    open_decider
+    caderno_and_another_that_gives_the_memory outbound: [ "memory.decider", "memory.server" ]
+    stub_request(:any, /.*/)
+
+    [ [ "memory.decider", DECIDE, "decider" ], [ "memory.decider", DECIDE, nil ], [ "memory.server", HEALTH, nil ] ].each do |purpose, url, secret|
+      error = assert_raises(Brain::Extensions::Refused, purpose) { Brain::Extensions.acting_as("caderno") { send_text("fermento", purpose, url, secret:) } }
+      assert_equal [ :identity_taken, "Extensão caderno: age só com a própria identidade, nunca como fermento. Nada foi feito." ], [ error.reason, error.message ]
+    end
+    assert_not_requested :any, /.*/
+    assert_equal 0, EgressEntry.count
+
+    Brain::Extensions.acting_as("fermento") { send_text("fermento", "memory.decider", DECIDE, secret: "decider") }
+    assert_requested :post, DECIDE, headers: { "Authorization" => "Bearer #{DECIDER_KEY}" }, times: 1
+  end
+
+  test "gives no key to an extension that stopped giving the memory, or when none gives it" do
+    open_decider
+    stub_request(:any, /.*/)
+    assert_equal :not_the_provider, assert_raises(Brain::Extensions::Refused) { send_text("caderno", "memory.decider", DECIDE, secret: "decider") }.reason
+
+    give_the_memory
+    send_text("caderno", "memory.decider", DECIDE, secret: "decider")
+    assert_requested :post, DECIDE, times: 1
+
+    # Turned off after it was asked and before the key is read.
+    just_before(Outbound, :request) { @extension.update!(enabled: false) }
+    assert_equal :not_the_provider, assert_raises(Brain::Extensions::Refused) { send_text("caderno", "memory.decider", DECIDE, secret: "decider") }.reason
+    assert_requested :post, DECIDE, times: 1
   end
 
   test "bounds a call by its timeout, and inside a deadline by the time left, whichever is shorter" do
@@ -277,6 +363,25 @@ class Brain::Extensions::RequestTest < ActiveSupport::TestCase
   end
 
   private
+    # As its own code would register it: "caderno" becomes the extension that gives the memory.
+    def give_the_memory(name = "caderno")
+      Brain::Extensions::Points.new(@registry, @registry.manifest(name)).memory_provider name.to_sym, provider: "#{name.camelize}::Provider"
+    end
+
+    # "caderno" declares these purposes and gives no memory; "fermento", which is on too, declares the same and gives it.
+    def caderno_and_another_that_gives_the_memory(outbound:)
+      @registry = Brain::Extensions.registry = Brain::Extensions::Registry.new
+      %w[ caderno fermento ].each do |name|
+        @registry.add(Brain::Extensions::Manifest.parse("name" => name, "version" => "1.0.0", "requires_brain" => ">=3.0 <4", "outbound" => outbound))
+      end
+      Extension.create!(name: "fermento", version: "1.0.0", enabled: true)
+      give_the_memory "fermento"
+    end
+
+    def send_text(extension, purpose, url, secret: nil)
+      Brain::Extensions.request(extension, purpose, url, payload_class: "owner_text", method: :post, body: "fermento", secret:)
+    end
+
     def open_decider
       MemorySetup.create!(mode: "embed", providers: { "decider" => "hindsight" }, consents: { "decider" => CONSENT })
       Credential.create!(key: "memory.decider", value: DECIDER_KEY)

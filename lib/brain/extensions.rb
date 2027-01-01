@@ -104,10 +104,7 @@ module Brain
       def acting_as(name, &)
         raise ArgumentError, "an extension acts under its own name, not #{name.inspect}" unless Manifest::NAME.match?(name.to_s)
 
-        if (actor = ::Current.acting_extension) && actor != name.to_s
-          raise Refused.new(:identity_taken, field: "name", extension: actor, other: name.to_s)
-        end
-
+        refuse_anothers_name(name)
         ::Current.set(actor_kind: EXTENSION_ACTOR_KIND, actor_name: name.to_s, quote: nil, command: nil, &)
       end
 
@@ -298,10 +295,10 @@ module Brain
       #
       # `secret` names a memory slot whose key the call carries (P5-08): the Core reads the slot's Credential and puts
       # it in the `Authorization` header on the way out, over any the extension set, so the extension never holds the
-      # value (R8) and it never rides in a URL. Only the slot the purpose is for (`memory.decider` takes `decider`), only
-      # over `https` to a host of the provider the owner chose for that slot (never to this machine, where any listener
-      # would read it), and only a key the owner gave; anything else is refused before Outbound is asked. The local
-      # decider is the one exception: Brain's own key for it, only to the exact loopback address its runtime picked. `own` is the
+      # value (R8) and it never rides in a URL. Only on a call of the extension that gives
+      # the memory (`Memory.extension`), only the slot the purpose is for (`memory.decider` takes `decider`), only over
+      # `https` to a host of the provider the owner chose for that slot (never to this machine, where any listener would
+      # read it), and only a key the owner gave; anything else is refused before Outbound is asked. The local decider is the one exception: Brain's own key for it, only to the exact loopback address its runtime picked. `own` is the
       # extension's own key, under its own purpose, for the one host its manifest names in `credential` (Extension::Network).
       #
       # `timeout:` is the most seconds the call waits to connect, and then for each read or write (Outbound's default
@@ -325,6 +322,7 @@ module Brain
         refuse_undeclared_purpose(manifest, purpose)
         refuse_off(manifest)
         refuse_in_command(manifest)
+        refuse_anothers_name(manifest.name)
         refuse_anothers_memory(manifest, purpose, url)
         if secret
           headers = headers.to_a.reject { |name, _| name.to_s.casecmp?("authorization") }
@@ -334,6 +332,7 @@ module Brain
           headers = headers.to_a.reject { |name, _| name.to_s.casecmp?("authorization") }
           bearer = -> { other_server_key(manifest, url) } if ::MemorySetup.server_key
         end
+        refuse_anothers_provider(manifest, purpose, url)
 
         ::Outbound.request(purpose.to_s, url, payload_class:, method:, body:, headers:, timeout: bounded(timeout), into:, limit:, bearer:)
       end
@@ -412,6 +411,7 @@ module Brain
           unless ::Outbound::Policy::MEMORY_SLOTS[purpose.to_s] == slot.to_s
             raise Refused.new(:secret_foreign, field: "secret", extension: manifest.name, purpose: purpose.to_s, slot: slot.to_s)
           end
+          refuse_unless_the_memory(manifest, :not_the_provider, field: "secret")
 
           key = local_decider?(slot) ? local_decider_key(manifest, url, slot) : owner_key(manifest, url, slot)
           raise Refused.new(:secret_missing, field: "secret", extension: manifest.name, slot: slot.to_s) if key.blank?
@@ -497,14 +497,39 @@ module Brain
           asked = purpose.to_s
           his = asked == ::Outbound::Policy::SERVER_TEST || (asked == ::Outbound::Policy::SERVER && ::MemorySetup.current.server_at?(url))
 
-          if his && manifest.name != ::Memory.extension
-            raise Refused.new(:not_the_memory, field: "outbound", extension: manifest.name)
+          refuse_unless_the_memory(manifest, :not_the_memory, field: "outbound") if his
+        end
+
+        # So are the providers he chose for the memory, with a key (`key_for`) or without one. On this computer, where nothing leaves, another
+        # may call, with no key.
+        def refuse_anothers_provider(manifest, purpose, url)
+          if ::Outbound::Policy::TO_PROVIDERS.include?(purpose.to_s) && !on_this_computer?(url)
+            refuse_unless_the_memory(manifest, :not_the_provider, field: "outbound")
           end
+        end
+
+        def refuse_unless_the_memory(manifest, reason, field:)
+          raise Refused.new(reason, field:, extension: manifest.name) unless manifest.name == ::Memory.extension
+        end
+
+        # An address that cannot be read is nowhere, and so not here.
+        def on_this_computer?(url)
+          uri = URI.parse(url.to_s)
+          uri.hostname.present? && ::Outbound::Destination.new(uri).local?
+        rescue URI::InvalidURIError
+          false
         end
 
         def refuse_off(manifest)
           unless ::Extension.on.exists?(name: manifest.name)
             raise Refused.new(:extension_off, field: "name", extension: manifest.name)
+          end
+        end
+
+        # An extension at work is judged as itself, never by the name it gives (R7).
+        def refuse_anothers_name(name)
+          if (actor = ::Current.acting_extension) && actor != name.to_s
+            raise Refused.new(:identity_taken, field: "name", extension: actor, other: name.to_s)
           end
         end
 

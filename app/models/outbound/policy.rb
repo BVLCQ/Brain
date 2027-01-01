@@ -46,6 +46,9 @@ class Outbound::Policy
     "memory.decider" => "decider"
   }.freeze
 
+  # Those that go to a provider he chose for the memory, which only the extension that gives it may use (Brain::Extensions.request).
+  TO_PROVIDERS = [ *MEMORY_SLOTS.keys, "memory.models_catalog" ].freeze
+
   UPDATES = %w[ update.check update.download ].freeze
 
   INSTALLS = %w[ install.runtime ].freeze

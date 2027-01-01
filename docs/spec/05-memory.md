@@ -619,7 +619,7 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   - **The key.** The decider slot's key is a `Credential` (`memory.decider`). The extension names the slot
     (`Brain::Extensions.request(…, secret: "decider")`) and the Core puts the key in the `Authorization` header on the
     way out: the extension never reads it (spec/11 R8), and it is never in a URL, an event, a log or argv. Only the
-    purpose's own slot may be named. Switching the provider clears the key; it never opens full mode.
+    purpose's own slot may be named, and only by the extension that gives the memory ([`11`](11-extensions.md) §4). Switching the provider clears the key; it never opens full mode.
   - **Outbound.** `memory.decider` leaves only with memory on (`embed` or `full`), the typed consent, and to the chosen
     provider's hosts, over `https` only (a private local network included); a local decider on loopback is local.
   - **The local decider** (`Memory::Runtime::Mlx`, part 2; its readings are

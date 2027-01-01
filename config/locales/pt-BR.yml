@@ -1271,6 +1271,7 @@ pt-BR:
       secret_foreign: "Extensão %{extension}: a chave de '%{slot}' não vale para '%{purpose}'. Nada saiu."
       secret_missing: "Extensão %{extension}: falta a chave de '%{slot}' — informe-a em Configurações › Memória. Nada saiu."
       not_the_memory: "Extensão %{extension}: só a extensão que dá a memória fala com o outro servidor da memória. Nada saiu."
+      not_the_provider: "Extensão %{extension}: só a extensão que dá a memória fala com os provedores que você escolheu para ela, e só ela leva as chaves deles. Nada saiu."
       secret_host: "Extensão %{extension}: a chave de '%{slot}' só vai, por https, ao provedor escolhido para ele, e não a '%{host}'. Nada saiu."
       command_result: "Extensão %{extension}: o comando '%{command}' precisa devolver um mapa de dados."
       command_plan: "Extensão %{extension}: o comando '%{command}' não disse o que vai gravar, então o portão não tem o que mostrar. Nada foi gravado."
