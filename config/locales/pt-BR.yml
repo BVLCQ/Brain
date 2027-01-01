@@ -6614,6 +6614,7 @@ pt-BR:
           owner_text: "seu texto"
         allowed: "enviado"
         refused: "não saiu"
+        sent: "“Enviado” quer dizer que o Brain fez a chamada, ou entregou o pedido ao seu agente, por uma porta. A linha é escrita antes, para nada ficar de fora, e não diz se chegou nem se teve resposta: o que ficou sem resposta também aparece assim."
         empty: "Nenhum envio no registro ainda."
       index:
         summary:

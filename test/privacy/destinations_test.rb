@@ -178,6 +178,34 @@ class DestinationsTest < ActionDispatch::IntegrationTest
     assert_no_match(/translation.missing/i, response.body)
   end
 
+  # The row is written before the call goes, and never after: what came of it nobody wrote down.
+  test "says that enviado is no word on whether it arrived, over a call that had no answer" do
+    get settings_privacy_path
+    assert_select "[data-privacy-sent]", 0
+
+    EgressEntry.create!(purpose: "update.check", host: "api.github.com", classification: "remote", allowed: false, bytes_out: 0, payload_class: "none")
+    get settings_privacy_path
+    assert_select "[data-privacy-sent]", 0, "nothing there was sent"
+
+    stub_request(:any, /.*/).to_timeout
+    assert_raises(Net::OpenTimeout) { Outbound.request("memory.server", "http://127.0.0.1:8890/health", payload_class: "none") }
+    get settings_privacy_path
+    assert_select "tr[data-egress=local] td:last-child", text: "enviado", count: 1
+    assert_select "[data-privacy-sent]", text: /o Brain fez a chamada, ou entregou o pedido ao seu agente, por uma porta\. A linha é escrita antes.*não diz se chegou nem se teve resposta/, count: 1
+  end
+
+  # A door's run is no call of Brain's: it handed the payload to his agent, whose connector takes it (ADR-0007).
+  test "says what enviado is over the run of a door alone, which made no call" do
+    acting_as(:unattended) do
+      EgressEntry.record_door_run(door: "docs", kind: "drive_doc", payload_digest: Approval.digest("# Relatório da semana"), harness: harnesses(:claude_code),
+        tools: %w[ mcp__claude_ai_Google_Drive__create_file ], approval: nil)
+    end
+    get settings_privacy_path
+
+    assert_select "tr[data-egress-door=docs] td:last-child", text: "enviado", count: 1
+    assert_select "[data-privacy-sent]", text: /ou entregou o pedido ao seu agente, por uma porta/, count: 1
+  end
+
   test "says who opened each memory provider while memory runs, in each mode" do
     extensions(:hindsight).update!(enabled: true)
     %w[ embed full ].each do |mode|

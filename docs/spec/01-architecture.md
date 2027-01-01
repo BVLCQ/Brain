@@ -209,7 +209,8 @@ and the usage fold do:
   - `EgressEntry` keeps exactly that, plus whether the host was `local` or `remote` and whether the call
     was let go: no path, query, header or body. One the policy refused, or whose name was asked first and led nowhere (an
     extension's own host), is listed as not sent, with zero bytes; Privacidade says what may be behind that. The row is written before the
-    request goes, so a call that times out is listed too, and it never changes once written.
+    request goes, so a call that times out is listed too, and it never changes once written. So "enviado" there means that Brain made the call, or handed
+    the request to his agent for a door's run (below), and not that it arrived or was answered, which Privacidade says under the register. An outcome would take a column and a write after the call.
   - The payload class is what the body carries, declared by the caller: `none`, `metadata` (versions, counts, model
     names) or `owner_text` (the owner's own text).
   - A **door run through the agent** is a row of the same register too, written by the runner before the agent starts
