@@ -3,7 +3,7 @@
 module Brain
   module Constants
     # The release, shown at the foot of the sidebar (spec/04 §3), where it opens Novidades.
-    VERSION = "3.0.0"
+    VERSION = "3.0.1"
     INSTALLED_PORT = 8790
     # Where the phone comes in (ADR-0035), or the next free one of ten (Brain::PhonePort): outside 8790 to 8799, which script/install gives
     # the Brains of one computer, and 8870 to 8989, the memory's.

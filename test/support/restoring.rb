@@ -11,7 +11,7 @@ module Restoring
       # A test worker's own database has a name no installed Brain's has (`test.sqlite3_3`), which the program would not see.
       @database_name = Backup::Restore::Preparation.database_name
       Backup::Restore::Preparation.database_name = -> { "production.sqlite3" }
-      @installation = FakeInstallation.new
+      @installation = FakeInstallation.new(current: FakeRelease.new(Brain::Constants::VERSION))
       storage = @installation.data_dir.join("storage")
       storage.children.each(&:delete)
       Backup::Source.open(ActiveRecord::Base.connection_db_config.database) { it.execute("VACUUM INTO ?", [ storage.join(primary).to_s ]) }

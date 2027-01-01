@@ -9,7 +9,7 @@ class Update::ApplyTest < ActiveSupport::TestCase
     # No service manager to ask, on Linux too (RealServiceManager).
     Update::Apply.systemd = -> { false }
     Update::Apply.availability = -> { true }
-    Update.state.write("available" => { "version" => "3.0.1", "package" => "brain-3.0.1-#{Update.platform}.tar.gz", "package_url" => "https://github.com/a", "sums_url" => "https://github.com/b" })
+    Update.state.write("available" => { "version" => "3.99.1", "package" => "brain-3.99.1-#{Update.platform}.tar.gz", "package_url" => "https://github.com/a", "sums_url" => "https://github.com/b" })
   end
 
   teardown { Update::Apply.spawner, Update::Apply.availability, Update::Apply.systemd = @defaults }
@@ -18,7 +18,7 @@ class Update::ApplyTest < ActiveSupport::TestCase
     assert acting_as(:owner) { Update::Apply.new.save }
 
     event = Event.find_by!(action: "update_started")
-    assert_equal [ "owner", { "from" => Brain::Constants::VERSION, "to" => "3.0.1" } ], [ event.presence, event.particulars ]
+    assert_equal [ "owner", { "from" => Brain::Constants::VERSION, "to" => "3.99.1" } ], [ event.presence, event.particulars ]
     assert Update::Apply.act_of("update_started").irreversible
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { event.undo } }
     assert_includes error.message, "update_started: não se desfaz — voltar à versão anterior perderia o que foi escrito depois da atualização"
@@ -94,35 +94,35 @@ class Update::ApplyTest < ActiveSupport::TestCase
 
   test "keeps one job at a time, and lets one go whose process is gone before it touched anything" do
     job = Update.job
-    job.start({ "version" => "3.0.1" })
+    job.start({ "version" => "3.99.1" })
     assert job.running?
-    assert_raises(Brain::Updater::Job::Busy) { job.start({ "version" => "3.0.2" }) }
+    assert_raises(Brain::Updater::Job::Busy) { job.start({ "version" => "3.99.2" }) }
 
     travel_to 31.minutes.from_now
     assert_not job.running?
-    assert job.start({ "version" => "3.0.2" })
+    assert job.start({ "version" => "3.99.2" })
   end
 
   test "never lets a second update start over one whose switch began and has no ending, however long ago; a done one blocks nothing" do
     job = Update.job
-    job.start({ "version" => "3.0.1" })
+    job.start({ "version" => "3.99.1" })
     job.step(:stop, :done)
     job.journal!("storage_swapped")
 
     travel_to 3.days.from_now do
       assert_not job.running?
       assert job.unsettled?
-      assert_raises(Brain::Updater::Job::Busy) { job.start({ "version" => "3.0.2" }) }
+      assert_raises(Brain::Updater::Job::Busy) { job.start({ "version" => "3.99.2" }) }
     end
 
     job.complete
     assert_not job.unsettled?
-    assert job.start({ "version" => "3.0.2" })
+    assert job.start({ "version" => "3.99.2" })
   end
 
   test "does not take a recycled pid for the updater: its lock decides, and a different boot is never the same job" do
     job = Update.job
-    job.start({ "version" => "3.0.1" })
+    job.start({ "version" => "3.99.1" })
     job.update { it.merge!("pid" => 1, "updater" => true) }
     assert_not job.running?, "pid 1 answers a signal, but it does not hold the updater's lock"
 

@@ -205,4 +205,4 @@ a range nobody would read: 'O catálogo não aceita requires_brain como está no
 a private key: O arquivo “templates/lista.liquid” traz uma chave privada, que não vai num pacote que outros leem. Tire, e use um exemplo da padaria demo.
 no summary: 'O catálogo não aceita summary como está no extension.yml: falta uma linha que diga o que a extensão faz.'
 a version with a zero: 'O catálogo não aceita version como está no extension.yml: precisa de três números de até seis algarismos, sem zero à esquerda, como 1.0.0.'
-a version of Brain that is not this: 'Extensão assadeiras: pede o Brain >=99, e este é o 3.0.0.'
+a version of Brain that is not this: 'Extensão assadeiras: pede o Brain >=99, e este é o %{version}.'

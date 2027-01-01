@@ -12,7 +12,7 @@ class Update::ChainTest < ActiveSupport::TestCase
   ASSETS = "https://github.com/BVLCQ/Brain/releases/download"
 
   setup do
-    @installation = FakeInstallation.new
+    @installation = FakeInstallation.new(current: FakeRelease.new(Brain::Constants::VERSION))
     @health_machine.data_dir = @installation.data_dir
     Brain::NativeExtensions.data_dir = @installation.data_dir
     @health_machine.installed = true
@@ -39,53 +39,53 @@ class Update::ChainTest < ActiveSupport::TestCase
 
   test "finds the newest release with a package for this machine, and ignores drafts, other platforms and what is not newer" do
     stub_feed(
-      release("3.0.3", draft: true), release("3.0.2", platform: "linux-riscv"), release("3.0.1"), release("3.0.0"),
-      release("3.0.4", prerelease: true), { "tag_name" => "nightly", "assets" => [] }
+      release("3.99.3", draft: true), release("3.99.2", platform: "linux-riscv"), release("3.99.1"), release(Brain::Constants::VERSION),
+      release("3.99.4", prerelease: true), { "tag_name" => "nightly", "assets" => [] }
     )
 
     found = Update::Check.run
 
-    assert_equal "3.0.1", found["version"]
+    assert_equal "3.99.1", found["version"]
     assert_equal found, Update.state.available
-    assert_equal "brain-3.0.1-#{Update.platform}.tar.gz", found["package"]
+    assert_equal "brain-3.99.1-#{Update.platform}.tar.gz", found["package"]
     assert_nil Update.state.error
     assert Update.state.checked_at
   end
 
   test "records why a look failed, keeps the last answer, and never raises" do
-    stub_feed(release("3.0.1"))
+    stub_feed(release("3.99.1"))
     Update::Check.run
     stub_request(:get, FEED).to_timeout
 
     assert_nil Update::Check.run
 
     assert_equal "offline", Update.state.error
-    assert_equal "3.0.1", Update.state.available["version"]
+    assert_equal "3.99.1", Update.state.available["version"]
     stub_request(:get, FEED).to_return(status: 200, body: "<html>not json</html>")
     Update::Check.run
     assert_equal "unreadable", Update.state.error
   end
 
   test "reads Novidades from the release's CHANGELOG.md only when its SHA256SUMS vouches for it" do
-    changelog = "## 3.0.1 - 2026-12-20\n\nO Brain atualiza sozinho e volta se algo falhar.\n\n- Atualização: volta automática.\n"
-    stub_feed(release("3.0.1", changelog:))
-    stub_request(:get, "#{ASSETS}/v3.0.1/SHA256SUMS").to_return(body: FakeRelease.new("3.0.1", changelog:).sums)
-    stub_request(:get, "#{ASSETS}/v3.0.1/CHANGELOG.md").to_return(body: changelog)
+    changelog = "## 3.99.1 - 2026-12-20\n\nO Brain atualiza sozinho e volta se algo falhar.\n\n- Atualização: volta automática.\n"
+    stub_feed(release("3.99.1", changelog:))
+    stub_request(:get, "#{ASSETS}/v3.99.1/SHA256SUMS").to_return(body: FakeRelease.new("3.99.1", changelog:).sums)
+    stub_request(:get, "#{ASSETS}/v3.99.1/CHANGELOG.md").to_return(body: changelog)
 
     Update::Check.run
 
-    version = Update::News.versions.find { it.version == "3.0.1" }
+    version = Update::News.versions.find { it.version == "3.99.1" }
     assert_equal [ "O Brain atualiza sozinho e volta se algo falhar.", [ "Atualização: volta automática." ], :available ], [ version.sentence, version.changes, version.state ]
 
-    stub_request(:get, "#{ASSETS}/v3.0.1/CHANGELOG.md").to_return(body: changelog.sub("volta se algo falhar", "faz outra coisa"))
+    stub_request(:get, "#{ASSETS}/v3.99.1/CHANGELOG.md").to_return(body: changelog.sub("volta se algo falhar", "faz outra coisa"))
     Update.state.write({})
     Update::Check.run
-    assert_nil Update::News.versions.find { it.version == "3.0.1" }&.sentence.presence, "a changelog the list does not vouch for is not read"
+    assert_nil Update::News.versions.find { it.version == "3.99.1" }&.sentence.presence, "a changelog the list does not vouch for is not read"
   end
 
   test "refuses a package whose checksum does not hold: nothing is unpacked, switched or stopped" do
-    good = FakeRelease.new("3.0.1")
-    stub_feed(release("3.0.1"))
+    good = FakeRelease.new("3.99.1")
+    stub_feed(release("3.99.1"))
     serve(good, sums: good.sums.sub(/\A\h{64}/, "0" * 64))
     Update::Check.run
 
@@ -101,8 +101,8 @@ class Update::ChainTest < ActiveSupport::TestCase
   test "refuses a release whose signature does not verify when a key is configured, and one with no signature" do
     key = OpenSSL::PKey.generate_key("ED25519")
     write_key(key)
-    good = FakeRelease.new("3.0.1")
-    stub_feed(release("3.0.1", signed: true))
+    good = FakeRelease.new("3.99.1")
+    stub_feed(release("3.99.1", signed: true))
     serve(good, signature: OpenSSL::PKey.generate_key("ED25519").sign(nil, good.sums))
     Update::Check.run
 
@@ -111,7 +111,7 @@ class Update::ChainTest < ActiveSupport::TestCase
     assert_equal [ "failed", "signature" ], Update.job.read.values_at("status", "reason")
     assert_nothing_changed
 
-    stub_feed(release("3.0.1"))
+    stub_feed(release("3.99.1"))
     Update::Check.run
     Update.job.path.delete
     apply_as_owner
@@ -121,11 +121,11 @@ class Update::ChainTest < ActiveSupport::TestCase
   end
 
   test "tells a download that fails on the network as a download, not as something unexpected" do
-    good = FakeRelease.new("3.0.1")
-    stub_feed(release("3.0.1"))
+    good = FakeRelease.new("3.99.1")
+    stub_feed(release("3.99.1"))
     serve(good)
     Update::Check.run
-    stub_request(:get, "#{ASSETS}/v3.0.1/SHA256SUMS").to_timeout
+    stub_request(:get, "#{ASSETS}/v3.99.1/SHA256SUMS").to_timeout
 
     apply_as_owner
 
@@ -134,8 +134,8 @@ class Update::ChainTest < ActiveSupport::TestCase
   end
 
   test "stops reading a package that grows past its limit, and the feed past its own" do
-    good = FakeRelease.new("3.0.1")
-    stub_feed(release("3.0.1"))
+    good = FakeRelease.new("3.99.1")
+    stub_feed(release("3.99.1"))
     serve(good)
     Update::Check.run
     stub_const_limit(Update::Apply, :MAX_PACKAGE, 100) do
@@ -154,9 +154,9 @@ class Update::ChainTest < ActiveSupport::TestCase
   test "keeps what the release says of the files that start Brain, only when its SHA256SUMS vouches for it" do
     digests = { "macos" => { "service" => "a" * 64, "environment" => "b" * 64 } }
     sizes = JSON.generate("service_files" => digests)
-    base = "#{ASSETS}/v3.0.1"
+    base = "#{ASSETS}/v3.99.1"
     { sizes => digests, "not JSON" => nil, "[]" => nil, '{"service_files": 1}' => nil }.each do |text, kept|
-      found = release("3.0.1").tap { it["assets"] << { "name" => "SIZES.json", "browser_download_url" => "#{base}/SIZES.json" } }
+      found = release("3.99.1").tap { it["assets"] << { "name" => "SIZES.json", "browser_download_url" => "#{base}/SIZES.json" } }
       stub_feed(found)
       stub_request(:get, "#{base}/SIZES.json").to_return(body: text)
       stub_request(:get, "#{base}/SHA256SUMS").to_return(body: "#{Digest::SHA256.hexdigest(text)}  SIZES.json\n")
@@ -166,23 +166,23 @@ class Update::ChainTest < ActiveSupport::TestCase
 
     stub_request(:get, "#{base}/SIZES.json").to_return(body: sizes.sub("aaa", "bbb"))
     stub_request(:get, "#{base}/SHA256SUMS").to_return(body: "#{Digest::SHA256.hexdigest(sizes)}  SIZES.json\n")
-    assert_equal [ "3.0.1", nil ], Update::Check.run.values_at("version", "service_files")
+    assert_equal [ "3.99.1", nil ], Update::Check.run.values_at("version", "service_files")
   end
 
   test "finds the version all the same when SIZES.json is listed and cannot be had" do
-    base = "#{ASSETS}/v3.0.1"
-    stub_feed(release("3.0.1").tap { it["assets"] << { "name" => "SIZES.json", "browser_download_url" => "#{base}/SIZES.json" } })
+    base = "#{ASSETS}/v3.99.1"
+    stub_feed(release("3.99.1").tap { it["assets"] << { "name" => "SIZES.json", "browser_download_url" => "#{base}/SIZES.json" } })
     stub_request(:get, "#{base}/SHA256SUMS").to_return(body: "")
     [ ->(asked) { asked.to_return(status: 500) }, ->(asked) { asked.to_timeout } ].each do |answer|
       answer.call(stub_request(:get, "#{base}/SIZES.json"))
-      assert_equal [ "3.0.1", nil ], Update::Check.run.values_at("version", "service_files")
+      assert_equal [ "3.99.1", nil ], Update::Check.run.values_at("version", "service_files")
       assert_nil Update.state.error
     end
   end
 
   test "refuses to apply when BRAIN_UPDATE_PUBLIC_KEY names a key that cannot be read, instead of checking nothing" do
-    good = FakeRelease.new("3.0.1")
-    stub_feed(release("3.0.1"))
+    good = FakeRelease.new("3.99.1")
+    stub_feed(release("3.99.1"))
     serve(good)
     Update::Check.run
     ENV["BRAIN_UPDATE_PUBLIC_KEY"] = @installation.root.join("no-such-key.pem").to_s
@@ -196,16 +196,16 @@ class Update::ChainTest < ActiveSupport::TestCase
   test "applies a release that checks out, signed with the configured key" do
     key = OpenSSL::PKey.generate_key("ED25519")
     write_key(key)
-    good = FakeRelease.new("3.0.1")
-    stub_feed(release("3.0.1", signed: true))
+    good = FakeRelease.new("3.99.1")
+    stub_feed(release("3.99.1", signed: true))
     serve(good, signature: key.sign(nil, good.sums))
     Update::Check.run
 
     apply_as_owner
 
     assert_equal "succeeded", Update.job.read["status"]
-    assert_equal "brain-3.0.1-#{Update.platform}", @installation.current_name
-    assert_equal "primary rows|migrated-by-3.0.1", @installation.database
+    assert_equal "brain-3.99.1-#{Update.platform}", @installation.current_name
+    assert_equal "primary rows|migrated-by-3.99.1", @installation.database
     assert_empty Update.directory.join("downloads").children, "the download is removed"
     assert_equal({ "update.check" => 1, "update.download" => 4 }, EgressEntry.group(:purpose).count)
     assert_equal %w[ api.github.com github.com release-assets.githubusercontent.com ], EgressEntry.distinct.pluck(:host).sort
@@ -216,15 +216,15 @@ class Update::ChainTest < ActiveSupport::TestCase
     assert_nil Update::Source.public_key
     key = OpenSSL::PKey.generate_key("ED25519")
     Update::Source.shipped_key.write(key.public_to_pem)
-    good = FakeRelease.new("3.0.1", key:)
-    stub_feed(release("3.0.1"))
+    good = FakeRelease.new("3.99.1", key:)
+    stub_feed(release("3.99.1"))
     serve(good)
     Update::Check.run
     apply_as_owner
     assert_equal [ "failed", "signature" ], Update.job.read.values_at("status", "reason")
     assert_nothing_changed
 
-    stub_feed(release("3.0.1", signed: true))
+    stub_feed(release("3.99.1", signed: true))
     serve(good, signature: "#{[ key.sign(nil, good.sums) ].pack("m0")}\n")
     Update::Check.run
     Update.job.path.delete
@@ -239,27 +239,27 @@ class Update::ChainTest < ActiveSupport::TestCase
     papers = papers_through(first, second, third)
     hold first
     # A folder of that version left by somebody else, with the package's own checksum written in it and no key.
-    good = offer("3.0.7", by: third, papers:)
-    @installation.install(FakeRelease.new("3.0.7"))
+    good = offer("3.99.7", by: third, papers:)
+    @installation.install(FakeRelease.new("3.99.7"))
     @installation.app_dir.join("versions", good.name, ".brain-sha256").write(good.sha256)
 
     apply_as_owner
 
-    assert_equal [ "succeeded", "brain-3.0.7-#{Update.platform}" ], [ Update.job.read["status"], @installation.current_name ]
+    assert_equal [ "succeeded", "brain-3.99.7-#{Update.platform}" ], [ Update.job.read["status"], @installation.current_name ]
     assert_equal [ third.public_to_pem, papers ], [ Update::Source.public_key, Update::Source.shipped_key.dirname.join(Passages::NAME).binread ]
 
     # From here on only the third is taken: not the keys that were left, by a signature or by a paper of theirs, or of the third's.
-    Update.version_source = -> { "3.0.7" }
+    Update.version_source = -> { "3.99.7" }
     { "signed by the first" => [ first, papers ], "signed by the first, with no papers" => [ first, "" ],
       "a paper of the second's to another" => [ stranger = new_key, papers_through(first, second, stranger) ],
       "a paper of the third's back to the first" => [ first, papers + paper(third, first) ],
       "signed by the third, with the papers gone" => [ third, "" ] }.each do |what, (key, text)|
-      offer("3.0.8", by: key, papers: text)
+      offer("3.99.8", by: key, papers: text)
       assert_refused :signature, what, still: good.name
     end
-    offer("3.0.8", by: third, papers:)
+    offer("3.99.8", by: third, papers:)
     apply_as_owner
-    assert_equal "brain-3.0.8-#{Update.platform}", @installation.current_name
+    assert_equal "brain-3.99.8-#{Update.platform}", @installation.current_name
   end
 
   test "refuses what the papers do not lead to, and the papers alone let nothing in" do
@@ -268,12 +268,12 @@ class Update::ChainTest < ActiveSupport::TestCase
     hold first
 
     broken_papers(first, second).slice("signed by another key", "a loop", "two papers from one key", "too many papers", "UTF-16").each do |what, text|
-      offer("3.0.1", by: second, papers: text)
+      offer("3.99.1", by: second, papers: text)
       assert_refused(text.bytesize > Passages::MAX_BYTES ? :download : :signature, what)
     end
     { "papers for a key it does not hold" => [ second, papers_through(stranger, second) ], "no papers" => [ second, "" ],
       "good papers, signed by nobody they name" => [ stranger, papers ], "good papers, signed by the key they leave" => [ first, papers ] }.each do |what, (key, text)|
-      offer("3.0.1", by: key, papers: text)
+      offer("3.99.1", by: key, papers: text)
       assert_refused :signature, what
     end
   end
@@ -286,9 +286,9 @@ class Update::ChainTest < ActiveSupport::TestCase
 
     { "the key that was left" => { key: first, papers: }, "no key" => { papers: }, "no papers" => { key: second },
       "other papers" => { key: second, papers: papers_through(new_key, second) } }.each do |what, ships|
-      offer("3.0.1", by: second, papers:, ships:)
+      offer("3.99.1", by: second, papers:, ships:)
       assert_refused :package, what
-      assert_not @installation.app_dir.join("versions", "brain-3.0.1-#{Update.platform}").exist?, what
+      assert_not @installation.app_dir.join("versions", "brain-3.99.1-#{Update.platform}").exist?, what
     end
   end
 
@@ -296,12 +296,12 @@ class Update::ChainTest < ActiveSupport::TestCase
     first, second = new_key, new_key
     papers = papers_through(first, second)
     hold first
-    offer("3.0.1", by: second, papers:, breaks: :health)
+    offer("3.99.1", by: second, papers:, breaks: :health)
     apply_as_owner
     assert_equal [ "rolled_back", first.public_to_pem ], [ Update.job.read["status"], Update::Source.public_key ]
     assert_nothing_changed
 
-    offer("3.0.2", by: second, papers:)
+    offer("3.99.2", by: second, papers:)
     Update.job.path.delete
     apply_as_owner
 
@@ -312,7 +312,7 @@ class Update::ChainTest < ActiveSupport::TestCase
     first, second, third = Array.new(3) { new_key }
     hold second, papers: papers_through(first, second)
     write_key(first)
-    offer("3.0.1", by: third, papers: papers_through(first, second, third), ships: {})
+    offer("3.99.1", by: third, papers: papers_through(first, second, third), ships: {})
 
     apply_as_owner
 
@@ -320,8 +320,8 @@ class Update::ChainTest < ActiveSupport::TestCase
   end
 
   test "switches a broken release back on its own, with the databases as they were" do
-    broken = FakeRelease.new("3.0.1", breaks: :health)
-    stub_feed(release("3.0.1"))
+    broken = FakeRelease.new("3.99.1", breaks: :health)
+    stub_feed(release("3.99.1"))
     serve(broken)
     Update::Check.run
 
@@ -336,8 +336,8 @@ class Update::ChainTest < ActiveSupport::TestCase
   end
 
   test "a migration that fails leaves the live data byte for byte and the old Brain running: the update failed, nothing to recover" do
-    broken = FakeRelease.new("3.0.1", breaks: :migration)
-    stub_feed(release("3.0.1"))
+    broken = FakeRelease.new("3.99.1", breaks: :migration)
+    stub_feed(release("3.99.1"))
     serve(broken)
     Update::Check.run
     original = @installation.live_bytes
@@ -353,8 +353,8 @@ class Update::ChainTest < ActiveSupport::TestCase
   end
 
   test "an updater that dies after the new version started: the running app closes the job as done and nothing is rolled back" do
-    good = FakeRelease.new("3.0.1")
-    stub_feed(release("3.0.1"))
+    good = FakeRelease.new("3.99.1")
+    stub_feed(release("3.99.1"))
     serve(good)
     Update::Check.run
     killed = Class.new(Exception) # rubocop:disable Lint/InheritException
@@ -363,20 +363,20 @@ class Update::ChainTest < ActiveSupport::TestCase
     Update::Apply.spawner = ->(_argv, env:) { assert_raises(killed) { run_updater } }
     replacing(Update, :job, -> { job }) { apply_as_owner }
     @installation.service.running = true
-    @installation.service.define_singleton_method(:release) { "brain-3.0.1-#{Update.platform}" }
+    @installation.service.define_singleton_method(:release) { "brain-3.99.1-#{Update.platform}" }
 
-    replacing(Update, :installed_version, -> { "3.0.1" }) { Update::Outcome.settle }
+    replacing(Update, :installed_version, -> { "3.99.1" }) { Update::Outcome.settle }
 
     state = Update.job.read
     assert_equal [ "succeeded", "done" ], state.values_at("status", "journal")
-    assert_equal "brain-3.0.1-#{Update.platform}", @installation.current_name
-    assert_equal "primary rows|migrated-by-3.0.1", @installation.database
+    assert_equal "brain-3.99.1-#{Update.platform}", @installation.current_name
+    assert_equal "primary rows|migrated-by-3.99.1", @installation.database
     assert_not Update.job.unsettled?
   end
 
   test "records the outcome once, as an event of its own" do
-    broken = FakeRelease.new("3.0.1", breaks: :health)
-    stub_feed(release("3.0.1"))
+    broken = FakeRelease.new("3.99.1", breaks: :health)
+    stub_feed(release("3.99.1"))
     serve(broken)
     Update::Check.run
     apply_as_owner
@@ -385,7 +385,7 @@ class Update::ChainTest < ActiveSupport::TestCase
       2.times { Update::Outcome.settle }
     end
     event = Event.find_by!(action: "update_rolled_back")
-    assert_equal({ "from" => "3.0.0", "to" => "3.0.1", "reason" => "health" }, event.particulars.except("backup"))
+    assert_equal({ "from" => Brain::Constants::VERSION, "to" => "3.99.1", "reason" => "health" }, event.particulars.except("backup"))
     assert_equal "update_started", Event.where(action: %w[ update_started ]).sole.action
   end
 
@@ -393,8 +393,8 @@ class Update::ChainTest < ActiveSupport::TestCase
   # migration fails. The update lands, judged on the Core alone; the fine one comes back on; each failing one stays off by
   # itself with its error, its state and its data, which Saúde and Modo desenvolvedor show.
   test "an update with three native extensions lands; the fine one comes back on, and each failing one stays off with its error" do
-    good = FakeRelease.new("3.0.1")
-    stub_feed(release("3.0.1"))
+    good = FakeRelease.new("3.99.1")
+    stub_feed(release("3.99.1"))
     serve(good)
     Update::Check.run
     natives_on_before_the_update
@@ -414,7 +414,7 @@ class Update::ChainTest < ActiveSupport::TestCase
     assert_equal({ "id" => state["id"], "names" => %w[ forno_migra forno_painel forno_quebrado ], "passed" => [] }, native_state.read["restore"])
 
     restarts = @restarts
-    Update.version_source = -> { "3.0.1" } # the Brain that turns them back on is the version the update landed
+    Update.version_source = -> { "3.99.1" } # the Brain that turns them back on is the version the update landed
     perform_enqueued_jobs(only: Extension::NativesJob) { Extension::NativesJob.perform_now }
 
     assert_equal [ "forno_painel" ], native_state.read["on"], "the fine one loads at the next start"
@@ -432,8 +432,8 @@ class Update::ChainTest < ActiveSupport::TestCase
   end
 
   test "a broken release is switched back on the Core alone, and the native extensions come back on the old version" do
-    broken = FakeRelease.new("3.0.1", breaks: :health)
-    stub_feed(release("3.0.1"))
+    broken = FakeRelease.new("3.99.1", breaks: :health)
+    stub_feed(release("3.99.1"))
     serve(broken)
     Update::Check.run
     natives_on_before_the_update
@@ -453,7 +453,7 @@ class Update::ChainTest < ActiveSupport::TestCase
 
   test "waits to turn them back on while the update still runs, and looks again later" do
     natives_on_before_the_update
-    Update.job.start({ "version" => "3.0.1", "name" => "x", "from" => "3.0.0" })
+    Update.job.start({ "version" => "3.99.1", "name" => "x", "from" => Brain::Constants::VERSION })
     native_state.update { it.merge!("on" => [], "restore" => { "id" => Update.job.read["id"], "names" => [ "forno_painel" ] }) }
     clear_enqueued_jobs
 
@@ -507,7 +507,7 @@ class Update::ChainTest < ActiveSupport::TestCase
       end
     end
 
-    def assert_refused(reason, what, still: "brain-3.0.0-#{Update.platform}")
+    def assert_refused(reason, what, still: "brain-#{Brain::Constants::VERSION}-#{Update.platform}")
       Update.job.path.delete if Update.job.path.exist?
       apply_as_owner
       assert_equal [ "failed", reason.to_s, still ], [ *Update.job.read.values_at("status", "reason"), @installation.current_name ], what
@@ -568,8 +568,8 @@ class Update::ChainTest < ActiveSupport::TestCase
     end
 
     def assert_nothing_changed
-      assert_equal "brain-3.0.0-#{Update.platform}", @installation.current_name
+      assert_equal "brain-#{Brain::Constants::VERSION}-#{Update.platform}", @installation.current_name
       assert_equal "primary rows", @installation.database
-      assert_equal [ "brain-3.0.0-#{Update.platform}" ].sort, @installation.app_dir.join("versions").children.map { it.basename.to_s }.reject { it.start_with?("brain-3.0.1") }.sort
+      assert_equal [ "brain-#{Brain::Constants::VERSION}-#{Update.platform}" ].sort, @installation.app_dir.join("versions").children.map { it.basename.to_s }.reject { it.start_with?("brain-3.99.1") }.sort
     end
 end

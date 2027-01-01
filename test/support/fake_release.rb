@@ -96,6 +96,8 @@ end
 
 # The Brain an update runs on: a data folder with its databases, an app folder with `versions/` and `current` at the
 # release that runs now, and the service and /up answering as that release says. Tests stand it up in a scratch folder.
+# One judged against this tree's own version is given it as `current`, and the release after it is a 3.99, later than any
+# this tree will be: a literal next version breaks on the day it is out.
 class FakeInstallation
   attr_reader :root, :data_dir, :app_dir, :service, :log
 

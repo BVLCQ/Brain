@@ -360,28 +360,28 @@ class Health::ChecksTest < ActiveSupport::TestCase
   test "says the version is the newest when nothing waits, and warns when a newer one does, with the screen that applies it" do
     assert_finding Health::Checks.update, "ok", "Você está na versão #{Brain::Constants::VERSION}, a mais nova que o Brain conhece."
 
-    Update.state.write("available" => { "version" => "3.0.1" })
-    finding = assert_finding(Health::Checks.update, "aviso", /A versão 3.0.1 está disponível \(a instalada é a #{Brain::Constants::VERSION}\)/)
+    Update.state.write("available" => { "version" => "3.99.1" })
+    finding = assert_finding(Health::Checks.update, "aviso", /A versão 3.99.1 está disponível \(a instalada é a #{Brain::Constants::VERSION}\)/)
     assert_equal "update", finding.link
     assert_nil finding.repair
   end
 
   test "warns of an update that was switched back, and is an error when the switch-back itself could not finish" do
-    Update.state.write("available" => { "version" => "3.0.1" })
-    Update.job.start({ "version" => "3.0.1", "from" => Brain::Constants::VERSION })
+    Update.state.write("available" => { "version" => "3.99.1" })
+    Update.job.start({ "version" => "3.99.1", "from" => Brain::Constants::VERSION })
     Update.job.finish(:rolled_back, reason: :health)
 
-    assert_finding Health::Checks.update, "aviso", /A versão 3.0.1 falhou e o Brain voltou sozinho para a #{Brain::Constants::VERSION}, com seus dados como estavam/
+    assert_finding Health::Checks.update, "aviso", /A versão 3.99.1 falhou e o Brain voltou sozinho para a #{Brain::Constants::VERSION}, com seus dados como estavam/
 
     Update.job.path.delete
-    Update.job.start({ "version" => "3.0.1", "from" => Brain::Constants::VERSION })
+    Update.job.start({ "version" => "3.99.1", "from" => Brain::Constants::VERSION })
     Update.job.finish(:failed, reason: :migration, rollback: "incomplete")
     assert_finding Health::Checks.update, "erro", /não conseguiu voltar sozinha. Seus dados estão guardados nas pastas da atualização/
   end
 
   test "is an error, in plain words, after an update was cut short and put back at the next start, until the owner has read it" do
-    Update.job.start({ "version" => "3.0.1", "from" => Brain::Constants::VERSION })
-    Update.job.finish(:rolled_back, reason: :interrupted, rollback: "done", backup: "update-3.0.0-to-3.0.1")
+    Update.job.start({ "version" => "3.99.1", "from" => Brain::Constants::VERSION })
+    Update.job.finish(:rolled_back, reason: :interrupted, rollback: "done", backup: "update-3.0.0-to-3.99.1")
 
     assert_finding Health::Checks.update, "erro", /foi interrompida no meio.*desfez a troca de pastas e ficou na versão #{Brain::Constants::VERSION}, com os dados de antes/
 
@@ -390,7 +390,7 @@ class Health::ChecksTest < ActiveSupport::TestCase
   end
 
   test "is an error when the old version did not start by itself after the way back, until the owner has read it (#270)" do
-    Update.job.start({ "version" => "3.0.1", "from" => Brain::Constants::VERSION })
+    Update.job.start({ "version" => "3.99.1", "from" => Brain::Constants::VERSION })
     Update.job.finish(:rolled_back, reason: :health, rollback: "done")
     Update.job.update { it["start_failed"] = true }
 
@@ -401,12 +401,12 @@ class Health::ChecksTest < ActiveSupport::TestCase
   end
 
   test "is an error when a switch is left open with its updater gone, unless this Brain is the new version, sound, and would close it (#270)" do
-    Update.job.start({ "version" => "3.0.1", "from" => "3.0.0" })
+    Update.job.start({ "version" => "3.99.1", "from" => Brain::Constants::VERSION })
     Update.job.update { it.merge!("updater" => true, "journal" => "started", "failure" => "health") }
 
-    assert_finding Health::Checks.update, "erro", /A atualização para a versão 3.0.1 ficou aberta/
+    assert_finding Health::Checks.update, "erro", /A atualização para a versão 3.99.1 ficou aberta/
 
-    Update.job.update { it.merge!("plan" => { "version" => Brain::Constants::VERSION, "from" => "3.0.0" }) }
+    Update.job.update { it.merge!("plan" => { "version" => Brain::Constants::VERSION, "from" => Brain::Constants::VERSION }) }
     assert_not_equal "erro", Health::Checks.update.level, "this Brain is the new version and sound: the running app closes it"
 
     Update.job.update { it["journal"] = "rolling_back" }

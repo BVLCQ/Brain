@@ -5,7 +5,7 @@
 module BrokenPackages
   ROOT = Rails.root.join("test/fixtures/files/packages")
   SAMPLE = ROOT.join("assadeiras/1.0.0")
-  SENTENCES = YAML.load_file(ROOT.join("refusals.yml")).freeze
+  SENTENCES = YAML.load(ROOT.join("refusals.yml").read.gsub("%{version}", Brain::Constants::VERSION)).freeze
 
   # The type of the sample made a reading of Brain's, for what only a `snapshot` can get wrong: every field it asks for is there.
   READING = lambda do |p|

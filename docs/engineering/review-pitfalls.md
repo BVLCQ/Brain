@@ -1071,3 +1071,49 @@ runs the three probes before the push.
 357. **"Not found" taken from a command that failed.** `gh release view … || true` read an answer that did not come as "there is no release", and
      `gh` itself says "release not found" of some 5xx. With a write after it, a version already out could be written over. Before a step that
      writes, ask for the list and look in it, and let a list that fails stop the step (355 again, one step further on).
+358. **A hover the tests cannot see.** The Chromium of CI's container says it has no mouse, so no `@media (hover: hover)` rule applied there, and a
+     test of a card under the mouse failed twice while it was blamed on its transition. When a test fails only in CI, ask that browser what it answers
+     before blaming the timing. The harness declares a mouse now.
+359. **A date in a test that reads the machine's clock.** `cost_meter_test` expected "dezembro de 2026" and went red at midnight, for every pull
+     request. A test that names a day travels to it.
+360. **A new rule met by a test nobody changed.** A decision may no longer be of a day to come, and `counts_test`, which made one, was in no list of
+     files to run. Before pushing a new refusal, search the tests for who does what it refuses; and for a new file, the tests that list the files of
+     its folder.
+361. **A permission asked of the command alone.** The act is also carried by an undo, an accepted proposal, a batch, a fact nested in another call, a
+     job taken up again, an extension that brings its door back. Ask where the act is carried, and sweep each command's example for acts that another
+     permission answers for.
+362. **"Needs no yes" taken from a declaration that is missing.** It fails open, and so does what a stranger's extension says of itself. What is not
+     declared asks.
+363. **A relay's words dropped and its provenance kept.** The record then says the owner declared what nobody heard him say. The two go together.
+364. **A control for a whole group that acts on what is there when it is pressed.** Send what the page showed, and act on that alone.
+365. **A wall made of regular expressions over SQL.** It has to agree with SQLite on every quote, and it did not: `'credentials'` is a table where one
+     goes, and there are ways round a table (`sqlite_dbpage`, pragmas). What a statement may read is asked of the database, by its authorizer, from a
+     list of what may be read.
+366. **A refusal that asks for what no param can carry.** "Repita com…" named a param that the command never declared. For each such sentence, make
+     the second call in a test. And one worded for an agent reaches the owner's form with a param's name in it: say it in his words there. Inside an
+     extension's command `Current.owner_himself?` is false; who called is in `Brain::Extensions.command_caller`.
+367. **A list an agent sends of what it judged.** It may name what nobody asked about, to get past the question. Keep only what the question was
+     about.
+368. **A press faster than the page.** A link that toggles, written from the page on screen, loses the press made before the next is drawn. Start from
+     the address on its way, let the focus follow him, and test two presses with the answers held.
+369. **A live refresh that drops a request under way.** The morph takes a Turbo frame's `src` away, and with it what the frame was loading. Keep what
+     was asked and its kind of step, and ask again after `turbo:load`. A live region that the server draws empty is also read out at every refresh:
+     leave it out of the morph.
+370. **A new key that leaves the page.** Esc became "leave" on pages that show a token once and hold half-typed words. List what those pages hold that
+     is not saved before the key is added.
+371. **An address of our own origin whose path names another host.** `/.//padaria.example` passes a check of the origin, and what is kept of it is
+     `//padaria.example`. Check what is kept.
+372. **A way to stop that waits for what it stops.** "Voltar" was refused while a sync was sending, and canceling the sync stopped nothing. What only
+     ends a sending is never refused for the sending. Test it with the press in the middle of a batch, and count what arrives after.
+373. **A consent written from the feature's words and not from its callers.** The page named the questions; the recall hook sent every prompt he
+     typed. List each caller of the call that leaves, hooks and page loads among them, and tie the sentence to them with a test.
+374. **Another server's words kept as they came.** The detail of an error may carry his key back into a table. Of a server nobody vouches for keep the
+     number, and Brain's own words. And `Net::HTTP.start` takes the environment's proxy by default, which reads all of a plain `http` call.
+375. **A status line that reads the settings.** It says what he chose, not what is so: the sidebar said "memória ligada" with the server down, and
+     Visão geral contradicted Saúde on one page. Read what was last seen, say when nobody saw (a missing, old or leftover note is nobody having
+     looked), and answer every page from one model.
+376. **One wait over two answers.** The act and then its page took 12 s together under one ceiling of 10. Wait for each by its own event.
+377. **A hole closed for one purpose and open for its siblings.** List every purpose that carries the same kind of secret, and judge who is acting,
+     never the name that is passed.
+378. **A sentence under a table that is not so of every kind of row in it.** "O Brain fez a chamada" was false of a door's row, which his agent
+     carried. List the kinds, and try the sentence on each.

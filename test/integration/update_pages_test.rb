@@ -41,17 +41,17 @@ class UpdatePagesTest < ActionDispatch::IntegrationTest
 
   test "looks at the feed on the button and shows the version waiting, its sentence, and the apply button" do
     sign_in_as_owner
-    stub_request(:get, FEED).to_return(body: JSON.generate([ release("3.0.1") ]))
+    stub_request(:get, FEED).to_return(body: JSON.generate([ release("3.99.1") ]))
 
     post settings_update_check_path
     follow_redirect!
 
-    assert_select ".alert", text: /A versão 3.0.1 está disponível/
-    assert_select "header p", text: "#{Brain::Constants::VERSION} → 3.0.1"
-    assert_select "[data-stat=available] [data-available]", text: "3.0.1"
+    assert_select ".alert", text: /A versão 3.99.1 está disponível/
+    assert_select "header p", text: "#{Brain::Constants::VERSION} → 3.99.1"
+    assert_select "[data-stat=available] [data-available]", text: "3.99.1"
     assert_select "[data-stat=installed] [data-checked]", text: "checada agora"
     assert_select "button[data-command=update-apply][aria-keyshortcuts=a]", text: "Atualizar agora"
-    assert_select "#novidades li[data-version='3.0.1'] .badge", text: "nova"
+    assert_select "#novidades li[data-version='3.99.1'] .badge", text: "nova"
   end
 
   test "says when the feed could not be read, and when the version is already the newest" do
@@ -70,17 +70,17 @@ class UpdatePagesTest < ActionDispatch::IntegrationTest
   end
 
   test "lists Novidades with one sentence per version and the full changelog behind a toggle" do
-    Update.state.write("available" => available("3.0.1"), "news" => [
-      { "version" => "3.0.1", "date" => "2026-12-20", "sentence" => "O Brain volta sozinho se uma atualização falhar.", "changes" => [ "Atualização: volta automática.", "<b>x</b>" ] }
+    Update.state.write("available" => available("3.99.1"), "news" => [
+      { "version" => "3.99.1", "date" => "2026-12-20", "sentence" => "O Brain volta sozinho se uma atualização falhar.", "changes" => [ "Atualização: volta automática.", "<b>x</b>" ] }
     ])
     sign_in_as_owner
 
     get settings_update_path
 
-    assert_select "#novidades li[data-version='3.0.1'] p", text: /O Brain volta sozinho se uma atualização falhar\./
-    assert_select "#novidades li[data-version='3.0.1'] details[data-changelog]:not([open]) summary", text: "Todas as mudanças"
-    assert_select "#novidades li[data-version='3.0.1'] details li", count: 2
-    assert_select "#novidades li[data-version='3.0.1'] details li b", count: 0, message: "a release's text is never markup"
+    assert_select "#novidades li[data-version='3.99.1'] p", text: /O Brain volta sozinho se uma atualização falhar\./
+    assert_select "#novidades li[data-version='3.99.1'] details[data-changelog]:not([open]) summary", text: "Todas as mudanças"
+    assert_select "#novidades li[data-version='3.99.1'] details li", count: 2
+    assert_select "#novidades li[data-version='3.99.1'] details li b", count: 0, message: "a release's text is never markup"
     assert_select "#novidades li[data-version='#{Brain::Constants::VERSION}'] .badge", text: "instalada"
 
     get Nav::NEWS_PATH
@@ -89,13 +89,13 @@ class UpdatePagesTest < ActionDispatch::IntegrationTest
   end
 
   test "starts the update for the owner and shows the job's steps; leaving is fine, the job is a file" do
-    Update.state.write("available" => available("3.0.1"))
+    Update.state.write("available" => available("3.99.1"))
     sign_in_as_owner
 
     assert_enqueued_with(job: Update::ApplyJob) { post settings_update_installation_path }
     follow_redirect!
 
-    assert_select "[data-update-job][data-status=running] h2", text: "Atualizando para a 3.0.1"
+    assert_select "[data-update-job][data-status=running] h2", text: "Atualizando para a 3.99.1"
     assert_select "[data-update-job] li[data-step]", count: Brain::Updater::Job::STEPS.size
     assert_select "[data-update-job] li[data-step=download][data-state=pending]"
     assert_select "[data-controller~=update-job][data-update-job-url-value$='.json']"
@@ -107,14 +107,14 @@ class UpdatePagesTest < ActionDispatch::IntegrationTest
   test "answers the job's steps and signature as JSON, for the page's poll" do
     sign_in_as_owner
     job = Update.job
-    job.start({ "version" => "3.0.1", "from" => "3.0.0" })
+    job.start({ "version" => "3.99.1", "from" => "3.0.0" })
     job.step(:download, :done)
     job.step(:verify, :running)
 
     get settings_update_path(format: :json)
 
     data = response.parsed_body["data"]
-    assert_equal [ true, "3.0.0" ], [ data["running"], Brain::Constants::VERSION == "3.0.0" ? "3.0.0" : Brain::Constants::VERSION ]
+    assert_equal true, data["running"]
     assert_equal %w[ done running pending ], data["steps"].first(3).pluck("state")
     first = data["signature"]
     job.step(:verify, :done)
@@ -125,26 +125,26 @@ class UpdatePagesTest < ActionDispatch::IntegrationTest
   test "tells how an update ended in plain words: updated, switched back, refused" do
     sign_in_as_owner
     job = Update.job
-    job.start({ "version" => "3.0.1", "from" => "3.0.0" })
+    job.start({ "version" => "3.99.1", "from" => "3.0.0" })
     job.finish(:rolled_back, reason: :health)
 
     get settings_update_path
-    assert_select "[data-outcome=rolled_back][data-reason=health]", text: /A versão 3.0.1 não passou: A checagem de saúde do Core falhou\. O Brain voltou sozinho para a versão 3.0.0, com seus dados como estavam antes/
+    assert_select "[data-outcome=rolled_back][data-reason=health]", text: /A versão 3.99.1 não passou: A checagem de saúde do Core falhou\. O Brain voltou sozinho para a versão 3.0.0, com seus dados como estavam antes/
     assert_equal 1, Event.where(action: "update_rolled_back").count
 
-    job.start({ "version" => "3.0.1", "from" => "3.0.0" }) rescue nil
+    job.start({ "version" => "3.99.1", "from" => "3.0.0" }) rescue nil
     Update.job.path.delete
-    job.start({ "version" => "3.0.1", "from" => "3.0.0" })
+    job.start({ "version" => "3.99.1", "from" => "3.0.0" })
     job.finish(:failed, reason: :checksum)
     get settings_update_path
     assert_select "[data-outcome=failed][data-reason=checksum]", text: /não confere com a impressão digital.*Nada mudou no seu Brain/
     assert_select "[data-update-job] li[data-step]"
 
     Update.job.path.delete
-    job.start({ "version" => "3.0.1", "from" => "3.0.0" })
+    job.start({ "version" => "3.99.1", "from" => "3.0.0" })
     job.finish(:succeeded)
     get settings_update_path
-    assert_select "[data-outcome=succeeded]", text: "Atualizado para a versão 3.0.1."
+    assert_select "[data-outcome=succeeded]", text: "Atualizado para a versão 3.99.1."
     travel_to 2.days.from_now
     get settings_update_path
     assert_select "[data-outcome]", count: 0
@@ -152,30 +152,30 @@ class UpdatePagesTest < ActionDispatch::IntegrationTest
 
   test "says the old version did not start by itself after the way back, beside the outcome it keeps (#270)" do
     sign_in_as_owner
-    Update.job.start({ "version" => "3.0.1", "from" => "3.0.0" })
+    Update.job.start({ "version" => "3.99.1", "from" => "3.0.0" })
     Update.job.finish(:rolled_back, reason: :health, rollback: "done")
     Update.job.update { it["start_failed"] = true }
 
     get settings_update_path
 
     assert_select "[data-outcome=rolled_back][data-reason=health]", text: /O Brain voltou sozinho para a versão 3\.0\.0.*não ligou sozinho: ele só abriu quando você clicou no ícone/m
-    assert_equal({ "from" => "3.0.0", "to" => "3.0.1", "reason" => "health", "start_failed" => true }, Event.find_by!(action: "update_rolled_back").particulars)
+    assert_equal({ "from" => "3.0.0", "to" => "3.99.1", "reason" => "health", "start_failed" => true }, Event.find_by!(action: "update_rolled_back").particulars)
   end
 
   test "tells, beside Atualizado, that the updater had judged the new version failed before it passed (#270)" do
     sign_in_as_owner
-    Update.job.start({ "version" => "3.0.1", "from" => "3.0.0" })
+    Update.job.start({ "version" => "3.99.1", "from" => "3.0.0" })
     Update.job.update { it.merge!("failure" => "health") }
     Update.job.complete
 
     get settings_update_path
 
-    assert_select "[data-outcome=succeeded]", text: /Atualizado para a versão 3\.0\.1\..*a checagem tinha falhado \(A checagem de saúde do Core falhou\.\)/m
+    assert_select "[data-outcome=succeeded]", text: /Atualizado para a versão 3\.99\.1\..*a checagem tinha falhado \(A checagem de saúde do Core falhou\.\)/m
   end
 
   test "says so, and offers no apply button, on a Brain that was not installed here" do
     Update::Apply.availability = -> { false }
-    Update.state.write("available" => available("3.0.1"))
+    Update.state.write("available" => available("3.99.1"))
     sign_in_as_owner
 
     get settings_update_path
@@ -191,8 +191,8 @@ class UpdatePagesTest < ActionDispatch::IntegrationTest
     assert_redirected_to settings_update_path
     assert_equal "Não há versão nova para instalar. Procure uma atualização primeiro.", flash[:alert]
 
-    Update.state.write("available" => available("3.0.1"))
-    Update.job.start({ "version" => "3.0.1", "from" => "3.0.0" })
+    Update.state.write("available" => available("3.99.1"))
+    Update.job.start({ "version" => "3.99.1", "from" => "3.0.0" })
     post settings_update_installation_path
     assert_equal "Já há uma atualização em andamento.", flash[:alert]
 
@@ -303,7 +303,7 @@ class UpdatePagesTest < ActionDispatch::IntegrationTest
   private
     # What the page says before the press, of a release with these digests.
     def notices(digests)
-      Update.state.write("available" => available("3.0.1").merge("service_files" => digests))
+      Update.state.write("available" => available("3.99.1").merge("service_files" => digests))
       get settings_update_path
       assert_response :success
       css_select("[data-update-service-files]").map { it["data-update-service-files"] }
@@ -323,7 +323,7 @@ class UpdatePagesTest < ActionDispatch::IntegrationTest
 
     def ended(status, files, reason: :health)
       Update.job.path.delete if Update.job.path.exist?
-      Update.job.start({ "version" => "3.0.1", "from" => "3.0.0" })
+      Update.job.start({ "version" => "3.99.1", "from" => "3.0.0" })
       Update.job.update { it["service_files"] = files.merge("starts" => "service") } if files
       Update.job.finish(status, **(status == :succeeded ? {} : { reason: }))
     end
