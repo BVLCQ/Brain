@@ -20,9 +20,10 @@ module Brain
       Result = Data.define(:command, :data, :summary, :warnings)
 
       # `source` is what each fact is sourced to when it says nothing (the original's code), and `prov` the provenance the
-      # call gave, for a fact that gives none.
-      def initialize(facts, source:, prov: nil)
-        @facts, @source, @prov = Array(facts), source, prov
+      # call gave, for a fact that gives none. `on` is the day the artifact is of, for a fact that says none of its own: a
+      # decision was made in the meeting, not on the day it was read (P4-18). An artifact may be of a day to come, and no fact is.
+      def initialize(facts, source:, prov: nil, on: Current.today)
+        @facts, @source, @prov, @on = Array(facts), source, prov, [ on, Current.today ].min
       end
 
       # Runs each fact in order and answers what each one said; the first refusal raises, worded with where it is.
@@ -70,6 +71,7 @@ module Brain
           declared = entry.schema["properties"]
           body = body.reverse_merge("source" => @source) if declared.key?("source")
           body = body.reverse_merge("prov" => @prov) if @prov && declared.key?("prov")
+          body = body.merge("on" => @on.iso8601) if declared.key?("on") && body["on"].blank?
           body
         end
 

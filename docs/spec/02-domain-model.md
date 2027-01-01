@@ -415,7 +415,10 @@ What the owner said of the pair comes first, before the decider is asked and aga
 ### Records
 
 - `Decision` (`DEC-`) has: title, date (`decided_on`), project, context, rationale, deciders (people, through
-  `Decider`), `superseded_by`, prov, source. The project is given by record or by any form of its code.
+  `Decider`), `superseded_by`, prov, source. The project is given by record or by any form of its code. The date is
+  the day it was made (P4-18): `decisions.add` takes it as `on`, read as a day that passed, and a day to come is refused;
+  today when none is given, and for a decision inside an artifact, the artifact's own day. The event happened on that day too.
+  Nova decisão has no field for it, since the picked design (C of `decisoes`) draws none.
   - **The supersede chain** (`Decision::Supersedable`). A decision is superseded by another, or retired with a reason
     and no successor; either way it is `substituida` (else `ativa`), with `superseded_on` and the reason. The chain
     runs one way: `successors` lists it in order and `in_force` is where it ends. A decision never supersedes itself

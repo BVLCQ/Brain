@@ -1615,6 +1615,7 @@ pt-BR:
         text: "As decisões chegam das reuniões que o agente processa e do que você registra."
     refusals:
       deciders_required: "%{action}: informe quem decidiu"
+      in_the_future: "%{action}: o dia %{day} ainda não chegou: uma decisão leva o dia em que foi tomada, até hoje"
       reason_required: "%{action}: motivo obrigatório"
       self_supersede: "%{action}: %{code} não pode substituir a si mesma"
       already_superseded: "%{action}: %{code} já foi substituída"
@@ -4547,7 +4548,7 @@ pt-BR:
         record: "Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência."
         revise: "Edita uma conquista: só o que vem no pedido muda; um campo vazio limpa (o título não). Desfaz-se pelo events.undo."
       decisions:
-        add: "Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. O desfazer a tira de vigor."
+        add: "Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. on é o dia em que ela foi tomada (20/10, ontem, 2026-10-20), nunca um que ainda não chegou; em branco é hoje, ou o dia do artefato que a traz. O desfazer a tira de vigor."
         supersede: "Tira uma decisão de vigor, com motivo (portão de motivo): por uma nova (title), por uma já registrada (by) ou por nenhuma. Ela fica no histórico, riscada."
       docs:
         link: "Liga um documento a um processo ou a uma oportunidade (o Arquivos › Ligar da página): um original da caixa de entrada ou processado, um endereço ou um id do Drive, com o tipo (playbook, one-pager, planilha…) e o título que a página mostra. Vigiar (watch) um playbook ou um one-pager do Drive põe uma fonte em Fontes, relida quando o documento muda: é do dono, ou de quem cita as palavras dele. O que é com certeza o mesmo documento é ligado uma vez no mesmo registro (src-901 é o SRC-0901; os endereços e o id de um documento do Drive são um só): ligar de novo toma o lugar do anterior, e a resposta diz o que saiu (replaced). Na dúvida ficam os dois. Um agente sozinho não troca o que o dono ligou, nem liga de novo o que ele desligou ou o que pode ser ele."

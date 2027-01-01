@@ -59,6 +59,30 @@ class ArtifactFactsTest < ActionDispatch::IntegrationTest
     assert_equal [ "conversa de 14/12", "declarado" ], Decision.find_by!(title: "Abrir mais cedo no sábado").then { [ it.source, it.prov ] }
   end
 
+  # P4-18: what was decided in a meeting was decided on its day, and no decision is of a day to come.
+  test "dates a decision as its artifact, unless the fact says its own day, and never ahead of today" do
+    travel_to Time.utc(2026, 12, 20, 15)
+
+    captured = originals(:slack_forno).captured_at.in_time_zone(Current.zone).to_date
+    assert_operator captured, :<, Current.today
+
+    {
+      {} => captured, { occurred_on: "2026-12-02" } => Date.new(2026, 12, 2), { occurred_on: "2026-12-24" } => Current.today
+    }.each_with_index do |(given, day), index|
+      original = index.zero? ? "SRC-0904" : acting_as(:owner) { Original.capture(io: StringIO.new("ata #{index}"), filename: "ata-#{index}.txt") }
+      own = { command: "decisions.add", params: { title: "Forno novo, rodada #{index}", decided_by: [ "marina-demo" ], on: "2026-11-30" } }
+      blank = { command: "decisions.add", params: { title: "Forno velho, rodada #{index}", decided_by: [ "marina-demo" ], on: "" } }
+      none = { command: "decisions.add", params: { title: "Forno de apoio, rodada #{index}", decided_by: [ "marina-demo" ] } }
+
+      as_token("agente") { post_json document_artifact_path(original), artifact(facts: [ own, blank, none ], **given) }
+
+      assert_response :created, response.body
+      made = Decision.order(:id).last(3)
+      assert_equal [ Date.new(2026, 11, 30), day, day ], made.map(&:decided_on), given.inspect
+      assert_equal made.map(&:decided_on), made.map { it.events.sole.occurred_on }
+    end
+  end
+
   test "leaves no artifact, no fact, no event and no text when the third fact is refused, after the first two wrote" do
     video = acting_as(:owner) { Original.capture(io: StringIO.new("áudio da câmara fria"), filename: "reuniao-da-camara.m4a") }
     call = artifact(kind: "reuniao", title: "Reunião da câmara fria", text: "heitor-demo: a câmara fria fica pronta amanhã.")

@@ -56,6 +56,48 @@ class RecordsWritesTest < ActionDispatch::IntegrationTest
     assert_response :created, "Brain 2 lets the night record decisions"
   end
 
+  # P4-18: the day a decision was made, from every presence, each with the provenance it had before.
+  test "records a decision on the day it was made, where Decisões and the timeline put it" do
+    travel_to Time.utc(2026, 12, 14, 15)
+
+    { "agente" => [ "agent", "observado", "SRC-0001" ], "agente-relay" => [ "agent", "declarado", "chat" ], "auto-sync" => [ "unattended", "observado", "SRC-0001" ] }.each do |who, recorded|
+      said = who == "agente-relay" ? { quote: "registra a decisão" } : PROV
+      as_token(who) { post_json decisions_path, { title: "Fornada extra, por #{who}", decided_by: [ "marina-demo" ], on: "01/12/2026", **said } }
+
+      assert_response :created, response.body
+      decision = Decision.order(:id).last
+      assert_equal [ "2026-12-01", nil ], [ response.parsed_body.dig("data", "decision", "decided_on"), response.parsed_body["warnings"] ]
+      assert_equal [ Date.new(2026, 12, 1), *recorded ], decision.events.sole.then { [ it.occurred_on, it.presence, it.prov, it.source ] }
+    end
+
+    rows = Decision::Log.new.rows
+    assert_equal rows.map { [ it.date, it.id ] }.sort.reverse, rows.map { [ it.date, it.id ] }
+    assert_not_equal Decision.order(:id).last.code, rows.first.id, "the newest record is not the newest decision"
+    assert_equal [ Date.new(2026, 12, 1) ] * 3, Timeline.new.past.select { it.title.start_with?("Fornada extra") }.map(&:date)
+  end
+
+  test "reads the day of a decision as one that passed, tells the year taken, and refuses a day to come" do
+    travel_to Time.utc(2026, 12, 14, 15)
+    as_token("agente") { post_json decisions_path, { title: "Fechar na véspera do Natal", decided_by: [ "marina-demo" ], on: "24/12", **PROV } }
+    assert_equal [ "2025-12-24", [ "on: «24/12», sem ano, foi lido como 24/12/2025. Se era de outro ano, mande de novo com o ano." ] ],
+      [ response.parsed_body.dig("data", "decision", "decided_on"), response.parsed_body["warnings"] ]
+
+    { "2026-12-15" => /ainda não chegou/, "amanhã" => /data não reconhecida/, "31/02" => /não existe no calendário/ }.each do |on, words|
+      assert_no_difference -> { Decision.count } do
+        as_token("agente") { post_json decisions_path, { title: "Fechar mais cedo", decided_by: [ "marina-demo" ], on:, **PROV } }
+      end
+      assert_equal [ "validation", "on" ], response.parsed_body["error"].values_at("code", "field"), on
+      assert_match words, response.parsed_body.dig("error", "message")
+    end
+  end
+
+  test "draws no day in Nova decisão, which has none in the picked design" do
+    sign_in
+    get new_decision_path
+
+    assert_equal %w[ title decided_by project context rationale ], css_select("dialog [data-field]").map { it["data-field"] }
+  end
+
   test "undoes a decision just added from its toast by retiring it" do
     sign_in
     post decisions_path, params: { decision: { title: "Testar o fermento novo" } }

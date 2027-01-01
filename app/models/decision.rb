@@ -25,8 +25,11 @@ class Decision < ApplicationRecord
 
   class << self
     # Deciders are given by any name the resolver takes ("eu" is the owner), the decisions this one supersedes by any
-    # form of their code. The decision keeps the provenance its making was recorded with.
+    # form of their code. The decision keeps the provenance its making was recorded with, and the day it was made, which is
+    # today unless given and never one to come.
     def make(title:, decided_by:, context: nil, rationale: nil, project: nil, supersedes: [], prov: nil, source: nil, occurred_on: nil)
+      raise refusal(:made, :in_the_future, field: :on, day: occurred_on.strftime("%d/%m/%Y")) if occurred_on && occurred_on > Current.today
+
       transaction do
         people = deciders_for(decided_by)
         superseded = Array(supersedes).map { find_decision(it) }

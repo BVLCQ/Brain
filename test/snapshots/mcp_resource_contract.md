@@ -678,11 +678,11 @@ Lista os itens da sonda de comandos.
 
 ### `brain_records.add`
 
-Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. O desfazer a tira de vigor.
+Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. on é o dia em que ela foi tomada (20/10, ontem, 2026-10-20), nunca um que ainda não chegou; em branco é hoje, ou o dia do artefato que a traz. O desfazer a tira de vigor.
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
-- Parâmetros: `title` (texto, obrigatório), `decided_by` (lista), `project` (texto), `context` (texto), `rationale` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+- Parâmetros: `title` (texto, obrigatório), `decided_by` (lista), `project` (texto), `context` (texto), `rationale` (texto), `on` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_records.supersede`
 

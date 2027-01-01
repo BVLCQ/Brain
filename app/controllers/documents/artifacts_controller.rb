@@ -29,8 +29,8 @@ class Documents::ArtifactsController < ApplicationController
 
     @artifact = @original.write_artifact(kind: params[:kind], title: params[:title], summary: params[:summary].presence,
       people: Array(params[:people]), projects: Array(params[:projects]), deliverable: params[:deliverable].presence,
-      occurred_on: params[:occurred_on].presence&.to_date, text: params[:text], prov: params[:prov].presence, source: params[:source].presence) do
-      @facts = Brain::Commands::Facts.new(@checked_params["facts"], source: @original.code, prov: params[:prov].presence).record
+      occurred_on: params[:occurred_on].presence&.to_date, text: params[:text], prov: params[:prov].presence, source: params[:source].presence) do |artifact|
+      @facts = Brain::Commands::Facts.new(@checked_params["facts"], source: @original.code, prov: params[:prov].presence, on: artifact.occurred_on).record
     end
 
     render :create, layout: "command", status: :created

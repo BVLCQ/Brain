@@ -13,7 +13,8 @@ class CountsTest < ActiveSupport::TestCase
   end
 
   test "counts a parked task neither among the open ones, nor late, nor due soon, and a decision of the future among the last ones" do
-    acting_as(:owner) { Decision.make(title: "Abrir em janeiro", decided_by: "eu", prov: "declarado", occurred_on: Current.today + 10) }
+    # Nobody records one of a day to come (P4-18); Brain 2's may bring it.
+    acting_as(:owner) { Decision.make(title: "Abrir em janeiro", decided_by: "eu", prov: "declarado") }.update_columns(decided_on: Current.today + 10)
     acting_as(:owner) { Decision.make(title: "Decisão velha", decided_by: "eu", prov: "declarado", occurred_on: Current.today - 31) }
 
     counts = Counts.new.to_h

@@ -47,6 +47,28 @@ class DecisionTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 12, 1), decision.events.sole.occurred_on
   end
 
+  # P4-18: a day to come is no day a decision was made on, today is, and nothing is left of what was refused.
+  test "refuses a decision dated tomorrow, and takes one dated today" do
+    acting_as(:owner) do
+      assert_no_changes -> { [ Decision.count, Event.count ] } do
+        error = assert_raises(Brain::Error::Validation) { Decision.make(title: "Abrir aos domingos", decided_by: "eu", occurred_on: Current.today + 1) }
+        assert_equal [ "on", "decision_made: o dia 15/12/2026 ainda não chegou: uma decisão leva o dia em que foi tomada, até hoje" ], [ error.details[:field], error.message ]
+      end
+
+      assert_equal Current.today, Decision.make(title: "Abrir aos domingos", decided_by: "eu", occurred_on: Current.today).decided_on
+    end
+  end
+
+  test "retires, on the day of the undo, a decision made on another day, which keeps its own" do
+    decision = acting_as(:owner) { Decision.make(title: "Abrir aos domingos só de manhã", decided_by: "eu", occurred_on: Date.new(2026, 11, 30)) }
+
+    retired = acting_as(:owner) { decision.events.sole.undo }.sole
+    assert_equal [ Date.new(2026, 11, 30), Current.today, Current.today ], [ decision.reload.decided_on, decision.superseded_on, retired.occurred_on ]
+
+    acting_as(:owner) { retired.undo }
+    assert_equal [ "ativa", Date.new(2026, 11, 30) ], [ decision.reload.status, decision.decided_on ]
+  end
+
   # test_brain.py::LedgerTests::test_agent_needs_source (R01-24): decision.made is one of Brain 2's fact types.
   test "refuses an agent's decision without provenance or source, and keeps no code" do
     acting_as(:agent) do

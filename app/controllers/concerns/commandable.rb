@@ -239,12 +239,12 @@ module Commandable
     end
 
     # The days this call gave with no year, each with the one Brain took (P4-17): whoever sees no form is told it here, beside
-    # the answer (layouts/command).
+    # the answer (layouts/command). `day:` says how a param that no form shows is read.
     def years_taken
       declared_command.params.filter_map do |param, spec|
-        typed = @checked_params[param]
+        typed, reading = @checked_params[param], spec[:day] || spec[:input]
 
-        if spec[:input].in?(%i[ due past ]) && DueDate.yearless?(typed) && (day = Form::Preview.read(spec[:input], typed).value)
+        if reading.in?(%i[ due past ]) && DueDate.yearless?(typed) && (day = Form::Preview.read(reading, typed).value)
           I18n.t("due_dates.year_taken", field: param, typed: typed.squish, day: Date.iso8601(day).strftime("%d/%m/%Y"))
         end
       end

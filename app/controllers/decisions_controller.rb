@@ -1,6 +1,6 @@
 # Decisões (spec/04 §4, K-03; the owner's pick C of `decisoes`): the list beside the open decision, the newest in force
 # unless the address names one. A superseded decision stays, struck through, pointing to what replaced it. Nova decisão
-# (n) is the form over the list (P3-10); Substituir is Decisions::SupersessionsController's.
+# (n) is the form over the list (P3-10), which has no field for the day it was made, as the pick drew it: an agent gives it (`on`, P4-18); Substituir is Decisions::SupersessionsController's.
 class DecisionsController < ApplicationController
   include Formable
 
@@ -12,7 +12,8 @@ class DecisionsController < ApplicationController
       decided_by: { type: :strings, input: :combobox, source: :people, max_items: 20 },
       project: { type: :string, code: true, input: :combobox, source: :projects, max: 100 },
       context: { type: :string, max: 2_000, input: :textarea },
-      rationale: { type: :string, max: 2_000, input: :textarea }
+      rationale: { type: :string, max: 2_000, input: :textarea },
+      on: { type: :string, code: true, max: 100, input: :none, day: :past }
     }.merge(Brain::Commands::Declaration::PROVENANCE),
     example: { title: "Abrir aos domingos só até o meio-dia", decided_by: [ "marina-demo" ], project: "PROJ-91",
       rationale: "O movimento cai depois do almoço", source: "reunião de 14/12" }
@@ -36,7 +37,7 @@ class DecisionsController < ApplicationController
   def create
     given = submitted(:create)
     @decision = Decision.make(title: given[:title], decided_by: deciders(given[:decided_by]), project: given[:project].presence,
-      context: given[:context].presence, rationale: given[:rationale].presence, **provenance)
+      context: given[:context].presence, rationale: given[:rationale].presence, occurred_on: DueDate.past(given[:on]), **provenance)
 
     respond_to do |format|
       format.html { redirect_to decision_path(@decision), status: :see_other, notice: t("forms.decisions.add.done", code: @decision.code) }

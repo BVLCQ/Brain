@@ -48,7 +48,8 @@ decida no lugar do dono o que é dele.
      artefato. A resposta traz o que cada fato devolveu, os códigos inclusive.
    - As pessoas novas e os entregáveis que o artefato cita entram antes, com os comandos deles: o artefato é gravado
      antes dos fatos.
-   - Uma decisão entra com o dia de hoje: se ela foi tomada noutro dia, diga qual no `context`.
+   - Uma decisão entra com o dia do artefato (o `occurred_on` dele, ou o do original): se ela foi tomada noutro dia, diga
+     qual em `on`, com o ano. Um dia que ainda não chegou é recusado.
    - Se o Brain recusa uma parte, o artefato ou qualquer fato, nada fica gravado: a mensagem diz qual fato, contando do
      um («Fato 2»), e o `field` conta do zero (`facts/1/…`). Corrija e grave tudo de novo.
 7. Depois do artefato e dos fatos do original, marque-o como processado com `brain_inbox.archive`. Um original que não

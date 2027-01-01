@@ -782,7 +782,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/decisoes",
-      "summary": "Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. O desfazer a tira de vigor.",
+      "summary": "Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. on é o dia em que ela foi tomada (20/10, ontem, 2026-10-20), nunca um que ainda não chegou; em branco é hoje, ou o dia do artefato que a traz. O desfazer a tira de vigor.",
       "kind": "fact",
       "gate": "none",
       "requires": "write",
@@ -819,6 +819,10 @@
           "rationale": {
             "type": "string",
             "maxLength": 2000
+          },
+          "on": {
+            "type": "string",
+            "maxLength": 100
           },
           "prov": {
             "type": "string",

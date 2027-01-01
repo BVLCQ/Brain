@@ -129,6 +129,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P4-16 | Limites do que um agente traz em seu nome | cada chave desligada recusa o repasse; a tela escolhida no protótipo |
 | P4-16b | Limites dos agentes: busca, o que você mudou e o que ouviu não | achar uma chave pelo nome, voltar ao começo e permitir a partir de um pedido recusado |
 | P4-17 | Um dia sem ano é o que você quis dizer | 15/01 em dezembro é o janeiro que vem; a prévia e a resposta dizem o ano |
+| P4-18 | O dia em que uma decisão foi tomada | a decisão de uma reunião entra com o dia da reunião; dia que não chegou é recusado |
 
 ## Fase 5 — Memória
 
