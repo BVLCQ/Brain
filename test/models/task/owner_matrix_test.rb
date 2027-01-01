@@ -309,9 +309,9 @@ class Task::OwnerMatrixTest < ActiveSupport::TestCase
     assert_empty came, "give these a cell"
   end
 
-  # The one way in with no cell at all.
+  # The one way in with no cell at all. Task::Similarity compares titles and holds no record.
   test "gives an extension no way to write a task" do
-    writers = Dir[Rails.root.join("lib/brain/extensions{.rb,/**/*.rb}")].select { File.read(it).match?(/\bTask\b/) }
+    writers = Dir[Rails.root.join("lib/brain/extensions{.rb,/**/*.rb}")].select { File.read(it).match?(/\bTask\b(?!::Similarity\b)/) }
 
     assert_equal [ Rails.root.join("lib/brain/extensions/tasks.rb").to_s ], writers, "an extension that writes a task is a way his word comes in: give WAYS its row"
     # That one reads: its two methods answer copies, which hold no record to write through.

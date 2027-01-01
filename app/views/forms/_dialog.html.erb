@@ -9,9 +9,22 @@
     data: { controller: "form", form_changed_only_value: form.changed_only, form_preview_url_value: form_preview_path(format: :json),
       action: "submit->form#send" } do |builder| %>
     <% if form.error %>
-      <div role="alert" class="alert alert-soft alert-error text-sm" data-form-error>
-        <span><%= form.error %> <% if form.now %><%= link_to t("forms.now"), form.now, class: "link block w-fit" %><% end %></span>
+      <div role="alert" id="form-refusal" class="alert alert-soft alert-error text-sm" data-form-error>
+        <span>
+          <%= form.error %>
+          <%# In a tab of their own, so what he typed here stays. %>
+          <% form.alike_pages.each do |code, path| %><%= link_to t("forms.see_alike", code:), path, class: "link block w-fit", target: "_blank", rel: "noopener" %><% end %>
+          <% if form.now && form.alike_pages.empty? %><%= link_to t("forms.now"), form.now, class: "link block w-fit" %><% end %>
+        </span>
       </div>
+    <% end %>
+    <%# What the refusal asks of him, under the words it answers. %>
+    <% if (judgement = form.judgement) %>
+      <label class="flex w-fit cursor-pointer items-center gap-2 text-sm" data-form-judgement>
+        <%= check_box_tag judgement.param, judgement.codes.join(","), judgement.ticked, id: "form-judgement", class: "checkbox checkbox-sm",
+          aria: { invalid: !judgement.ticked || nil, describedby: ("form-refusal" if form.error) } %>
+        <span><%= judgement.label %></span>
+      </label>
     <% end %>
     <% if form.only_typed %>
       <p role="status" class="alert alert-soft alert-warning text-sm" data-form-only-typed><%= form.only_typed %></p>

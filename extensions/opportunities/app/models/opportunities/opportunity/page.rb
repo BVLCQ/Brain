@@ -122,7 +122,7 @@ module Opportunities
       # that changed. Everything here is data, escaped by the page.
       def detail_of(verb, particulars)
         case verb
-        when "added" then stage_name(particulars.dig("after", "status"))
+        when "added" then [ stage_name(particulars.dig("after", "status")), told_apart(particulars["not_duplicate_of"]) ].compact.join(" · ")
         when "status_changed" then [ stage_name(particulars["before"]), stage_name(particulars["after"]) ].compact.join(" → ")
         when "scored" then particulars["after"]&.values_at("impact", "confidence", "ease")&.compact&.join(" · ")
         when "renamed" then particulars["after"]
@@ -130,6 +130,10 @@ module Opportunities
         when "evidenced" then particulars["evidence"]
         when "promoted" then particulars["node"]
         end.presence
+      end
+
+      def told_apart(codes)
+        I18n.t("opportunities.page.told_apart", codes: codes.join(", ")) if codes.present?
       end
 
       def stage_name(status)

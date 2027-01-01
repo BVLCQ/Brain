@@ -37,7 +37,10 @@ export default class extends Controller {
   // paint, which waits until the page is in sight.
   drawn() {
     this.#stopReading()
-    if (this.formValue) return this.#leadBack()
+    if (this.formValue) {
+      this.#leadBack()
+      return this.#showRefusal()
+    }
 
     this.element.removeAttribute("data-dialog-read")
     this.giveUp = onceRead(() => this.element.setAttribute("data-dialog-read", ""))
@@ -80,6 +83,11 @@ export default class extends Controller {
   #leadBack() {
     const from = cameFrom()
     if (from) [ ...this.dismissTargets, ...this.leaveTargets ].forEach((link) => { link.href = from })
+  }
+
+  // The press of a button at the foot of a tall form leaves it scrolled down, and the refusal of the whole form is written at its top.
+  #showRefusal() {
+    this.element.querySelector("[data-form-error]")?.scrollIntoView({ block: "center" })
   }
 
   // After what is written there, where he goes on: the browser puts the caret before it.

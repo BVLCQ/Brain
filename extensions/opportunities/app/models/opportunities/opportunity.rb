@@ -6,7 +6,7 @@ module Opportunities
   # into the plan (Promotable). ICE is suggested by an agent and confirmed by the owner (Rateable). The gain in hours is
   # what was declared, and nothing estimates it. The process it would improve shows only while `processes` is on.
   class Opportunity < Brain::Extensions::Record
-    include Promotable, Rateable
+    include Duplicable, Promotable, Rateable
 
     STATUSES = %w[ ideia triagem priorizada em-andamento piloto validando entregue em-espera descartada ].freeze
     FIRST = "ideia"
@@ -54,8 +54,9 @@ module Opportunities
     validates :kind, inclusion: { in: KINDS }
 
     class << self
-      # Brain 2's `opportunity add`: in ideia unless the owner's voice chooses another stage.
-      def add(title:, area:, status: FIRST, reason: nil, prov: nil, source: nil, occurred_on: nil, **fields)
+      # Brain 2's `opportunity add`: in ideia unless the owner's voice chooses another stage. `judged` are the codes of
+      # the ones like it that whoever records it said are others (Duplicable).
+      def add(title:, area:, status: FIRST, reason: nil, judged: [], prov: nil, source: nil, occurred_on: nil, **fields)
         fields.assert_valid_keys(*EDITABLE)
 
         transaction do
@@ -65,7 +66,7 @@ module Opportunities
           opportunity.save!
 
           event = opportunity.track_event :added, prov:, source:, occurred_on:,
-            particulars: { after: opportunity.state.merge(status: opportunity.status).compact_blank, reason: reason.to_s.squish.presence }.compact
+            particulars: { after: opportunity.state.merge(status: opportunity.status).compact_blank, reason: reason.to_s.squish.presence, not_duplicate_of: judged.presence }.compact
           opportunity.update!(prov: event.prov, source: event.source)
           opportunity
         end

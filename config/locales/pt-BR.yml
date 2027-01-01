@@ -11,7 +11,7 @@ pt-BR:
     errors:
       usage: "Pedido malformado."
       ambiguous: "Mais de um registro corresponde; pergunte ao dono."
-      duplicate_suspected: "Já existe uma tarefa aberta parecida."
+      duplicate_suspected: "Já existe um registro aberto parecido."
       not_found: "não consta"
       validation: "Recusado pela regra do registro."
       forbidden_presence: "Esta presença não pode fazer isso."
@@ -2963,6 +2963,7 @@ pt-BR:
     unreadable: "duração inválida: '%{value}' (ex.: 90m, 2h, 1h30, 1d)"
   forms:
     now: "Ver como está agora"
+    see_alike: "Ver %{code} em outra aba"
     # A value a record keeps and its field does not take today (Form::Definition, `takes:`).
     kept:
       hint: "O valor gravado não serve mais para este campo. Troque-o para salvar."

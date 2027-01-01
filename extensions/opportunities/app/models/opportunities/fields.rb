@@ -25,12 +25,14 @@ module Opportunities
       # The stage the owner's voice may open in, and a lateral's reason: an agent's params, never fields of a form
       # (the form records in ideia; the mover is the status command's).
       status: { type: :string, enum: Opportunity::STATUSES, input: :none },
-      reason: { type: :string, max: 500, input: :none }
+      reason: { type: :string, max: 500, input: :none },
+      # The ones like it that were judged to be other ideas: an agent's param, and a box of the form once it was refused.
+      not_duplicate_of: { type: :strings, code: true, max_items: 50, max: 100, input: :judged }
     }.freeze
 
     # The edit sends only what changed (U11), so nothing is required but the code it carries hidden; the title is
     # rename's fact, never a field here.
-    UPDATE = ADD.except(:status, :reason, :title).transform_values { it.except(:required) }
+    UPDATE = ADD.except(:status, :reason, :title, :not_duplicate_of).transform_values { it.except(:required) }
       .merge(code: { type: :string, code: true, required: true, input: :hidden }).freeze
 
     RENAME = {

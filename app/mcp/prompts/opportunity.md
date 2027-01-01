@@ -94,5 +94,7 @@ oportunidades do mesmo processo podem, cada uma, virar um entregável do mesmo p
 
 ## Duplicada
 
-O Brain não avisa de uma oportunidade parecida: antes de criar, leia as que existem (`opportunities`), as em espera também.
-Mesma ideia: some a evidência (`brain_opportunities.evidence`). Ideia nova: crie com `brain_opportunities.add`.
+Antes de criar, leia as que existem (`opportunities`), as em espera também. O Brain recusa uma de título parecido com outra
+em aberto e diz quais são, mas a mesma ideia dita com outras palavras passa: quem julga o sentido é você. Mesma ideia: some a
+evidência (`brain_opportunities.evidence`). Ideia nova: crie com `brain_opportunities.add`, e, se o Brain a recusou por
+parecida, com os códigos das candidatas em `not_duplicate_of`.

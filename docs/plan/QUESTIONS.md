@@ -72,6 +72,7 @@ Q-149 (does the edge of a field get darker) came up in the accessibility review 
 Q-151 (how is a file brought without typing its path) came up in the walk of the day (P10-02b) and was answered on 2026-12-31 (under "Answered").
 Q-152 came up measuring Brain at scale (P10-04a), is the owner's, and blocks no row: it decides whether a very long list is shown whole.
 Q-153 came up in the run of a real agent (P4-15), is the owner's, and blocks no row: it decides which words of his, brought by an agent, open a gate.
+Q-154 came up in the run of a real agent (P4-15), is the owner's, and blocks no row: it decides whether an agent may take back alone what it opened itself.
 On 2026-12-28 the owner was also shown what these built, to say only what he wanted changed, and he changed nothing: Q-44, Q-47,
 Q-48, Q-52, Q-59, Q-62, Q-65, Q-66, Q-73, Q-74, Q-75, Q-78, Q-91, Q-93, Q-99, Q-103, Q-105, Q-110, Q-113, Q-115 and Q-121.
 Each says so in its entry, and stands as built. The ones he was not shown (Q-33, Q-42, Q-43, Q-45, Q-46, Q-49 to Q-51, Q-53 to Q-58, Q-60,
@@ -1714,3 +1715,18 @@ takes any words of yours.
 | **D** Any words, as the agent understands them | never asked twice; the agent decides what you meant, which is what the gate is there to stop |
 
 **Recommendation: A.** **Default until the owner answers: A, as built.** C is one line in `Approval::WORDS` and its tests.
+
+### Q-154 May an agent take back, alone, what it opened itself? (2026-12-31)
+
+An agent that opens a task or an idea by mistake cannot take it back: dropping a task and moving an idea are yours, so it proposes, and you answer in Revisão. In the run of P4-15 two
+probes of the agent (TASK-0014 and OPP-0007 of the demo) were left waiting for you that way. This asks whether it may drop, by itself, a task or an idea that it opened and that nobody
+has touched since: not you, not another agent, not a round of Auto-sync. In B, C and D the record is kept as dropped, "O que o agente fez sozinho" lists it, and Desfazer brings it back.
+
+| Option | Trade-off |
+|---|---|
+| **A** It proposes, and you answer, as today | nothing leaves your lists without you; its slips take a press of yours each |
+| **B** It takes it back alone, on any day, while nobody touched it | no slip reaches you; a task you read last week and counted on may be gone from the list, for reading is no touch |
+| **C** The same, only on the day it opened it ← **recommended** | slips are nearly always seen in the same conversation, and what stood until the next day stays yours |
+| **D** As C, and only what it opened without your words: what you asked it to open stays yours | the safest of the three; a task you asked for and it opened twice still waits for you |
+
+**Recommendation: C.** **Default until the owner answers: A, as today**, and nothing of this is built. It changes what an agent does alone, so the answer goes to ADR-0003 and to Limites dos agentes, with a switch of its own.

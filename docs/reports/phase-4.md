@@ -110,8 +110,8 @@ The first finding below was mended in the middle, and the server started again. 
 | 7 | The gate's `describe` does not say that only `ok` or `aprovo` pass | Known only from the refusal. Letter case and spaces around it do not matter, and the developer mode takes only `ok` | In the rules every prompt carries |
 | 8 | "Fato 2" beside `facts/1`, and two sentences run together | One counts from one, the other from zero | Said in the prompt; the full stop is there |
 | 9 | `brain_query` on a table of secrets: "Uma instrução SELECT… apenas", to a good SELECT | The refusal is right, its reason was not said | Its own sentence |
-| 10 | `15/01`, on 31 December, was kept as last January, without a word | A day with no year is this year's, as in Brain 2 | **Words only**: the reader is P4-17's (§7) |
-| 11 | "O Brain avisa de uma parecida", of an opportunity | It does not | The prompts say to read them first; a warning is P4-19's (§7) |
+| 10 | `15/01`, on 31 December, was kept as last January, without a word | A day with no year is this year's, as in Brain 2 | **Words only** here; the reader was mended by P4-17 (§7) |
+| 11 | "O Brain avisa de uma parecida", of an opportunity | It does not | The prompts say to read them first; P4-19 refuses one alike (§7) |
 
 **Found by the review, not by the run.** The refusal of row 9 read the text of the statement, and since 22 December a table of secrets answered when its name was
 written in single quotes, or after an alias such as `"'"`. What came back was encrypted or a digest, never a key in clear. SQLite itself refuses now, and
@@ -143,7 +143,7 @@ taken for a lookalike, which is what comparing words can do; and some refusals s
 
 ## 7. Open items
 
-**Proposed rows**, for the driver to number and place; none is on the roadmap yet:
+**Proposed rows**, on the roadmap and built since (2026-12-31); of P4-19, the first half, and the second is Q-154:
 
 | Row | What | Why |
 |---|---|---|

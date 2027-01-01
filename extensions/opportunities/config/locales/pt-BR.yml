@@ -207,6 +207,7 @@ pt-BR:
         people: "Pessoas"
         evidence: "Evidências"
         title: "Título"
+      told_apart: "outra ideia que não %{codes}"
       history_actions:
         added: "registrou"
         revised: "mudou"
@@ -244,7 +245,7 @@ pt-BR:
       novo-processo: "Novo processo"
       estruturante: "Estruturante"
     commands:
-      add: "Registra uma oportunidade de melhoria."
+      add: "Registra uma oportunidade de melhoria. Parecida com outra em aberto, a em espera também, é recusada com as candidatas: se for outra ideia, repita com os códigos delas em not_duplicate_of."
       update: "Muda uma oportunidade: área, processo, tipo, problema, sugestão, ganho, goal, pessoas."
       rename: "Muda o título de uma oportunidade."
       status: "Move uma oportunidade de estágio; em espera e descartada pedem o motivo. Só o dono move, ou o agente repassando as palavras dele."
@@ -267,6 +268,9 @@ pt-BR:
         why_cut: "o problema tem %{size} caracteres: só os %{kept} primeiros viram o por quê"
         stage: "estágio de %{code}: %{from} → %{to}"
         evidence: "evidência: %{evidence}"
+    duplicates:
+      suspected: "possível oportunidade repetida, nada gravado: %{candidates}. Se for a mesma ideia, não crie: some a evidência a ela (opportunities.evidence). Se for outra, repita com os códigos das candidatas em not_duplicate_of"
+      suspected_on_page: "Já há uma ideia parecida, e nada foi gravado: %{candidates}. Se for a mesma, cancele e abra a que já existe para somar o que há de novo. Se for outra, marque abaixo e registre."
     refusals:
       title_invalid: "%{action}: título: use uma linha só, não vazia"
       kind_invalid: "%{action}: tipo '%{value}' não existe — use %{kinds}"
@@ -442,6 +446,8 @@ pt-BR:
   forms:
     opportunities:
       fields:
+        not_duplicate_of:
+          label: "É outra ideia: registrar mesmo assim"
         title:
           label: "Título"
           placeholder: "Ex.: Encomendas de Natal pelo site"

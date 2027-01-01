@@ -144,6 +144,7 @@ How to change it:
 | P4-16b | 4 | Limites dos agentes, the rest of version A: search (which finds what has no switch too), "Mudadas por você" with Voltar and Voltar ao começo, and what was refused in the last seven days with Permitir and Fazer no Brain, counted on Visão geral and Agentes ([checklist](checklists/P4-16.md), what b holds) | UI | — | P4-16 | D-14, D-06, P-01, P-24 |
 | P4-17 | 4 | A day typed with no year: a due looks ahead, the day a thing was done looks back, and whoever sees no page is told the year taken ([checklist](checklists/P4-17.md)) | code | — | P4-15 | E-15, L-06 |
 | P4-18 | 4 | The day a decision was made: `decisions.add` takes it, and a decision inside an artifact takes the day of the artifact ([checklist](checklists/P4-18.md)) | code | — | P4-15 P4-17 | C-05, K-03 |
+| P4-19 | 4 | An opportunity like another still open is refused with its candidates, and the owner's form asks him and goes on ([checklist](checklists/P4-19.md); an agent taking back what it opened is Q-154) | UI | — | P4-15 | G-08, N-02 |
 | P5-01 | 5 | The runtime contract | code | — | P3-06 P0-05 P1-05 | B-04, B-10, H-03 |
 | P5-02 | 5 | Client | code | — | P1-16 | J-07 |
 | P5-03 | 5 | Banks, routing and sync | code | — | P5-02 | H-01, H-02, H-04 |

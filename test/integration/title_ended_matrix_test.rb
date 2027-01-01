@@ -1,11 +1,13 @@
 require "test_helper"
 require_relative "../import/import_test_helper"
 
-# What the owner did to a record × how an agent alone gives its title again (D-11, #70; Autonomy::TitleWord). Each cell says
-# what happens: `o` opens (or renames), `p` is put to him as a proposal, `r` is refused, and `d` is the check for duplicates,
-# which is about a task still open or closed this month and not about his word. Only `o` writes a record. The `o` cells hold
-# ordinary work open, `p` and `r` hold his word. The agent alone and the unattended run answer alike,
-# on the JSON face; a relay with his words opens wherever the record is a new one or takes the title.
+# What the owner did to a record × how an agent alone gives its title again (D-11, #70; Autonomy::TitleWord). Each
+# cell says what happens: `o` opens (or renames), `p` is put to him as a proposal, `r` is refused, and `d` is the
+# check for duplicates, which is about a task still open or closed this month, or an opportunity still open, and not
+# about his word. An opportunity's `d` is followed by what it gets once its candidates are named as others (P4-19): `dr`
+# is refused still, by his word. Only `o` writes a record. The `o` cells hold ordinary work open, `p` and `r` hold his word. The
+# agent alone and the unattended run answer alike, on the JSON face; a relay with his words opens wherever the record
+# is a new one or takes the title.
 module TitleEndedMatrix
   extend ActiveSupport::Concern
   include OwnerWordMatrix, TaskTestHelper
@@ -32,7 +34,7 @@ module TitleEndedMatrix
           # `-` is a way the type does not have. Nobody adds or edits a deliverable while the owner is away.
           ways, voices = WAYS.zip(cells.split).reject { |_, cell| cell == "-" }.to_h, (kind == :deliverable ? %i[ agent ] : %i[ agent unattended ])
           assert_equal ways.transform_values { |cell| voices.index_with { cell } }, ways.to_h { |way, _| [ way, voices.index_with { |who| cell(kind, his, way, who) } ] }
-          (%i[ same open_then_rename ] & ways.keys).each { |way| assert_includes %w[ o d ], cell(kind, his, way, :relay), "a relay, #{way}" }
+          (%i[ same open_then_rename ] & ways.keys).each { |way| assert_includes %w[ o d do ], cell(kind, his, way, :relay), "a relay, #{way}" }
         end
       end
     end
@@ -44,7 +46,8 @@ module TitleEndedMatrix
         @kind, @who, @said = KINDS.fetch(kind), who, nil
         @source = pull("dia 1")
         @ended = instance_exec(&his)
-        try(way)
+        answer = try(way)
+        answer == "d" && @kind == KINDS[:opportunity] ? "d#{named_as_others}" : answer
       end
     ensure
       travel_back
@@ -73,15 +76,20 @@ module TitleEndedMatrix
       end
     end
 
-    def open_as(title, source: @source)
-      outcome @kind[:open], { **@kind[:more], title:, prov: "observado", source: }
+    def open_as(title, source: @source, **judged)
+      outcome @kind[:open], { **@kind[:more], title:, prov: "observado", source:, **judged }
+    end
+
+    # The same opportunity again, with every candidate of its refusal named as another idea.
+    def named_as_others
+      outcome @kind[:open], @asked.merge(not_duplicate_of: @said.dig("error", "candidates").pluck("code"))
     end
 
     def rename(params) = outcome(@kind[:rename], params)
 
     # What the command did, and that it wrote no record unless it opened one.
     def outcome(command, params)
-      before = [ model.count, model.pluck(:title).sort ]
+      before, @asked = [ model.count, model.pluck(:title).sort ], params
       call @who, command, (@who == :relay ? { **params.except(:prov, :source), quote: "ok" } : params)
       @said = response.parsed_body
       return "o" if @said["ok"] && !@said.dig("data", "proposal")
@@ -188,8 +196,8 @@ class TitleEndedMatrixTest < ActionDispatch::IntegrationTest
 
   holds_titles :opportunity,
     "he discarded it" =>                   [ "r r o r r r o r", -> { own(&DISCARD) } ],
-    "one of another area has it" =>        [ "r r o r r r o r", -> { acting_as(:owner) { Opportunities::Opportunity.add(title: TITLE, area: "atendimento") }.then { own(&DISCARD) } } ],
-    "he added one for another area" =>     [ "r r o r r r o r", -> { own(&DISCARD).tap { acting_as(:owner) { Opportunities::Opportunity.add(title: TITLE, area: "atendimento") } } } ],
+    "one of another area has it" =>        [ "dr dr o dr r r dr dr", -> { acting_as(:owner) { Opportunities::Opportunity.add(title: TITLE, area: "atendimento") }.then { own(&DISCARD) } } ],
+    "he added one for another area" =>     [ "dr dr o dr r r dr dr", -> { own(&DISCARD).tap { acting_as(:owner) { Opportunities::Opportunity.add(title: TITLE, area: "atendimento") } } } ],
     "he discarded the one of another area" => [ "o o o o o r o o", -> { own(acting_as(:owner) { Opportunities::Opportunity.add(title: TITLE, area: "atendimento") }, &DISCARD) } ],
     "he recorded it as discarded" =>       [ "r r o r r r o r", -> { acting_as(:owner) { model.add(title: TITLE, area: "producao", status: "descartada", reason: "não") } } ],
     "he delivered it" =>                   [ "o o o o o o o o", -> { own { it.change_status("entregue") } } ],
@@ -197,10 +205,10 @@ class TitleEndedMatrixTest < ActionDispatch::IntegrationTest
     "he refused the proposal" =>           [ "r r o r r r r r", -> { asked(own(&DISCARD)) { it.reject(reason: "não") } } ],
     "he accepted the proposal" =>          [ "o o o o o r o o", -> { asked(own(&DISCARD)) { it.accept } } ],
     "he accepted, then discarded it again" => [ "r r o r r r o r", -> { asked(own(&DISCARD)) { it.accept }.then { own(made, &DISCARD) } } ],
-    "he added it again himself" =>         [ "o o o o o r o o", -> { own(&DISCARD).tap { made(by: :owner) } } ],
-    "he discarded one of two that lived" => [ "o o o o o r o o", -> { twice(&DISCARD) } ],
+    "he added it again himself" =>         [ "do do o do o r do do", -> { own(&DISCARD).tap { made(by: :owner) } } ],
+    "he discarded one of two that lived" => [ "do do o do o r do do", -> { twice(&DISCARD) } ],
     "he had delivered the other before" => [ "r r o r r r o r", -> { twice { |it| sibling(it).change_status("entregue"); DISCARD.(it) } } ],
-    "he brought it back" =>                [ "o o o o o o o o", -> { own { DISCARD.(it); it.change_status("ideia") } } ]
+    "he brought it back" =>                [ "do do o do o o do do", -> { own { DISCARD.(it); it.change_status("ideia") } } ]
 
   holds_titles :process,
     "he retired it" =>                     [ "r r o r r r o r", -> { own(&RETIRE) } ],
@@ -251,9 +259,12 @@ class TitleEndedMatrixTest < ActionDispatch::IntegrationTest
       asked(own(&stop)) { it.accept }
 
       assert_equal "o", open_as(AGAIN)
-      # His yes was for one: whoever comes second asks him again, while the one it let through still holds the title.
-      assert_equal "r", open_as(AGAIN), kind
-      assert_equal "r", open_as(AGAIN), kind
+      # His yes was for one: whoever comes second asks him again, while the one it let through still holds the title. An
+      # opportunity's twin is asked about first (P4-19), and to say that it is another idea is no yes of his.
+      assert_equal "d", open_as(AGAIN) if kind == :opportunity
+      judged = kind == :opportunity ? { not_duplicate_of: [ newest.code ] } : {}
+      assert_equal "r", open_as(AGAIN, **judged), kind
+      assert_equal "r", open_as(AGAIN, **judged), kind
 
       if kind.in?(%i[ opportunity process ])
         acting_as(:system) { newest.update_columns(status: kind == :process ? "aposentado" : "descartada") }

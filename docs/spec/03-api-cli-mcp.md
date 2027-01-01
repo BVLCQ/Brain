@@ -114,7 +114,7 @@ Error. HTTP status 4xx, and the CLI exit code follows `error.code`:
 |---|---|---|---|---|
 | `usage` | 400 | malformed input, or a derived field sent as input | `field` | 1 |
 | `ambiguous` | 409 | several people or records match; ask the owner | `candidates`, and `candidates_total` when not all are listed | 2 |
-| `duplicate_suspected` | 409 | a similar open task exists | `candidates`; resend with their codes in `not_duplicate_of` after judging (a param of `actions.open` since P4-15) | 2 |
+| `duplicate_suspected` | 409 | a similar task or opportunity is open | `candidates`; resend with their codes in `not_duplicate_of` after judging (a param of `actions.open` since P4-15, and of `opportunities.add` since P4-19) | 2 |
 | `not_found` | 404 | "não consta" | — | 3 |
 | `validation` | 422 | the model refused, with Brain 2's PT-BR message | `field` | 4 |
 | `forbidden_presence` | 403 | this token may not do this (for example Auto-sync relaying an approval) | `limit`, when a switch of Limites dos agentes refused a relayed yes: final for that act | 4 |

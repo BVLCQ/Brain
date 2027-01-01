@@ -86,6 +86,133 @@ class OpportunitiesWritesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # -- one like another (P4-19) ----------------------------------------------------------------------------------------------
+
+  LIKE = { title: "Encomenda pelo site", area: "producao" }.freeze
+
+  test "refuses one like another still open to every presence, with its candidates and the way to go on, and writes nothing" do
+    twin = acting_as(:owner) { Opportunities::Opportunity.add(**ADD) }
+
+    %w[ agente agente-relay auto-sync ].each do |who|
+      said = who == "agente-relay" ? { quote: "registra a ideia" } : PROV
+      assert_no_changes -> { [ Opportunities::Opportunity.count, Event.count ] }, who do
+        as_token(who) { post_json "/opportunities/add", { **LIKE, **said } }
+      end
+
+      assert_response :conflict
+      error = response.parsed_body["error"]
+      assert_equal "duplicate_suspected", error["code"]
+      assert_equal [ [ twin.code, twin.title, "ideia" ] ], error["candidates"].map { it.values_at("code", "title", "status") }
+      assert_match(/opportunities\.evidence.+not_duplicate_of/, error["message"])
+    end
+  end
+
+  test "records it once the caller names the ones it judged, and the event keeps them" do
+    twin = acting_as(:owner) { Opportunities::Opportunity.add(**ADD) }
+
+    as_token("agente") { post_json "/opportunities/add", { **LIKE, **PROV, not_duplicate_of: [ twin.code.downcase ] } }
+    assert_response :success
+    made = Opportunities::Opportunity.find_by!(title: LIKE[:title])
+    assert_equal [ [ twin.code ], "agent", "observado", "SRC-0001" ], made.events.sole.then { [ it.particulars["not_duplicate_of"], it.presence, it.prov, it.source ] }
+
+    as_token("agente") { post_json "/opportunities/add", { **LIKE, **PROV, not_duplicate_of: [ twin.code ] } }
+    assert_equal [ made.code ], response.parsed_body.dig("error", "candidates").pluck("code"), "the one it did not judge still refuses"
+
+    as_token("agente") { post_json "/opportunities/add", { title: "Totem na calçada", area: "producao", **PROV, not_duplicate_of: [ "OPP-9999" ] } }
+    assert_equal "not_found", response.parsed_body.dig("error", "code")
+  end
+
+  test "keeps of the codes named only those that are alike, and the answer and its history say which" do
+    twin = acting_as(:owner) { Opportunities::Opportunity.add(**ADD) }
+    over = acting_as(:owner) { Opportunities::Opportunity.add(**ADD, area: "producao", status: "descartada", reason: "já foi tentado") }
+    apart = opportunities_opportunities(:encomendas)
+
+    as_token("agente") { post_json "/opportunities/add", { **LIKE, **PROV, not_duplicate_of: [ apart.code, over.code, twin.code ] } }
+    assert_response :success
+    made = Opportunities::Opportunity.find_by!(title: LIKE[:title])
+    assert_equal [ twin.code, over.code ], made.events.sole.particulars["not_duplicate_of"]
+    assert_equal [ twin.code, over.code ], response.parsed_body.dig("data", "not_duplicate_of")
+
+    sign_in
+    get "/portfolio/#{made.code}"
+    assert_select "[data-history-entry=added]", text: /Ideia · outra ideia que não #{twin.code}, #{over.code}/
+
+    as_token("agente") { post_json "/opportunities/add", { title: "Totem na calçada", area: "producao", **PROV, not_duplicate_of: [ twin.code ] } }
+    assert_equal [], response.parsed_body.dig("data", "not_duplicate_of"), "nothing was judged, since none was alike"
+    assert_not Opportunities::Opportunity.find_by!(title: "Totem na calçada").events.sole.particulars.key?("not_duplicate_of")
+  end
+
+  test "refuses the very same title, even one of no telling word" do
+    [ "1:1", "Ver com o time", "Меню", "🍞🥐" ].each do |title|
+      as_token("agente") { post_json "/opportunities/add", { title:, area: "producao", **PROV } }
+      assert_response :success, title
+      as_token("agente") { post_json "/opportunities/add", { title: " #{title.downcase} ", area: "atendimento", **PROV } }
+      assert_equal "duplicate_suspected", response.parsed_body.dig("error", "code"), title
+    end
+  end
+
+  test "compares with every stage but entregue and descartada, one that waits included, and judges none already over" do
+    twin = acting_as(:owner) { Opportunities::Opportunity.add(**ADD) }
+
+    { "em-espera" => :conflict, "priorizada" => :conflict, "descartada" => :success, "entregue" => :success }.each_with_index do |(status, answer), index|
+      acting_as(:owner) { twin.change_status(status, reason: "depois do Natal") }
+      as_token("agente") { post_json "/opportunities/add", { title: "Encomendas #{index} pelo site", area: "producao", **PROV } }
+
+      assert_response answer, status
+      acting_as(:owner) { Opportunities::Opportunity.where.not(id: twin.id).where("title LIKE ?", "Encomendas % pelo site").each { it.change_status("descartada", reason: "teste") } }
+    end
+
+    acting_as(:owner) { twin.change_status("ideia") }
+    sign_in
+    post "/opportunities/add.json", params: { **LIKE, status: "descartada", reason: "já foi tentado" }.to_json, headers: json_headers
+    assert_response :success, "one recorded as already over repeats no open one"
+  end
+
+  test "asks the owner on his form, in his words, and goes on with the box ticked" do
+    twin = acting_as(:owner) { Opportunities::Opportunity.add(**ADD) }
+    sign_in
+
+    get "/opportunities/add"
+    assert_select "[data-form-judgement]", { count: 0 }, "nothing to judge before a refusal"
+
+    post "/opportunities/add", params: LIKE.merge(problem: "os bolos saem trocados"), headers: PAGE
+    assert_response :unprocessable_content
+    assert_select "dialog#form-dialog [data-form-error]", text: /\AJá há uma ideia parecida, e nada foi gravado: #{twin.code} · #{twin.title}\. /
+    assert_select "dialog#form-dialog [data-form-error]", { text: /not_duplicate_of|opportunities\.|duplicate/, count: 0 }, "no param and no command in the owner's words"
+    assert_select "[data-form-judgement] input[type=checkbox][name=not_duplicate_of][value='#{twin.code}']:not([checked])[aria-invalid=true][aria-describedby=form-refusal]"
+    assert_select "[data-form-judgement]", text: "É outra ideia: registrar mesmo assim"
+    assert_select "[data-form-error] a", 1, "the one alike, and not the page under the form"
+    assert_select "[data-form-error] a[href='/portfolio/#{twin.code}'][target=_blank]", text: "Ver #{twin.code} em outra aba"
+    assert_select "[data-field=problem] textarea", text: "os bolos saem trocados"
+    assert_no_broken_text
+
+    # Another refusal keeps what he judged.
+    post "/opportunities/add", params: LIKE.merge(title: "", not_duplicate_of: twin.code), headers: PAGE
+    assert_select "[data-form-judgement] input[value='#{twin.code}'][checked]:not([aria-invalid])"
+
+    # A new one he was not asked about asks again, with both.
+    other = acting_as(:owner) { Opportunities::Opportunity.add(**LIKE) }
+    post "/opportunities/add", params: LIKE.merge(not_duplicate_of: twin.code), headers: PAGE
+    assert_select "[data-form-judgement] input[value='#{twin.code},#{other.code}']:not([checked])"
+
+    assert_difference -> { Opportunities::Opportunity.count }, 1 do
+      post "/opportunities/add", params: LIKE.merge(not_duplicate_of: "#{twin.code},#{other.code}"), headers: PAGE
+    end
+    made = Opportunities::Opportunity.order(:id).last
+    assert_redirected_to "/portfolio/#{made.code}"
+    assert_equal [ twin.code, other.code ], made.events.sole.particulars["not_duplicate_of"]
+  end
+
+  test "escapes the title of the one it found" do
+    acting_as(:owner) { Opportunities::Opportunity.add(title: "Encomendas <script>alert(1)</script> pelo site", area: "atendimento") }
+    sign_in
+    post "/opportunities/add", params: { title: "Encomendas <script>alert(1)</script> pelo site", area: "producao" }, headers: PAGE
+
+    assert_response :unprocessable_content
+    assert_select "dialog#form-dialog script", count: 0
+    assert_select "[data-form-error]", text: /<script>alert\(1\)<\/script>/
+  end
+
   test "lets an unattended run and a relay record an opportunity, each with what the presence asks" do
     as_token("auto-sync") { post_json "/opportunities/add", { title: "Fila do balcão no app", area: "atendimento", **PROV } }
     assert_response :success

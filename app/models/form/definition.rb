@@ -5,7 +5,8 @@
 # where a record may keep a value the field does not take today, and `cut: false` where the browser must not cut a text that
 # is too long, since the refusal says it).
 # `input:` is `none` for a param no form shows (provenance), `hidden` for one the form carries
-# as it is (an extension's code), or the control's kind. The schema the JSON face judges ignores those keys, so a form and
+# as it is (an extension's code), `judged` for the codes of the records a refusal found too like this one, which one box of the
+# refused form sends (#judgement), or the control's kind. The schema the JSON face judges ignores those keys, so a form and
 # an agent are held to the one set of params. The words (label, hint, placeholder, the choices of a list) are the locale's,
 # under `forms.<command>.<param>`, and nothing about a field is written in JavaScript.
 #
@@ -28,11 +29,13 @@ class Form::Definition
   EVENT_PREFIX = /\A[a-z]+(?:_[a-z]+)+: /
   # How much of a value no choice has is said in the list.
   KEPT_MAX = 60
+  # The box a form refused as a repeated record shows: what it is sent as, the codes it carries, and whether he ticked it already.
+  Judgement = Data.define(:param, :codes, :label, :ticked)
 
-  attr_reader :declaration, :url, :method, :values, :originals, :changed_only, :error, :back, :title_values, :aside, :now, :only_typed
+  attr_reader :declaration, :url, :method, :values, :originals, :changed_only, :error, :back, :title_values, :aside, :now, :only_typed, :candidates
 
   def initialize(declaration, url:, method:, back:, values: {}, originals: nil, changed_only: false, only: nil, error: nil, field_errors: {}, title_values: {},
-    aside: nil, now: nil, only_typed: nil)
+    aside: nil, now: nil, only_typed: nil, candidates: [])
     @declaration = declaration
     @url = url
     @back = back
@@ -40,6 +43,7 @@ class Form::Definition
     @aside = aside
     @now = now
     @only_typed = only_typed
+    @candidates = candidates
     @method = method
     @values = values.to_h.stringify_keys
     @originals = (originals || values).to_h.stringify_keys
@@ -64,7 +68,23 @@ class Form::Definition
   def submit = I18n.t(@only ? "forms.#{name}.only.#{@only.first}.submit" : "forms.#{name}.submit")
 
   def fields
-    @fields ||= declaration.params.filter_map { |param, spec| field(param, spec) if spec[:input] != :none && offers?(param) }
+    @fields ||= declaration.params.filter_map { |param, spec| field(param, spec) if !spec[:input].in?(%i[ none judged ]) && offers?(param) }
+  end
+
+  # What he answers to a refusal that found records too like this one: that they are others. It stays as he ticked it while another
+  # field is mended, and asks again when the refusal found one he had not judged.
+  def judgement
+    param, = declaration.params.find { |name, spec| spec[:input] == :judged && offers?(name) }
+    return unless param
+
+    judged = Array(values[param]).flat_map { it.to_s.split(",") }
+    codes = judged | candidates.pluck(:code)
+    Judgement.new(param: scope ? "#{scope}[#{param}]" : param, codes:, label: word(param, "label"), ticked: candidates.empty?) if codes.any?
+  end
+
+  # The pages of the records the refusal found too like this one, by code: what he looks at to answer the box.
+  def alike_pages
+    judgement ? candidates.pluck(:code).index_with { Nav.record_path(it) || ExtensionPage.record_path(it) }.compact : {}
   end
 
   # The same form as the owner left it, with a refusal put beside the field it names when the form has it, and above the
@@ -75,7 +95,8 @@ class Form::Definition
     message = self.class.owner_words(refusal.message)
     placed = fields.any? { it.name == field } ? { field_errors: { field => message } } : { error: message }
 
-    self.class.new(declaration, url:, method:, back:, values:, originals:, changed_only:, only: @only, title_values:, aside:, now:, only_typed:, **placed)
+    self.class.new(declaration, url:, method:, back:, values:, originals:, changed_only:, only: @only, title_values:, aside:, now:, only_typed:,
+      candidates: refusal.try(:details)&.dig(:candidates) || [], **placed)
   end
 
   private

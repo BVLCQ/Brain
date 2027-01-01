@@ -793,6 +793,13 @@ by their codes (spec/11 §5.4).
     side of each is a stage only he chooses (#55, D-11). A move to where it already is records nothing. One he
     discarded is not added again under its title by an agent alone, nor given that title by a rename; one he delivered is
     done, and may be.
+  - **One like another** (`Opportunity::Duplicable`, P4-19, G-08): `opportunities.add` is refused with `duplicate_suspected`
+    and up to five `candidates` when its title scores 0.6 or more (the measure of tasks, over the titles alone) against one
+    still open, in any area: every stage but `entregue` and `descartada`. `not_duplicate_of: [codes]` leaves those out, and
+    the event, the answer and the history on its page keep the ones of them that are alike, for the others were never in
+    question. The very same title counts as alike with no telling word in it too ("1:1"), which the measure of tasks, Brain
+    2's, does not see. The owner's form names the one alike, opens it in another tab, and shows a box that says it is another idea. The import and
+    the demo record through the model, which judges none.
   - `em-andamento` is reached only by **promotion**, and afterwards again only once it was promoted.
   - `rate` (`opportunity_scored`): an agent's or an unattended run's ICE is a suggestion, shown in pink with its
     reason, until the owner confirms it (`confirm_ice`, or his own `rate`); the owner's is confirmed and keeps no

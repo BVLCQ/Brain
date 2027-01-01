@@ -174,7 +174,8 @@ while it is off), `Brain::Extensions.minutes` (a duration as people type it) and
 current form, from any accepted form, legacy ones included), `Brain::Extensions.one_line?` (whether a text is one line with something written: what a title is), `Brain::Extensions::Areas` (slugs from
 any name the Core resolves, and `all`, each area's slug and name) and `Brain::Extensions::People` (slugs from any name
 the Core resolves, and `names`, each slug's name, in one query) and `Brain::Extensions::Planning` (a node by its code, with its title and status, `nodes`, many at once in one query per level, and adding one behind
-the structural gate, each level with its `PlanChange`) and `Brain::Extensions::Exports` (the parts of a document an export kind's
+the structural gate, each level with its `PlanChange`), `Brain::Extensions::Lookalikes` (P4-19: `refuse`, which raises `duplicate_suspected` with the candidates when a title is too like one of those the extension gives it, by the Core's
+measure of two tasks or by being the same words, and answers which of those named in `judged:` are alike; a param declared `input: :judged` is then a box of the refused form, which sends their codes) and `Brain::Extensions::Exports` (the parts of a document an export kind's
 builder answers, and `panel`, what the Core's `exports/panel` partial draws on the page of that kind). Since P6-02b it also reads `Brain::Extensions.now` (the clock, in the
 machine's zone), `Brain::Extensions::Tasks` (`to_do`, what the owner can work on now, and `find`, tasks by code),
 `Brain::Extensions::Shifts.all` and `Brain::Extensions::Sources.latest_readings(kind)` (the newest snapshot of each source of a

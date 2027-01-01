@@ -188,6 +188,14 @@ class PortfolioWritesTest < ApplicationSystemTestCase
       assert_selector "dialog[open] h2", text: "Nova oportunidade"
       assert_no_axe_violations
 
+      # The refusal of one alike, with its box (P4-19).
+      acting_as(:owner) { Opportunities::Opportunity.add(title: "Encomendas pelo site", area: "atendimento") }
+      fill_in "Título", with: "Encomendas pelo site"
+      pick "Área", "ate", "Atendimento"
+      click_button "Registrar oportunidade"
+      assert_selector "dialog[open] [data-form-judgement]"
+      assert_no_axe_violations
+
       visit "/portfolio/OPP-0091"
       focus_page
       press "p"
@@ -199,6 +207,29 @@ class PortfolioWritesTest < ApplicationSystemTestCase
       assert_selector "dialog#gate-dialog[open] textarea[name=reason]" # the stream applied before the audit
       assert_no_axe_violations
     end
+  end
+
+  # P4-19: the refusal says which one is alike, and the box under it is the way to go on, by the keyboard here.
+  test "shows the idea too like the one he writes, and records it once he ticks that it is another" do
+    twin = acting_as(:owner) { Opportunities::Opportunity.add(title: "Encomendas pelo site", area: "atendimento") }
+
+    visit "/opportunities/add"
+    fill_in "Título", with: "Encomenda pelo site"
+    pick "Área", "ate", "Atendimento"
+    find_field("Problema").click
+    press [ :control, :enter ]
+
+    assert_selector "dialog[open] [data-form-error]", text: "#{twin.code} · Encomendas pelo site"
+    assert_no_text "not_duplicate_of"
+    box = find("dialog[open] [data-form-judgement] input[type=checkbox]")
+    assert_not box.checked?
+    assert_equal "Encomenda pelo site", find_field("Título").value
+
+    box.send_keys :space
+    assert box.checked?
+    click_button "Registrar oportunidade"
+    assert_selector "h2", text: "· Encomenda pelo site"
+    assert_equal [ twin.code ], Opportunities::Opportunity.order(:id).last.events.sole.particulars["not_duplicate_of"]
   end
 
   private
@@ -253,6 +284,27 @@ class PortfolioWritesMobileTest < MobileSystemTestCase
     box = find("dialog#form-dialog[open] .modal-box").rect
     assert_operator box.x + box.width, :<=, 390, "the dialog stays inside the screen"
     assert_selector "button[type=submit]", text: "Registrar oportunidade"
+    assert_no_axe_violations
+  end
+
+  test "asks about the idea alike inside the screen, with the whole line of the box to touch" do
+    acting_as(:owner) { Opportunities::Opportunity.add(title: "Encomendas pelo site", area: "atendimento") }
+
+    visit "/opportunities/add"
+    fill_in "Título", with: "Encomendas pelo site"
+    box = find_field("Área", match: :first)
+    box.fill_in with: "ate"
+    find("[role=listbox]:not([hidden]) [role=option]", text: "Atendimento").click
+    execute_script "const box = document.querySelector('dialog[open] .modal-box'); box.scrollTop = box.scrollHeight"
+    assert_no_selector "dialog[open] h2", text: "Nova oportunidade", obscured: false, wait: 0
+    click_button "Registrar oportunidade"
+
+    # He had read down to the foot of the sheet: what was refused, at its top, is in view again.
+    assert_selector "dialog[open] [data-form-error]", obscured: false
+    line = find("dialog[open] [data-form-judgement]")
+    assert_operator line.rect.x + line.rect.width, :<=, 390
+    line.click
+    assert line.find("input").checked?
     assert_no_axe_violations
   end
 end

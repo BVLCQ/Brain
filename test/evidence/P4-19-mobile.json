@@ -1,0 +1,67 @@
+{
+  "name": "P4-19-mobile",
+  "description": "P4-19 at a phone's width (390×844): Nova oportunidade filled with a title like one still open, the refusal over the form with the idea alike by code and title, the box \"É outra ideia: registrar mesmo assim\", and the idea recorded once it is ticked. Writes on the way, so the pass starts from the reset demo.",
+  "seed": "bin/rails demo:reset (the bakery, with OPP-0001 to OPP-0006; the portfolio extensions are on), then start the server after the reset.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/opportunities/add"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open]"
+    },
+    {
+      "fill": "[data-field=title] input",
+      "value": "Cardápio digital no balcão e na mesa"
+    },
+    {
+      "fill": "[data-field=area] input[role=combobox]",
+      "value": "ate"
+    },
+    {
+      "wait_for": "[role=listbox]:not([hidden]) [role=option]"
+    },
+    {
+      "click": "[role=listbox]:not([hidden]) [role=option]"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "[data-form-judgement]"
+    },
+    {
+      "expect_text": "Já há uma ideia parecida"
+    },
+    {
+      "expect_text": "É outra ideia: registrar mesmo assim"
+    },
+    {
+      "screenshot": "p4-19-mobile-ideia-parecida"
+    },
+    {
+      "click": "[data-form-judgement] input"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "[data-opportunity-page]"
+    },
+    {
+      "expect_text": "registrada."
+    },
+    {
+      "screenshot": "p4-19-mobile-registrada-mesmo-assim"
+    }
+  ]
+}

@@ -123,10 +123,11 @@ dono na conversa, só proponha.
 
 Ao extrair dores, ineficiências ou ideias de melhoria:
 
-- **Oportunidade:** leia antes as que existem (`opportunities`), as em espera também: o Brain não avisa de uma parecida.
-  Se é a mesma ideia, some a evidência (`brain_opportunities.evidence`); se é nova, `brain_opportunities.add`, com a área, o
-  problema, a sugestão, a proveniência e a fonte. Você só cria no estágio `ideia`: nunca mova o estágio, nunca grave um ICE como firme
-  (sugerir é a triagem do prompt `opportunity`) e nunca promova.
+- **Oportunidade:** leia antes as que existem (`opportunities`), as em espera também: o Brain só recusa a de título parecido
+  com outra em aberto. Se é a mesma ideia, some a evidência (`brain_opportunities.evidence`); se é nova,
+  `brain_opportunities.add`, com a área, o problema, a sugestão, a proveniência e a fonte, e com os códigos das candidatas em
+  `not_duplicate_of` se ele a recusou por parecida. Você só cria no estágio `ideia`: nunca mova o estágio, nunca grave um
+  ICE como firme (sugerir é a triagem do prompt `opportunity`) e nunca promova.
 - **Processo citado e sem ficha:** confira com `brain_search` e cadastre com `brain_processes.add`, só com o
   que o texto afirma. Recorrência, duração e responsável que não constam ficam vazios: lacuna é informação.
 - A área precisa existir. Se não existe, pergunte ao dono; não a invente.

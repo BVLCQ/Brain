@@ -301,7 +301,7 @@ module Commandable
       given.to_h do |key, value|
         spec = declaration.params[key]
         typed = spec && (spec[:enum] || spec[:type].in?(%i[ integer number boolean date ])) ? value.presence : value
-        typed = typed.split(",").map(&:strip).compact_blank if spec&.dig(:input) == :list && typed.is_a?(String)
+        typed = typed.split(",").map(&:strip).compact_blank if spec&.dig(:input).in?(%i[ list judged ]) && typed.is_a?(String)
         typed = typed.compact_blank if typed.is_a?(Array)
         typed = Kernel.format("%.2f", BigDecimal(typed)) if spec&.dig(:input) == :money && typed.to_s.match?(/\A-?\d{1,12}(\.\d{1,2})?\z/)
 
